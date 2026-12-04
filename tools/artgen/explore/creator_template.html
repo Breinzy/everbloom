@@ -61,11 +61,11 @@ footer{font-size:14px;color:var(--muted)}
 <body>
 <header class="band top"><div class="wrap">
   <h1>EverBloom character creator</h1>
-  <p>Make her look like her, then name her two Shih Tzus. Everything below recolours the same hand-drawn layers, so every combination is a real in-game sprite.</p>
+  <p>Make her look like her, then name her pets: two Shih Tzus and Queso. Everything below recolours the same hand-drawn layers, so every combination is a real in-game sprite.</p>
 </div></header>
 
 <section class="stage band" aria-label="Preview">
-  <canvas id="scene" width="160" height="60" role="img" aria-label="Her character on the lawn between her two Shih Tzus"></canvas>
+  <canvas id="scene" width="160" height="64" role="img" aria-label="Her character on the lawn with her two Shih Tzus and Queso the cat"></canvas>
   <div class="bar">
     <button id="turnBtn" type="button">Turn around</button>
     <button id="walkBtn" type="button" aria-pressed="false">Go for a walk</button>
@@ -96,9 +96,9 @@ footer{font-size:14px;color:var(--muted)}
     <h3>Accent: glasses and scrunchie</h3><div class="sw" id="o-acc"></div>
   </section>
   <section class="card" id="c-dogs" aria-labelledby="h-dogs">
-    <h2 id="h-dogs">Her dogs</h2>
+    <h2 id="h-dogs">Her pets</h2>
     <div id="pets"></div>
-    <p class="note">Names and bow colours are placeholders. Coats start as grey and white (broad) and blonde and white (lanky).</p>
+    <p class="note">The dogs' names and bow colours are placeholders. Coats start as grey and white (broad) and blonde and white (lanky); Queso starts as a flame point.</p>
   </section>
   <section class="card" id="c-save" aria-labelledby="h-save">
     <h2 id="h-save">Save or send her look</h2>
@@ -106,7 +106,7 @@ footer{font-size:14px;color:var(--muted)}
     <textarea id="summary" readonly></textarea>
     <div class="row"><button id="copyBtn" type="button">Copy</button><span id="msg" role="status" aria-live="polite"></span></div>
     <label class="f" for="codeIn">Load a look code</label>
-    <div class="row"><input id="codeIn" type="text" placeholder="EB1-…" autocomplete="off"><button id="loadBtn" type="button" class="ghost">Load</button></div>
+    <div class="row"><input id="codeIn" type="text" placeholder="EB2-…" autocomplete="off"><button id="loadBtn" type="button" class="ghost">Load</button></div>
   </section>
 </div></main>
 <footer class="band"><div class="wrap">Original pixel art for EverBloom at a Star Realms-like density: a 32 × 40 player frame, 34 × 30 pets, 4–5 hue-shifted tones per material and outlines in each material's own darkest tone. Nothing here is traced from another game.</div></footer>
@@ -125,14 +125,16 @@ for (const v of Object.values(D.views)) {
 }
 D.freckles = pad(D.freckles); D.stride = pad(D.stride);
 for (const k in D.glasses) D.glasses[k] = pad(D.glasses[k]);
-for (const p of Object.values(D.pets)) for (const f in p.frames) p.frames[f] = pad(p.frames[f], PW);
+for (const p of Object.values(D.pets)) for (const k of ['frames', 'framesLeft']) if (p[k]) for (const f in p[k]) p[k][f] = pad(p[k][f], PW);
 
 const OPT = {skin: Object.keys(P.skin), hair: Object.keys(P.hair), style: ['long', 'bob', 'bun'], eyes: Object.keys(P.eyes),
   outfit: ['sweater', 'pinafore'], top: Object.keys(P.cloth), bottom: Object.keys(P.cloth), acc: Object.keys(P.cloth)};
 const PETS = Object.keys(D.pets);
 const fresh = () => ({...D.default, name: '', pets: PETS.map(n => ({id: n, name: D.pets[n].name, coat: D.pets[n].coat, bow: D.pets[n].bow}))});
 let L = fresh(), history = [];
-try { const s = JSON.parse(localStorage.getItem('eb-look')); if (s && s.pets && s.skin in P.skin) L = s; } catch (e) {}
+try { const s = JSON.parse(localStorage.getItem('eb-look'));
+  if (s && s.pets && s.skin in P.skin) { const f = fresh(); L = {...f, ...s, pets: f.pets.map(p => ({...p, ...(s.pets.find(q => q.id === p.id) || {})}))}; }
+} catch (e) {}
 
 // ------------------------------------------------ compositor (same rules as deep.py)
 function compose(layers, R, keys, w, h, inky) {
@@ -178,7 +180,7 @@ function layerList(l, v) {
 function blink(rows, v) {
   const e = D.eyeRows[v]; if (!e) return rows;
   const o = rows.slice();
-  o[e[0]] = o[e[0]].replaceAll('e', 'S'); o[e[1]] = o[e[1]].replace(/[wv]/g, 'e'); o[e[2]] = o[e[2]].replace(/[vxe]/g, 'S');
+  for (const y of e) o[y] = o[y].replace(/[evwx]/g, y === D.eyeClose ? 'e' : 'S');
   return o;
 }
 const bob = rows => [blank, ...rows.slice(0, LEG + 1), ...rows.slice(LEG + 2)];
@@ -204,10 +206,10 @@ function sprite(l, v, fr = 'idle') {
   if (!cache.has(key)) cache.set(key, compose(frameLayers(l, view, fr), ramps(l), D.keys, W, H, ['shoes', 'ink', 'eyes']));
   return cache.get(key);
 }
-function petSprite(p, fr) {
-  const key = ['pet', p.id, p.coat, p.bow, fr].join();
-  if (!cache.has(key)) cache.set(key, compose([D.pets[p.id].frames[fr]], {coat: P.coat[p.coat], fur: P.fur, ink: [P.ink],
-    white: [P.white], tongue: [P.tongue], acc: P.cloth[p.bow]}, D.petKeys, PW, PH, ['ink']));
+function petSprite(p, fr, left = false) {   // left: the cat's own left-facing frames (his markings aren't symmetric)
+  const d = D.pets[p.id], key = ['pet', p.id, p.coat, p.bow, fr, left].join();
+  if (!cache.has(key)) cache.set(key, compose([(left ? d.framesLeft : d.frames)[fr]], {coat: P[d.palette][p.coat], fur: P.fur,
+    ink: [P.ink], white: [P.white], tongue: [P.tongue], acc: P.cloth[p.bow], eyes: P.catEyes, bell: P.bell}, D.petKeys, PW, PH, ['ink']));
   return cache.get(key);
 }
 window.ebSprite = sprite; window.ebPet = petSprite;   // used by the build's pixel check
@@ -237,27 +239,33 @@ function blit(x, img, dx, dy, flip) {
 
 // ------------------------------------------------ stage
 const scene = document.getElementById('scene'), sx = scene.getContext('2d');
-const still = lawn(160, 60, 11), road = lawn(224, 60, 21, 64);
+const still = lawn(160, 64, 11), road = lawn(224, 64, 21, 64);
 const VIEWS = ['down', 'right', 'up', 'left'];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 let view = 0, walking = false, tick = 0, SW = 160;
-// x positions (dog, girl, dog) for the full scene and for the narrow one phones get
-const POS = {160: {idle: [20, 64, 106], walk: [12, 52, 100]}, 120: {idle: [0, 44, 86], walk: [2, 40, 80]}};
+// where everyone stands: b = Biscuit, h = Honey, c = Queso, g = her; the narrow scene is for phones
+const POS = {160: {idle: {b: [4, 22], h: [112, 22], c: [36, 33], g: [64, 12]}, walk: {b: [6, 20], h: [48, 20], c: [26, 32], g: [96, 12]}},
+  120: {idle: {b: [-2, 22], h: [86, 22], c: [24, 34], g: [44, 12]}, walk: {b: [-6, 20], h: [30, 20], c: [12, 32], g: [72, 12]}}};
+function drawPet(p, fr, [x, y], left = false) {
+  const d = D.pets[p.id], own = left && !!d.framesLeft, cat = d.kind === 'cat';
+  shadow(sx, x + (cat ? 16 : 17), y + 26, cat ? 22 : 24);
+  blit(sx, petSprite(p, fr, own), x, y, left && !own);
+}
+function drawGirl(v, fr, [x, y]) { shadow(sx, x + 16, y + 36, 16); blit(sx, sprite(L, v, fr), x, y, v === 'left'); }
 function drawScene() {
-  const t = tick, [d1, d2] = L.pets, ps = POS[SW];
+  const t = tick, [d1, d2, c1] = L.pets, ps = POS[SW][walking ? 'walk' : 'idle'];
   if (walking) {
-    const [a, b, g] = ps.walk, o = (t * 2) % 64; sx.drawImage(road, o, 0, SW, 60, 0, 0, SW, 60);
-    shadow(sx, a + 17, 52, 24); blit(sx, petSprite(d1, 'walk' + t % 4), a, 26);
-    shadow(sx, b + 17, 52, 24); blit(sx, petSprite(d2, 'walk' + (t + 2) % 4), b, 26);
-    shadow(sx, g + 16, 50, 16); blit(sx, sprite(L, 'right', 'walk' + t % 4), g, 14);
+    sx.drawImage(road, (t * 2) % 64, 0, SW, 64, 0, 0, SW, 64);
+    drawPet(d1, 'walk' + t % 4, ps.b); drawPet(d2, 'walk' + (t + 2) % 4, ps.h);
+    drawGirl('right', 'walk' + t % 4, ps.g); drawPet(c1, 'walk' + (t + 1) % 4, ps.c);
     return;
   }
-  const [a, g, b] = ps.idle, v = VIEWS[view];
-  sx.drawImage(still, (160 - SW) / 2, 0, SW, 60, 0, 0, SW, 60);
-  const wag = n => (t % 48 < 20 && (t >> 1) % 2) ? 'wag' : (t % 64 === n ? 'blink' : 'idle');
-  shadow(sx, a + 17, 52, 24); blit(sx, petSprite(d1, wag(20)), a, 26);
-  shadow(sx, g + 16, 50, 16); blit(sx, sprite(L, v, v !== 'up' && t % 32 === 31 ? 'blink' : 'idle'), g, 14, v === 'left');
-  shadow(sx, b + 17, 52, 24); blit(sx, petSprite(d2, wag(44)), b, 26, true);
+  const v = VIEWS[view];
+  sx.drawImage(still, (160 - SW) / 2, 0, SW, 64, 0, 0, SW, 64);
+  const alt = (p, n, sp) => (t % 48 < 20 && (t >> sp) % 2) ? D.pets[p.id].alt : (t % 64 === n ? 'blink' : 'idle');
+  drawPet(d1, alt(d1, 20, 1), ps.b); drawPet(d2, alt(d2, 44, 1), ps.h, true);
+  drawGirl(v, v !== 'up' && t % 32 === 31 ? 'blink' : 'idle', ps.g);
+  drawPet(c1, alt(c1, 8, 2), ps.c);
 }
 setInterval(() => { if (walking || !reduce.matches) { tick++; drawScene(); } }, 125);
 
@@ -265,11 +273,11 @@ setInterval(() => { if (walking || !reduce.matches) { tick++; drawScene(); } }, 
 const turnBox = document.getElementById('turn');
 turnBox.innerHTML = VIEWS.map(v => `<figure><canvas width="32" height="40" data-v="${v}"></canvas><figcaption>${v === 'down' ? 'front' : v === 'up' ? 'back' : v}</figcaption></figure>`).join('');
 function fit() {
-  const avail = scene.parentElement.clientWidth, cap = Math.floor(innerHeight * .5 / 60);
+  const avail = scene.parentElement.clientWidth, cap = Math.floor(innerHeight * .5 / 64);
   const sw = Math.floor(avail / 160) < 3 && Math.floor(avail / 120) > Math.floor(avail / 160) ? 120 : 160;
   const k = Math.max(2, Math.min(Math.floor(avail / sw), cap, 7));
   if (sw !== SW) { SW = sw; scene.width = sw; drawScene(); }
-  scene.style.width = SW * k + 'px'; scene.style.height = 60 * k + 'px';
+  scene.style.width = SW * k + 'px'; scene.style.height = 64 * k + 'px';
   const tk = Math.max(2, Math.min(4, Math.floor((turnBox.clientWidth - 30) / 4 / 34)));
   for (const c of turnBox.querySelectorAll('canvas')) { c.style.width = 34 * tk + 'px'; c.style.height = 42 * tk + 'px'; }
   for (const c of document.querySelectorAll('.pet canvas')) { c.style.width = 38 * 3 + 'px'; c.style.height = 34 * 3 + 'px'; }
@@ -280,7 +288,7 @@ const ro = new ResizeObserver(fit); ro.observe(document.body);
 const label = s => s[0].toUpperCase() + s.slice(1);
 const STYLE_NAMES = {long: 'Long', bob: 'Bob', bun: 'Bun', sweater: 'Cardigan and skirt', pinafore: 'Pinafore'};
 const swatchBg = r => `linear-gradient(135deg,${r[3]} 0 45%,${r[2]} 45% 75%,${r[1]} 75%)`;
-const rampOf = (slot, name) => ({skin: P.skin, hair: P.hair, eyes: P.eyes, coat: P.coat}[slot] || P.cloth)[name];
+const rampOf = (slot, name) => ({skin: P.skin, hair: P.hair, eyes: P.eyes, coat: P.coat, points: P.points}[slot] || P.cloth)[name];
 function swatches(el, slot, get, set, names) {
   el.innerHTML = names.map(n => { const r = rampOf(slot, n), rr = r.length < 4 ? [r[0], r[1], r[1], r[1]] : r;
     return `<button type="button" data-n="${n}" aria-label="${label(n)}" title="${label(n)}" style="background:${swatchBg(rr)}"></button>`; }).join('');
@@ -305,9 +313,10 @@ const petsBox = $('pets');
 petsBox.innerHTML = PETS.map((id, i) => `<div class="pet" data-i="${i}"><canvas width="38" height="34"></canvas><div>
   <label class="f" for="pn${i}">Name</label><input id="pn${i}" type="text" maxlength="16" autocomplete="off">
   <p class="note">${D.pets[id].note}</p></div></div>
-  <h3>Coat</h3><div class="sw" id="pc${i}"></div><h3>Bow</h3><div class="sw" id="pb${i}"></div>`).join('<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">');
+  <h3>${D.pets[id].kind === 'cat' ? 'Points: mask, ear tips, tail rings' : 'Coat'}</h3><div class="sw" id="pc${i}"></div>
+  <h3>${D.pets[id].kind === 'cat' ? 'Collar' : 'Bow'}</h3><div class="sw" id="pb${i}"></div>`).join('<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">');
 PETS.forEach((id, i) => {
-  swatches($('pc' + i), 'coat', () => L.pets[i].coat, n => L.pets[i].coat = n, Object.keys(P.coat));
+  swatches($('pc' + i), D.pets[id].palette, () => L.pets[i].coat, n => L.pets[i].coat = n, Object.keys(P[D.pets[id].palette]));
   swatches($('pb' + i), 'cloth', () => L.pets[i].bow, n => L.pets[i].bow = n, OPT.acc);
   synced.push($('pc' + i), $('pb' + i));
   $('pn' + i).oninput = e => { L.pets[i].name = e.target.value; render(false); };
@@ -316,17 +325,21 @@ $('herName').oninput = e => { L.name = e.target.value; render(false); };
 
 // ------------------------------------------------ look code
 const CODE = ['skin', 'hair', 'style', 'eyes', 'outfit', 'top', 'bottom', 'acc'];
+const coatKeys = p => Object.keys(P[D.pets[p.id].palette]);
 function encode(l) {
   const c = CODE.map(k => OPT[k].indexOf(l[k]).toString(36)).join('') + (+!!l.glasses) + (+!!l.freckles) +
-    l.pets.map(p => Object.keys(P.coat).indexOf(p.coat).toString(36) + OPT.acc.indexOf(p.bow).toString(36)).join('');
-  return 'EB1-' + c + [l.name, ...l.pets.map(p => p.name)].map(s => '~' + encodeURIComponent(s)).join('');
+    l.pets.map(p => coatKeys(p).indexOf(p.coat).toString(36) + OPT.acc.indexOf(p.bow).toString(36)).join('');
+  return 'EB2-' + c + [l.name, ...l.pets.map(p => p.name)].map(s => '~' + encodeURIComponent(s)).join('');
 }
-function decode(s) {
-  const m = /^EB1-([0-9a-z]{14})((?:~[^~]*){3})$/.exec(s.trim()); if (!m) return null;
-  const d = m[1], n = {...fresh()}, names = m[2].slice(1).split('~').map(decodeURIComponent);
+function decode(s) {   // EB1 codes (two pets) still load; Queso keeps his defaults
+  const m = /^EB[12]-([0-9a-z]+)((?:~[^~]*)*)$/.exec(s.trim()); if (!m) return null;
+  const d = m[1], n = fresh(), np = (d.length - 10) / 2;
+  if (!Number.isInteger(np) || np < 1 || np > PETS.length) return null;
+  const names = m[2].slice(1).split('~').map(x => { try { return decodeURIComponent(x); } catch (e) { return ''; } });
   CODE.forEach((k, i) => n[k] = OPT[k][parseInt(d[i], 36)]);
-  n.glasses = d[8] === '1'; n.freckles = d[9] === '1'; n.name = names[0];
-  n.pets = PETS.map((id, i) => ({id, name: names[i + 1], coat: Object.keys(P.coat)[parseInt(d[10 + i * 2], 36)], bow: OPT.acc[parseInt(d[11 + i * 2], 36)]}));
+  n.glasses = d[8] === '1'; n.freckles = d[9] === '1'; n.name = names[0] || '';
+  n.pets.slice(0, np).forEach((p, i) => { p.name = names[i + 1] ?? p.name; p.coat = coatKeys(p)[parseInt(d[10 + i * 2], 36)];
+    p.bow = OPT.acc[parseInt(d[11 + i * 2], 36)]; });
   return CODE.every(k => n[k]) && n.pets.every(p => p.coat && p.bow) ? n : null;
 }
 function summary(l) {
@@ -334,7 +347,8 @@ function summary(l) {
   return `${who}: ${l.skin} skin, ${l.hair} ${STYLE_NAMES[l.style].toLowerCase()} hair, ${l.eyes} eyes, ` +
     `${l.outfit === 'sweater' ? `${l.top} cardigan and ${l.bottom} skirt` : `${l.top} sleeves and ${l.bottom} pinafore`}, ${l.acc} accent` +
     `${l.glasses ? ', glasses' : ''}${l.freckles ? ', freckles' : ''}.\n` +
-    l.pets.map(p => `${p.name || 'Dog'} (${D.pets[p.id].note}): ${p.coat} and white coat, ${p.bow} bow.`).join('\n') + `\nLook code: ${encode(l)}`;
+    l.pets.map(p => D.pets[p.id].kind === 'cat' ? `${p.name || 'Cat'} (${D.pets[p.id].note}): ${p.coat} points, ${p.bow} collar.`
+      : `${p.name || 'Dog'} (${D.pets[p.id].note}): ${p.coat} and white coat, ${p.bow} bow.`).join('\n') + `\nLook code: ${encode(l)}`;
 }
 
 // ------------------------------------------------ render
@@ -367,7 +381,7 @@ $('copyBtn').onclick = async () => {
   catch (e) { $('summary').select(); $('msg').textContent = 'Copy was blocked here: the text is selected, press Ctrl or Cmd + C.'; }
 };
 $('loadBtn').onclick = () => { const n = decode($('codeIn').value);
-  if (!n) { $('msg').textContent = 'That code does not look right. It starts with EB1-.'; return; }
+  if (!n) { $('msg').textContent = 'That code does not look right. It starts with EB2-.'; return; }
   change(() => { L = n; }); $('msg').textContent = 'Loaded.'; };
 render();
 }

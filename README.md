@@ -23,14 +23,15 @@ Rebuild every image with `python3 tools/artgen/build_all.py` (needs Pillow; it m
 
 | Deliverable | Description |
 |---|---|
-| [`EVERBLOOM_CHARACTER_CREATOR/index.html`](EVERBLOOM_CHARACTER_CREATOR/index.html) | Interactive character creator: skin, hair colour and style, eyes, outfit and colours, glasses, freckles, plus the two Shih Tzu starter pets (names, coat, bow); live lawn preview, turnaround, walk, and a copyable look code |
-| [`art/explore/star_realms_style/showcase.png`](art/explore/star_realms_style/showcase.png) | Overview: the character between both dogs, turnaround, walks, every creator option, six looks, pet animations, density check against v0.2 |
+| [`EVERBLOOM_CHARACTER_CREATOR/index.html`](EVERBLOOM_CHARACTER_CREATOR/index.html) | Interactive character creator: skin, hair colour and style, eyes, outfit and colours, glasses, freckles, plus the starter pets: two Shih Tzus and Queso, a flame point Siamese (names, coat or points colour, bow or collar); live lawn preview, turnaround, walk, and a copyable look code |
+| [`art/explore/star_realms_style/showcase.png`](art/explore/star_realms_style/showcase.png) | Overview: the character with both dogs and Queso, turnaround, walks, every creator option, six looks, pet animations, density check against v0.2 |
 | `art/explore/star_realms_style/*.gif`, `sprites_1x/` | Walk and idle loops, and every frame at 1x |
 
-![Her character and the two Shih Tzus](art/explore/star_realms_style/showcase.png)
+![Her character, the two Shih Tzus and Queso](art/explore/star_realms_style/showcase.png)
 
 * Original sprites drawn for EverBloom. Only the construction is borrowed: a 32 × 40 player frame, 4–5 hue-shifted tones
   per material, outlines in each material's darkest tone. Nothing is traced from the Star Realms pack.
+* Queso's orange is strongest around his right eye, so his left-facing frames are drawn, not mirrored.
 * Adopting this density means a ~24 px tile grid instead of v0.2's 16 px, so the art bible and Concept A environment would be re-based.
 * Rebuild with `python3 tools/artgen/explore/build_explore.py`. It also writes `creator_data.json` and fills
   `tools/artgen/explore/creator_template.html` into the creator page. The page's compositor is checked pixel for pixel against the Python renders.

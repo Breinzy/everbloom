@@ -23,9 +23,10 @@ sys.path.insert(0, os.path.dirname(HERE))
 ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 
 import deep  # noqa: E402
-from deep import rgb, zoom, compose_pet, SKIN, HAIR, EYES, CLOTH, COAT  # noqa: E402
+from deep import rgb, zoom, compose_pet, SKIN, HAIR, EYES, CLOTH, COAT, POINTS  # noqa: E402
 import character as C  # noqa: E402
 import dogs  # noqa: E402
+import cat  # noqa: E402
 
 OUT = os.path.join(ROOT, "art", "explore", "star_realms_style")
 ONE = os.path.join(OUT, "sprites_1x")
@@ -46,7 +47,7 @@ SAMPLES = [
     ("bob, black", dict(DEFAULT, skin="porcelain", hair="black", style="bob", outfit="pinafore",
                         top="cream", bottom="denim", acc="butter", eyes="grey")),
     ("bun, blonde", dict(DEFAULT, skin="tan", hair="blonde", style="bun", top="lavender",
-                         bottom="cream", acc="sky", eyes="blue", glasses=True)),
+                         bottom="cream", acc="cocoa", eyes="blue", glasses=True)),
     ("long, auburn", dict(DEFAULT, skin="porcelain", hair="auburn", top="butter", bottom="denim",
                           acc="sage", eyes="green", freckles=True)),
     ("bob, pastel pink", dict(DEFAULT, skin="brown", hair="pastel pink", style="bob",
@@ -54,7 +55,7 @@ SAMPLES = [
     ("bun, dark brown", dict(DEFAULT, skin="deep", hair="dark brown", style="bun", top="rose",
                              bottom="cocoa", acc="butter", eyes="hazel")),
 ]
-PET_NAMES = {"biscuit": "Biscuit", "honey": "Honey"}   # placeholders: use the dogs' real names
+PET_NAMES = {"biscuit": "Biscuit", "honey": "Honey", "queso": "Queso"}   # dog names are placeholders
 
 # ---------------------------------------------------------------- ground ----------
 GRASS = ["#3b7a5e", "#56a052", "#7cc158", "#a5da6c", "#d4f09a"]   # shade, dark, base, light, hi
@@ -112,6 +113,22 @@ def dog_on(im, name, frame, x, y, flip=False, **kw):
         spr = ImageOps.mirror(spr)
     shadow(im, x + 17, y + 26, 24)
     im.alpha_composite(spr, (x, y))
+
+
+def cat_on(im, frame, x, y, left=False, **kw):
+    shadow(im, x + 16, y + 26, 22)
+    im.alpha_composite(cat.pet(frame, left=left, **kw), (x, y))
+
+
+def scene_idle(t=0, w=160):
+    """Her between the dogs (both turned toward her), Queso in front. t = animation tick."""
+    sc = grass(w, 64, seed=11)
+    wag = lambda n: "wag" if t % 2 else ("blink" if t == n else "idle")
+    dog_on(sc, "biscuit", wag(5), 4, 22)
+    dog_on(sc, "honey", wag(7), 112, 22, flip=True)
+    girl_on(sc, DEFAULT, "down", "blink" if t == 9 else "idle", 64, 12)
+    cat_on(sc, "swish" if t % 4 in (1, 2) else ("blink" if t == 3 else "idle"), 36, 33)
+    return sc
 
 
 # ---------------------------------------------------------------- layout helpers ---
@@ -175,12 +192,7 @@ def head_crop(look, view="down"):
 
 # ---------------------------------------------------------------- showcase --------
 def hero():
-    """The girl between her two dogs (both turned toward her)."""
-    sc = grass(150, 58, seed=11)
-    dog_on(sc, "biscuit", "idle", 14, 25)
-    girl_on(sc, DEFAULT, "down", "idle", 59, 13)
-    dog_on(sc, "honey", "idle", 101, 25, flip=True)
-    return sc
+    return scene_idle(0)
 
 
 def showcase():
@@ -194,7 +206,7 @@ def showcase():
                 vstack([label("Idle blink", 15, "SemiBold"), blink], 6)], 28),
         label("Walk, front and side (4 frames, 125 ms)", 15, "SemiBold"),
         hstack([walk_d, walk_r], 24)], 6)
-    top = section("EverBloom: her character and her two Shih Tzus, at Star Realms-like density",
+    top = section("EverBloom: her character, her two Shih Tzus and Queso, at Star Realms-like density",
                   "Original sprites. Player frame 32 x 40, pets 34 x 30, 4-5 hue-shifted tones per "
                   "material, outlines in each material's own darkest tone. Placeholder look: tune it to her.",
                   hstack([zoom(hero(), 6), right_col], 28))
@@ -232,9 +244,15 @@ def showcase():
         return vstack([label(f"{PET_NAMES[name]}: {d['note']} ({d['coat']} coat, {d['bow']} bow)", 15, "SemiBold"),
                        hstack([tile(dogs.pet(name, f), k, cap, seed=j) for j, (f, cap) in enumerate(frames)], 8)], 4)
 
-    pets = section("Starter pets: two Shih Tzus", "Body side-on, head turned 3/4 to camera: round face, "
-                   "white blaze and beard, long ears, topknot bow, plumed tail. Names are placeholders.",
-                   vstack([dog_row("biscuit"), dog_row("honey")], 12))
+    cat_frames = [(cat.pet(f), c) for f, c in (("idle", "idle"), ("swish", "tail swish"), ("blink", "blink"))] + \
+                 [(cat.pet(f"walk{i}"), f"walk {i}") for i in range(4)] + [(cat.pet("idle", left=True), "facing left")]
+    cat_row = vstack([label("Queso: flame point Siamese. White, soft orange mask strongest around his right eye, "
+                            "soft orange ear tips, ringed tail, blue eyes (sky collar)", 15, "SemiBold"),
+                      hstack([tile(f, k, c, seed=j + 3) for j, (f, c) in enumerate(cat_frames)], 8)], 4)
+    pets = section("Starter pets: two Shih Tzus and Queso", "Body side-on, head turned 3/4 to camera. Dogs: round "
+                   "face, white blaze and beard, long ears, topknot bow, plumed tail (names are placeholders). "
+                   "Queso's markings aren't symmetric, so facing left keeps the orange on his right eye.",
+                   vstack([dog_row("biscuit"), dog_row("honey"), cat_row], 12))
 
     sys.path.insert(0, os.path.dirname(HERE))
     import actors
@@ -246,7 +264,7 @@ def showcase():
     ramp_rows = []
     for nm, ramp in (("skin: light", SKIN["light"]), ("hair: brown", HAIR["brown"]),
                      ("cloth: sage", CLOTH["sage"]), ("coat: slate grey", COAT["slate grey"]),
-                     ("coat: blonde", COAT["blonde"])):
+                     ("coat: blonde", COAT["blonde"]), ("points: flame", POINTS["flame"])):
         sw = Image.new("RGBA", (len(ramp) * 30, 30))
         d = ImageDraw.Draw(sw)
         for i, c in enumerate(ramp):
@@ -281,14 +299,15 @@ def one_gif(make, n, w, h, ms, name, k=5):
 
 def walk_together():
     """Walking right with both dogs following; the lawn scrolls 2 px a frame."""
-    w, h, period = 160, 50, 64
+    w, h, period = 160, 60, 64
     base = grass(w + period, h, seed=21, period=period)
     frames = []
     for i in range(32):
         im = base.crop(((i * 2) % period, 0, (i * 2) % period + w, h))
-        dog_on(im, "biscuit", f"walk{i % 4}", 8, 19)
-        dog_on(im, "honey", f"walk{(i + 2) % 4}", 46, 19)
-        girl_on(im, DEFAULT, "right", f"walk{i % 4}", 92, 7)
+        dog_on(im, "biscuit", f"walk{i % 4}", 6, 18)
+        dog_on(im, "honey", f"walk{(i + 2) % 4}", 48, 18)
+        cat_on(im, f"walk{(i + 1) % 4}", 26, 30)
+        girl_on(im, DEFAULT, "right", f"walk{i % 4}", 96, 10)
         frames.append(im)
     save_gif(frames, 125, "walk_together.gif", 4)
 
@@ -304,11 +323,10 @@ def gifs():
         one_gif(lambda im, i, n=n: dog_on(im, n, ("idle", "wag", "idle", "wag", "idle", "blink")[i], 1, 1),
                 6, 36, 31, 220, f"{n}_idle.gif")
         one_gif(lambda im, i, n=n: dog_on(im, n, f"walk{i % 4}", 1, 1), 8, 36, 31, 125, f"{n}_walk.gif")
-    one_gif(lambda im, i: [dog_on(im, "biscuit", ("idle", "wag")[i % 2] if i != 5 else "blink", 14, 25),
-                           girl_on(im, DEFAULT, "down", "blink" if i == 9 else "idle", 59, 13),
-                           dog_on(im, "honey", ("wag", "idle")[i % 2] if i != 7 else "blink", 101, 25,
-                                  flip=True)],
-            12, 150, 58, 200, "hero_idle.gif", k=4)
+    one_gif(lambda im, i: cat_on(im, ("idle", "swish", "swish", "idle", "idle", "blink")[i], 1, 1),
+            6, 36, 31, 220, "queso_idle.gif")
+    one_gif(lambda im, i: cat_on(im, f"walk{i % 4}", 1, 1), 8, 36, 31, 125, "queso_walk.gif")
+    save_gif([scene_idle(t) for t in range(12)], 200, "hero_idle.gif", 4)
     walk_together()
 
 
@@ -323,6 +341,9 @@ def frames_1x():
         for f in ("idle", "wag", "blink", "walk0", "walk1", "walk2", "walk3"):
             dogs.pet(n, f).save(os.path.join(ONE, f"{n}_{f}.png"))
             ImageOps.mirror(dogs.pet(n, f)).save(os.path.join(ONE, f"{n}_left_{f}.png"))
+    for f in ("idle", "swish", "blink", "walk0", "walk1", "walk2", "walk3"):
+        cat.pet(f).save(os.path.join(ONE, f"queso_{f}.png"))
+        cat.pet(f, left=True).save(os.path.join(ONE, f"queso_left_{f}.png"))
 
 
 # ---------------------------------------------------------------- creator data ----
@@ -332,30 +353,40 @@ def _grid40(rows):
     return [r.rstrip(".") for r in rows]
 
 
-def _flat_pet(name, frame):
-    """Flatten a pet frame's layers to one grid, bottom-aligned exactly like dogs.pet()."""
-    d = dogs.DOGS[name]
-    phase, wag, blink = 0, 0, frame == "blink"
-    if frame == "wag":
-        wag = -1
-    if frame.startswith("walk"):
-        phase = [2, 1, 0, 1][int(frame[-1])]
-    g = [["."] * dogs.W for _ in range(dogs.H)]
-    for rows in dogs._parts(d["build"], phase, wag, blink):
+DOG_FRAMES = ("idle", "wag", "blink", "walk0", "walk1", "walk2", "walk3")
+CAT_FRAMES = ("idle", "swish", "blink", "walk0", "walk1", "walk2", "walk3")
+
+
+def _phase(frame):
+    return [2, 1, 0, 1][int(frame[-1])] if frame.startswith("walk") else 0
+
+
+def _dog_layers(name, frame):
+    return dogs._parts(dogs.DOGS[name]["build"], _phase(frame), -1 if frame == "wag" else 0, frame == "blink")
+
+
+def _cat_layers(frame, left=False):
+    parts = cat._parts(_phase(frame), int(frame == "swish"), frame == "blink", left)
+    return [[r[::-1] for r in g] for g in parts] if left else parts
+
+
+def _flatten(layers, want, coat, bow, coats):
+    """One grid per pet frame, bottom-aligned like pet(); must reproduce `want` pixel for pixel."""
+    W, H = dogs.W, dogs.H
+    g = [["."] * W for _ in range(H)]
+    for rows in layers:
         for y, r in enumerate(rows):
             for x, ch in enumerate(r):
-                if ch != "." and x < dogs.W and y < dogs.H:
+                if ch != "." and x < W and y < H:
                     g[y][x] = ch
-    low = max(y for y in range(dogs.H) if any(c != "." for c in g[y]))
+    low = max(y for y in range(H) if any(c != "." for c in g[y]))
     dy = 28 - (low + 1)
-    out = [["."] * dogs.W for _ in range(dogs.H)]
-    for y in range(dogs.H):
-        if 0 <= y + dy < dogs.H:
+    out = [["."] * W for _ in range(H)]
+    for y in range(H):
+        if 0 <= y + dy < H:
             out[y + dy] = g[y]
     rows = ["".join(r) for r in out]
-    # the flattened grid must reproduce dogs.pet() pixel for pixel
-    a = compose_pet([rows], d["coat"], d["bow"], (dogs.W, dogs.H))
-    assert a.tobytes() == dogs.pet(name, frame).tobytes(), (name, frame)
+    assert compose_pet([rows], coat, bow, (W, H), coats=coats).tobytes() == want.tobytes()
     return [r.rstrip(".") for r in rows]
 
 
@@ -367,17 +398,25 @@ def creator_data():
                         hair={k: [_grid40(b) if b else None, _grid40(f)] for k, (b, f) in spec["hair"].items()})
     data = dict(
         W=C.W, H=C.HH, LEG=C.LEG, eyeRows={v: [r + C.OFF for r in rs] for v, rs in C.EYE_ROWS.items()},
+        eyeClose=C.EYE_CLOSE + C.OFF,
         views=views, freckles=_grid40(C.FRECKLES), glasses={v: _grid40(g) for v, g in C.GLASSES.items()},
         stride=_grid40(C.STRIDE_LEGS),
         pal=dict(skin=SKIN, hair=HAIR, eyes=EYES, cloth=CLOTH, ink=deep.INK, white=deep.WHITE,
-                 blush=deep.BLUSH, mouth=deep.MOUTH, coat=COAT, fur=deep.WHITE_FUR, tongue="#ec8a92",
-                 grass=GRASS, shadow=SHADOW),
+                 blush=deep.BLUSH, mouth=deep.MOUTH, coat=COAT, points=POINTS, fur=deep.WHITE_FUR,
+                 tongue="#ec8a92", catEyes=deep.CAT_EYES, bell=deep.BELL, grass=GRASS, shadow=SHADOW),
         keys={k: list(v) for k, v in deep.KEYS.items()},
         petKeys={k: list(v) for k, v in deep.PET_KEYS.items()},
-        pets={n: dict(note=d["note"], coat=d["coat"], bow=d["bow"], name=PET_NAMES[n],
-                      frames={f: _flat_pet(n, f) for f in ("idle", "wag", "blink", "walk0", "walk1",
-                                                            "walk2", "walk3")})
-              for n, d in dogs.DOGS.items()},
+        pets=dict(
+            **{n: dict(kind="dog", palette="coat", alt="wag", note=d["note"], coat=d["coat"], bow=d["bow"],
+                       name=PET_NAMES[n],
+                       frames={f: _flatten(_dog_layers(n, f), dogs.pet(n, f), d["coat"], d["bow"], COAT)
+                               for f in DOG_FRAMES})
+               for n, d in dogs.DOGS.items()},
+            queso=dict(kind="cat", palette="points", alt="swish", note=cat.QUESO["note"],
+                       coat=cat.QUESO["points"], bow=cat.QUESO["collar"], name=PET_NAMES["queso"],
+                       **{key: {f: _flatten(_cat_layers(f, left), cat.pet(f, left=left), cat.QUESO["points"],
+                                            cat.QUESO["collar"], POINTS) for f in CAT_FRAMES}
+                          for key, left in (("frames", False), ("framesLeft", True))})),
         petW=dogs.W, petH=dogs.H, default=DEFAULT,
     )
     with open(os.path.join(OUT, "creator_data.json"), "w") as f:

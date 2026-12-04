@@ -146,18 +146,26 @@ COAT = {   # line, dark, mid, light, highlight
     "black":      ["#14131f", "#262538", "#3b3a55", "#57567a", "#7f7ea3"],
 }
 WHITE_FUR = ["#5c5878", "#9c98b4", "#cdc9dc", "#efedf2", "#fffdf8"]   # line, dark, shade, base, highlight
+POINTS = {   # colourpoint cats: the soft colour on face, ears and tail rings
+    "flame":     ["#9a5038", "#d4804f", "#eca066", "#f6c08c", "#fde0bc"],
+    "seal":      ["#2a1a26", "#4f2c32", "#764236", "#9c5e44", "#c48a62"],
+    "blue":      ["#2b2d45", "#474c6b", "#686f8f", "#9097b3", "#bcc1d6"],
+    "chocolate": ["#4a2a28", "#7a4636", "#a0644a", "#c48a66", "#e2b490"],
+}
+CAT_EYES = ["#233a74", "#5f9fe0"]
+BELL = ["#a8733a", "#f4d670"]
 PET_KEYS = {
     "2": ("coat", 1), "3": ("coat", 2), "4": ("coat", 3), "5": ("coat", 4), "1": ("coat", 0),
     "6": ("fur", 0), "7": ("fur", 1), "8": ("fur", 2), "9": ("fur", 3), "0": ("fur", 4),
     "e": ("ink", 0), "n": ("ink", 0), "w": ("white", 0), "p": ("tongue", 0),
     "a": ("acc", 0), "d": ("acc", 2), "i": ("acc", 3),
+    "v": ("eyes", 0), "x": ("eyes", 1), "g": ("bell", 0), "h": ("bell", 1),
 }
 
 
-def compose_pet(layers, coat, bow, size):
-    global KEYS
-    R = {"coat": COAT[coat], "fur": WHITE_FUR, "ink": [INK], "white": [WHITE], "tongue": ["#ec8a92"],
-         "acc": CLOTH[bow]}
+def compose_pet(layers, coat, bow, size, coats=None):
+    R = {"coat": (coats or COAT)[coat], "fur": WHITE_FUR, "ink": [INK], "white": [WHITE], "tongue": ["#ec8a92"],
+         "acc": CLOTH[bow], "eyes": CAT_EYES, "bell": BELL}
     W, H = size
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     px = im.load()

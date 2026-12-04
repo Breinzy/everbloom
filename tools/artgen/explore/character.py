@@ -23,13 +23,13 @@ F_BODY = F_pad([
     ".........SSSSSSS",   # 9
     ".........SSSSSSS",   # 10
     ".........SSSSSSS",   # 11
-    ".........SSSSSSS",   # 12
-    ".........SSSeeSS",   # 13 upper lid
-    ".........SSewvSS",   # 14 outer rim, light, iris
-    ".........sSevxSS",   # 15
-    ".........sbbSSSS",   # 16 blush
-    ".........ssSSSSm",   # 17 mouth
-    "..........ssSSSS",   # 18
+    ".........SSeeeSS",   # 12 flat upper lid (a sloped lid reads sad or cross)
+    ".........SSvwvSS",   # 13 sparkle in the middle of the iris
+    ".........SSvvvSS",   # 14
+    ".........sSvvvSS",   # 15
+    ".........sSxxxSS",   # 16 light glow at the bottom of the iris
+    ".........sbbSSmm",   # 17 blush; open smile (4 px, mirrored)
+    "..........ssSSSb",   # 18 tongue
     "............kkkk",   # 19 chin line
     "..............ks",   # 20 neck
     F_E, F_E, F_E, F_E, F_E, F_E,     # 21-26
@@ -118,12 +118,12 @@ S_BODY = canvas([
     (10, 9, "SSSSSSSSSSSSSSS"),
     (11, 9, "SSSSSSSSSSSSSSS"),
     (12, 9, "SSSSSSSSSSSSSSS"),
-    (13, 9, "SSSSSSSSSSeeSSS"),
-    (14, 9, "SSSSSSSSSewvSSS"),
-    (15, 9, "SSSSSSSSSevxSSS"),
-    (16, 9, "SSSSSSSSSssSbbS"),
-    (17, 10, "SSSSSSSssSSSm"),
-    (18, 11, "ssssssssSSS"),
+    (13, 9, "SSSSSSSSSSeeeSS"),   # flat lid
+    (14, 9, "SSSSSSSSSSvwvSS"),   # sparkle
+    (15, 9, "SSSSSSSSSSvvvSS"),
+    (16, 9, "SSSSSSSSSsxxxSS"),   # glow
+    (17, 10, "SSSSSSSsbbSmm"),    # blush, open smile
+    (18, 11, "ssssssssSSb"),      # tongue
     (19, 15, "kkkkkk"),
     (20, 15, "ks"),
     (27, 15, "lS"), (28, 15, "Ss"),
@@ -481,13 +481,12 @@ def layers(look, view):
     return out
 
 
-FRECKLES = canvas([(15, 10, "s"), (16, 12, "s"), (15, 21, "s"), (16, 19, "s")], H=38)
-GLASSES = {
-    "down": canvas([(12, 11, "dddd"), (13, 10, "d"), (14, 10, "d"), (15, 10, "d"), (16, 11, "dddd"),
-                    (13, 15, "dd"),
-                    (12, 17, "dddd"), (13, 21, "d"), (14, 21, "d"), (15, 21, "d"), (16, 17, "dddd")], H=38),
-    "right": canvas([(12, 18, "ddd"), (13, 21, "d"), (14, 21, "d"), (15, 21, "d"), (16, 18, "ddd"),
-                     (13, 14, "dddd")], H=38),
+FRECKLES = canvas([(16, 10, "s"), (17, 12, "s"), (16, 21, "s"), (17, 19, "s")], H=38)
+GLASSES = {   # big round lenses around the eyes, frames in the accent colour
+    "down": canvas([(11, 11, "ddd"), (17, 11, "ddd"), (11, 18, "ddd"), (17, 18, "ddd"), (13, 15, "dd")]
+                   + [(y, x, "d") for y in range(12, 17) for x in (10, 14, 17, 21)], H=38),
+    "right": canvas([(12, 19, "ddd"), (17, 20, "d"), (13, 14, "dddd")]
+                    + [(y, x, "d") for y in range(13, 17) for x in (18, 22)], H=38),
 }
 
 
@@ -500,7 +499,8 @@ STRIDE_LEGS = canvas([
     (33, 12, "WX...YX"), (34, 11, "WX.....YX"), (35, 10, "VW.......XW"),
     (36, 9, "ggg.......pzpp"), (37, 9, "ggg.......gggg"),
 ], H=38)
-EYE_ROWS = {"down": (13, 14, 15), "right": (13, 14, 15)}
+EYE_ROWS = {"down": (12, 13, 14, 15, 16), "right": (13, 14, 15, 16)}   # eye rows of the body grid
+EYE_CLOSE = 15                                                         # the closed-lid line
 
 
 def _blank():
@@ -523,14 +523,14 @@ def lift(rows, left):
 
 
 def blink(rows, view):
-    """Body layer only: eyes close to a single lash line."""
+    """Body layer only: the eye becomes skin with one lash line across it."""
     if view not in EYE_ROWS:
         return rows
-    a, b, c = (r + OFF for r in EYE_ROWS[view])
     out = list(rows)
-    out[a] = out[a].replace("e", "S")
-    out[b] = out[b].replace("w", "e").replace("v", "e")
-    out[c] = out[c].replace("v", "S").replace("x", "S").replace("e", "S")
+    for r in EYE_ROWS[view]:
+        y = r + OFF
+        ch = "e" if r == EYE_CLOSE else "S"
+        out[y] = "".join(ch if c in "evwx" else c for c in out[y])
     return out
 
 
