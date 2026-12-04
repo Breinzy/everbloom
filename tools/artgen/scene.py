@@ -1,8 +1,8 @@
-"""Compose the EverBloom style-target mockup (one 384x216 game screen, 16px tiles)."""
-from PIL import Image
-from ebart import rgb, paste, shadow_ellipse, zoom, mirror
-from env import (render_terrain, tree, bush, rock, small_rock, cottage, prop)
-from actors import player, chicken, cow, sheep
+"""Compose the EverBloom style-target mockup: one 384x216 game screen on the 16 px grid,
+built only from Concept A masters + new sprites drawn to Concept A's rules."""
+from ebart import zoom, mirror, place
+from env import render_terrain, tree, bush, rock, cottage, bridge, prop
+from actors import player, chicken, cow, sheep, rabbit
 
 LAYOUT = [
     "........................",
@@ -10,69 +10,83 @@ LAYOUT = [
     "........................",
     "........................",
     "........................",
-    "....###.................",
-    "....###...ttttttt.......",
-    "....###...tttwwww.......",
-    "....##################..",
-    "....##################..",
-    "....##..................",
-    "....##.........~~~~~....",
-    "....##........~~~~~~~...",
-    "....##........~~~~~~~...",
+    "........................",
+    ".........##.............",
+    ".........##############.",
+    ".........##.....tttt....",
+    "~~~~.....##.....wwww....",
+    "~~~~~~~~~~~~~........~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~.....##..~~~~~~~~...",
+    ".........##.............",
 ]
 
+# shadow (w, h, dx, dy) relative to the sprite's bottom centre
+SH = {"tree_l": (26, 9, 3, -2), "tree_m": (22, 8, 2, -2), "bush": (20, 5, 1, 0),
+      "rock": (20, 5, 1, 0), "rock_s": (12, 4, 1, 0), "house": (84, 10, 3, 2),
+      "player": (12, 4, 0, 0), "rabbit": (14, 4, 0, 0), "chicken": (10, 3, 0, 0),
+      "sheep": (18, 4, 0, 0), "cow": (26, 5, 0, 0), "stump": (14, 4, 1, 0), "lamp": (8, 3, 0, 0),
+      "small": (10, 3, 0, 0)}
 
-def mockup(player_sprite=None, player_xy=(148, 124)):
+
+def mockup(player_sprite=None, player_xy=(150, 104)):
     W, H = 384, 216
-    im = render_terrain(24, 14, LAYOUT).crop((0, 0, W, H))
-    put = lambda s, x, y: paste(im, s, x, y)
+    im = render_terrain(24, 14, LAYOUT, seed=5).crop((0, 0, W, H))
+    items = []
 
-    def actor(s, x, y, sw=None):
-        sw = sw or max(8, s.width - 4)
-        put(shadow_ellipse(sw, 4), x + (s.width - sw) // 2, y + s.height - 3)
-        put(s, x, y)
+    def put(s, x, y, sh=None):
+        items.append((y + s.height, x, s, SH.get(sh) if sh else None))
 
-    # back row of trees (behind house)
-    put(tree("oak"), -18, -26)
-    put(mirror(tree("oak")), 150, -30)
-    put(tree("blossom"), 196, -18)
-    put(tree("oak"), 300, -24)
-    put(mirror(tree("oak")), 346, -6)
-    put(cottage(), 40, 6)
-    put(prop("barrel"), 124, 68)
-    put(prop("crate"), 22, 72)
-    put(prop("crate"), 26, 62)
-    # fence around the field
-    for i in range(8):
-        put(prop("fence"), 158 + i * 16, 86)
-    # crops
-    for i in range(7):
+    # decals first (no depth sort needed, they lie on the ground)
+    for s, x, y in ((prop("flowers_pink"), 58, 98), (prop("flowers_violet"), 206, 136),
+                    (prop("flowers_pink"), 352, 196), (prop("flowers_violet"), 22, 104),
+                    (prop("lily_pad"), 18, 166), (prop("lily_pad"), 44, 178),
+                    (prop("cattails"), 64, 136), (prop("cattails"), 2, 132)):
+        im.alpha_composite(s, (x, y))
+    # world
+    put(tree("large"), -8, -16, "tree_l")
+    put(tree("medium"), 56, -14, "tree_m")
+    put(tree("large"), 222, -22, "tree_l")
+    put(mirror(tree("medium")), 300, -10, "tree_m")
+    put(tree("large"), 340, 28, "tree_l")
+    put(tree("medium"), 4, 40, "tree_m")
+    put(mirror(tree("medium")), 326, 158, "tree_m")
+    put(cottage(), 119, 11, "house")
+    put(prop("fence"), 92, 84)
+    put(prop("fence"), 204, 84)
+    put(prop("lamp"), 184, 76, "lamp")
+    put(prop("stump"), 238, 90, "stump")
+    put(bush(berries=True), 70, 104, "bush")
+    put(bush(), 288, 92, "bush")
+    put(bush(), 186, 196, "bush")
+    put(rock("large"), 92, 194, "rock")
+    put(rock("small"), 196, 156, "rock_s")
+    put(rock("small"), 364, 132, "rock_s")
+    put(prop("mushroom"), 48, 92)
+    put(prop("barrel"), 226, 128, "small")
+    put(prop("sign"), 194, 106, "small")
+    for i in range(4):
         for j in range(2):
-            x, y = 162 + i * 16, 98 + j * 16
-            s = prop("turnip_ready") if (i + j) % 3 == 0 else prop("turnip_growing") if (i + j) % 3 == 1 else prop("sprout")
-            put(s, x + (16 - s.width) // 2, y + 14 - s.height)
-    put(bush(), 132, 150)
-    put(bush(berries=True), 360, 126)
-    put(tree("oak"), -14, 150)
-    put(rock(28, 18, seed=2), 300, 172)
-    put(small_rock(), 120, 196)
-    put(prop("sign"), 100, 118)
-    for (x, y, n) in ((22, 108, "flower_pink"), (60, 160, "flower_yellow"), (250, 120, "flower_pink"),
-                      (84, 192, "flower_pink"), (210, 206, "flower_yellow"), (372, 104, "flower_yellow"),
-                      (150, 186, "flower_pink")):
-        put(prop(n), x, y)
-    put(prop("mushroom"), 34, 196)
+            s = (prop("turnip_ready") if (i + j) % 3 == 0 else prop("turnip_growing") if (i + j) % 3 == 1
+                 else prop("sprout"))
+            put(s, 256 + i * 16 + (16 - s.width) // 2, 128 + j * 16 + 13 - s.height)
+    # bridge over the stream (lies on the water, no shadow)
+    im.alpha_composite(bridge(), (148, 146))
     # actors
-    actor(cow(0), 300, 96, 26)
-    actor(mirror(sheep(0)), 268, 108, 18)
-    actor(chicken(0), 108, 88, 10)
-    actor(mirror(chicken(1)), 136, 98, 10)
-    actor(player_sprite or player("down"), player_xy[0], player_xy[1], 10)
+    put(rabbit("sit"), 92, 112, "rabbit")
+    put(chicken(0), 330, 134, "chicken")
+    put(mirror(chicken(1)), 312, 146, "chicken")
+    put(mirror(sheep(0)), 330, 98, "sheep")
+    put(cow(0), 262, 52, "cow")
+    put(player_sprite or player("down"), player_xy[0], player_xy[1], "player")
+    for _, x, s, sh in sorted(items, key=lambda t: t[0]):
+        place(im, s, x, _ - s.height, sh)
     return im
 
 
 if __name__ == "__main__":
     import sys
     m = mockup()
-    m.save(sys.argv[1] if len(sys.argv) > 1 else "mockup.png")
-    zoom(m, 4).save((sys.argv[1] if len(sys.argv) > 1 else "mockup.png").replace(".png", "@4x.png"))
+    out = sys.argv[1] if len(sys.argv) > 1 else "mockup.png"
+    m.save(out)
+    zoom(m, 4).save(out.replace(".png", "@4x.png"))
