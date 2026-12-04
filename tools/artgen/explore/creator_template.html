@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EverBloom character creator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&family=Pixelify+Sans:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: tender and playful, the dressing-up screen of a cozy game
+IDEA: a farming game's character-creation screen: a lawn stage above a wardrobe of swatches
+PICTURE: the live lawn stage, her sprite between her two Shih Tzus, idling or out on a walk
+COLOUR and TYPE: lawn-green stage band, warm paper by day and indigo by night, plum ink, rose accent; Pixelify Sans titles, Nunito text
+LAYOUT: modest title, full-width stage with its controls, then turnaround, wardrobe and dogs in columns that stack under 600px
+*/
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ee,#1c1a2b);--card:light-dark(#fffdf9,#26233a);--line:light-dark(#eadfce,#3a3552);
+--ink:light-dark(#3b2a3a,#f3ece4);--muted:light-dark(#7a6870,#b9aebd);--accent:light-dark(#b8405c,#ec8a92);--btn:light-dark(#3a2a46,#f3ece4);--btnInk:light-dark(#fffaf0,#1c1a2b);--lawn:#7cc158}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,44px)}h2{font-size:24px;margin-bottom:12px}h3{font-size:17px;margin:14px 0 8px;font-family:Nunito,sans-serif;font-weight:800}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top p{margin:8px 0 0;max-width:66ch;color:var(--muted)}
+.stage{background:var(--lawn);padding-block:clamp(16px,3vw,32px);border-block:4px solid #3b7a5e}
+.stage canvas{display:block;margin:0 auto;image-rendering:pixelated;border-radius:6px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:16px}
+button,.btn{font:800 16px/1 Nunito,sans-serif;min-height:44px;padding:0 18px;border-radius:22px;border:0;background:var(--btn);color:var(--btnInk);cursor:pointer}
+.stage button{background:#2f2440;color:#fffaf0}
+.stage button[aria-pressed=true]{background:#fffaf0;color:#2f2440}
+button.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:20px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 18px 20px}
+.card>h2:first-child{margin-top:0}
+.sw{display:flex;flex-wrap:wrap;gap:8px}
+.sw button{width:44px;padding:0;border-radius:12px;box-shadow:inset 0 0 0 2px rgb(0 0 0/.18)}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--ink)}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.seg button[aria-pressed=true]{background:var(--btn);color:var(--btnInk);box-shadow:none}
+.turn{display:flex;gap:10px;flex-wrap:wrap}
+.turn figure{margin:0;text-align:center;font-size:14px;color:var(--muted)}
+.turn canvas,.pet canvas{display:block;image-rendering:pixelated;border-radius:8px}
+label.f{display:block;font-weight:800;margin:14px 0 6px}
+input[type=text],textarea{width:100%;font:16px/1.4 Nunito,sans-serif;padding:10px 12px;border-radius:10px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea{min-height:120px;resize:vertical}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:10px}.row input{flex:1 1 180px}
+.note{font-size:14px;color:var(--muted);margin:10px 0 0}
+.pet{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.pet>div{flex:1 1 200px}
+#msg{min-height:1.5em}
+@media(min-width:1000px){.grid{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;grid-template-areas:"her hair dogs" "save hair dogs"}
+#c-her{grid-area:her}#c-hair{grid-area:hair}#c-dogs{grid-area:dogs}#c-save{grid-area:save}}
+footer{font-size:14px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+  <h1>EverBloom character creator</h1>
+  <p>Make her look like her, then name her two Shih Tzus. Everything below recolours the same hand-drawn layers, so every combination is a real in-game sprite.</p>
+</div></header>
+
+<section class="stage band" aria-label="Preview">
+  <canvas id="scene" width="160" height="60" role="img" aria-label="Her character on the lawn between her two Shih Tzus"></canvas>
+  <div class="bar">
+    <button id="turnBtn" type="button">Turn around</button>
+    <button id="walkBtn" type="button" aria-pressed="false">Go for a walk</button>
+    <button id="randBtn" type="button">Surprise me</button>
+    <button id="undoBtn" type="button">Undo</button>
+    <button id="resetBtn" type="button">Reset</button>
+  </div>
+</section>
+
+<main class="band"><div class="wrap grid">
+  <section class="card" id="c-her" aria-labelledby="h-her">
+    <h2 id="h-her">Her</h2>
+    <label class="f" for="herName">Name</label>
+    <input id="herName" type="text" maxlength="20" placeholder="Her name" autocomplete="off">
+    <h3>Turnaround</h3>
+    <div class="turn" id="turn"></div>
+    <h3>Skin tone</h3><div class="sw" id="o-skin"></div>
+    <h3>Eye colour</h3><div class="sw" id="o-eyes"></div>
+    <h3>Extras</h3><div class="seg" id="o-extras"></div>
+  </section>
+  <section class="card" id="c-hair" aria-labelledby="h-hair">
+    <h2 id="h-hair">Hair and clothes</h2>
+    <h3>Hair colour</h3><div class="sw" id="o-hair"></div>
+    <h3>Hair style</h3><div class="seg" id="o-style"></div>
+    <h3>Outfit</h3><div class="seg" id="o-outfit"></div>
+    <h3>Top</h3><div class="sw" id="o-top"></div>
+    <h3>Skirt or pinafore</h3><div class="sw" id="o-bottom"></div>
+    <h3>Accent: glasses and scrunchie</h3><div class="sw" id="o-acc"></div>
+  </section>
+  <section class="card" id="c-dogs" aria-labelledby="h-dogs">
+    <h2 id="h-dogs">Her dogs</h2>
+    <div id="pets"></div>
+    <p class="note">Names and bow colours are placeholders. Coats start as grey and white (broad) and blonde and white (lanky).</p>
+  </section>
+  <section class="card" id="c-save" aria-labelledby="h-save">
+    <h2 id="h-save">Save or send her look</h2>
+    <label class="f" for="summary">Her choices, ready to paste into a message</label>
+    <textarea id="summary" readonly></textarea>
+    <div class="row"><button id="copyBtn" type="button">Copy</button><span id="msg" role="status" aria-live="polite"></span></div>
+    <label class="f" for="codeIn">Load a look code</label>
+    <div class="row"><input id="codeIn" type="text" placeholder="EB1-…" autocomplete="off"><button id="loadBtn" type="button" class="ghost">Load</button></div>
+  </section>
+</div></main>
+<footer class="band"><div class="wrap">Original pixel art for EverBloom at a Star Realms-like density: a 32 × 40 player frame, 34 × 30 pets, 4–5 hue-shifted tones per material and outlines in each material's own darkest tone. Nothing here is traced from another game.</div></footer>
+
+<script type="application/json" id="data">/*DATA*/{}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const P = D.pal, W = D.W, H = D.H, LEG = D.LEG, PW = D.petW, PH = D.petH;
+const blank = '.'.repeat(W);
+const pad = (rows, w = W) => rows.map(r => r.padEnd(w, '.'));
+for (const v of Object.values(D.views)) {
+  v.body = pad(v.body);
+  for (const k in v.outfits) v.outfits[k] = pad(v.outfits[k]);
+  for (const k in v.hair) v.hair[k] = v.hair[k].map(g => g && pad(g));
+}
+D.freckles = pad(D.freckles); D.stride = pad(D.stride);
+for (const k in D.glasses) D.glasses[k] = pad(D.glasses[k]);
+for (const p of Object.values(D.pets)) for (const f in p.frames) p.frames[f] = pad(p.frames[f], PW);
+
+const OPT = {skin: Object.keys(P.skin), hair: Object.keys(P.hair), style: ['long', 'bob', 'bun'], eyes: Object.keys(P.eyes),
+  outfit: ['sweater', 'pinafore'], top: Object.keys(P.cloth), bottom: Object.keys(P.cloth), acc: Object.keys(P.cloth)};
+const PETS = Object.keys(D.pets);
+const fresh = () => ({...D.default, name: '', pets: PETS.map(n => ({id: n, name: D.pets[n].name, coat: D.pets[n].coat, bow: D.pets[n].bow}))});
+let L = fresh(), history = [];
+try { const s = JSON.parse(localStorage.getItem('eb-look')); if (s && s.pets && s.skin in P.skin) L = s; } catch (e) {}
+
+// ------------------------------------------------ compositor (same rules as deep.py)
+function compose(layers, R, keys, w, h, inky) {
+  const slot = new Array(w * h).fill(null), col = new Array(w * h).fill(null);
+  for (const rows of layers) for (let y = 0; y < Math.min(h, rows.length); y++) {
+    const r = rows[y];
+    for (let x = 0; x < Math.min(w, r.length); x++) {
+      const ch = r[x]; if (ch === '.' || ch === ' ') continue;
+      const [s, t] = keys[ch]; col[y * w + x] = R[s][t]; slot[y * w + x] = s;
+    }
+  }
+  const out = col.slice();
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (slot[y * w + x] !== null) continue;
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+      const s = slot[ny * w + nx];
+      if (s !== null) { out[y * w + x] = inky.includes(s) ? P.ink : R[s][0]; break; }
+    }
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const cx = c.getContext('2d'), im = cx.createImageData(w, h);
+  out.forEach((hex, i) => { if (!hex) return; const n = parseInt(hex.slice(1), 16);
+    im.data.set([n >> 16, (n >> 8) & 255, n & 255, 255], i * 4); });
+  cx.putImageData(im, 0, 0);
+  return c;
+}
+const ramps = l => ({skin: P.skin[l.skin], hair: P.hair[l.hair], eyes: P.eyes[l.eyes], top: P.cloth[l.top], bottom: P.cloth[l.bottom],
+  trim: P.cloth[l.trim || 'cream'], shoes: P.cloth[l.shoes || 'cocoa'], acc: P.cloth[l.acc || 'rose'],
+  ink: [P.ink], white: [P.white], blush: [P.blush], mouth: [P.mouth]});
+
+// ------------------------------------------------ frame ops (same as character.py)
+function layerList(l, v) {
+  const V = D.views[v], [b, f] = V.hair[l.style], out = [];
+  if (b) out.push(b);
+  out.push(V.body, V.outfits[l.outfit]);
+  if (l.freckles && v === 'down') out.push(D.freckles);
+  out.push(f);
+  if (l.glasses && D.glasses[v]) out.push(D.glasses[v]);
+  return out;
+}
+function blink(rows, v) {
+  const e = D.eyeRows[v]; if (!e) return rows;
+  const o = rows.slice();
+  o[e[0]] = o[e[0]].replaceAll('e', 'S'); o[e[1]] = o[e[1]].replace(/[wv]/g, 'e'); o[e[2]] = o[e[2]].replace(/[vxe]/g, 'S');
+  return o;
+}
+const bob = rows => [blank, ...rows.slice(0, LEG + 1), ...rows.slice(LEG + 2)];
+function lift(rows, left) {
+  const [x0, x1] = left ? [0, 16] : [16, W], o = rows.slice();
+  for (let y = LEG; y < H; y++) { const src = y + 1 < H ? rows[y + 1] : blank; o[y] = o[y].slice(0, x0) + src.slice(x0, x1) + o[y].slice(x1); }
+  return o;
+}
+function frameLayers(l, v, fr) {
+  let ls = layerList(l, v);
+  const bi = D.views[v].hair[l.style][0] ? 1 : 0;
+  if (fr === 'blink') ls[bi] = blink(ls[bi], v);
+  if (fr.startsWith('walk')) {
+    const i = +fr.slice(-1);
+    if (v !== 'right') ls = i % 2 === 0 ? ls.map(bob) : ls.map(r => lift(r, i === 1));
+    else if (i % 2 === 0) ls = [D.stride, ...ls.map(r => [blank, ...r.slice(0, LEG - 1), ...Array(H - LEG + 1).fill(blank)].slice(0, H))];
+  }
+  return ls;
+}
+const cache = new Map();
+function sprite(l, v, fr = 'idle') {
+  const view = v === 'left' ? 'right' : v, key = [l.skin, l.hair, l.style, l.eyes, l.outfit, l.top, l.bottom, l.acc, l.glasses, l.freckles, view, fr].join();
+  if (!cache.has(key)) cache.set(key, compose(frameLayers(l, view, fr), ramps(l), D.keys, W, H, ['shoes', 'ink', 'eyes']));
+  return cache.get(key);
+}
+function petSprite(p, fr) {
+  const key = ['pet', p.id, p.coat, p.bow, fr].join();
+  if (!cache.has(key)) cache.set(key, compose([D.pets[p.id].frames[fr]], {coat: P.coat[p.coat], fur: P.fur, ink: [P.ink],
+    white: [P.white], tongue: [P.tongue], acc: P.cloth[p.bow]}, D.petKeys, PW, PH, ['ink']));
+  return cache.get(key);
+}
+window.ebSprite = sprite; window.ebPet = petSprite;   // used by the build's pixel check
+
+// ------------------------------------------------ lawn
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+  t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function lawn(w, h, seed, period) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d'), r = rng(seed), span = period || w, G = P.grass;
+  x.fillStyle = G[2]; x.fillRect(0, 0, w, h);
+  const put = (px, py, col) => { x.fillStyle = col; for (let xx = px % span; xx < w; xx += period ? span : w) x.fillRect(xx, py, 1, 1); };
+  const ri = n => Math.floor(r() * n);
+  for (let i = 0; i < span * h / 70; i++) { const a = ri(span), b = ri(h);
+    put(a, b, G[3]); put(a + 2, b - 1, G[3]); put(a + 1, b + 1, G[1]); put(a + 3, b, G[1]); if (r() < .3) put(a + 1, b - 2, G[4]); }
+  for (let i = 0; i < span * h / 110; i++) { const a = ri(span), b = ri(h); put(a, b, G[1]); put(a + 1, b, G[1]); }
+  const petals = [['#fffbf2', '#f4d670'], ['#ffd6df', '#f4d670'], ['#c4e6f6', '#fff2b0']];
+  for (let i = 0; i < Math.max(1, span * h / 1100); i++) { const a = 2 + ri(span - 4), b = 2 + ri(h - 4), [p, ce] = petals[ri(3)];
+    for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) put(a + dx, b + dy, p); put(a, b, ce); put(a, b + 2, G[1]); }
+  return c;
+}
+function shadow(x, cx, y, w) { x.fillStyle = P.shadow; [w - 6, w, w, w - 6].forEach((ww, i) => x.fillRect(cx - (ww >> 1), y + i, ww, 1)); }
+function blit(x, img, dx, dy, flip) {
+  if (!flip) return x.drawImage(img, dx, dy);
+  x.save(); x.translate(dx + img.width, dy); x.scale(-1, 1); x.drawImage(img, 0, 0); x.restore();
+}
+
+// ------------------------------------------------ stage
+const scene = document.getElementById('scene'), sx = scene.getContext('2d');
+const still = lawn(160, 60, 11), road = lawn(224, 60, 21, 64);
+const VIEWS = ['down', 'right', 'up', 'left'];
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+let view = 0, walking = false, tick = 0, SW = 160;
+// x positions (dog, girl, dog) for the full scene and for the narrow one phones get
+const POS = {160: {idle: [20, 64, 106], walk: [12, 52, 100]}, 120: {idle: [0, 44, 86], walk: [2, 40, 80]}};
+function drawScene() {
+  const t = tick, [d1, d2] = L.pets, ps = POS[SW];
+  if (walking) {
+    const [a, b, g] = ps.walk, o = (t * 2) % 64; sx.drawImage(road, o, 0, SW, 60, 0, 0, SW, 60);
+    shadow(sx, a + 17, 52, 24); blit(sx, petSprite(d1, 'walk' + t % 4), a, 26);
+    shadow(sx, b + 17, 52, 24); blit(sx, petSprite(d2, 'walk' + (t + 2) % 4), b, 26);
+    shadow(sx, g + 16, 50, 16); blit(sx, sprite(L, 'right', 'walk' + t % 4), g, 14);
+    return;
+  }
+  const [a, g, b] = ps.idle, v = VIEWS[view];
+  sx.drawImage(still, (160 - SW) / 2, 0, SW, 60, 0, 0, SW, 60);
+  const wag = n => (t % 48 < 20 && (t >> 1) % 2) ? 'wag' : (t % 64 === n ? 'blink' : 'idle');
+  shadow(sx, a + 17, 52, 24); blit(sx, petSprite(d1, wag(20)), a, 26);
+  shadow(sx, g + 16, 50, 16); blit(sx, sprite(L, v, v !== 'up' && t % 32 === 31 ? 'blink' : 'idle'), g, 14, v === 'left');
+  shadow(sx, b + 17, 52, 24); blit(sx, petSprite(d2, wag(44)), b, 26, true);
+}
+setInterval(() => { if (walking || !reduce.matches) { tick++; drawScene(); } }, 125);
+
+// ------------------------------------------------ fitting the pixels to the screen
+const turnBox = document.getElementById('turn');
+turnBox.innerHTML = VIEWS.map(v => `<figure><canvas width="32" height="40" data-v="${v}"></canvas><figcaption>${v === 'down' ? 'front' : v === 'up' ? 'back' : v}</figcaption></figure>`).join('');
+function fit() {
+  const avail = scene.parentElement.clientWidth, cap = Math.floor(innerHeight * .5 / 60);
+  const sw = Math.floor(avail / 160) < 3 && Math.floor(avail / 120) > Math.floor(avail / 160) ? 120 : 160;
+  const k = Math.max(2, Math.min(Math.floor(avail / sw), cap, 7));
+  if (sw !== SW) { SW = sw; scene.width = sw; drawScene(); }
+  scene.style.width = SW * k + 'px'; scene.style.height = 60 * k + 'px';
+  const tk = Math.max(2, Math.min(4, Math.floor((turnBox.clientWidth - 30) / 4 / 34)));
+  for (const c of turnBox.querySelectorAll('canvas')) { c.style.width = 34 * tk + 'px'; c.style.height = 42 * tk + 'px'; }
+  for (const c of document.querySelectorAll('.pet canvas')) { c.style.width = 38 * 3 + 'px'; c.style.height = 34 * 3 + 'px'; }
+}
+const ro = new ResizeObserver(fit); ro.observe(document.body);
+
+// ------------------------------------------------ controls
+const label = s => s[0].toUpperCase() + s.slice(1);
+const STYLE_NAMES = {long: 'Long', bob: 'Bob', bun: 'Bun', sweater: 'Cardigan and skirt', pinafore: 'Pinafore'};
+const swatchBg = r => `linear-gradient(135deg,${r[3]} 0 45%,${r[2]} 45% 75%,${r[1]} 75%)`;
+const rampOf = (slot, name) => ({skin: P.skin, hair: P.hair, eyes: P.eyes, coat: P.coat}[slot] || P.cloth)[name];
+function swatches(el, slot, get, set, names) {
+  el.innerHTML = names.map(n => { const r = rampOf(slot, n), rr = r.length < 4 ? [r[0], r[1], r[1], r[1]] : r;
+    return `<button type="button" data-n="${n}" aria-label="${label(n)}" title="${label(n)}" style="background:${swatchBg(rr)}"></button>`; }).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) { change(() => set(b.dataset.n)); } };
+  el._sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.n === get()));
+}
+function seg(el, names, get, set, text) {
+  el.innerHTML = names.map(n => `<button type="button" data-n="${n}">${text(n)}</button>`).join('');
+  el.onclick = e => { const b = e.target.closest('button'); if (b) change(() => set(b.dataset.n)); };
+  el._sync = () => el.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(get(b.dataset.n))));
+}
+const $ = id => document.getElementById(id), synced = [];
+for (const k of ['skin', 'eyes', 'hair', 'top', 'bottom', 'acc']) {
+  swatches($('o-' + k), k === 'top' || k === 'bottom' || k === 'acc' ? 'cloth' : k, () => L[k], n => L[k] = n, OPT[k]); synced.push($('o-' + k));
+}
+seg($('o-style'), OPT.style, n => L.style === n, n => L.style = n, n => STYLE_NAMES[n]);
+seg($('o-outfit'), OPT.outfit, n => L.outfit === n, n => L.outfit = n, n => STYLE_NAMES[n]);
+seg($('o-extras'), ['glasses', 'freckles'], n => !!L[n], n => L[n] = !L[n], label);
+synced.push($('o-style'), $('o-outfit'), $('o-extras'));
+
+const petsBox = $('pets');
+petsBox.innerHTML = PETS.map((id, i) => `<div class="pet" data-i="${i}"><canvas width="38" height="34"></canvas><div>
+  <label class="f" for="pn${i}">Name</label><input id="pn${i}" type="text" maxlength="16" autocomplete="off">
+  <p class="note">${D.pets[id].note}</p></div></div>
+  <h3>Coat</h3><div class="sw" id="pc${i}"></div><h3>Bow</h3><div class="sw" id="pb${i}"></div>`).join('<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">');
+PETS.forEach((id, i) => {
+  swatches($('pc' + i), 'coat', () => L.pets[i].coat, n => L.pets[i].coat = n, Object.keys(P.coat));
+  swatches($('pb' + i), 'cloth', () => L.pets[i].bow, n => L.pets[i].bow = n, OPT.acc);
+  synced.push($('pc' + i), $('pb' + i));
+  $('pn' + i).oninput = e => { L.pets[i].name = e.target.value; render(false); };
+});
+$('herName').oninput = e => { L.name = e.target.value; render(false); };
+
+// ------------------------------------------------ look code
+const CODE = ['skin', 'hair', 'style', 'eyes', 'outfit', 'top', 'bottom', 'acc'];
+function encode(l) {
+  const c = CODE.map(k => OPT[k].indexOf(l[k]).toString(36)).join('') + (+!!l.glasses) + (+!!l.freckles) +
+    l.pets.map(p => Object.keys(P.coat).indexOf(p.coat).toString(36) + OPT.acc.indexOf(p.bow).toString(36)).join('');
+  return 'EB1-' + c + [l.name, ...l.pets.map(p => p.name)].map(s => '~' + encodeURIComponent(s)).join('');
+}
+function decode(s) {
+  const m = /^EB1-([0-9a-z]{14})((?:~[^~]*){3})$/.exec(s.trim()); if (!m) return null;
+  const d = m[1], n = {...fresh()}, names = m[2].slice(1).split('~').map(decodeURIComponent);
+  CODE.forEach((k, i) => n[k] = OPT[k][parseInt(d[i], 36)]);
+  n.glasses = d[8] === '1'; n.freckles = d[9] === '1'; n.name = names[0];
+  n.pets = PETS.map((id, i) => ({id, name: names[i + 1], coat: Object.keys(P.coat)[parseInt(d[10 + i * 2], 36)], bow: OPT.acc[parseInt(d[11 + i * 2], 36)]}));
+  return CODE.every(k => n[k]) && n.pets.every(p => p.coat && p.bow) ? n : null;
+}
+function summary(l) {
+  const who = l.name || 'Her character';
+  return `${who}: ${l.skin} skin, ${l.hair} ${STYLE_NAMES[l.style].toLowerCase()} hair, ${l.eyes} eyes, ` +
+    `${l.outfit === 'sweater' ? `${l.top} cardigan and ${l.bottom} skirt` : `${l.top} sleeves and ${l.bottom} pinafore`}, ${l.acc} accent` +
+    `${l.glasses ? ', glasses' : ''}${l.freckles ? ', freckles' : ''}.\n` +
+    l.pets.map(p => `${p.name || 'Dog'} (${D.pets[p.id].note}): ${p.coat} and white coat, ${p.bow} bow.`).join('\n') + `\nLook code: ${encode(l)}`;
+}
+
+// ------------------------------------------------ render
+function render(redrawSprites = true) {
+  synced.forEach(el => el._sync());
+  if (redrawSprites) {
+    if (cache.size > 400) cache.clear();
+    turnBox.querySelectorAll('canvas').forEach(c => { const x = c.getContext('2d'); x.clearRect(0, 0, 32, 40); blit(x, sprite(L, c.dataset.v), 0, 0, c.dataset.v === 'left'); });
+    petsBox.querySelectorAll('.pet').forEach(el => { const c = el.querySelector('canvas'), x = c.getContext('2d'), p = L.pets[+el.dataset.i];
+      x.drawImage(still, 40, 20, 38, 34, 0, 0, 38, 34); shadow(x, 19, 28, 24); blit(x, petSprite(p, 'idle'), 2, 2); });
+    drawScene();
+  }
+  if (document.activeElement !== $('herName')) $('herName').value = L.name;
+  L.pets.forEach((p, i) => { if (document.activeElement !== $('pn' + i)) $('pn' + i).value = p.name; });
+  $('summary').value = summary(L);
+  $('undoBtn').disabled = !history.length; $('undoBtn').style.opacity = history.length ? 1 : .5;
+  try { localStorage.setItem('eb-look', JSON.stringify(L)); } catch (e) {}
+}
+function change(fn) { history.push(JSON.stringify(L)); if (history.length > 50) history.shift(); fn(); render(); }
+
+$('turnBtn').onclick = () => { if (walking) $('walkBtn').click(); view = (view + 1) % 4; drawScene(); };
+$('walkBtn').onclick = e => { walking = !walking; e.currentTarget.setAttribute('aria-pressed', walking);
+  e.currentTarget.textContent = walking ? 'Stop walking' : 'Go for a walk'; drawScene(); };
+$('randBtn').onclick = () => change(() => { const pick = a => a[Math.floor(Math.random() * a.length)];
+  for (const k of CODE) L[k] = pick(OPT[k]); L.glasses = Math.random() < .3; L.freckles = Math.random() < .3; });
+$('undoBtn').onclick = () => { if (history.length) { L = JSON.parse(history.pop()); render(); } };
+$('resetBtn').onclick = () => change(() => { const keep = L; L = fresh(); L.name = keep.name; L.pets.forEach((p, i) => p.name = keep.pets[i].name); });
+$('copyBtn').onclick = async () => {
+  try { await navigator.clipboard.writeText($('summary').value); $('msg').textContent = 'Copied.'; }
+  catch (e) { $('summary').select(); $('msg').textContent = 'Copy was blocked here: the text is selected, press Ctrl or Cmd + C.'; }
+};
+$('loadBtn').onclick = () => { const n = decode($('codeIn').value);
+  if (!n) { $('msg').textContent = 'That code does not look right. It starts with EB1-.'; return; }
+  change(() => { L = n; }); $('msg').textContent = 'Loaded.'; };
+render();
+}
+</script>
+</body>
+</html>
