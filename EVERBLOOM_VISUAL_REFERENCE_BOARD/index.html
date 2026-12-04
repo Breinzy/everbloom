@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EverBloom Visual Reference Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@400;600;800&display=swap">
+<style>
+/* VOICE: a working art-direction wall for a cozy game: warm, precise, practical.
+   IDEA: a gardener's specimen board: every reference pinned as a labelled crop, EverBloom's answer beside it.
+   PICTURE: the EverBloom style-target screen, large, inside a grass band; real crops below, never descriptions.
+   COLOUR and TYPE: EverBloom 48 itself: grass G4 band, plum ink, cream paper, coral accent; Pixelify Sans + Nunito.
+   LAYOUT: hierarchy strip, analysis table, nine sections (refs then the EverBloom answer), standards, do/don't. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#fffaee,#1b1523);--paper:light-dark(#ffffff,#251d30);--ink:light-dark(#2a1d33,#f3eadb);
+  --muted:light-dark(#6a5f73,#b7abc2);--line:light-dark(#e8dcc6,#3a2f47);--grass:#8cd35f;--grass2:#5bb455;
+  --coral:#d8584b;--leaf:#34905e;--plum:#2a1d33;--gold:#f2b43c;--chip:light-dark(#f8e1a8,#3d2433)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Nunito,sans-serif;line-height:1.05;text-wrap:balance;margin:0;font-variant-ligatures:none}
+h1{font-size:clamp(34px,5vw,52px)}h2{font-size:clamp(26px,3.4vw,36px)}h3{font-size:20px}
+img{image-rendering:pixelated;display:block;max-width:100%;height:auto}
+img.smooth{image-rendering:auto}
+a{color:inherit}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--grass);color:var(--plum);position:relative}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:center}
+.hero p{margin:14px 0 0;font-size:17px;max-width:46ch}
+.hero .shot{border:6px solid var(--plum);border-radius:10px;box-shadow:0 10px 0 #2b6468}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.chip{background:#fffaee;border:2px solid var(--plum);border-radius:999px;padding:3px 12px;font-weight:800;font-size:14px;white-space:nowrap}
+.alert{margin-top:18px;background:#fffaee;border:3px dashed var(--coral);border-radius:10px;padding:12px 14px;font-size:15px}
+.alert b{color:#9d3a4b}
+nav.scroll{position:sticky;top:0;z-index:5;background:var(--plum);display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);scrollbar-width:thin}
+nav.scroll a{flex:none;color:#fffaee;text-decoration:none;font-weight:700;font-size:14px;padding:6px 10px;border-radius:6px}
+nav.scroll a:hover,nav.scroll a:focus-visible{background:#45386f;outline:none}
+html{scroll-padding-top:64px}
+.lede{color:var(--muted);max-width:70ch;margin:10px 0 0}
+.tiers{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-top:22px}
+.tier{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:14px}
+.tier .n{font-family:"Pixelify Sans";font-size:28px;color:var(--coral)}
+.tier h3{margin:4px 0 6px}.tier p{margin:0;font-size:14px;color:var(--muted)}
+.tier.primary{border:3px dashed var(--coral)}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--paper)}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+thead th{font-family:"Pixelify Sans";font-size:16px;background:var(--chip)}
+tbody th{font-weight:800;white-space:nowrap}
+.scroll{overflow-x:auto}
+.section{border-top:6px solid var(--grass2)}
+.section .head{display:flex;gap:14px;align-items:baseline}
+.section .num{font-family:"Pixelify Sans";font-size:40px;color:var(--grass2)}
+.refs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px;margin-top:22px}
+figure{margin:0;background:var(--paper);border:2px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+figure .pic{background:#efe6d3;display:flex;align-items:center;justify-content:center;padding:10px;cursor:zoom-in;flex:1}
+figure.wide{grid-column:span 2}
+figcaption{padding:10px 12px 12px;font-size:14px}
+.src{display:inline-block;font-weight:800;font-size:12px;border-radius:6px;padding:1px 8px;margin-bottom:6px;color:#fff}
+.bs{background:#1c986a}.sr{background:#6b54b1}.sdv{background:#c16b1b}.ew{background:#743410}.eb{background:#d8584b}.ca{background:#9d3a4b}
+.take{margin:4px 0 0}.take b{color:var(--leaf)}.leave{margin:4px 0 0;color:var(--muted)}.leave b{color:#9d3a4b}
+.answer{margin-top:22px;background:var(--paper);border:3px solid var(--plum);border-radius:14px;overflow:hidden}
+.answer .bar{background:var(--plum);color:#fffaee;padding:10px 14px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.answer .bar b{font-family:"Pixelify Sans";font-size:20px}
+.answer .body{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:18px;padding:16px;align-items:start}
+.answer .body.one{grid-template-columns:minmax(0,1fr)}
+.answer ul{margin:0;padding-left:18px}.answer li{margin:4px 0}
+.gifs{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;margin-top:12px}
+.gifs figure{border-width:1px}.gifs figcaption{font-size:12px;padding:6px 8px}
+.pending{border:3px dashed var(--coral);background:repeating-linear-gradient(45deg,transparent 0 12px,rgba(216,88,75,.06) 12px 24px)}
+.pending .pic{background:transparent;min-height:150px;font-family:"Pixelify Sans";font-size:22px;color:#9d3a4b;text-align:center;cursor:default}
+.pending.slim{grid-column:1/-1;border-radius:12px;padding:10px 14px;display:flex;gap:12px;flex-wrap:wrap;align-items:baseline;font-size:14px}
+.pending.slim b{font-family:"Pixelify Sans";font-size:18px;color:#9d3a4b}
+.refs{grid-auto-flow:dense}.refs.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pal{display:grid;gap:10px;margin-top:18px}
+.pal .row{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:12px;align-items:center;font-size:14px}
+.pal .row img{width:100%;height:28px;border-radius:4px}
+.spec{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:14px;margin-top:20px}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:16px}
+.card h3{margin-bottom:8px}.card ul{margin:0;padding-left:18px;font-size:15px}
+.dd{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:18px}
+.dd .do,.dd .dont{border-radius:12px;overflow:hidden;border:4px solid}
+.dd .do{border-color:#34905e}.dd .dont{border-color:#d8584b}
+.dd .lab{padding:8px 12px;font-weight:800;color:#fff;display:flex;justify-content:space-between;gap:8px}
+.dd .do .lab{background:#34905e}.dd .dont .lab{background:#d8584b}
+.dd .pic{background:#efe6d3;padding:10px;cursor:zoom-in}
+.dd p{margin:0;padding:10px 12px;font-size:14px;background:var(--paper)}
+.ddrow{margin-top:34px}
+.ddrow h3{font-size:24px}
+dialog{border:0;padding:0;background:transparent;max-width:96vw;max-height:94vh}
+dialog::backdrop{background:rgba(27,21,35,.86)}
+dialog .box{max-width:96vw;max-height:88vh;overflow:auto;background:#efe6d3;border-radius:10px}
+dialog img{max-width:none}
+dialog button{margin-top:10px;font:800 16px Nunito;min-height:44px;padding:8px 18px;border-radius:8px;border:2px solid #fffaee;background:var(--plum);color:#fffaee;cursor:pointer}
+dialog button:focus-visible{outline:3px solid var(--gold)}
+footer{font-size:14px;color:var(--muted)}
+@media(max-width:900px){.refs.two{grid-template-columns:minmax(0,1fr)}.hero .wrap{grid-template-columns:minmax(0,1fr)}.tiers{grid-template-columns:repeat(2,minmax(0,1fr))}.answer .body{grid-template-columns:minmax(0,1fr)}figure.wide{grid-column:auto}}
+@media(max-width:600px){.dd{grid-template-columns:minmax(0,1fr)}.tiers{grid-template-columns:minmax(0,1fr)}.pal .row{grid-template-columns:minmax(0,1fr)}table{font-size:13px}nav.scroll{position:static}}
+@media(prefers-reduced-motion:no-preference){figure .pic img,.dd .pic img{transition:transform .2s}figure .pic:hover img{transform:scale(1.015)}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <h1>EverBloom visual reference board</h1>
+      <p>What each reference teaches, measured and cropped, with EverBloom's own answer drawn beside it on one 16 px grid, in one 48-colour palette.</p>
+      <div class="chips">
+        <span class="chip">2D top-down</span><span class="chip">16×16 tiles</span><span class="chip">EverBloom 48 palette</span><span class="chip">Player 16×24</span><span class="chip">384×216 base screen</span>
+      </div>
+      <div class="alert"><b>Concept A not received.</b> Your primary target image did not arrive with the brief, so every number here is a <em>proposal</em> derived from the other four references. Drop it in at <code>reference/concept_a.png</code> and run the calibration checklist in the Art Bible (§12). Where Concept A disagrees, Concept A wins.</div>
+    </div>
+    <div>
+      <img class="shot" src="img/eb/mockup_4x.png" width="1536" height="864" alt="EverBloom style-target mockup: cottage, tilled field, path, pond, trees, player, cow, sheep and chickens in 16px pixel art" data-zoom>
+    </div>
+  </div>
+</header>
+
+<nav class="scroll" aria-label="Sections">
+  <a href="#hierarchy">Hierarchy</a><a href="#analysis">A · Analysis</a><a href="#s1">1 Environment</a><a href="#s2">2 Terrain</a><a href="#s3">3 Trees</a><a href="#s4">4 Buildings</a><a href="#s5">5 Player</a><a href="#s6">6 Animals</a><a href="#s7">7 Animation</a><a href="#s8">8 Palette</a><a href="#s9">9 Small objects</a><a href="#standards">C · Standards</a><a href="#dodont">D · Do / Don't</a><a href="#sources">Sources</a>
+</nav>
+
+<main>
+<section class="band" id="hierarchy">
+  <div class="wrap">
+    <h2>Each reference has one job, and nothing more</h2>
+    <p class="lede">We take a specific lesson from each source and deliberately leave the rest. Mixing every trait would give five styles on one screen.</p>
+    <div class="tiers" id="tiers"></div>
+  </div>
+</section>
+
+<section class="band" id="analysis" style="background:var(--paper)">
+  <div class="wrap">
+    <h2>A · The references disagree on density, and EverBloom picks 16 px</h2>
+    <p class="lede">Measured from the public store and press screenshots by detecting each image's native pixel grid (run-length analysis), then counting colours and bounding boxes at 1×. Eastward figures are estimates (JPEG, colour-graded).</p>
+    <div class="scroll" style="margin-top:18px"><table id="analysisTable"></table></div>
+  </div>
+</section>
+
+<div id="sections"></div>
+
+<section class="band" id="standards" style="background:var(--paper)">
+  <div class="wrap">
+    <h2>C · EverBloom's own style, in numbers</h2>
+    <p class="lede">These are the proposed standards the style tests above were built with. Full rules, rationale and checklists live in <code>EVERBLOOM_ART_BIBLE.md</code>.</p>
+    <div class="spec" id="spec"></div>
+    <figure style="margin-top:22px"><div class="pic"><img src="img/eb/scale_reference.png" width="2128" height="1074" alt="EverBloom sprite scale reference: every style-test sprite on a 16px grid with dimensions" data-zoom></div>
+      <figcaption><span class="src eb">EverBloom</span> <b>EVERBLOOM_SPRITE_SCALE_REFERENCE.png</b>: every sprite on the shared grid, the player-height line, and how the player is built.</figcaption></figure>
+  </div>
+</section>
+
+<section class="band" id="dodont">
+  <div class="wrap">
+    <h2>D · Do / Don't: the five ways the style breaks</h2>
+    <p class="lede">Every "don't" below is the same EverBloom art with one rule broken, so the difference you see is that rule alone.</p>
+    <div id="ddList"></div>
+  </div>
+</section>
+
+<section class="band" id="sources" style="background:var(--paper)">
+  <div class="wrap">
+    <h2>Sources and usage</h2>
+    <p class="lede">Reference crops come from public store pages and official press material. They are © their owners, kept for internal study only: never trace them, ship them, or redistribute them. The Bloomseed licence forbids redistributing its assets even when modified. EverBloom art must be drawn from scratch to these standards.</p>
+    <div class="scroll" style="margin-top:14px"><table id="srcTable"></table></div>
+    <footer style="margin-top:18px">Board generated by <code>tools/artgen/build_all.py</code> (EverBloom visuals) and <code>tools/artgen/build_refs.py</code> (reference crops). Rebuild both after changing the palette or sprites.</footer>
+  </div>
+</section>
+</main>
+
+<dialog id="zoomDlg" aria-label="Zoomed image"><div class="box"><img id="zoomImg" alt=""></div><button id="zoomClose" type="button">Close</button></dialog>
+
+<script>
+{
+const TIERS=[
+  {n:'1',t:'Concept A',r:'Primary visual target',p:'Overall mood, colour temperature, final say on every conflict. Not received yet.',cls:'primary'},
+  {n:'2',t:'Bloomseed',r:'Animals, animation, asset construction',p:'Round chunky animals, short honest animation cycles, 4–8 colours per object.'},
+  {n:'3',t:'Star Realms',r:'Environment, trees, buildings, terrain',p:'Hue-shifted foliage, coloured outlines on the world, shingle and timber construction.'},
+  {n:'4',t:'Stardew Valley',r:'World readability, character scale',p:'Player ≈ 1.4–2 tiles, a clear ground plane, props that tell a farm story.'},
+  {n:'5',t:'Eastward',r:'Optional: shading sophistication',p:'Only contact shadows, warm emissive light and AO. Not its density or post-processing.'}
+];
+const ANALYSIS={cols:['','Bloomseed','Star Realms','Stardew Valley','Eastward','EverBloom (proposal)'],rows:[
+ ['Pixel density','16×16 tiles. Store images ×4–×9','24×24 tiles (+ a ×2 copy). Store images ×4','16×16 tiles. Screen ≈ 480×270 art px at ×4','≈16 px-class grid, ×4 (estimate)','<b>16×16 tiles</b>. Base screen 384×216, integer scale only'],
+ ['Sprite scale (player)','Body base ≈ 15×18 px (≈1.1 tiles)','Witch ≈ 24×42 px incl. hat (body ≈ 26)','Farmer ≈ 16×32 px (2 tiles)','≈ 18×38 px (estimate)','<b>16×24 frame</b>, body 12×22 (≈1.4 tiles)'],
+ ['Outline','1 px pure black on everything','1 px hue-shifted colour per material (indigo on foliage, dark brown on wood)','Selective dark coloured lines, inconsistent','Mostly none. Value and AO carry form','<b>3 tiers</b>: INK on actors and touchables; ramp-dark on world objects; none on ground'],
+ ['Palette size','≈ 49 colours in a full scene','≈ 33 colours in a full scene','1,400+ unique colours per screen','Hundreds, colour-graded','<b>48 fixed colours</b>. Under 40 per screen in practice'],
+ ['Colour relationships','Saturated mint greens (#68db7d), peach path, teal darks','Green → teal → blue → indigo shadow ramp; violet roof accent','Warm ochre ground, saturated greens, many browns','Warm, graded, desaturated','Ground calmer than actors; shadows lean blue/violet, highlights lean yellow'],
+ ['Shading','Flat cel, 3–4 tones, top-lit','4–5 tones, strong hue shift, clustered leaf texture','4–6 tones plus heavy texture','Many tones, AO, cast shadows, post FX','<b>3 tones + 1 highlight</b>, top-left light, no gradients, no pillow shading'],
+ ['Character proportions','≈ 2 heads (head ≈ 50%)','≈ 2.2 heads, big hat silhouette','≈ 3 heads','≈ 3–3.5 heads','<b>2 heads</b> (head 11 px = body 11 px)'],
+ ['Animal proportions','Chibi and round: cow front ≈ 20×22, chicken ≈ 13×15','none in pack','Farm-real: chicken 16×16, cow 32×32','none','Chunky: chicken 16×16, sheep 24×24, cow 32×24'],
+ ['Tree construction','Dome of scalloped clumps, black line, ≈ 54×56, stub trunk','Leaf clusters, indigo outline, tall trunk with root flare','Dense leaf texture, 3×5+ tiles','not used','<b>48×64</b>: clumps drawn back-to-front, G0 outline, visible trunk'],
+ ['Terrain texture','Flat fill, sparse “v” tufts, scalloped edge','Flat fill, sparse tufts, lip + shadow edges, water bank','High-frequency speckle everywhere','Heavy texture and lighting','Flat G4/B4 fill, ≈ 1 tuft per 3 tiles, G3 lip + B3 shadow'],
+ ['Object detail density','Low: 4–8 colours per object','Medium: 7–10 colours','High: 10–20+','Very high','<b>≤ 8 colours per prop</b>, ≤ 10 per animal, ≤ 16 per character']
+]};
+const SECTIONS=[
+ {id:'s1',n:'1',t:'Environment',two:1,h:'One calm ground plane, a few strong landmarks',refs:[
+   {src:'img/ref/env_bloomseed.png',s:'bs',l:'Bloomseed · scene (×2)',take:'Very calm ground: one flat grass colour and tufts about every 2–3 tiles, so animals and props pop.',leave:'Pure-black outlines on every object feel heavy across a whole screen.'},
+   {src:'img/ref/env_starrealms.png',s:'sr',l:'Star Realms · cottage clearing (×2)',take:'A dark, cool forest wall framing a bright clearing; hue-shifted foliage; the cottage as focal landmark.',leave:'24 px tile density (EverBloom is 16 px).'},
+   {src:'img/ref/env_stardew.png',s:'sdv',l:'Stardew Valley · farm (×2, press kit)',take:'Readability at 480×270: player ≈ 2 tiles, clear paths, crops on a strict grid.',leave:'Texture noise and 1,400+ colours per screen.'},
+   {src:'img/ref/env_eastward.png',s:'ew',l:'Eastward · town (optional)',take:'Warm lamp light, contact shadows under every object, layered set dressing.',leave:'Colour grading, post-processing and the detail density. Not solo-dev friendly.',smooth:1}],
+  ans:{imgs:[['img/eb/mockup_4x.png','EverBloom style-target mockup at ×4']],pts:['One 384×216 screen = 24 × 13.5 tiles, shown at ×4.','Ground uses 3 colours (G3–G5) at rest; landmarks (cottage, trees, pond) carry the colour.','Actors and touchables wear the INK outline; the world wears its own ramp-dark outline.','Back trees overlap the top edge to frame the clearing (Star Realms lesson).']}},
+ {id:'s2',n:'2',t:'Terrain and ground tiles',h:'Flat ground, sparse tufts, rounded scalloped edges',refs:[
+   {src:'img/ref/ter_bloomseed.png',s:'bs',l:'Bloomseed · path cut into grass (×4)',take:'The path is a flat fill; the grass edge is a scalloped lip with small teeth; corners are rounded.',leave:'The very dark teal edge. EverBloom uses a softer G3 lip.'},
+   {src:'img/ref/ter_starrealms_path.png',s:'sr',l:'Star Realms · path and grass (×4)',take:'A grass lip plus a 1 px shadow where grass overhangs the path; two-tone tufts.',leave:'24 px grid.'},
+   {src:'img/ref/ter_starrealms_water.png',s:'sr',l:'Star Realms · pond (×4)',take:'Water bank = grass lip, earth band, dark bank shadow, then a light foam rim. Lily pads as decals.',leave:'Its blue (#6ccde8-ish) is lighter than ours; keep EverBloom A1.'},
+   {src:'img/ref/ter_stardew_edge.png',s:'sdv',l:'Stardew · grass to dirt edge (×4)',take:'Grass edges are irregular clumps, never straight tile seams.',leave:'Per-pixel speckle on every surface.'},
+   {src:'img/ref/ter_stardew_soil.png',s:'sdv',l:'Stardew · tilled soil (×3)',take:'Tilled soil = darker patches with crisp tile edges; crops sit on the tile grid.',leave:'Texture density.'},
+   {src:'img/ref/ter_eastward.png',s:'ew',l:'Eastward · garden ground (optional)',take:'Soft grass clumps breaking edges; darker ground under plants (AO).',leave:'Noise and graded colour.',smooth:1}],
+  ans:{imgs:[['img/eb/terrain_tiles_6x.png','EverBloom base tiles at ×6'],['img/eb/terrain_edges_5x.png','EverBloom terrain edges at ×5']],pts:['Base tiles: grass (4 variants), path (3), tilled dry/wet, water.','Paths and ponds are drawn as rounded blobs, not square tiles: G3 lip, teeth every ~4 px, B3 1 px shadow.','Pond bank: G3 lip, B2/B1 earth band, A0 bank shadow, A2 foam rim, A2/A3 ripples.','Tilled plots stay crisp rectangles (they are man-made).']}},
+ {id:'s3',n:'3',t:'Trees and vegetation',h:'Trees are stacked leaf clumps with blue-shifted shade',refs:[
+   {src:'img/ref/tree_bloomseed.png',s:'bs',l:'Bloomseed · trees (×3)',take:'Canopy = round clumps drawn back-to-front; each clump casts a 1 px dark line on the one behind. Seasonal recolour by palette swap.',leave:'Black outline and the stub trunk.'},
+   {src:'img/ref/tree_bloomseed_bushes.png',s:'bs',l:'Bloomseed · bushes (×4)',take:'Bushes reuse the tree recipe at 1–2 tiles.',leave:'Spiky variant reads as a different style.'},
+   {src:'img/ref/tree_starrealms.png',s:'sr',l:'Star Realms · tree (×4)',take:'Shade runs green → teal → blue → indigo; indigo outline; tall trunk with root flare.',leave:'Noisy cluster texture (we keep clusters sparse).'},
+   {src:'img/ref/tree_starrealms_forest.png',s:'sr',l:'Star Realms · forest wall (×3)',take:'Overlapping canopies make a solid wall with a cool shadow ground beneath.',leave:'Nothing; this is the forest-edge recipe.'},
+   {src:'img/ref/tree_stardew.png',s:'sdv',l:'Stardew · oak (×3)',take:'Trees tower over the player (3×5+ tiles) and frame the screen.',leave:'Per-leaf noise.'},
+   {src:'img/ref/tree_stardew_blossom.png',s:'sdv',l:'Stardew · blossom (×3)',take:'A blossom tree as a seasonal colour landmark.',leave:'Detail density.'}],
+  ans:{imgs:[['img/eb/vegetation_4x.png','EverBloom trees, bushes and rocks at ×4']],pts:['Tree 48×64 (3×4 tiles): 11 clumps, ramp G1–G5, outline G0 (blue-indigo).','Blossom variant = the same shape with the Blossom ramp; outline R0.','Bush 20×18 and boulder 28×18 use the same recipe and the same outline tier.','Mirror trees freely; vary the clump layout per species, not per tree.']}},
+ {id:'s4',n:'4',t:'Buildings',h:'Buildings borrow Star Realms’ construction at 16 px density',refs:[
+   {src:'img/ref/bld_starrealms.png',s:'sr',l:'Star Realms · witch cottage (×3)',take:'Rounded shingle rows, timber frame, warm glowing windows, chimney; outlined in its own dark ramp.',leave:'Violet roof as a default (violet stays rare in EverBloom).'},
+   {src:'img/ref/bld_stardew.png',s:'sdv',l:'Stardew · farmhouse (×3)',take:'Scale: door ≈ 1 tile wide and 1.5–2 tiles tall; porch and props make it read as home.',leave:'Wood-grain texture density.'},
+   {src:'img/ref/bld_eastward.png',s:'ew',l:'Eastward · bathhouse (optional)',take:'Emissive lanterns and a stone footing that grounds the wall.',leave:'Ornament density.',smooth:1}],
+  ans:{imgs:[['img/eb/cottage_4x.png','EverBloom cottage with the player for scale at ×4']],pts:['Cottage 80×80 (5×5 tiles); door opening 16×24 (player is 22 px).','Roof: 6×5 scalloped shingles in R0–R3, ridge highlight, eave shadow on the wall.','Plaster N0/N1 + timber B1/B2 + stone footing S1–S3; flower boxes for coziness.','Outline B0 (world tier), plus a 4 px ink-alpha contact shadow on the shaded side.']}},
+ {id:'s5',n:'5',t:'Player character',h:'A 16×24 chibi that reads at a glance',refs:[
+   {src:'img/ref/chr_bloomseed.png',s:'bs',l:'Bloomseed · body base, 4 directions (×4)',take:'≈15×18 px, 2 heads tall: very readable when small.',leave:'Too blank for a hero; no hair or costume silhouette.'},
+   {src:'img/ref/chr_starrealms.png',s:'sr',l:'Star Realms · witch (×6)',take:'Chibi proportions, one strong silhouette shape (hat), coloured outlines, 1 px eyes and blush.',leave:'42 px height on a 24 px grid.'},
+   {src:'img/ref/chr_starrealms_variants.png',s:'sr',l:'Star Realms · skin variants (×4)',take:'Three skin tones from one sprite by palette swap.',leave:'n/a'},
+   {src:'img/ref/chr_stardew.png',s:'sdv',l:'Stardew · farmers (×5–6)',take:'The player reads on busy ground through contrast (blue overalls, straw hat).',leave:'3-head realism at 16×32 (more frames and costume work per sprite).',wide:1},
+   {src:'img/ref/chr_eastward.png',s:'ew',l:'Eastward · cast (optional)',take:'Colour-blocked outfits and distinct silhouettes per character.',leave:'≈3.5-head proportions and shading detail.',smooth:1}],
+  ans:{imgs:[['img/eb/player_sheet_6x.png','EverBloom player sheet at ×6']],gifs:[['img/eb/anim_player_walk_down.gif','walk ↓ 8 fps'],['img/eb/anim_player_walk_right.gif','walk → 8 fps']],pts:['Frame 16×24, body 12×22, pivot bottom-centre; head 11 px = body 11 px.','Coral tunic + cloth-blue trousers: never grass or path colours.','Signature: a sprout hair clip (the "bloom" motif) that also helps the silhouette.','Views: down, up, right; left = mirror. 16 colours max.']}},
+ {id:'s6',n:'6',t:'Animals',h:'Round, chunky animals built like Bloomseed’s',refs:[
+   {src:'img/ref/ani_bloomseed.png',s:'bs',l:'Bloomseed · cow and chicken idle (×6)',take:'Round, chunky bodies; 1–2 px faces; 3 tones plus outline.',leave:'Pure-black outline (EverBloom ink is plum-black #2a1d33).',wide:1},
+   {src:'img/ref/ani_bloomseed_scene.png',s:'bs',l:'Bloomseed · animals in scene (×5)',take:'Poses read even lying down; a soft drop shadow grounds every animal.',leave:'n/a'},
+   {src:'img/ref/ani_stardew.png',s:'sdv',l:'Stardew · cow (×6)',take:'Farm-true scale: a cow is about 2 tiles long and clearly bigger than the player.',leave:'Realistic proportions and texture.'},
+   {pending:1,wide:1,l:'Star Realms has no animals',take:'The Cozy Forest Pack contains no animals. Use Bloomseed for animal construction.'}],
+  ans:{imgs:[['img/eb/animals_5x.png','EverBloom chicken, sheep and cow, two frames each, at ×5']],gifs:[['img/eb/anim_chicken_peck.gif','chicken peck'],['img/eb/anim_sheep_breathe.gif','sheep breathe'],['img/eb/anim_cow_blink.gif','cow blink']],pts:['Chicken 16×16 (≈ knee-to-hip height of the player).','Sheep 24×24; cow 32×24 (back ≈ player chest).','Side views, mirrored for left/right; INK outline added automatically for consistency.','Whites use N0/N1 with cool S3/S2 shade (hue-shifted, never grey-brown).']}},
+ {id:'s7',n:'7',t:'Animation',h:'Few frames, honest timing, whole-pixel motion',refs:[
+   {src:'img/ref/anim_bloomseed_walk.gif',s:'bs',l:'Bloomseed · 4-direction walk (×3, 100 ms)',take:'Short cycles, 1 px body bob, arms and legs swap in big readable steps.',leave:'n/a',wide:1},
+   {src:'img/ref/anim_bloomseed_slime.gif',s:'bs',l:'Bloomseed · slime actions (×6)',take:'Squash and stretch in 2–3 frames; a white flash frame on hit.',leave:'n/a'},
+   {src:'img/ref/anim_bloomseed_bat.gif',s:'bs',l:'Bloomseed · bat (×5)',take:'Wing cycles stay inside one silhouette; attack is readable from the pose alone.',leave:'n/a'},
+   {src:'img/ref/anim_starrealms_witch.gif',s:'sr',l:'Star Realms · witch idle and walk (×4, 200 ms)',take:'Slow, cozy idle; colour variants through palette swaps.',leave:'n/a',wide:1}],
+  ans:{imgs:[['img/eb/animation_strips.png','EverBloom animation frame strips with timing']],gifs:[['img/eb/anim_water.gif','water 4 f · 200 ms']],pts:['Walk: 4 frames @ 125 ms (8 fps); contact frames drop the body 1 px.','Idles: 2–4 frames @ 250–500 ms. Run: 6 frames @ 83 ms.','Animals: idle 2, walk 4, eat 2–3, sleep 2.','Motion in whole art pixels only; no rotation, no sub-pixel moves, no non-integer scaling.']}},
+ {id:'s8',n:'8',t:'Colour palette',h:'48 colours, hue-shifted ramps, ground calmer than actors',palettes:1,
+  ans:{imgs:[['img/eb/palette.png','EverBloom 48 master palette']],pts:['14 ramps, each running dark → light with a hue shift (shade → blue/violet, light → yellow).','Grass base G4 #8cd35f sits between Bloomseed’s mint and Star Realms’ yellow-green.','INK #2a1d33 replaces pure black everywhere.','Import files: art/palette/everbloom48.gpl, .pal, .hex, .png.']}},
+ {id:'s9',n:'9',t:'Small decorative objects',h:'If you can touch it, it gets the ink outline',refs:[
+   {src:'img/ref/obj_bloomseed_rocks.png',s:'bs',l:'Bloomseed · rocks, stumps, logs (×3)',take:'4–5 colours per object; simple top-lit forms; consistent outline.',leave:'Black outline.'},
+   {src:'img/ref/obj_bloomseed_food.png',s:'bs',l:'Bloomseed · food items (×3)',take:'Pickups read at 10–14 px with a strong silhouette and 1 px highlight.',leave:'n/a'},
+   {src:'img/ref/obj_bloomseed_tools.png',s:'bs',l:'Bloomseed · tool tiers (×3)',take:'Tool upgrades = the same sprite with a material palette swap.',leave:'n/a'},
+   {src:'img/ref/obj_starrealms.png',s:'sr',l:'Star Realms · crates, barrel, sign, flower, rock (×4)',take:'Hue-shifted wood ramps; props sit on soft contact shadows.',leave:'24 px size.',wide:1},
+   {src:'img/ref/obj_starrealms_chests.png',s:'sr',l:'Star Realms · chest colours (×3)',take:'One chest, ten palette swaps.',leave:'n/a'},
+   {src:'img/ref/obj_stardew.png',s:'sdv',l:'Stardew · farm props (×3)',take:'Props tell the farm’s story (beehives, mailbox, chests, stumps).',leave:'Texture density.',wide:1},
+   {src:'img/ref/obj_eastward.png',s:'ew',l:'Eastward · lanterns (optional)',take:'An emissive core plus a warm glow halo makes light sources read.',leave:'Graded colour.',smooth:1}],
+  ans:{imgs:[['img/eb/props_6x.png','EverBloom props at ×6']],pts:['Barrel 12×12, crate 14×13, sign 14×11, fence 16×13 per tile, flower 7×6, turnip 9×9.','≤ 8 colours per prop; 3 tones + highlight.','Touchable (open, read, pick up, break): INK outline. Fences are world (B0). Flowers are ground decals (no outline).','Crop stages read by silhouette first: sprout, leaves, bulb.']}}
+];
+const PALS=[['Bloomseed','img/ref/pal_bs_scene.png','49 colours / scene'],['Star Realms','img/ref/pal_sr_scene.png','33 colours / scene'],['Stardew Valley','img/ref/pal_sdv_farm.png','1,443 colours / screen'],['Eastward','img/ref/pal_ew_town.png','hundreds (graded)']];
+const SPEC=[
+ ['Pixel scale',['Tile 16×16. One art pixel = one grid unit everywhere.','Base screen 384×216 (24×13.5 tiles).','Integer scale only (×3 720p, ×5 1080p; phones: pick the scale that shows 11–15 tiles vertically).','Camera and sprites snap to the art-pixel grid.']],
+ ['Palette',['EverBloom 48 (art/palette/). No off-palette colours.','The only translucency: drop shadows = INK @ 30%.','Ground ≤ 3 visible greens at rest; actors may use any ramp.','Night and seasons via palette-swap/LUT, not new colours.']],
+ ['Character',['Frame 16×24, body 12×22, pivot (8, 23).','2 heads tall; eyes 1×2 px; ≤ 16 colours.','4 views (left = mirror); NPCs share the body base.','Clothes contrast with grass and path.']],
+ ['Animals',['Small (chicken, cat, duck): 16×16.','Medium (sheep, pig, goat, dog): 24×24.','Large (cow, horse): 32×24 or 32×32.','≤ 10 colours, side views mirrored, INK outline.']],
+ ['Environment objects',['Tree 48×64; sapling 32×48; bush 16–24 wide.','Building 80×80 class (5×5 tiles); door 16×24.','Props 8–16 px; boulder 28×18; fence 16 px modules.','Ground decals ≤ 8×8, no outline.']],
+ ['Outline and shading',['Tier 1 INK: actors, pickups, interactables.','Tier 2 ramp-dark: trees (G0), buildings/fences (B0), roofs (R0), boulders (S0).','Tier 3 none: ground, decals.','Light top-left; 3 tones + 1 highlight; hue-shift; no gradients, pillow shading or sprite dithering.']],
+ ['Animation',['Walk 4 f @ 125 ms; run 6 f @ 83 ms; idle 2–4 f @ 250–500 ms.','1 px bob on walk contact frames.','Tool use 3–4 f: anticipation, hit (hold 2×), recover.','Environment loops: water 4 f @ 200 ms; flowers 2 f @ 400 ms (optional).']]
+];
+const DD=[
+ {t:'Pixel density',d:['img/dd/density_do.png','Every sprite on the same 1:1 art-pixel grid.'],x:['img/dd/density_dont.png','Half-res tree upscaled ×2, bush scaled ×1.5, barrel rotated (blurry), hi-res anti-aliased flower.']},
+ {t:'Character proportions',d:['img/dd/proportions_do.png','2-head chibi, 22 px, under a 24 px door, chicken at knee height.'],x:['img/dd/proportions_dont.png','Left: realistic 5-head figure, face unreadable at 16 px. Right: bobble-head, body too small to animate.']},
+ {t:'Compatible vs incompatible object styles',d:['img/dd/objects_do.png','Same light (top-left), same INK outline, 3 tones, EverBloom 48.'],x:['img/dd/objects_dont.png','Smooth gradient barrel · pillow-shaded crate with 2 px black line · desaturated sign without outline · rock lit from the bottom-right · dithered off-palette mushroom.']},
+ {t:'Appropriate vs excessive environmental detail',d:['img/dd/detail_do.png','Calm ground (≈ 1 tuft per 3 tiles); the player and chicken pop.'],x:['img/dd/detail_dont.png','Noisy grass, speckled path and props everywhere: the actors disappear.']},
+ {t:'Mobile readability: camera zoom',d:['img/dd/mobile_do.png','≈ 12 tiles visible vertically on a phone; the player is ≈ 11% of screen height.'],x:['img/dd/mobile_dont_zoom.png','≈ 24 tiles visible: the player is a 22 px speck and the HUD text is unreadable.']},
+ {t:'Mobile readability: player contrast',d:['img/dd/mobile_do.png','Warm tunic and blue trousers with an INK outline against green and tan ground.'],x:['img/dd/mobile_dont_contrast.png','Green clothes and a green outline on grass (bottom centre): the player camouflages.']}
+];
+const SRC=[
+ ['Bloomseed (Cocophany)','16×16 asset pack, itch.io store media','https://cocophany.itch.io/bloomseed','Credit required; no redistribution of the pack or its contents, even modified.'],
+ ['Star Realms: Cozy Forest Pack (Kerrie Lake)','24×24 tileset, itch.io store media and devlog','https://kerrielake.itch.io/star-realms-cozy-forest-pack','Licence: see the pack’s licensing agreement (no AI or AI training use).'],
+ ['Stardew Valley (ConcernedApe)','Official press kit and website screenshots','https://www.stardewvalley.net/press/','© ConcernedApe. Reference only.'],
+ ['Eastward (Pixpil / Chucklefish)','Official website feature images','https://eastwardgame.com/','© Pixpil / Chucklefish. Reference only.'],
+ ['Concept A (EverBloom)','Primary target, not received','reference/concept_a.png','Add the file and re-run the calibration checklist.']
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const srcName={bs:'Bloomseed',sr:'Star Realms',sdv:'Stardew Valley',ew:'Eastward'};
+document.getElementById('tiers').innerHTML=TIERS.map(t=>`<div class="tier ${t.cls||''}"><div class="n">${t.n}</div><h3>${t.t}</h3><p><b>${t.r}.</b> ${t.p}</p></div>`).join('');
+document.getElementById('analysisTable').innerHTML=`<thead><tr>${ANALYSIS.cols.map(c=>`<th scope="col">${c}</th>`).join('')}</tr></thead><tbody>${ANALYSIS.rows.map(r=>`<tr><th scope="row">${r[0]}</th>${r.slice(1).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody>`;
+const fig=r=>r.pending?`<figure class="pending ${r.wide?'wide':''}"><div class="pic">${esc(r.l)}</div><figcaption>${esc(r.take)}</figcaption></figure>`:
+ `<figure class="${r.wide?'wide':''}"><div class="pic"><img ${r.smooth?'class="smooth"':''} src="${r.src}" alt="${esc(r.l)}" loading="lazy" data-zoom></div><figcaption><span class="src ${r.s}">${srcName[r.s]}</span><br><b>${esc(r.l)}</b><p class="take"><b>Take:</b> ${esc(r.take)}</p>${r.leave&&r.leave!=='n/a'?`<p class="leave"><b>Leave:</b> ${esc(r.leave)}</p>`:''}</figcaption></figure>`;
+const conceptSlot=`<div class="pending slim"><b>Concept A · pending</b><span>Pin the matching crop of your primary target here. It overrides every reference in this section.</span></div>`;
+document.getElementById('sections').innerHTML=SECTIONS.map(s=>{
+ const refs=s.palettes?`<div class="pal">${PALS.map(p=>`<div class="row"><b>${p[0]}</b><img src="${p[1]}" alt="${p[0]} dominant colours" loading="lazy"><span>${p[2]}</span></div>`).join('')}<div class="row"><b>EverBloom 48</b><img src="img/eb/palette_strip.png" alt="EverBloom palette strip" loading="lazy"><span>48 colours, fixed</span></div></div><p class="lede">Strips show each reference’s most-used colours, grouped by hue. Bloomseed and Star Realms prove a cozy screen needs only ~30–50 colours; Stardew’s 1,400+ come from per-sprite palettes and blended lighting.</p>`:
+  `<div class="refs ${s.two?'two':''}">${conceptSlot}${s.refs.map(fig).join('')}</div>`;
+ const a=s.ans;
+ return `<section class="band section" id="${s.id}"><div class="wrap"><div class="head"><span class="num">${s.n}</span><h2>${esc(s.t)}: ${esc(s.h)}</h2></div>${refs}
+ <div class="answer"><div class="bar"><b>EverBloom answer</b><span>style test, not final art</span></div><div class="body">
+ <div>${a.imgs.map(i=>`<div class="pic" style="background:#efe6d3;padding:10px;border-radius:8px;margin-bottom:10px;cursor:zoom-in"><img src="${i[0]}" alt="${esc(i[1])}" loading="lazy" data-zoom></div>`).join('')}
+ ${a.gifs?`<div class="gifs">${a.gifs.map(g=>`<figure><div class="pic"><img src="${g[0]}" alt="${esc(g[1])}" loading="lazy"></div><figcaption>${esc(g[1])}</figcaption></figure>`).join('')}</div>`:''}</div>
+ <ul>${a.pts.map(p=>`<li>${esc(p)}</li>`).join('')}</ul></div></div></div></section>`}).join('');
+document.getElementById('spec').innerHTML=SPEC.map(c=>`<div class="card"><h3>${c[0]}</h3><ul>${c[1].map(i=>`<li>${esc(i)}</li>`).join('')}</ul></div>`).join('');
+document.getElementById('ddList').innerHTML=DD.map(r=>`<div class="ddrow"><h3>${esc(r.t)}</h3><div class="dd">
+ <div class="do"><div class="lab"><span>Do</span></div><div class="pic"><img src="${r.d[0]}" alt="Do: ${esc(r.d[1])}" loading="lazy" data-zoom></div><p>${esc(r.d[1])}</p></div>
+ <div class="dont"><div class="lab"><span>Don't</span></div><div class="pic"><img src="${r.x[0]}" alt="Don't: ${esc(r.x[1])}" loading="lazy" data-zoom></div><p>${esc(r.x[1])}</p></div></div></div>`).join('');
+document.getElementById('srcTable').innerHTML=`<thead><tr><th>Source</th><th>What was used</th><th>Link</th><th>Licence note</th></tr></thead><tbody>${SRC.map(r=>`<tr><td><b>${esc(r[0])}</b></td><td>${esc(r[1])}</td><td>${r[2].startsWith('http')?`<a href="${r[2]}">${esc(r[2].replace('https://',''))}</a>`:`<code>${esc(r[2])}</code>`}</td><td>${esc(r[3])}</td></tr>`).join('')}</tbody>`;
+const dlg=document.getElementById('zoomDlg'),zi=document.getElementById('zoomImg');
+document.addEventListener('click',e=>{const im=e.target.closest('img[data-zoom]');if(!im||!dlg.showModal)return;zi.src=im.src;zi.alt=im.alt;zi.className=im.className;try{dlg.showModal()}catch(_){}});
+document.getElementById('zoomClose').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+}
+</script>
+</body>
+</html>
