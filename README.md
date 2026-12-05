@@ -19,6 +19,26 @@ A cozy 2D top-down game in classic, polished pixel art.
 Rebuild every image with `python3 tools/artgen/build_all.py` (needs Pillow; it measures Concept A through
 `tools/artgen/concept.py`), and the reference crops with `python3 tools/artgen/build_refs.py`.
 
+## Fresh style: one character at four pixel sizes (current direction)
+
+Restarted from the user's reference sheets: flat colour clusters with no outlines, thin limbs, big wavy hair,
+and faces whose expression lives in the brows, lids and mouth. The same original character (chestnut waves,
+daisy clip, cream puff-sleeve blouse, rose pinafore, butter rain boots) is drawn by hand at 24, 32, 48 and 64 px
+tall, each with five expressions and poses: idle smile, cheer and laugh, wave and wink, surprised, shy.
+
+| Deliverable | Description |
+|---|---|
+| [`art/explore/fresh_style/ladder.png`](art/explore/fresh_style/ladder.png) | All four sizes, five poses each, at the same 4x zoom |
+| [`art/explore/fresh_style/same_height.png`](art/explore/fresh_style/same_height.png) | The idle pose of each size zoomed to about the same height, to compare detail |
+| [`art/explore/fresh_style/expressions.gif`](art/explore/fresh_style/expressions.gif), `sprites_1x/` | Every size cycling through the expressions; every pose at 1x |
+
+![One character at four pixel sizes](art/explore/fresh_style/ladder.png)
+
+* Rebuild with `python3 tools/artgen/fresh/build_fresh.py`. Each size is its own hand-drawn module
+  (`tools/artgen/fresh/s24.py` … `s64.py`), not a resample of another.
+* Once a size is chosen, the pets, the walk and turnaround frames and the creator page get redrawn to match.
+  The Star Realms-density work below is superseded for the player and Queso.
+
 ## Style exploration: Star Realms-like density (candidate for v0.3, not adopted yet)
 
 | Deliverable | Description |
