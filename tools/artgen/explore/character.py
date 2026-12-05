@@ -1,514 +1,416 @@
-"""EverBloom starter character, style exploration at Star Realms-like density.
+"""EverBloom player character (v2, "whimsical chibi"), style exploration at Star Realms-like density.
 
-Frame 32x40 (layers drawn 1 px down so the outline fits), pivot (16, 39).
-Views: down, up, right (left = mirror). Layers: hair back, body, outfit, hair front.
+Frame 32x40 (layers drawn 1 px down so the outline fits), pivot (16, 39). About two heads tall:
+a big round head with bouncy hair and a curl on top, puff sleeves, a bell skirt, slim legs.
+Views: down, up, right (left = mirror). Layers, back to front:
+    hair back -> body -> outfit -> freckles -> hair front -> head accessory -> glasses
+Every layer is a grid of letters resolved through deep.KEYS, so the creator can recolour it.
+Slots: skin, hair, eyes; top = sleeves and bodice (or tee); bottom = skirt (or overalls);
+trim = collar, cuffs, socks; acc = sash, bows, flower, boots; shoes = Mary Janes.
 """
-from PIL import Image, ImageOps
+from PIL import ImageOps
 from deep import mirror_rows, canvas, compose
 
-F_E = "................"
-F_H = 38
+W, HH, OFF = 32, 40, 1
+GH = 38                      # grid rows (frame rows minus the outline margin)
+E16 = "." * 16
 
 
-def F_pad(rows, top=0):
-    rows = [F_E] * top + rows
-    return mirror_rows(rows + [F_E] * (F_H - len(rows)))
+def M(rows, top=0):
+    """Left halves (16 chars) -> mirrored 32-wide rows, padded to the grid height."""
+    rows = [E16] * top + rows
+    return mirror_rows(rows + [E16] * (GH - len(rows)))
 
 
-F_BODY = F_pad([
-    "............SSSS",   # 5
-    "..........SSSSSS",   # 6
-    ".........SSSSSSS",   # 7
-    ".........SSSSSSS",   # 8
-    ".........SSSSSSS",   # 9
-    ".........SSSSSSS",   # 10
-    ".........SSSSSSS",   # 11
-    ".........SSeeeSS",   # 12 flat upper lid (a sloped lid reads sad or cross)
-    ".........SSvwvSS",   # 13 sparkle in the middle of the iris
-    ".........SSvvvSS",   # 14
-    ".........sSvvvSS",   # 15
-    ".........sSxxxSS",   # 16 light glow at the bottom of the iris
-    ".........sbbSSmm",   # 17 blush; open smile (4 px, mirrored)
-    "..........ssSSSb",   # 18 tongue
-    "............kkkk",   # 19 chin line
-    "..............ks",   # 20 neck
-    F_E, F_E, F_E, F_E, F_E, F_E,     # 21-26
-    "........lS......",   # 27 hands
-    "........Ss......",   # 28
-    F_E, F_E, F_E, F_E,           # 29-32
-    ".............Ss.",   # 33 legs
-    ".............Ss.",
-    ".............Ss.",
-], top=5)
-
-F_OUTFIT_SWEATER_SKIRT = F_pad([
-    "..........EYYYYY",   # 20 shoulders + collar
-    ".........EDXYYYX",   # 21
-    "........EDCBXWXB",   # 22
-    "........DCBCDCCB",   # 23 cardigan
-    "........DCBCDCCY",   # 24 button
-    "........CBBCCCCB",   # 25
-    "........YXBBCCCY",   # 26 cuffs, button
-    "..........BBBBBB",   # 27 hem shadow
-    "..........GJJKJJ",   # 28 skirt
-    ".........GJJKKJJ",   # 29
-    ".........GJKKJJJ",   # 30
-    "........GJJKJJJG",   # 31
-    "........GGGGGGGG",   # 32 hem
-    ".............YX.",   # 33 socks
-    ".............YX.",
-    ".............XW.",
-    "............pzp.",   # 36 shoes
-    "............ggg.",   # 37
-], top=20)
-
-F_HAIR_LONG_FRONT = F_pad([
-    "...........ttttt",   # 2
-    ".........ttttyyy",   # 3
-    "........ttyyyuuu",   # 4
-    ".......rttyuuyyy",   # 5
-    ".......rtyuyyttt",   # 6
-    "......rttyytttrt",   # 7
-    "......rttyrytrty",   # 8
-    "......rtttrytrtt",   # 9
-    "......rtttrttrtr",   # 10
-    "......rttrssrsss",   # 11 bang tips + shadow on forehead
-    "......rttr.s....",   # 12
-    ".......rtt......",   # 13 side locks over the face edge
-    ".......rty......",
-    ".......rty......",
-    ".......rty......",
-    ".......rtt......",
-    "......rrt.......",
-    "......rt........",   # 19
-    ".......r........",
-], top=2)
-
-F_HAIR_LONG_BACK = F_pad([
-    ".....rrt........",   # 8
-    ".....rtt........",
-    ".....rty........",
-    ".....rty........",
-    ".....rty........",
-    ".....rty........",
-    ".....rtt........",
-    ".....rtt........",
-    ".....rrt........",
-    ".....rrtt.......",
-    ".....rtt........",   # 18
-    ".....rtt........",
-    "....rrtt........",
-    "....rtt.........",
-    "....rtt.........",
-    "....rty.........",
-    "....rty.........",
-    "....rtt.........",
-    "....rrt.........",
-    ".....rr.........",   # 27
-    ".....r..........",
-], top=8)
+def C(parts):
+    return canvas(parts, W, GH)
 
 
-S_BODY = canvas([
-    (5, 13, "SSSSSSS"),
-    (6, 11, "SSSSSSSSSSS"),
-    (7, 10, "SSSSSSSSSSSSS"),
-    (8, 9, "SSSSSSSSSSSSSSS"),
-    (9, 9, "SSSSSSSSSSSSSSS"),
-    (10, 9, "SSSSSSSSSSSSSSS"),
-    (11, 9, "SSSSSSSSSSSSSSS"),
-    (12, 9, "SSSSSSSSSSSSSSS"),
-    (13, 9, "SSSSSSSSSSeeeSS"),   # flat lid
-    (14, 9, "SSSSSSSSSSvwvSS"),   # sparkle
-    (15, 9, "SSSSSSSSSSvvvSS"),
-    (16, 9, "SSSSSSSSSsxxxSS"),   # glow
-    (17, 10, "SSSSSSSsbbSmm"),    # blush, open smile
-    (18, 11, "ssssssssSSb"),      # tongue
-    (19, 15, "kkkkkk"),
-    (20, 15, "ks"),
-    (27, 15, "lS"), (28, 15, "Ss"),
-    (33, 13, "ss.Ss"), (34, 13, "ss.Ss"), (35, 13, "ss.Ss"),
-])
-
-S_OUTFIT_SWEATER_SKIRT = canvas([
-    (20, 12, "CCCCCYYY"),
-    (21, 11, "CCCCCCYYX"),
-    (22, 11, "BCCDDCCXW"),
-    (23, 11, "BCCDCCCBC"),
-    (24, 11, "BCBDCCCBC"),
-    (25, 11, "BCBCCCCBC"),
-    (26, 11, "BBBYXXBCC"),
-    (27, 11, "BBBB..BBB"),
-    (28, 10, "GJJJKKJJJG"),
-    (29, 10, "GJJKKJJJJJG"),
-    (30, 9, "GJJJKJJJJJJG"),
-    (31, 9, "GJJKJJJJJJJG"),
-    (32, 9, "GGGGGGGGGGGG"),
-    (33, 13, "WX.YX"), (34, 13, "WX.YX"), (35, 13, "VW.XW"),
-    (36, 12, "ggg.pzpp"), (37, 12, "ggg.gggg"),
-])
-
-S_HAIR_LONG_FRONT = canvas([
-    (2, 12, "tttttttt"),
-    (3, 10, "ttttyyyyyttt"),
-    (4, 9, "ttyyyuuuyyyttt"),
-    (5, 8, "rtyyuuuyyyyttttt"),
-    (6, 8, "rtyuyyyttttyyttt"),
-    (7, 8, "rtyyttrtyyrttyyt"),
-    (8, 8, "rttttrttyrttyrtt"),
-    (9, 8, "rttrrttttrtyrtyt"),
-    (10, 8, "rtrttrtttrtyrtyr"),
-    (11, 8, "rtrtrttrrsrtsrts"),
-    (12, 8, "rtrttrtrs"),
-    (13, 8, "rtyttrtrs"),
-    (14, 8, "rtyyttrts"),
-    (15, 8, "rtyytrrs"),
-    (16, 8, "rttytrs"),
-    (17, 8, "rrttrs"),
-    (18, 9, "rrr"),
-])
-
-S_HAIR_LONG_BACK = canvas([
-    (12, 7, "rtt"),
-    (13, 6, "rttt"),
-    (14, 6, "rtyt"),
-    (15, 6, "rtyt"),
-    (16, 6, "rtyt"),
-    (17, 6, "rtyt"),
-    (18, 6, "rtytt"),
-    (19, 6, "rttyt"),
-    (20, 6, "rrtyt"),
-    (21, 6, "rrtyt"),
-    (22, 6, "rrtt"),
-    (23, 6, "rrtt"),
-    (24, 6, "rttt"),
-    (25, 6, "rrtt"),
-    (26, 7, "rtt"),
-    (27, 7, "rrt"),
-    (28, 8, "r"),
-])
+def over(*grids):
+    out = [list(r) for r in grids[0]]
+    for g in grids[1:]:
+        for y, r in enumerate(g):
+            for x, ch in enumerate(r):
+                if ch != ".":
+                    out[y][x] = ch
+    return ["".join(r) for r in out]
 
 
-B_E = "................"
-B_H = 38
-
-
-def B_pad(rows, top=0):
-    rows = [B_E] * top + rows
-    return mirror_rows(rows + [B_E] * (B_H - len(rows)))
-
-
-B_BODY = B_pad([
-    "............SSSS",   # 5
+# =============================================================== FRONT (down) ======
+F_BODY = M([
+    "............SSSS",   # 4 skull (under hair)
     "..........SSSSSS",
     ".........SSSSSSS",
-    ".........SSSSSSS",
-    ".........SSSSSSS",
-    ".........SSSSSSS",
-    ".........SSSSSSS",
-    ".........SSSSSSS",
-    ".........SSSSSSS",
-    ".........sSSSSSS",
-    ".........sSSSSSS",
-    ".........ssSSSSS",
-    "..........sSSSSS",
-    "...........sssss",   # 18
-    "............ssss",   # 19
-    "..............ss",   # 20
-    B_E, B_E, B_E, B_E, B_E, B_E,
-    "........sS......",   # 27 hands
-    "........ss......",
-    B_E, B_E, B_E, B_E,
-    ".............sS.",   # 33
-    ".............sS.",
-    ".............sS.",
-], top=5)
+    "........SSSSSSSS",
+    "........SSSSSSSS",   # 8
+    "........SSSSSSSS",
+    "........SSSSSSSS",
+    "........SSSSSSSS",
+    "........SSSSSSSS",   # 12 forehead strip under the bangs
+    "........SSeeeeSS",   # 13 flat lid
+    "........SSvwwvSS",   # 14 big sparkle
+    "........SSvwvvSS",   # 15
+    "........sSvvvvSS",   # 16
+    "........sSxxxxSS",   # 17 glow
+    "........sbbSSSmS",   # 18 blush, smile corner
+    ".........sbSSSSm",   # 19 smile
+    "..........ssSSSS",   # 20
+    "............ssss",   # 21 chin
+    "..............ss",   # 22 neck
+    E16, E16, E16, E16, E16, E16, E16, E16, E16, E16,   # 23-32
+    "...........SS...",   # 33 legs
+    "...........SS...",
+    "...........Ss...",
+], top=4)
 
-B_OUTFIT_SWEATER_SKIRT = B_pad([
-    "..........DCCCCC",   # 20
-    ".........DCCCCCC",
-    "........DCCCCCCC",
-    "........DCBCCCCC",
-    "........DCBCCCCB",
-    "........CCBCCCCB",
-    "........YXBBCCCB",
-    "..........BBBBBB",   # 27
-    "..........GJJKJJ",
-    ".........GJJKKJJ",
-    ".........GJKKJJJ",
-    "........GJJKJJJG",
-    "........GGGGGGGG",   # 32
-    ".............YX.",
-    ".............YX.",
-    ".............XW.",
-    "............gpg.",
-    "............ggg.",
-], top=20)
+F_DOME = M([
+    "............rrtt",   # 1
+    "..........rttyyy",
+    ".........rtyyuuy",   # 3 shine
+    "........rtyyuuyy",
+    ".......rtyyuyyyt",   # 5
+    ".......rtyyyttrt",
+    "......rttyttrtty",   # 7
+    "......rtttrttrtt",
+    "......rtrttrttrt",   # 9
+    "......rtrtrtrttr",
+    "......rtrtrrtrrt",   # 11 bang tips
+    "......rtr.s.r..s",   # 12
+], top=1)
+F_CURL = C([(0, 16, "tt"), (1, 15, "t"), (1, 18, "t")])          # the curl on top
 
-B_HAIR_LONG_FRONT = B_pad([
-    "...........ttttt",   # 2
-    ".........ttttyyy",
-    "........ttyyyuuu",
-    ".......rtyyuuyyy",
-    ".......rtyuyyytt",
-    "......rttyytttrt",
-    "......rttyrttrtt",
-    "......rtttrttrtt",   # 9
-    "......rtytrttrtr",
-    "......rtytrttrtt",
-    "......rtytrtyrtt",
-    "......rttyrtyrtt",
-    "......rttyrttrty",
-    ".....rrtttrttrty",
-    ".....rttttrttrtt",
-    ".....rtttrrttrtt",
-    ".....rttyrtttrtt",   # 18
-    ".....rttyrtytrtt",
-    "....rrtyyrtytrrt",
-    "....rttyyrttyrtt",
-    "....rttyrrtttrtt",
-    "....rttyrtttrrtt",
-    "....rrttrtttrttr",
-    ".....rrtrrttrrtr",   # 25
-    "......rr.rrr.rr.",
-], top=2)
-B_HAIR_LONG_BACK = [B_E * 2] * B_H
-
-
-# ---------------------------------------------------------------- arms (for short sleeves)
-def _add(rows, parts):
-    g = [list(r) for r in rows]
-    for y, x, s in parts:
-        for i, ch in enumerate(s):
-            if ch != ".":
-                g[y][x + i] = ch
-    return ["".join(r) for r in g]
-
-
-def _mirror_parts(parts):
-    """(y, x, s) on the left half -> also the mirrored copy on the right half."""
-    out = []
-    for y, x, s in parts:
-        out.append((y, x, s))
-        out.append((y, 32 - x - len(s), s[::-1]))
-    return out
-
-
-F_BODY = _add(F_BODY, _mirror_parts([(21, 9, "S"), (22, 8, "lS"), (23, 8, "lS"), (24, 8, "lS"),
-                                     (25, 8, "Ss"), (26, 8, "Ss")]))
-B_BODY = _add(B_BODY, _mirror_parts([(21, 9, "s"), (22, 8, "Ss"), (23, 8, "Ss"), (24, 8, "Ss"),
-                                     (25, 8, "ss"), (26, 8, "ss")]))
-S_BODY = _add(S_BODY, [(21, 15, "SS"), (22, 14, "lSS"), (23, 14, "lSS"), (24, 14, "lSs"),
-                       (25, 15, "Ss"), (26, 15, "Ss")])
-
-# ---------------------------------------------------------------- outfit 2: blouse + pinafore
-F_OUTFIT_PINAFORE = F_pad([
-    "..........XYYYYY",   # 20 blouse collar (trim)
-    ".........DCXYYYX",   # 21 puff sleeve (top colour)
-    "........DCCJXWXJ",   # 22 straps (bottom colour)
-    "........BCBJJYYJ",   # 23 bib
-    "..........XJKKJJ",   # 24
-    "..........XJKJJZ",   # 25 button
-    "..........XJJJJJ",   # 26
-    "..........GGGGGG",   # 27 waist
-    "..........GJJKJJ",   # 28
-    ".........GJJKKJJ",
-    ".........GJKKJJJ",
-    "........GJJKJJJG",
-    "........GGGGGGGG",   # 32
-    ".............YX.",
-    ".............YX.",
-    ".............XW.",
-    "............pzp.",
-    "............ggg.",
-], top=20)
-B_OUTFIT_PINAFORE = B_pad([
-    "..........XYYYYY",   # 20
-    ".........DCXXYYY",
-    "........DCCJXXYJ",   # 22 straps cross
-    "........BCBXJXJX",
-    "..........XXXJJX",
-    "..........XXXXJJ",
-    "..........XXXXXJ",
-    "..........GGGGGG",   # 27
-    "..........GJJKJJ",
-    ".........GJJKKJJ",
-    ".........GJKKJJJ",
-    "........GJJKJJJG",
-    "........GGGGGGGG",
-    ".............YX.",
-    ".............YX.",
-    ".............XW.",
-    "............gpg.",
-    "............ggg.",
-], top=20)
-S_OUTFIT_PINAFORE = canvas([
-    (20, 12, "XXXXXYYY"),
-    (21, 11, "XXCDDCYYX"),
-    (22, 11, "XCDEDCJJJ"),
-    (23, 11, "XBCCCBJKJ"),
-    (24, 11, "XXX...JKJ"),
-    (25, 11, "XXX...JJZ"),
-    (26, 11, "XXX...JJJ"),
-    (27, 11, "GGGG..GGG"),
-    (28, 10, "GJJJKKJJJG"),
-    (29, 10, "GJJKKJJJJJG"),
-    (30, 9, "GJJJKJJJJJJG"),
-    (31, 9, "GJJKJJJJJJJG"),
-    (32, 9, "GGGGGGGGGGGG"),
-    (33, 13, "WX.YX"), (34, 13, "WX.YX"), (35, 13, "VW.XW"),
-    (36, 12, "ggg.pzpp"), (37, 12, "ggg.gggg"),
-])
-
-# ---------------------------------------------------------------- hair 2: bob
-F_HAIR_BOB_FRONT = F_pad(F_HAIR_LONG_FRONT[2:13] and [r[:16] for r in F_HAIR_LONG_FRONT[2:13]] + [
-    "......rtt.......",   # 13
-    "......rty.......",
-    "......rty.......",
-    ".....rrty.......",
-    ".....rttt.......",
-    ".....rrrt.......",   # 18
-    "......rr........",
-], top=2)
-F_HAIR_BOB_BACK = F_pad([
-    "......rt........",   # 12
-    "......rt........",
-    ".....rtt........",
-    ".....rtt........",
-    ".....rtt........",
-    ".....rrt........",
-    ".....rr.........",
-], top=12)
-B_HAIR_BOB_FRONT = B_pad([r[:16] for r in B_HAIR_LONG_FRONT[2:17]] + [
-    ".....rttyrtyttrt",   # 17
-    ".....rrtyrttytrt",
-    ".....rrttrrttrrt",   # 19
-    "......rrrr.rrr.r",
-], top=2)
-S_HAIR_BOB_FRONT = _add(S_HAIR_LONG_FRONT, [(17, 8, "rrttrs"), (18, 8, "rrrtrs"), (19, 9, "rrr")])
-S_HAIR_BOB_BACK = canvas([(12, 7, "rtt"), (13, 7, "rtt"), (14, 7, "rty"), (15, 7, "rty"), (16, 7, "rtt"),
-                          (17, 7, "rrt"), (18, 7, "rrt"), (19, 8, "rr")])
-
-# ---------------------------------------------------------------- hair 3: top bun with scrunchie
-_BUN = [
-    (0, 12, "rtyyyttr"[:4]),
-]
-F_HAIR_BUN_FRONT = F_pad([
-    "............ttyy",   # 0 bun
-    "...........rtyuu",
-    "...........rtyyy",
-    "...........iddda",   # 3 scrunchie (accessory colour)
-    "........ttyyyuuu",   # 4 crown
-    ".......rttyuuyyy",
-    ".......rtyuyyttt",
-    "......rttyytttrt",   # 7
-    "......rttyrytrty",
-    "......rtttrytrtt",
-    "......rtttrttrtr",
-    "......rttrssrsss",   # 11
-    "......rttr.s....",
-    ".......rt.......",   # 13 wisps
-    ".......rt.......",
-    "........r.......",
-], top=0)
-F_HAIR_BUN_FRONT = [r.replace("iddda", "idddd") for r in F_HAIR_BUN_FRONT]
-B_HAIR_BUN_FRONT = B_pad([
-    "............ttyy",   # 0
-    "...........rtyuu",
-    "...........rtyyy",
-    "...........iddda",   # 3
-    "........ttryyrtt",   # 4 hair gathered up: strands converge
-    ".......rtrtyyrtt",
-    ".......rtrtytrtt",
-    "......rttrtytrtt",
-    "......rtyrttyrtt",
-    "......rtyrttyrtt",
-    "......rttrttyrtt",
-    "......rttyrttrty",
-    "......rttyrttrtt",
-    ".......rtyrttrtt",
-    ".......rttrrtrtt",   # 14
-    "........rttrrtrr",
-    ".........rrtt.ss",   # 16 nape
-], top=0)
-S_HAIR_BUN_FRONT = canvas([
-    (0, 9, "ttyyt"),
-    (1, 8, "rtyuyt"),
-    (2, 8, "rtyyyt"),
-    (3, 9, "iddd"),
-    (3, 13, "yyyttt"),
-    (4, 9, "ttyyyuuuyyyttt"),
-    (5, 8, "rtyyuuuyyyyttttt"),
-    (6, 8, "rtyuyyyttttyyttt"),
-    (7, 8, "rtyyttrtyyrttyyt"),
-    (8, 8, "rttttrttyrttyrtt"),
-    (9, 8, "rttrrttttrtyrtyt"),
-    (10, 8, "rtrttrtttrtyrtyr"),
-    (11, 8, "rtrtrttrrsrtsrts"),
-    (12, 8, "rtrttrrs"),
-    (13, 8, "rttrrSs"),
-    (14, 9, "rrSS"),
-    (15, 15, "r"), (16, 15, "r"),
-])
-
-# ---------------------------------------------------------------- registry + composition
-VIEWS = {
-    "down": dict(body=F_BODY, outfits={"sweater": F_OUTFIT_SWEATER_SKIRT, "pinafore": F_OUTFIT_PINAFORE},
-                 hair={"long": (F_HAIR_LONG_BACK, F_HAIR_LONG_FRONT), "bob": (F_HAIR_BOB_BACK, F_HAIR_BOB_FRONT),
-                       "bun": (None, F_HAIR_BUN_FRONT)}),
-    "up": dict(body=B_BODY, outfits={"sweater": B_OUTFIT_SWEATER_SKIRT, "pinafore": B_OUTFIT_PINAFORE},
-               hair={"long": (None, B_HAIR_LONG_FRONT), "bob": (None, B_HAIR_BOB_FRONT),
-                     "bun": (None, B_HAIR_BUN_FRONT)}),
-    "right": dict(body=S_BODY, outfits={"sweater": S_OUTFIT_SWEATER_SKIRT, "pinafore": S_OUTFIT_PINAFORE},
-                  hair={"long": (S_HAIR_LONG_BACK, S_HAIR_LONG_FRONT), "bob": (S_HAIR_BOB_BACK, S_HAIR_BOB_FRONT),
-                        "bun": (None, S_HAIR_BUN_FRONT)}),
+F_HAIR = {
+    "long": (M([r.ljust(16, ".") for r in [
+        "....rtyt", "....rtyt", "...rttyt", "...rtyyt", "...rtyt.", "...rtyt.",   # 20-25
+        "..rtyt..", "..rtt...", ".rtt....", ".rr.....",
+    ]], top=20), over(F_DOME, F_CURL, M([
+        "......rtt.......", "......rty.......", "......rty.......", ".....rtyt.......",
+        ".....rtyt.......", ".....rtt........", "....rtt.........", "....rty.........",
+    ], top=13))),
+    "bob": (None, over(F_DOME, F_CURL, M([
+        "......rtt.......", "......rty.......", "......rty.......", ".....rtyt.......",
+        ".....rtyt.......", "....rtyyt.......", "...rttyt........", "...rr.rr........",
+    ], top=13))),
+    "twintails": (None, over(F_DOME, F_CURL, M([
+        "....dd.rtt......",   # 13 bow at the tie (accent)
+        "...diid.rt......",
+        "....dd..........",
+        "...rtt..........",   # 16
+        "..rtyt..........",
+        "..rtyyt.........",
+        "..rtyyt.........",
+        "..rttyt.........",   # 20
+        "..rtyyt.........",
+        "...rtyt.........",
+        "...rtt..........",
+        "....rt..........",   # 24
+        "...rt...........",
+    ], top=13))),
+    "buns": (None, over(F_DOME, F_CURL, M([
+        "......rtt.......", "......rty.......", "......rt........", ".......r........",
+    ], top=13), C([
+        (0, 5, "rtyt"), (1, 4, "rtyuy"), (2, 4, "rtyyt"), (3, 4, "rttyt"), (4, 5, "did"),
+        (0, 23, "tytr"), (1, 23, "yuytr"), (2, 23, "tyytr"), (3, 23, "tyttr"), (4, 24, "did"),
+    ]))),
 }
-W, HH, OFF = 32, 40, 1
+
+F_OUTFIT = {
+    "dress": M([
+        "............YYYY",   # 22 round collar
+        ".........DDCYYZY",   # 23 puff sleeve
+        "........DEEDBYYY",   # 24
+        "........CDDCBCCD",   # 25
+        ".........YXYCdii",   # 26 cuff, bodice, bow loops
+        ".........lSBBaid",   # 27 hand, waist, sash knot
+        ".........sSGJJaJ",   # 28 hand, skirt, bow tail
+        ".........GJJKKJJ",   # 29 two soft folds
+        "........GJJKKJJJ",   # 30
+        ".......GJJJKJJJJ",   # 31
+        ".......GJ.GJJ.JJ",   # 32 petal hem
+        E16,
+        "...........YX...",   # 34 socks
+        "...........XW...",
+        "..........pzpp..",   # 36 Mary Janes
+        "..........gggg..",
+    ], top=22),
+    "overalls": M([
+        "............DDDD",   # 22 tee neckline
+        ".........DDCJDDE",   # 23 puff sleeve, strap
+        "........DEEDJDEE",   # 24
+        "........CDDChJJJ",   # 25 button, bib
+        ".........BCBJKdi",   # 26 cuff, bib, pocket flower
+        ".........lSJJKih",   # 27 hand
+        ".........sSGGGGG",   # 28 waist seam
+        ".........GJJKKJJ",   # 29
+        "........GJJKKJJJ",   # 30
+        ".......GJJJKJJJJ",   # 31
+        ".......GGGGGGGGG",   # 32 hem
+        E16,
+        "...........dd...",   # 34 rain boots (accent)
+        "...........di...",
+        "..........adii..",
+        "..........aaaa..",
+    ], top=22),
+}
+
+# =============================================================== SIDE (right) ======
+S_BODY = C([
+    (4, 12, "SSSSSS"), (5, 10, "SSSSSSSSSS"), (6, 9, "SSSSSSSSSSSS"), (7, 8, "SSSSSSSSSSSSSS"),
+    (8, 8, "SSSSSSSSSSSSSSS"), (9, 8, "SSSSSSSSSSSSSSS"), (10, 8, "SSSSSSSSSSSSSSS"),
+    (11, 8, "SSSSSSSSSSSSSSS"), (12, 8, "SSSSSSSSSSSSSSS"),   # forehead slopes back under the bangs
+    (13, 8, "SSSSSSSSSSSeeeSS"),    # flat lid; the cheek bulges to col 23
+    (14, 8, "SSSSSSSSSSSvwvSS"),    # sparkle
+    (15, 8, "SSSSSSSSSSSvvvSS"),
+    (16, 8, "SSSSSSSSSSsvvvSS"),
+    (17, 8, "SSSSSSSSSsbxxxSS"),    # glow, blush
+    (18, 8, "sSSSSSSSSbbSmmS"),     # open smile
+    (19, 9, "sSSSSSSSSSSbS"),       # tongue
+    (20, 10, "ssSSSSSSSS"),
+    (21, 13, "sssss"),              # chin
+    (22, 14, "ss"),                 # neck
+    (33, 13, "ss"), (33, 16, "SS"), (34, 13, "ss"), (34, 16, "SS"), (35, 13, "ss"), (35, 16, "Ss"),
+])
+
+S_DOME = C([
+    (0, 15, "tt"), (1, 14, "t"),    # the curl
+    (1, 11, "rrtt"), (2, 9, "rttyyyyt"), (3, 8, "rtyyuuyyytt"), (4, 7, "rtyyuuyyyyttt"),
+    (5, 6, "rtyyuyyyttttrtt"), (6, 6, "rtyyyyttrttyrttt"), (7, 5, "rttyytrttrtyrtttt"),
+    (8, 5, "rttyttrtrttrtytrtt"), (9, 5, "rtttrtrtrtrtrtrttr"), (10, 5, "rtrtrtrtrtrrtrrtrt"),
+    (11, 5, "rtrttrtrtrr.r.s.r"),   # bang tips at the front
+    (12, 5, "rtrttrtrs"), (13, 5, "rtrtyrts"), (14, 5, "rtrtyrt"), (15, 5, "rtrtyrt"),
+    (16, 6, "rtyyrt"), (17, 6, "rttyrt"), (18, 7, "rtyt"), (19, 7, "rtt"),
+])
+S_HAIR = {
+    "long": (None, over(S_DOME, C([
+        (20, 6, "rtyt"), (21, 6, "rtyt"), (22, 6, "rtyyt"), (23, 7, "rtyt"), (24, 7, "rtyt"),
+        (25, 7, "rtyt"), (26, 6, "rtyt"), (27, 5, "rtt"), (28, 4, "rtt"), (29, 4, "rr"),
+    ]))),
+    "bob": (None, over(S_DOME, C([(20, 6, "rtyt"), (21, 5, "rtyt"), (22, 4, "rtr")]))),
+    "twintails": (None, over(S_DOME, C([
+        (13, 5, "dd"), (14, 4, "diid"), (15, 5, "dd"),            # bow at the tie
+        (16, 5, "rt"), (17, 4, "rtt"), (18, 4, "rtyt"), (19, 4, "rtyt"), (20, 4, "rtyt"),
+        (21, 4, "rtyt"), (22, 5, "rtt"), (23, 5, "rt"), (24, 6, "rt"), (25, 5, "rt"),
+    ]))),
+    "buns": (None, over(S_DOME, C([
+        (0, 9, "rtyt"), (1, 8, "rtyuy"), (2, 8, "rtyyt"), (3, 9, "rtt"), (4, 9, "did"),
+    ]))),
+}
+
+S_OUTFIT = {
+    "dress": C([
+        (22, 13, "YYYYY"),                       # collar
+        (23, 11, "BCCDDDCYY"),                   # back, puff sleeve, front
+        (24, 11, "BCDEEDCCY"),
+        (25, 11, "BCCDDCBCC"),
+        (26, 11, "BBCYXYCCC"),                   # cuff
+        (27, 9, "diBBlSBBaa"),                   # bow at the back, hand, sash
+        (28, 8, "diaGsSJJJKJ"),
+        (29, 9, "GJJJKKJJJJJG"),
+        (30, 8, "GJJJKKJJJJJJG"),
+        (31, 8, "GJJJJKJJJJJJJG"),
+        (32, 8, "GJ.GJJ.GJJ.JJG"),               # petal hem
+        (34, 13, "XW"), (34, 16, "YX"), (35, 13, "XW"), (35, 16, "XW"),
+        (36, 12, "ggp"), (36, 16, "pzpp"), (37, 12, "ggg"), (37, 16, "gggg"),
+    ]),
+    "overalls": C([
+        (22, 13, "DDDDD"),
+        (23, 11, "BCCDDDJDD"),                   # sleeve, strap
+        (24, 11, "BCDEEDJDE"),
+        (25, 11, "BCCDDCJJJ"),                   # bib
+        (26, 11, "BBCBCBJKJ"),                   # cuff
+        (27, 11, "GJJlSJKJ"),                    # hand
+        (28, 9, "GGGGsSGGGGG"),                  # waist seam
+        (29, 9, "GJJJKKJJJJJG"),
+        (30, 8, "GJJJKKJJJJJJG"),
+        (31, 8, "GJJJJKJJJJJJJG"),
+        (32, 8, "GGGGGGGGGGGGGG"),
+        (34, 13, "aa"), (34, 16, "di"), (35, 13, "aa"), (35, 16, "di"),
+        (36, 12, "aaa"), (36, 16, "adii"), (37, 12, "aaa"), (37, 16, "aaaa"),
+    ]),
+}
+
+# =============================================================== BACK (up) =========
+B_BODY = M([
+    "............SSSS", "..........SSSSSS", ".........SSSSSSS", "........SSSSSSSS",   # 4-7
+    "........SSSSSSSS", "........SSSSSSSS", "........SSSSSSSS", "........SSSSSSSS",
+    "........SSSSSSSS", "........SSSSSSSS", "........SSSSSSSS", "........sSSSSSSS",
+    "........sSSSSSSS", "........ssSSSSSS", "..........ssSSSS", "............ssss",   # 16-21
+    "..............ss",   # 22 nape
+    E16, E16, E16, E16, E16, E16, E16, E16, E16, E16,
+    "...........sS...", "...........sS...", "...........sS...",   # 33-35 legs
+], top=4)
+
+B_DOME = M([
+    "............rrtt",   # 1
+    "..........rttyyy",
+    ".........rtyyuuy",
+    "........rtyyuuyy",
+    ".......rtyyuyyyt",   # 5
+    ".......rtyyyttyt",
+    "......rttyytrtty",
+    "......rtttyrttyt",
+    "......rtrttyrtyt",   # 9
+    "......rtrtytrtyt",
+    "......rtrtyrttyt",
+    "......rtrtyrtyyt",
+    "......rtrtyrtyrt",   # 13
+    "......rttyrttyrt",
+    "......rtyyrtyyrt",
+    "......rtyrttyrtt",
+    ".......rtrtyrtrt",   # 17
+    ".......rtrtrttrr",
+    "........rrtrrtr.",
+    ".........rr.rr..",   # 20
+], top=1)
+B_CURL = C([(0, 14, "tt"), (1, 13, "t"), (1, 16, "t")])
+B_HAIR = {
+    "long": (None, over(B_DOME, B_CURL, M([
+        "........rtyyrtyy", ".......rtyyrtyyr", ".......rtyrttyrt", "......rtyrtyyrtt",   # 19-22
+        "......rtyrtyyrty", "......rtyrtyrtyt", "......rttrtyrtyt", ".....rtyrttrtyrt",   # 23-26
+        ".....rtrr.rtrtyr", "....rtr....rrtr.", "....rr......rr..",                        # 27-29
+    ], top=19))),
+    "bob": (None, over(B_DOME, B_CURL, M([".......rtyyrtyyr", "......rtyrttyrtt", ".....rttyrtyyrty",
+                                          ".....rr.rr.rr.rr"], top=18))),
+    "twintails": (None, over(B_DOME, B_CURL, M([
+        "....dd..........", "...diid.........", "....dd..........",                        # 13-15 bows
+        "...rtt..........", "..rtyt..........", "..rtyyt.........", "..rtyyt.........",
+        "..rttyt.........", "..rtyyt.........", "...rtyt.........", "...rtt..........",
+        "....rt..........", "...rt...........",
+    ], top=13))),
+    "buns": (None, over(B_DOME, B_CURL, C([
+        (0, 5, "rtyt"), (1, 4, "rtyuy"), (2, 4, "rtyyt"), (3, 4, "rttyt"), (4, 5, "did"),
+        (0, 23, "tytr"), (1, 23, "yuytr"), (2, 23, "tyytr"), (3, 23, "tyttr"), (4, 24, "did"),
+    ]))),
+}
+
+B_OUTFIT = {
+    "dress": M([
+        "............YYYY",   # 22 collar
+        ".........DDCCYYY",   # 23
+        "........DEEDBCCC",   # 24
+        "........CDDCBCDC",   # 25
+        ".........YXYBCCC",   # 26 cuff
+        ".........sSdiiaa",   # 27 big sash bow at the back
+        ".........ssdiaid",   # 28
+        ".........GJJdaJJ",   # 29 bow tails
+        "........GJJKdJJJ",   # 30
+        ".......GJJJKJJJJ",   # 31
+        ".......GJ.GJJ.JJ",   # 32 petal hem
+        E16,
+        "...........YX...", "...........XW...", "..........gpzp..", "..........gggg..",
+    ], top=22),
+    "overalls": M([
+        "............DDDD",   # 22
+        ".........DDCJDDE",   # 23 straps cross on the back
+        "........DEEDCJDE",
+        "........CDDCBDJE",
+        ".........BCBCDDJ",   # 26
+        ".........sSJJJJJ",
+        ".........ssGGGGG",   # 28 waist
+        ".........GJJKKJJ",
+        "........GJJKKJJJ",
+        ".......GJJJKJJJJ",
+        ".......GGGGGGGGG",   # 32
+        E16,
+        "...........dd...", "...........di...", "..........adii..", "..........aaaa..",
+    ], top=22),
+}
+
+# =============================================================== extras ============
+# head accessory: front clip sits on her left (viewer's right); back view mirrors it; side view
+# shows it peeking over the crown
+_FLOWER = [".ii.", "ihhi", "ihhi", ".ii."]
+_BOW = ["dd.dd", "didid", "dd.dd"]
+_SPROUT = ["..oc", ".no.", "n...", "n..."]
+
+
+def _at(shape, y, x):
+    return C([(y + i, x, r) for i, r in enumerate(shape)])
+
+
+def _flip(rows):
+    return [r[::-1] for r in rows]
+
+
+ACCESSORY = {
+    "flower": {"down": over(_at(_FLOWER, 4, 21), C([(8, 21, "oc")])), "up": _at(_FLOWER, 4, 7),
+               "right": _at(_FLOWER, 1, 9)},
+    "bow": {"down": _at(_BOW, 4, 20), "up": _at(_BOW, 4, 7), "right": _at(_BOW, 1, 8)},
+    "sprout": {"down": _at(_SPROUT, 0, 18), "up": _at(_flip(_SPROUT), 0, 10), "right": _at(_SPROUT, 0, 13)},
+}
+
+FRECKLES = C([(17, 9, "s"), (19, 11, "s"), (17, 22, "s"), (19, 20, "s")])
+GLASSES = {   # big round lenses around the eyes, frames in the accent colour
+    "down": M([
+        "..........dddd..",   # 12
+        ".........d....dd",   # 13 bridge
+        ".........d....d.",
+        ".........d....d.",
+        ".........d....d.",
+        ".........d....d.",   # 17
+        "..........dddd..",   # 18
+    ], top=12),
+    "right": C([(12, 19, "ddd"), (18, 19, "dd"), (14, 13, "ddddd")]
+               + [(y, x, "d") for y in range(13, 18) for x in (18, 22)]),
+}
+
+# =============================================================== registry ==========
+VIEWS = {
+    "down": dict(body=F_BODY, outfits=F_OUTFIT, hair=F_HAIR),
+    "up": dict(body=B_BODY, outfits=B_OUTFIT, hair=B_HAIR),
+    "right": dict(body=S_BODY, outfits=S_OUTFIT, hair=S_HAIR),
+}
+STYLES = list(F_HAIR)
+OUTFITS = list(F_OUTFIT)
+ACCESSORIES = ["none"] + list(ACCESSORY)
 
 
 def layers(look, view):
     v = VIEWS[view]
-    back, front = v["hair"][look.get("style", "long")]
+    back, front = v["hair"][look.get("style", "twintails")]
     out = []
     if back:
         out.append(back)
-    out += [v["body"], v["outfits"][look.get("outfit", "sweater")]]
+    out += [v["body"], v["outfits"][look.get("outfit", "dress")]]
     if look.get("freckles") and view == "down":
         out.append(FRECKLES)
     out.append(front)
+    acc = look.get("accessory", "none")
+    if acc in ACCESSORY:
+        out.append(ACCESSORY[acc][view])
     if look.get("glasses") and view in GLASSES:
         out.append(GLASSES[view])
     return out
 
 
-FRECKLES = canvas([(16, 10, "s"), (17, 12, "s"), (16, 21, "s"), (17, 19, "s")], H=38)
-GLASSES = {   # big round lenses around the eyes, frames in the accent colour
-    "down": canvas([(11, 11, "ddd"), (17, 11, "ddd"), (11, 18, "ddd"), (17, 18, "ddd"), (13, 15, "dd")]
-                   + [(y, x, "d") for y in range(12, 17) for x in (10, 14, 17, 21)], H=38),
-    "right": canvas([(12, 19, "ddd"), (17, 20, "d"), (13, 14, "dddd")]
-                    + [(y, x, "d") for y in range(13, 17) for x in (18, 22)], H=38),
+# =============================================================== animation =========
+LEG = 34          # first leg row (frame coordinates)
+STRIDE = {        # side-view contact pose: legs apart (grid rows, before the 1 px shift)
+    "dress": C([(33, 12, "XW"), (33, 18, "YX"), (34, 11, "XW"), (34, 19, "YX"),
+                (35, 9, "ggp"), (35, 19, "pzpp"), (36, 9, "ggg"), (36, 19, "gggg")]),
+    "overalls": C([(33, 12, "aa"), (33, 18, "di"), (34, 11, "aa"), (34, 19, "di"),
+                   (35, 9, "aaa"), (35, 19, "adii"), (36, 9, "aaa"), (36, 19, "aaaa")]),
 }
-
-
-def _shift(rows, dy):
-    return [("." * W)] * dy + rows
-
-
-LEG = 34          # first sock row (frame coordinates)
-STRIDE_LEGS = canvas([
-    (33, 12, "WX...YX"), (34, 11, "WX.....YX"), (35, 10, "VW.......XW"),
-    (36, 9, "ggg.......pzpp"), (37, 9, "ggg.......gggg"),
-], H=38)
-EYE_ROWS = {"down": (12, 13, 14, 15, 16), "right": (13, 14, 15, 16)}   # eye rows of the body grid
-EYE_CLOSE = 15                                                         # the closed-lid line
+EYE_ROWS = {"down": (13, 14, 15, 16, 17), "right": (13, 14, 15, 16, 17)}   # eye rows of the body grid
+EYE_CLOSE = 16                                                             # the closed-lid line
 
 
 def _blank():
     return "." * W
 
 
+def _shift(rows, dy):
+    return [_blank()] * dy + rows
+
+
+def _frame(rows):
+    """Grid (38 rows) -> frame (40 rows): 1 px down so the outline fits."""
+    rows = _shift(list(rows), OFF)
+    return (rows + [_blank()] * HH)[:HH]
+
+
 def bob(rows):
-    """Contact frame: everything above the shins drops 1 px (one sock row disappears)."""
+    """Contact frame: everything above the shins drops 1 px (one leg row disappears)."""
     return [_blank()] + rows[0:LEG + 1] + rows[LEG + 2:]
 
 
@@ -536,23 +438,17 @@ def blink(rows, view):
 
 def frame_layers(look, view, frame="idle"):
     """Layer grids (32x40) for one frame. frame: idle, blink, walk0..walk3."""
-    ls = [_shift(r, OFF) for r in layers(look, view)]
-    if len(ls) and len(ls[0]) < HH:
-        ls = [r + [_blank()] * (HH - len(r)) for r in ls]
-    ls = [r[:HH] for r in ls]
-    body_i = 1 if VIEWS[view]["hair"][look.get("style", "long")][0] is not None else 0
+    ls = [_frame(r) for r in layers(look, view)]
+    body_i = 1 if VIEWS[view]["hair"][look.get("style", "twintails")][0] is not None else 0
     if frame == "blink":
         ls[body_i] = blink(ls[body_i], view)
     if frame.startswith("walk"):
         i = int(frame[-1])
         if view in ("down", "up"):
             ls = [bob(r) for r in ls] if i in (0, 2) else [lift(r, i == 1) for r in ls]
-        elif i in (0, 2):
-            legs = _shift(STRIDE_LEGS, OFF)[:HH]
-            legs += [_blank()] * (HH - len(legs))
-            cleared = [r[:LEG - 1 + 0] + [_blank()] * (HH - LEG + 1) for r in ls]
-            cleared = [[_blank()] + r[:HH - 1] for r in cleared]
-            ls = [legs] + cleared
+        elif i in (0, 2):   # side contact: legs apart, body 1 px lower
+            legs = _frame(STRIDE[look.get("outfit", "dress")])
+            ls = [legs] + [[_blank()] + r[:LEG] + [_blank()] * (HH - LEG - 1) for r in ls]
     return ls
 
 

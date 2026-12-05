@@ -39,22 +39,24 @@ INKTXT = (59, 42, 42, 255)
 MUTED = (120, 104, 96, 255)
 
 # placeholder look: the creator's defaults (to be tuned to her real colouring)
-DEFAULT = dict(skin="light", hair="brown", style="long", eyes="brown", outfit="sweater",
-               top="sage", bottom="rose", trim="cream", shoes="cocoa", acc="rose",
+DEFAULT = dict(skin="light", hair="brown", style="twintails", eyes="brown", outfit="dress",
+               top="rose", bottom="rose", trim="cream", shoes="cocoa", acc="butter", accessory="flower",
                glasses=False, freckles=False)
 SAMPLES = [
-    ("long, brown", DEFAULT),
-    ("bob, black", dict(DEFAULT, skin="porcelain", hair="black", style="bob", outfit="pinafore",
-                        top="cream", bottom="denim", acc="butter", eyes="grey")),
-    ("bun, blonde", dict(DEFAULT, skin="tan", hair="blonde", style="bun", top="lavender",
-                         bottom="cream", acc="cocoa", eyes="blue", glasses=True)),
-    ("long, auburn", dict(DEFAULT, skin="porcelain", hair="auburn", top="butter", bottom="denim",
-                          acc="sage", eyes="green", freckles=True)),
-    ("bob, pastel pink", dict(DEFAULT, skin="brown", hair="pastel pink", style="bob",
-                              outfit="pinafore", top="sky", bottom="rose", acc="lavender")),
-    ("bun, dark brown", dict(DEFAULT, skin="deep", hair="dark brown", style="bun", top="rose",
-                             bottom="cocoa", acc="butter", eyes="hazel")),
+    ("twin tails, brown", DEFAULT),
+    ("long, blonde", dict(DEFAULT, style="long", hair="blonde", top="cream", bottom="sky", acc="rose",
+                          accessory="bow", eyes="blue")),
+    ("bob, black", dict(DEFAULT, style="bob", hair="black", skin="porcelain", outfit="overalls", top="cream",
+                        bottom="denim", acc="rose", accessory="sprout", eyes="grey")),
+    ("space buns, pink", dict(DEFAULT, style="buns", hair="pastel pink", skin="brown", top="lavender",
+                              bottom="lavender", acc="sky", glasses=True)),
+    ("long, auburn", dict(DEFAULT, style="long", hair="auburn", skin="porcelain", outfit="overalls",
+                          top="butter", bottom="sage", acc="butter", freckles=True, eyes="green",
+                          accessory="none")),
+    ("twin tails, dark", dict(DEFAULT, hair="dark brown", skin="deep", top="sage", bottom="cream",
+                              acc="lavender", eyes="hazel")),
 ]
+STYLE_NAMES = {"long": "long", "bob": "bob", "twintails": "twin tails", "buns": "space buns"}
 PET_NAMES = {"biscuit": "Biscuit", "honey": "Honey", "queso": "Queso"}   # dog names are placeholders
 
 # ---------------------------------------------------------------- ground ----------
@@ -187,7 +189,7 @@ def section(title, sub, body):
 
 
 def head_crop(look, view="down"):
-    return C.sprite(look, view).crop((5, 2, 27, 24))
+    return C.sprite(look, view).crop((0, 0, 32, 25))
 
 
 # ---------------------------------------------------------------- showcase --------
@@ -207,8 +209,9 @@ def showcase():
         label("Walk, front and side (4 frames, 125 ms)", 15, "SemiBold"),
         hstack([walk_d, walk_r], 24)], 6)
     top = section("EverBloom: her character, her two Shih Tzus and Queso, at Star Realms-like density",
-                  "Original sprites. Player frame 32 x 40, pets 34 x 30, 4-5 hue-shifted tones per "
-                  "material, outlines in each material's own darkest tone. Placeholder look: tune it to her.",
+                  "Original sprites. Chibi player (big head, puff sleeves, petal skirt) in a 32 x 40 frame, pets "
+                  "34 x 30, 4-5 hue-shifted tones per material, outlines in each material's own darkest tone. "
+                  "Placeholder look: tune it to her.",
                   hstack([zoom(hero(), 6), right_col], 28))
 
     def opt_row(name, looks, k=3):
@@ -217,8 +220,10 @@ def showcase():
 
     skin = opt_row("Skin tone", [(s, dict(DEFAULT, skin=s)) for s in SKIN])
     hair = opt_row("Hair colour", [(h, dict(DEFAULT, hair=h)) for h in HAIR])
-    style = opt_row("Hair style + outfit", [(f"{s}", dict(DEFAULT, style=s)) for s in ("long", "bob", "bun")]
-                    + [("pinafore", dict(DEFAULT, outfit="pinafore", top="cream", bottom="sage"))])
+    style = opt_row("Hair style", [(STYLE_NAMES[s], dict(DEFAULT, style=s)) for s in C.STYLES])
+    outfit = opt_row("Outfit", [("petal dress", DEFAULT),
+                                ("overalls", dict(DEFAULT, outfit="overalls", top="cream", bottom="denim"))])
+    acc = opt_row("Hair accessory", [(a, dict(DEFAULT, accessory=a)) for a in C.ACCESSORIES])
     extra = opt_row("Extras", [("glasses", dict(DEFAULT, glasses=True)),
                                ("freckles", dict(DEFAULT, freckles=True)),
                                ("both", dict(DEFAULT, glasses=True, freckles=True))])
@@ -229,12 +234,12 @@ def showcase():
                     hstack([tile(C.sprite(dict(DEFAULT, top=c, bottom="cream" if c != "cream" else "denim")),
                                  3, c, seed=i) for i, c in enumerate(CLOTH)], 8)], 4)
     options = section("The creator's options", "Every part is a recolourable layer: hair back, body, "
-                      "outfit, face extras, hair front, glasses.",
-                      vstack([hstack([skin, hair], 28), hstack([style, extra], 28), hstack([eyes], 28),
-                              cloth], 14))
+                      "outfit, face extras, hair front, hair accessory, glasses.",
+                      vstack([hstack([skin, hair], 28), hstack([style, outfit], 28), hstack([acc, extra], 28),
+                              eyes, cloth], 14))
 
-    looks = section("Six looks from the same parts", "3 styles x 2 outfits x 6 hair x 5 skin x 5 eyes x 8 "
-                    "colours per garment, plus glasses and freckles.",
+    looks = section("Six looks from the same parts", "4 styles x 2 outfits x 4 accessories x 6 hair x 5 skin "
+                    "x 5 eyes x 8 colours per garment, plus glasses and freckles.",
                     hstack([tile(C.sprite(lk), 4, cap, seed=i + 7) for i, (cap, lk) in enumerate(SAMPLES)], 10))
 
     def dog_row(name):
@@ -246,8 +251,8 @@ def showcase():
 
     cat_frames = [(cat.pet(f), c) for f, c in (("idle", "idle"), ("swish", "tail swish"), ("blink", "blink"))] + \
                  [(cat.pet(f"walk{i}"), f"walk {i}") for i in range(4)] + [(cat.pet("idle", left=True), "facing left")]
-    cat_row = vstack([label("Queso: flame point Siamese. White, soft orange mask strongest around his right eye, "
-                            "soft orange ear tips, ringed tail, blue eyes (sky collar)", 15, "SemiBold"),
+    cat_row = vstack([label("Queso: fluffy flame point Siamese. White ruff and cheek tufts, soft orange mask "
+                            "strongest around his right eye, ringed plume tail, blue eyes (sky collar)", 15, "SemiBold"),
                       hstack([tile(f, k, c, seed=j + 3) for j, (f, c) in enumerate(cat_frames)], 8)], 4)
     pets = section("Starter pets: two Shih Tzus and Queso", "Body side-on, head turned 3/4 to camera. Dogs: round "
                    "face, white blaze and beard, long ears, topknot bow, plumed tail (names are placeholders). "
@@ -263,7 +268,7 @@ def showcase():
                          align="bottom"))
     ramp_rows = []
     for nm, ramp in (("skin: light", SKIN["light"]), ("hair: brown", HAIR["brown"]),
-                     ("cloth: sage", CLOTH["sage"]), ("coat: slate grey", COAT["slate grey"]),
+                     ("cloth: rose", CLOTH["rose"]), ("coat: slate grey", COAT["slate grey"]),
                      ("coat: blonde", COAT["blonde"]), ("points: flame", POINTS["flame"])):
         sw = Image.new("RGBA", (len(ramp) * 30, 30))
         d = ImageDraw.Draw(sw)
@@ -299,15 +304,15 @@ def one_gif(make, n, w, h, ms, name, k=5):
 
 def walk_together():
     """Walking right with both dogs following; the lawn scrolls 2 px a frame."""
-    w, h, period = 160, 60, 64
+    w, h, period = 160, 64, 64
     base = grass(w + period, h, seed=21, period=period)
     frames = []
-    for i in range(32):
+    for i in range(32):   # same spots as the creator's walking stage; Queso trots in front
         im = base.crop(((i * 2) % period, 0, (i * 2) % period + w, h))
-        dog_on(im, "biscuit", f"walk{i % 4}", 6, 18)
-        dog_on(im, "honey", f"walk{(i + 2) % 4}", 48, 18)
-        cat_on(im, f"walk{(i + 1) % 4}", 26, 30)
-        girl_on(im, DEFAULT, "right", f"walk{i % 4}", 96, 10)
+        dog_on(im, "biscuit", f"walk{i % 4}", 2, 14)
+        dog_on(im, "honey", f"walk{(i + 2) % 4}", 42, 14)
+        girl_on(im, DEFAULT, "right", f"walk{i % 4}", 100, 12)
+        cat_on(im, f"walk{(i + 1) % 4}", 60, 34)
         frames.append(im)
     save_gif(frames, 125, "walk_together.gif", 4)
 
@@ -400,10 +405,12 @@ def creator_data():
         W=C.W, H=C.HH, LEG=C.LEG, eyeRows={v: [r + C.OFF for r in rs] for v, rs in C.EYE_ROWS.items()},
         eyeClose=C.EYE_CLOSE + C.OFF,
         views=views, freckles=_grid40(C.FRECKLES), glasses={v: _grid40(g) for v, g in C.GLASSES.items()},
-        stride=_grid40(C.STRIDE_LEGS),
+        stride={o: _grid40(g) for o, g in C.STRIDE.items()},
+        accessory={a: {v: _grid40(g) for v, g in views.items()} for a, views in C.ACCESSORY.items()},
         pal=dict(skin=SKIN, hair=HAIR, eyes=EYES, cloth=CLOTH, ink=deep.INK, white=deep.WHITE,
                  blush=deep.BLUSH, mouth=deep.MOUTH, coat=COAT, points=POINTS, fur=deep.WHITE_FUR,
-                 tongue="#ec8a92", catEyes=deep.CAT_EYES, bell=deep.BELL, grass=GRASS, shadow=SHADOW),
+                 tongue="#ec8a92", catEyes=deep.CAT_EYES, bell=deep.BELL, leaf=deep.LEAF, pollen=deep.POLLEN,
+                 grass=GRASS, shadow=SHADOW),
         keys={k: list(v) for k, v in deep.KEYS.items()},
         petKeys={k: list(v) for k, v in deep.PET_KEYS.items()},
         pets=dict(
@@ -417,6 +424,7 @@ def creator_data():
                        **{key: {f: _flatten(_cat_layers(f, left), cat.pet(f, left=left), cat.QUESO["points"],
                                             cat.QUESO["collar"], POINTS) for f in CAT_FRAMES}
                           for key, left in (("frames", False), ("framesLeft", True))})),
+        styles=C.STYLES, outfits=C.OUTFITS, accessories=C.ACCESSORIES,
         petW=dogs.W, petH=dogs.H, default=DEFAULT,
     )
     with open(os.path.join(OUT, "creator_data.json"), "w") as f:

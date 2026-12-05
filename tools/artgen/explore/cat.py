@@ -1,4 +1,4 @@
-"""Queso, a flame point Siamese: mostly white, soft orange mask with the colour strongest around
+"""Queso, a fluffy flame point Siamese: mostly white, soft orange mask with the colour strongest around
 his right eye, soft orange ear tips, a ringed tail, blue eyes. Same construction as the dogs: body
 side-on facing right, head turned 3/4 to the viewer, frame 34x30, paws on row 28.
 
@@ -21,7 +21,7 @@ def _shift(parts, dy, dx=0):
 
 
 # Frontal face, 15 wide. His right eye is on the viewer's left.
-HEAD = [
+FACE = [
     ".4...........4.",   # 0 ear tips, soft orange
     ".45.........54.",   # 1
     ".9p9.......9p9.",   # 2 inner ear
@@ -34,38 +34,47 @@ HEAD = [
     "45vvv45554vvv99",   # 9
     "94xxx45p54xxx99",   # 10 glow, nose
     "894455e5e549998",   # 11 little :3 mouth
-    ".8999455549998.",   # 12 muzzle
-    "..88999999988..",   # 13 chin
-    "....8888888....",   # 14
 ]
-COLLAR = [(13, 3, "ddddddddd"), (14, 6, "ghg")]   # symmetric, so it survives the mirror
+# Fluffy: cheek tufts widen the face to 19 px and a ruff hangs under the chin
+SIDES = ["..", "..", "..", ".8", "..", "..", ".8", ".9", "89", "99", "89", "98"]
+HEAD = [l + f + l[::-1] for l, f in zip(SIDES, FACE)] + [
+    "8999999455549999998",   # 12 muzzle inside the ruff
+    "9899999999999999989",   # 13
+    ".899999900099999998",   # 14 ruff
+    "..8999999999999998.",   # 15
+    "...89990999909998..",   # 16
+    "....8.898.898.8....",   # 17 tufted edge
+]
+HEAD = [r.ljust(19, ".")[:19] for r in HEAD]
+COLLAR = [(13, 5, "ddddddddd"), (14, 8, "ghg")]   # symmetric about the face, so it survives the mirror
 
 BODY = [
-    "..8899999988..",   # 0 back
-    ".890000099998.",   # 1 highlight along the spine
-    "89999999999998",   # 2
-    "89999999999998",   # 3
-    "78999999999987",   # 4
-    ".788999999887.",   # 5 belly shade
-    "..778888887...",   # 6
+    "...8899999988...",   # 0 back
+    ".88999000009998.",   # 1 highlight along the spine
+    "8999999999999998",   # 2
+    "8999999999999998",   # 3
+    "7899999999999998",   # 4
+    ".789999999999987",   # 5 belly
+    "..78889999988878",   # 6
+    "..7.787.8887.87.",   # 7 tufted fringe
 ]
 
-TAIL = {   # ringed, rising from the rump and curling forward at the tip
-    0: ["...443", "..43..", ".99...", ".99...", "34....", "43....", "99....", "99....", ".34...", ".43...",
-        "..99..", "...99."],
-    1: ["..443.", ".43...", ".99...", "99....", "34....", "43....", "99....", "99....", ".34...", ".43...",
-        "..99..", "...99."],
+TAIL = {   # big plume with soft orange rings, arching up and curling forward at the tip
+    0: ["....3443", "...34443", "..3444..", ".89990..", ".99990..", "34444...", "34443...", "89990...",
+        "99990...", ".34443..", "..34443.", "...89999", "....8999"],
+    1: ["...3443.", "..34443.", "..3444..", ".89990..", ".99990..", "34444...", "34443...", "89990...",
+        "99990...", ".34443..", "..34443.", "...89999", "....8999"],
 }
 
 
 def _leg(x, y, near):
-    return _rows(x, y, ["99", "99", "89", "00"] if near else ["78", "78", "78", "88"])
+    return _rows(x, y, ["999", "989", "000"] if near else ["88", "78", "77"])
 
 
 LEGS = {   # (back far, back near, front far, front near) x positions
-    0: (5, 7, 13, 15),
-    1: (6, 6, 14, 14),
-    2: (4, 8, 12, 16),
+    0: (5, 7, 12, 14),
+    1: (6, 6, 13, 13),
+    2: (4, 8, 11, 15),
 }
 
 
@@ -81,15 +90,33 @@ def _parts(phase=0, swish=0, blink=False, left=False):
     bf, bn, ff, fn = LEGS[phase]
     far = _leg(bf, 23, False) + _leg(ff, 23, False)
     near = _leg(bn, 23, True) + _leg(fn, 23, True)
-    tail = _rows(1, 5 + bob, TAIL[swish])
-    body = _rows(4, 17 + bob, BODY)
-    face = _rows(15, 8 + bob, head)
-    collar = _shift(COLLAR, 8 + bob, 15)
-    return [canvas(tail, W, H), canvas(far, W, H), canvas(body, W, H), canvas(near, W, H),
-            canvas(face, W, H), canvas(collar, W, H)]
+    tail = _rows(1, 3 + bob, TAIL[swish])
+    body = _rows(4, 16 + bob, BODY)
+    face = _rows(12, 6 + bob, head)
+    collar = _shift(COLLAR, 6 + bob, 12)
+    back = [canvas(tail, W, H), canvas(far, W, H)]
+    mid = [canvas(body, W, H), canvas(near, W, H)]
+    face, collar = canvas(face, W, H), canvas(collar, W, H)
+    # white fur on white fur needs a soft line where one shape overlaps another
+    return back + [_edge(face_or_body, back) for face_or_body in [mid[0]]] + mid + [_edge(face, back + mid), face, collar]
 
 
-QUESO = dict(points="flame", collar="sky", note="flame point Siamese: white, soft orange mask and ringed tail")
+def _edge(top, below):
+    """Fur-shade line on the pixels of `below` that touch `top`'s shape (an inner outline)."""
+    g = [["."] * W for _ in range(H)]
+    for y in range(H):
+        for x in range(W):
+            if top[y][x] != ".":
+                continue
+            if not any(b[y][x] != "." for b in below):
+                continue
+            if any(0 <= y + dy < H and 0 <= x + dx < W and top[y + dy][x + dx] != "."
+                   for dx, dy in ((0, 1), (1, 0), (-1, 0), (0, -1))):
+                g[y][x] = "7"
+    return ["".join(r) for r in g]
+
+
+QUESO = dict(points="flame", collar="sky", note="fluffy flame point Siamese: white, soft orange mask and ringed tail")
 
 
 def pet(frame="idle", points=None, collar=None, left=False):

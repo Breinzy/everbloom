@@ -62,7 +62,10 @@ KEYS = {
     "a": ("acc", 0), "d": ("acc", 1), "i": ("acc", 2), "j": ("acc", 3),
     "v": ("eyes", 0), "x": ("eyes", 1),
     "e": ("ink", 0), "w": ("white", 0), "b": ("blush", 0), "m": ("mouth", 0),
+    "H": ("acc", 4), "n": ("leaf", 1), "o": ("leaf", 2), "c": ("leaf", 3), "h": ("pollen", 0),
 }
+LEAF = ["#1f3b3d", "#2f6e4e", "#56a05a", "#9ad06e"]
+POLLEN = "#f4d670"
 
 
 def mirror_rows(rows):
@@ -82,6 +85,7 @@ def ramps(look):
         "top": CLOTH[look["top"]], "bottom": CLOTH[look["bottom"]], "trim": CLOTH[look.get("trim", "cream")],
         "shoes": CLOTH[look.get("shoes", "cocoa")], "acc": CLOTH[look.get("acc", "rose")],
         "ink": [INK], "white": [WHITE], "blush": [BLUSH], "mouth": [MOUTH],
+        "leaf": LEAF, "pollen": [POLLEN],
     }
     return out
 
