@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everbloom Witch Maker</title>
+<meta name="claude:search" content="A pixel-art character creator for a cozy farming game. Pick skin tone, hair colour and style, eye colour, outfit and extras such as a witch hat, glasses, a flower clip or freckles, and watch the elf-eared little witch skip around a meadow with her flame-point cat and two shih tzus trotting after her. Tap the meadow to make her hop over. Like a Stardew-style avatar maker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cozy and playful, a game's dressing-up menu.
+   IDEA: a little meadow window you look through while the witch tries on looks.
+   PICTURE: the live meadow stage with her skipping in it, tap to send her.
+   COLOUR and TYPE: moss ground, her plum outfit, flower-pink accent; Pixelify Sans + Nunito.
+   LAYOUT: stage first, options below on phones; stage left and sticky beside options on wide screens. */
+:root{color-scheme:light dark;--bg:light-dark(#dde8d0,#142119);--panel:light-dark(#f4f7ec,#1e3024);--ink:light-dark(#1c2a1f,#e9f0e3);--mute:light-dark(#4f6152,#a6b8a6);--line:light-dark(#c2d1b6,#30473a);--plum:#5b2657;--plum2:light-dark(#7a3a73,#b06aa6);--pink:#ef7598;--wood:light-dark(#8a5a3c,#6b432e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,legend,.btn,.tag{font-family:"Pixelify Sans",Nunito,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:clamp(14px,3vw,36px) max(4vw,14px) 40px}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{margin:0;font-size:clamp(30px,5vw,44px);line-height:1.05;color:var(--plum2);font-weight:700}
+header p{margin:0;color:var(--mute)}
+.grid{display:grid;gap:22px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start}.stagebox{position:sticky;top:16px}}
+.frame{background:var(--wood);padding:8px;border-radius:4px;box-shadow:0 0 0 3px var(--plum),0 10px 0 -2px rgba(0,0,0,.18)}
+.frame canvas{display:block;width:100%;image-rendering:pixelated;image-rendering:crisp-edges;cursor:pointer;touch-action:manipulation;border-radius:2px;background:#7cb260}
+.nameplate{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;color:var(--mute);font-size:14px}
+.tag{background:var(--plum);color:#fbe9f3;padding:4px 12px;border-radius:3px;font-size:18px;min-height:32px}
+.turn{display:flex;justify-content:center;gap:clamp(8px,3vw,28px);margin-top:14px;background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:10px}
+.turn canvas{width:min(26%,120px);aspect-ratio:40/56;image-rendering:pixelated}
+.panel{background:var(--panel);border:2px solid var(--line);border-radius:6px;padding:4px 16px 16px}
+fieldset{border:0;border-top:2px dashed var(--line);margin:0;padding:12px 0 8px}
+fieldset:first-child{border-top:0}
+legend{font-size:19px;font-weight:700;padding:0 6px 0 0;color:var(--plum2)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:6px}
+.sub{font-size:14px;color:var(--mute);margin:10px 0 0}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--panel);box-shadow:0 0 0 2px var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed=true]{box-shadow:0 0 0 3px var(--pink);transform:scale(1.06)}
+.sw:focus-visible,.btn:focus-visible,.style:focus-visible,input:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.pick{position:relative;width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px var(--line);background:conic-gradient(#ef7598,#f6c454,#7cc47f,#5fa8d8,#9a7bd0,#ef7598);overflow:hidden}
+.pick[data-on=true]{box-shadow:0 0 0 3px var(--pink)}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;border:0;padding:0}
+.style{display:grid;justify-items:center;gap:2px;background:var(--bg);border:2px solid var(--line);border-radius:6px;padding:6px 8px;cursor:pointer;color:var(--ink);font:600 14px Nunito,sans-serif;min-height:44px}
+.style[aria-pressed=true]{border-color:var(--pink);background:light-dark(#fde8ef,#3a2433)}
+.style canvas{width:66px;height:66px;image-rendering:pixelated}
+.btn{min-height:44px;padding:8px 14px;border-radius:4px;border:2px solid var(--plum);background:var(--panel);color:var(--ink);font-size:16px;cursor:pointer}
+.btn.main{background:var(--plum);color:#fbe9f3}
+.btn[aria-pressed=true]{background:var(--plum);color:#fbe9f3}
+.btn:disabled{opacity:.45;cursor:default}
+input[type=text]{font:16px Nunito,sans-serif;min-height:44px;padding:8px 12px;border-radius:4px;border:2px solid var(--line);background:var(--bg);color:var(--ink);width:min(100%,260px)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+#code{width:100%;margin-top:8px;font:13px ui-monospace,monospace;display:none;min-height:64px;background:var(--bg);color:var(--ink);border:2px solid var(--line);border-radius:4px;padding:8px}
+.status{min-height:22px;color:var(--mute);font-size:14px;margin-top:6px}
+footer{margin-top:28px;color:var(--mute);font-size:14px;max-width:70ch}
+#loading{padding:40px 0;text-align:center;color:var(--mute)}
+@media(prefers-reduced-motion:reduce){.sw[aria-pressed=true]{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Make your witch</h1>
+    <p>Everbloom · character maker</p>
+  </header>
+  <div class="grid">
+    <div class="stagebox">
+      <div class="frame"><canvas id="stage" aria-label="Meadow with the witch skipping around, followed by her cat and two shih tzus. Tap to send her somewhere, or tap a pet to say hi." role="img"></canvas></div>
+      <div class="nameplate"><span>Tap the meadow to walk there. Tap a pet to say hi.</span><span class="tag" id="plate">Witch</span></div>
+      <div class="turn" aria-label="Front, side and back views">
+        <canvas data-a="down" width="40" height="56"></canvas><canvas data-a="side" width="40" height="56"></canvas><canvas data-a="up" width="40" height="56"></canvas>
+      </div>
+    </div>
+    <div class="panel" id="panel">
+      <div id="loading">Gathering pixels…</div>
+    </div>
+  </div>
+  <footer>Witch design adapted from an original pixel-art character, and the cat from an original pixel-art pattern, both used with the artists' permission. Your look is saved in this browser; use “Copy look code” to bring it into the game.</footer>
+</div>
+<script>
+{
+const $ = s => document.querySelector(s);
+const STORE = 'everbloom.look.v2';
+const GROUP_UI = [['skin', 'Skin', false], ['hair', 'Hair colour', true], ['eyes', 'Eyes', true], ['outfit', 'Outfit', true], ['sash', 'Sash and wraps', false]];
+const BASE_KEY = {skin: 'a', hair: 'b', eyes: 'g', outfit: 'd', sash: 'h', hat: 'm'};
+const STYLE_NAMES = {long: 'Long waves', bob: 'Fluffy bob', ponytail: 'Ponytail'};
+const EXTRAS = [['hatOn', 'Witch hat'], ['glasses', 'Glasses'], ['flower', 'Flower clip'], ['freckles', 'Freckles']];
+let D, W, H, decoded = {}, look, history = [], cache = new Map(), pal = new Array(128);
+
+// ---------- colour
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgb2hex = c => '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+function rgb2hsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if (mx === mn) return [0, 0, l];
+  const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+  const h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function hsl2rgb(h, s, l) {
+  const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  return [0, 8, 4].map(n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1)))));
+}
+const cl = v => Math.max(0, Math.min(1, v));
+function ramp(group, hex) {
+  const [h, s, l] = rgb2hsl(hex2rgb(hex));
+  const warm = dh => (h + (h > 60 && h < 240 ? -dh : dh) + 360) % 360;   // highlights lean warm
+  const cool = dh => (h + (h > 60 && h < 240 ? dh : -dh) + 360) % 360;   // shadows lean cool
+  const c = (hh, ds, dl) => hsl2rgb(hh, cl(s + ds), cl(l + dl));
+  if (group === 'hair') return [c(warm(8), -.04, .14), c(h, 0, 0), c(cool(10), .03, -.1), c(cool(18), .02, -.2)];
+  if (group === 'outfit') return [c(h, 0, 0), c(cool(8), 0, -.1), c(warm(6), -.02, .1)];
+  return [c(h, 0, 0), c(h, -.25, .38)];
+}
+function colours(group, value) {
+  return value && value[0] === '#' ? ramp(group, value) : D.presets[group][value] || D.presets[group][D.default[group]];
+}
+function buildPalette() {
+  pal = new Array(128);
+  for (const [k, c] of Object.entries(D.fixed)) pal[k.charCodeAt(0)] = c;
+  for (const [g, keys] of Object.entries(D.groups)) {
+    const cs = colours(g, look[g]);
+    [...keys].forEach((k, i) => pal[k.charCodeAt(0)] = cs[i]);
+  }
+}
+
+// ---------- sprites
+function decode(s) {
+  const out = new Uint8Array(W * H);
+  let i = 0, n = '';
+  for (const ch of s) {
+    if (ch >= '0' && ch <= '9') { n += ch; continue; }
+    const cnt = n ? +n : 1, code = ch.charCodeAt(0);
+    if (ch !== '.') out.fill(code, i, i + cnt);
+    i += cnt; n = '';
+  }
+  return out;
+}
+function enabled(name, lk) {
+  const [base, style] = name.split(':');
+  if (style) return style === lk.style;
+  if (base === 'flower') return lk.flower && !lk.hatOn;
+  if (base === 'hat') return lk.hatOn;
+  if (base === 'glasses' || base === 'freckles') return lk[base];
+  return true;
+}
+function frameCanvas(anim, i, lk = look) {
+  const key = anim + ':' + i + (lk === look ? '' : JSON.stringify(lk));
+  if (cache.has(key)) return cache.get(key);
+  const grid = new Uint8Array(W * H);
+  for (const [name, data] of decoded[anim][i]) {
+    if (!enabled(name, lk)) continue;
+    for (let p = 0; p < grid.length; p++) if (data[p]) grid[p] = data[p];
+  }
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d'), img = g.createImageData(W, H);
+  for (let p = 0; p < grid.length; p++) {
+    const col = grid[p] && pal[grid[p]];
+    if (!col) continue;
+    img.data.set([col[0], col[1], col[2], 255], p * 4);
+  }
+  g.putImageData(img, 0, 0);
+  cache.set(key, c);
+  return c;
+}
+
+// ---------- look state
+const original = () => ({name: '', ...D.default, style: 'long', hatOn: false, glasses: true, flower: false, freckles: false});
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && s.style) return {...original(), ...s}; } catch (e) {}
+  return original();
+}
+function save() { try { localStorage.setItem(STORE, JSON.stringify(look)); } catch (e) {} }
+function change(patch, cheer = true) {
+  history.push(JSON.stringify(look));
+  if (history.length > 60) history.shift();
+  look = {...look, ...patch};
+  refresh(cheer);
+}
+function refresh(cheer) {
+  cache.clear(); buildPalette(); save(); syncUI();
+  if (cheer) { hero.cheer = 0.5; petsCheer(); }
+}
+
+// ---------- UI
+function swatchBg(group, value) {
+  const cs = colours(group, value), keys = D.groups[group], i = keys.indexOf(BASE_KEY[group]);
+  const base = rgb2hex(cs[i]), light = rgb2hex(cs[group === 'hair' ? 0 : group === 'outfit' ? 2 : group === 'eyes' ? 1 : 0]);
+  return `linear-gradient(135deg,${light} 0 42%,${base} 42%)`;
+}
+function swatches(group, custom) {
+  const names = Object.keys(D.presets[group]);
+  let h = names.map(n => `<button class="sw" data-g="${group}" data-v="${n}" aria-label="${n}" title="${n}" style="background:${swatchBg(group, n)}"></button>`).join('');
+  if (custom) h += `<label class="pick" title="Any colour" data-g="${group}"><input type="color" data-g="${group}" aria-label="Pick any ${group} colour"></label>`;
+  return `<div class="row">${h}</div>`;
+}
+function buildUI() {
+  const p = $('#panel');
+  p.innerHTML = `
+    <fieldset><legend>Name</legend><div class="row"><input type="text" id="name" maxlength="12" placeholder="Her name" autocomplete="off"></div></fieldset>
+    ${GROUP_UI.map(([g, label, custom]) => `<fieldset><legend>${label}</legend>${swatches(g, custom)}
+      ${g === 'hair' ? `<p class="sub">Style</p><div class="row">${D.styles.map(s => `<button class="style" data-style="${s}"><canvas width="30" height="30"></canvas>${STYLE_NAMES[s] || s}</button>`).join('')}</div>` : ''}</fieldset>`).join('')}
+    <fieldset><legend>Extras</legend><div class="row">${EXTRAS.map(([k, l]) => `<button class="btn" data-x="${k}">${l}</button>`).join('')}</div>
+      <p class="sub">Hat colour</p>${swatches('hat', false)}</fieldset>
+    <div class="actions">
+      <button class="btn" id="undo">Undo</button>
+      <button class="btn" id="rand">Surprise me</button>
+      <button class="btn" id="reset">Default look</button>
+      <button class="btn main" id="copy">Copy look code</button>
+    </div>
+    <textarea id="code" readonly aria-label="Look code"></textarea>
+    <div class="status" id="status" aria-live="polite"></div>`;
+  p.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if (b.dataset.g) change({[b.dataset.g]: b.dataset.v, ...(b.dataset.g === 'hat' ? {hatOn: true} : {})});
+    else if (b.dataset.style) change({style: b.dataset.style});
+    else if (b.dataset.x) change({[b.dataset.x]: !look[b.dataset.x]});
+  });
+  p.addEventListener('input', e => {
+    const t = e.target;
+    if (t.type === 'color') { look[t.dataset.g] = t.value; refresh(false); }
+    if (t.id === 'name') { look.name = t.value.trim(); save(); syncUI(); }
+  });
+  p.addEventListener('change', e => { if (e.target.type === 'color') change({[e.target.dataset.g]: e.target.value}); });
+  $('#undo').onclick = () => { if (history.length) { look = JSON.parse(history.pop()); refresh(true); } };
+  $('#reset').onclick = () => change(original());
+  $('#rand').onclick = () => {
+    const pick = a => a[Math.floor(Math.random() * a.length)];
+    const patch = {style: pick(D.styles)};
+    for (const g of Object.keys(D.groups)) patch[g] = pick(Object.keys(D.presets[g]));
+    for (const [k] of EXTRAS) patch[k] = Math.random() < (k === 'hatOn' ? .3 : .25);
+    change(patch);
+  };
+  $('#copy').onclick = async () => {
+    const code = 'EVB1:' + btoa(unescape(encodeURIComponent(JSON.stringify(look))));
+    const box = $('#code');
+    box.value = code;
+    try { await navigator.clipboard.writeText(code); $('#status').textContent = 'Copied. Paste it into the game to dress your farmer.'; box.style.display = 'none'; }
+    catch (e) { box.style.display = 'block'; box.select(); $('#status').textContent = 'Copy the code below.'; }
+  };
+}
+function syncUI() {
+  document.querySelectorAll('.sw').forEach(b => b.setAttribute('aria-pressed', look[b.dataset.g] === b.dataset.v && (b.dataset.g !== 'hat' || look.hatOn)));
+  document.querySelectorAll('.pick').forEach(l => {
+    const v = look[l.dataset.g], on = !!v && v[0] === '#';
+    l.dataset.on = on;
+    if (on) l.querySelector('input').value = v;
+  });
+  document.querySelectorAll('[data-x]').forEach(b => b.setAttribute('aria-pressed', !!look[b.dataset.x]));
+  document.querySelectorAll('.style').forEach(b => {
+    b.setAttribute('aria-pressed', look.style === b.dataset.style);
+    const c = b.querySelector('canvas'), g = c.getContext('2d');
+    g.clearRect(0, 0, 30, 30);
+    g.drawImage(frameCanvas('down_idle', 0, {...look, style: b.dataset.style, hatOn: false}), 5, 7, 30, 30, 0, 0, 30, 30);
+  });
+  $('#undo').disabled = !history.length;
+  const name = $('#name');
+  if (document.activeElement !== name) name.value = look.name || '';
+  $('#plate').textContent = look.name || 'Witch';
+}
+
+// ---------- meadow stage
+const cv = $('#stage'), ctx = cv.getContext('2d'), buf = document.createElement('canvas'), bx = buf.getContext('2d');
+let SC = 3, SW = 120, SH = 100, ground;
+const hero = {x: 60, y: 80, dir: 'down', flip: false, moving: false, fi: 0, ft: 0, idle: 0, target: null, cheer: 0};
+let parts = [], seed = 7;
+const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const PETALS = [[239, 117, 152], [255, 230, 242], [170, 230, 240], [255, 214, 120]];
+function fit() {
+  const w = cv.parentElement.clientWidth - 16;
+  SC = w < 480 ? 3 : w < 640 ? 4 : 5;
+  SW = Math.floor(w / SC); SH = Math.max(96, Math.min(116, Math.round(SW * .7)));
+  cv.width = SW * SC; cv.height = SH * SC; buf.width = SW; buf.height = SH;
+  ground = makeGround();
+  hero.x = Math.min(Math.max(hero.x, 14), SW - 14); hero.y = Math.min(Math.max(hero.y, 58), SH - 4);
+}
+function makeGround() {
+  const g = document.createElement('canvas'); g.width = SW; g.height = SH;
+  const x = g.getContext('2d'); seed = 11;
+  x.fillStyle = '#7cb260'; x.fillRect(0, 0, SW, SH);
+  x.fillStyle = '#86bb68'; for (let i = 0; i < 9; i++) x.fillRect(Math.floor(rnd() * SW) - 6, Math.floor(rnd() * SH), 14 + Math.floor(rnd() * 14), 2);
+  for (let i = 0; i < SW * SH / 40; i++) {
+    const px = Math.floor(rnd() * SW), py = Math.floor(rnd() * SH);
+    x.fillStyle = rnd() < .6 ? '#68a052' : '#9acb72';
+    x.fillRect(px, py, 1, 1); x.fillRect(px + 1, py - 1, 1, 1);
+  }
+  for (let i = 0; i < SW * SH / 700; i++) {
+    const px = 2 + Math.floor(rnd() * (SW - 4)), py = 2 + Math.floor(rnd() * (SH - 4)), c = PETALS[Math.floor(rnd() * 4)];
+    x.fillStyle = `rgb(${c})`; for (const [dx, dy] of [[0, -1], [-1, 0], [1, 0], [0, 1]]) x.fillRect(px + dx, py + dy, 1, 1);
+    x.fillStyle = '#ffec96'; x.fillRect(px, py, 1, 1);
+  }
+  return g;
+}
+function animKey() {
+  const v = hero.dir;
+  return `${v}_${hero.moving ? 'walk' : 'idle'}`;
+}
+function ms(anim, i) { const m = D.anims[anim].ms; return Array.isArray(m) ? m[i % m.length] : m; }
+let last = 0, turnT = 0, turnI = 0;
+function drawTurn() {
+  document.querySelectorAll('.turn canvas').forEach(c => {
+    const a = c.dataset.a + '_walk', g = c.getContext('2d');
+    g.clearRect(0, 0, 40, 56);
+    g.drawImage(frameCanvas(a, turnI % D.anims[a].frames.length), 0, 0);
+  });
+}
+function tick(t) {
+  const dt = Math.min(.1, (t - last) / 1000 || 0); last = t;
+  if (P) updatePets(dt);
+  if (hero.cheer > 0) hero.cheer -= dt;
+  else if (hero.target) {
+    const dx = hero.target.x - hero.x, dy = hero.target.y - hero.y, d = Math.hypot(dx, dy);
+    if (d < 1.2) { hero.target = null; hero.moving = false; hero.idle = 0; hero.dir = 'down'; }
+    else {
+      const sp = 34 * dt; hero.x += dx / d * Math.min(sp, d); hero.y += dy / d * Math.min(sp, d);
+      const was = animKey();
+      hero.moving = true;
+      if (Math.abs(dx) > Math.abs(dy) * 1.1) { hero.dir = 'side'; hero.flip = dx > 0; } else hero.dir = dy > 0 ? 'down' : 'up';
+      if (animKey() !== was) { hero.fi = 0; hero.ft = 0; }
+    }
+  } else {
+    hero.idle += dt;
+    if (hero.idle > 4.5) { hero.target = {x: 16 + Math.random() * (SW - 32), y: 60 + Math.random() * (SH - 66)}; }
+  }
+  const anim = animKey();
+  hero.ft += dt * 1000;
+  while (hero.ft > ms(anim, hero.fi)) {
+    hero.ft -= ms(anim, hero.fi);
+    hero.fi = (hero.fi + 1) % D.anims[anim].frames.length;
+    if (hero.moving && D.anims[anim].landing.includes(hero.fi))
+      for (let k = 0; k < 2; k++) parts.push({x: Math.round(hero.x + (Math.random() * 14 - 7)), y: Math.round(hero.y + Math.random() * 2 - 1), age: 0, c: PETALS[Math.floor(Math.random() * 4)]});
+    parts.forEach(p => p.age++); parts = parts.filter(p => p.age < 5);
+  }
+  draw(anim);
+  turnT += dt * 1000;
+  if (turnT > 160) { turnT = 0; turnI++; drawTurn(); }
+  requestAnimationFrame(tick);
+}
+const SHAPES = [[[0, 0]], [[0, -1], [-1, 0], [1, 0], [0, 1]], [[0, -2], [-1, -1], [1, -1], [0, 0]], [[0, -3]], [[0, -5]]];
+function particle(p) {
+  bx.fillStyle = `rgb(${p.c})`;
+  for (const [dx, dy] of SHAPES[p.age]) bx.fillRect(p.x + dx, p.y + dy, 1, 1);
+  if (p.age === 1 || p.age === 2) { bx.fillStyle = '#fff4b4'; bx.fillRect(p.x, p.y - (p.age - 1), 1, 1); }
+}
+function drawHero(anim, fx, fy) {
+  bx.fillStyle = 'rgba(30,60,20,.25)'; bx.fillRect(fx - 6, fy, 12, 1); bx.fillRect(fx - 4, fy + 1, 8, 1);
+  const [ax, ay] = D.feet;
+  let img = hero.cheer > 0 ? frameCanvas('down_walk', 3) : frameCanvas(anim, hero.fi % D.anims[anim].frames.length);
+  const flip = hero.cheer <= 0 && hero.dir === 'side' && hero.flip;
+  bx.save();
+  if (flip) { bx.translate(fx * 2, 0); bx.scale(-1, 1); }
+  bx.drawImage(img, fx - ax, fy - ay);
+  bx.restore();
+}
+function draw(anim) {
+  bx.drawImage(ground, 0, 0);
+  const fx = Math.round(hero.x), fy = Math.round(hero.y);
+  parts.filter(p => p.y <= fy).forEach(particle);
+  const actors = [{y: fy, draw: () => drawHero(anim, fx, fy)}];
+  for (const p of pets) actors.push({y: Math.round(p.y), draw: () => drawPet(p)});
+  actors.sort((a, b) => a.y - b.y).forEach(a => a.draw());
+  parts.filter(p => p.y > fy).forEach(particle);
+  drawHearts();
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(buf, 0, 0, SW * SC, SH * SC);
+}
+cv.addEventListener('pointerdown', e => {
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * SW, y = (e.clientY - r.top) / r.height * SH;
+  const pet = P && petAt(x, y);
+  if (pet) { pet.happy = 1.3; pet.still = 0; pet.moving = false; hearts.push({x: pet.x, y: pet.y - 24, t: 0}); return; }
+  hero.target = {x: Math.min(Math.max(x, 12), SW - 12), y: Math.min(Math.max(y, 58), SH - 3)};
+  hero.cheer = 0;
+});
+
+// ---------- pets: they trot after her, nap when she stops, and hop when tapped
+let P = null, pets = [], hearts = [];
+const petCache = new Map();
+const PET_SPOTS = {grey: [-25, -1], cat: [23, 3], blonde: [-47, 5]};
+function petCanvas(key, anim, i) {
+  const id = key + anim + i;
+  if (petCache.has(id)) return petCache.get(id);
+  const [w, h] = P.cell, pet = P.pets[key], c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const g = c.getContext('2d'), img = g.createImageData(w, h);
+  let at = 0, n = '';
+  for (const ch of pet.anims[anim].frames[i]) {
+    if (ch >= '0' && ch <= '9') { n += ch; continue; }
+    const cnt = n ? +n : 1, col = pet.palette[ch];
+    if (col) for (let k = at; k < at + cnt; k++) img.data.set([col[0], col[1], col[2], 255], k * 4);
+    at += cnt; n = '';
+  }
+  g.putImageData(img, 0, 0);
+  petCache.set(id, c);
+  return c;
+}
+function petAnim(p) {
+  if (p.moving) return p.dir + '_walk';
+  return 'down_' + (p.happy > 0 ? 'happy' : p.key === 'cat' && p.still > 3 ? 'sleep' : 'idle');
+}
+function petMs(p, anim, i) { const m = P.pets[p.key].anims[anim].ms; return Array.isArray(m) ? m[i % m.length] : m; }
+function placePets() {
+  pets = Object.keys(P.pets).map(key => ({key, x: hero.x + PET_SPOTS[key][0] * .6, y: Math.min(hero.y + PET_SPOTS[key][1], SH - 3),
+    dir: 'down', flip: false, moving: false, fi: 0, ft: 0, still: 0, happy: 0}));
+}
+function petsCheer() { pets.forEach(p => { p.happy = 1.1; p.still = 0; }); }
+function petTargets() {
+  const out = [];
+  for (const p of pets) {
+    const [ox, oy] = PET_SPOTS[p.key];
+    // a spot off the meadow flips to her other side instead of piling up at the edge
+    let tx = hero.x + ox, ty = hero.y + oy;
+    if (tx < 10 || tx > SW - 10) tx = hero.x - ox;
+    if (ty < 30 || ty > SH - 3) ty = hero.y - Math.sign(oy) * 10;
+    // and never on top of another pet: step further out, or up a row if there's no room
+    for (let k = 0; k < 4 && out.some(([x, y]) => Math.abs(x - tx) < 20 && Math.abs(y - ty) < 12); k++) {
+      const out2 = tx + (tx < hero.x ? -21 : 21);
+      if (out2 >= 10 && out2 <= SW - 10) tx = out2; else ty -= 13;
+    }
+    tx = Math.min(Math.max(tx, 10), SW - 10); ty = Math.min(Math.max(ty, 30), SH - 3);
+    out.push([tx, ty]);
+  }
+  return out;
+}
+function updatePets(dt) {
+  const targets = petTargets();
+  for (const [i, p] of pets.entries()) {
+    const [tx, ty] = targets[i];
+    const dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), was = petAnim(p);
+    if (p.happy > 0) p.happy -= dt;
+    if (p.happy <= 0 && d > (p.moving ? 1.2 : 8)) {
+      const sp = 31 * dt; p.x += dx / d * Math.min(sp, d); p.y += dy / d * Math.min(sp, d);
+      p.moving = true; p.still = 0;
+      if (Math.abs(dx) > Math.abs(dy) * 1.1) { p.dir = 'side'; p.flip = dx > 0; } else p.dir = dy > 0 ? 'down' : 'up';
+    } else { p.moving = false; p.still += dt; }
+    const anim = petAnim(p), n = P.pets[p.key].anims[anim].frames.length;
+    if (anim !== was) { p.fi = 0; p.ft = 0; }
+    p.ft += dt * 1000;
+    while (p.ft > petMs(p, anim, p.fi)) { p.ft -= petMs(p, anim, p.fi); p.fi = (p.fi + 1) % n; }
+  }
+  hearts.forEach(h => { h.t += dt; }); hearts = hearts.filter(h => h.t < 1.2);
+}
+function drawPet(p) {
+  const anim = petAnim(p), [ax, ay] = P.feet, fx = Math.round(p.x), fy = Math.round(p.y);
+  bx.fillStyle = 'rgba(30,60,20,.25)'; bx.fillRect(fx - 5, fy + 1, 11, 1); bx.fillRect(fx - 3, fy + 2, 7, 1);
+  const img = petCanvas(p.key, anim, p.fi % P.pets[p.key].anims[anim].frames.length);
+  bx.save();
+  if (p.moving && p.dir === 'side' && p.flip) { bx.translate(fx * 2 + 1, 0); bx.scale(-1, 1); }
+  bx.drawImage(img, fx - ax, fy - ay);
+  bx.restore();
+}
+const HEART = ['LR.RR', 'RRRRR', '.RRR.', '..R..'];
+function drawHearts() {
+  for (const h of hearts) {
+    const x = Math.round(h.x) - 2, y = Math.round(h.y - h.t * 12);
+    HEART.forEach((row, j) => [...row].forEach((ch, i) => {
+      if (ch === '.') return;
+      bx.fillStyle = ch === 'L' ? '#ffd6e4' : '#f0709c'; bx.fillRect(x + i, y + j, 1, 1);
+    }));
+  }
+}
+function petAt(x, y) {
+  return pets.slice().sort((a, b) => b.y - a.y).find(p => Math.abs(x - p.x) < 10 && y < p.y + 3 && y > p.y - 21);
+}
+
+// ---------- start
+fetch('witch.json').then(r => r.json()).then(data => {
+  D = data; [W, H] = D.cell;
+  for (const [k, a] of Object.entries(D.anims)) decoded[k] = a.frames.map(f => f.map(([n, s]) => [n, decode(s)]));
+  look = load();
+  buildPalette(); buildUI(); syncUI(); fit();
+  new ResizeObserver(() => fit()).observe(cv.parentElement);
+  requestAnimationFrame(tick);
+  fetch('pets.json').then(r => r.json()).then(d => { P = d; placePets(); }).catch(() => {});
+}).catch(() => { $('#loading').textContent = 'The sprites could not load. Try reloading the page.'; });
+}
+</script>
+</body>
+</html>
