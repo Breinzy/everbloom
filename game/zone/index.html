@@ -198,6 +198,14 @@ img { image-rendering: pixelated; }
 #pawmenu small { display: block; font-size: 13px; line-height: 16px; font-weight: 800; color: var(--rose); }
 #sniff.on { background: #fff4f8; }
 .need.tips { margin-top: 16px; }
+#iteminfo { position: absolute; width: 270px; padding: 10px 14px 12px; border-radius: 14px; box-shadow: 0 4px 0 var(--ink); z-index: 5; }
+#iteminfo .ii-head { display: flex; align-items: center; gap: 8px; }
+#iteminfo .ii-head img { image-rendering: pixelated; }
+#iteminfo b { font: 400 18px/21px 'Pixelify Sans', sans-serif; }
+#iteminfo .have { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+#iteminfo p { margin: 6px 0 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--soft); }
+.detail .where { margin-top: 6px; }
+.chip, .bslot .bi { cursor: pointer; }
 #loot { position: absolute; left: calc(50% - 165px); width: 330px; bottom: 100px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
 #loot .tile { position: relative; width: 76px; height: 70px; background: #eaf4dc; }
 #loot .tile img { image-rendering: pixelated; }
@@ -378,6 +386,7 @@ img { image-rendering: pixelated; }
     <button data-paw="sniff" role="menuitem"><span class="face"></span><span class="what"><b>Pika</b><small>Sniff</small></span></button>
   </div>
   <div id="touch" class="hide"></div>
+  <div id="iteminfo" class="panel hide" role="status"></div>
 
   <div id="story" class="hide" aria-live="polite"><p id="story-text"></p><div class="foot"><span id="story-dots"></span><span class="on-tap">tap to go on</span></div></div>
   <button id="story-skip" class="btn ghost hide">Skip</button>
@@ -419,6 +428,7 @@ img { image-rendering: pixelated; }
 <script src="forage.js"></script>
 <script src="bundles.js"></script>
 <script src="asks.js"></script>
+<script src="info.js"></script>
 <script src="intro.js"></script>
 <script src="dev.js"></script>
 </body>

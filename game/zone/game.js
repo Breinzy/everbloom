@@ -1288,7 +1288,7 @@ stage.addEventListener('pointerdown', e => {
   if (G.toastKind === 'forecast' && !e.target.closest('#clock')) hideToast();     // and the forecast goes with any tap
   if (e.target.closest('button') || e.target.closest('#clock') || e.target.closest('#purse')) return;
   if (G.card && e.target.closest('#card')) return;
-  if (e.target.closest('#pawmenu') || e.target.closest('#sheet') || e.target.closest('#gift') || e.target.closest('#talk') || e.target.closest('#catch') || e.target.closest('#loot')) return;
+  if (e.target.closest('#pawmenu') || e.target.closest('#iteminfo') || e.target.closest('#sheet') || e.target.closest('#gift') || e.target.closest('#talk') || e.target.closest('#catch') || e.target.closest('#loot')) return;
   const [x, y] = toWorld(e);
   tapWorld(x, y);
 });
