@@ -122,7 +122,7 @@ function rescueIdea() {
   if (!save.rescued.includes('fox')) {
     const W = zones.whisperwood.Z, clue = (W.clues || []).find(c => !G.found.includes(c.id));
     if (!G.done && clue) return {key: 'fox:clue:' + clue.id, icon: 'paw', text: `Look for clues in Whisperwood`, zone: 'whisperwood', at: clue.spark,
-      plain: `${G.found.length} of 3 found. Tap anything that looks out of place. Stuck? Tap the paw and Yuuki will sniff something out.`};
+      plain: `${G.found.length} of 3 found. Tap anything that looks out of place. Stuck? Tap the paw and Yuuki will lead you to something.`};
     if (!G.done) return {key: 'fox:follow', icon: 'paw', text: 'Follow Yuuki in Whisperwood', zone: 'whisperwood', at: W.logStand, plain: 'All three clues found. Yuuki knows where they lead!'};
     if (has('tart')) return {key: 'fox:log', icon: 'tart', text: 'Leave the tart by the hollow log', zone: 'whisperwood', at: W.logStand,
       plain: night() ? 'It\'s dark now. Tap the hollow log in Whisperwood with the tart in your bag, then wait quietly.' : 'After sunset, tap the hollow log in Whisperwood with the tart in your bag, then wait quietly.'};

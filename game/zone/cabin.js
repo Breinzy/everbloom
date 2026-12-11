@@ -48,7 +48,25 @@ const HABITS = {
     {id: 'rub_bed', at: [27, 104], base: 118.6, perch: true, rub: 8, anim: 'down_poise', secs: [3, 5], w: .25},
     {id: 'rub_own', bed: 'blonde', base: 128.5, rub: 4, anim: 'down_poise', secs: [3, 5], w: .25},
   ],
+  // Yuuki, minding the cabin while Pika's out with her (pups.js)
+  grey: [
+    {id: 'nap', bed: 'grey', base: 122.8, anim: 'down_sleep', secs: [24, 50], w: 4,
+     say: ['Yuuki is snoring in her blue bed. Tiny, happy snores.', 'Yuuki is asleep with one ear inside out.']},
+    {id: 'bed', bed: 'grey', base: 122.8, anim: 'down_blep', secs: [8, 16], w: 2, day: true,
+     say: ['Yuuki sits in her blue bed with her tongue out. She has no idea.', 'Yuuki thumps her tail on her bed. Thump, thump, thump.']},
+    {id: 'hearth', at: [150, 104], anim: 'down_idle', secs: [10, 18], w: 2,
+     say: ['Yuuki is warming her bum by the fire.', 'Yuuki watches the fire. The fire watches back.']},
+    {id: 'bowls', at: [132, 268], face: 'up', anim: 'down_idle', secs: [5, 8], w: 2, day: true,
+     say: ['Yuuki licked her bowl so clean it squeaks. Now she’s checking Pika’s, just in case.', 'Yuuki is waiting by the bowls. Dinner could happen at any moment.']},
+    {id: 'rug', at: [92, 150], anim: 'down_sleep', secs: [16, 30], w: 2,
+     say: ['Yuuki is sprawled on the rug with all four legs out.']},
+    {id: 'door', at: [97, 356], anim: 'down_happy', secs: [6, 10], w: 1, day: true,
+     say: ['Yuuki is waiting by the door. Walk? Walk? Walk?']},
+  ],
 };
+// who's out with her, and who's minding the cabin (pups.js swaps them)
+const alongDog = () => save && save.along === 'blonde' ? 'blonde' : 'grey';
+const homeDog = () => alongDog() === 'grey' ? 'blonde' : 'grey';
 const RUB_WHERE = {rub_chair: 'the comfy chair', rub_seat: 'the window seat', rub_bed: 'your bed', rub_own: 'her own bed'};
 function rubLine(m) {              // what she's rubbing, and whether she's over on her back yet
   const where = RUB_WHERE[m.habit && m.habit.id] || 'the furniture';
@@ -73,11 +91,12 @@ let mates = [];
 function cabinSave() { return save.cabin || (save.cabin = {unpacked: []}); }
 function cabinEntered(id) {
   if (id === 'home') parkCar(zones.home);
+  pup.key = alongDog();
   if (id !== 'cabin') { mates = []; pup.napping = false; pup.lift = 0; return; }
   save.tut.cabin = 1;
   unbox(zones.cabin);
   // the housemates are wherever their habit has them, and the pup comes to say hello
-  mates = ['cat', 'blonde'].map(key => ({key, x: 0, y: 0, path: [], plan: [], dir: 'down', flip: false, fi: 0, ft: 0, anim: 'down_idle', happy: 0}));
+  mates = ['cat', homeDog()].map(key => ({key, x: 0, y: 0, path: [], plan: [], dir: 'down', flip: false, fi: 0, ft: 0, anim: 'down_idle', happy: 0}));
   for (const m of mates) settle(m, pick(m, true));
   const b = mates[1];
   if (!night() || b.habit.id !== 'nap') setTimeoutGame(() => mateHello(b, Math.random() < .35), .6);
@@ -125,6 +144,7 @@ function go(m, h) {
 }
 function mateHello(m, rub) {        // rub: so pleased to see her, a happy rub after
   if (!m || G.zone !== 'cabin' || m.plan.length) return;
+  if (m.key === 'grey') { yuukiHello(m); return; }
   const side = pup.x > witch.x ? -1 : 1;                  // the side Yuuki isn't on
   const spot = nearestFree(witch.x + 16 * side, witch.y + 6);
   if (!spot) return;
@@ -136,6 +156,19 @@ function mateHello(m, rub) {        // rub: so pleased to see her, a happy rub a
     m.dir = 'down'; m.act = 'down_paw'; m.actUntil = G.t + 2.2; hearts.push({x: m.x, y: m.y - 24, t: G.t});
     m.habit = {...back, id: 'hello', anim: 'down_poise'}; m.until = G.t + 2.6;     // then back to something of her own
     if (rub) m.next = 'rub';
+  };
+}
+// Yuuki, home alone with Queso: she comes bounding over, all wiggles
+function yuukiHello(m) {
+  const spot = nearestFree(witch.x + (pup.x > witch.x ? -16 : 16), witch.y + 6);
+  if (!spot) return;
+  const back = m.habit;
+  if (m.perch) m.plan.push({hop: nearestFree(m.x, m.y + 12)});
+  m.plan.push({walk: spot});
+  m.base = null; m.perch = false;
+  m.arrive = () => {
+    m.dir = 'down'; m.happy = 1.8; hearts.push({x: m.x, y: m.y - 24, t: G.t}); hearts.push({x: m.x + 4, y: m.y - 28, t: G.t + .2});
+    m.habit = {...back, id: 'hello', anim: 'down_idle'}; m.until = G.t + 2.4;
   };
 }
 function mateTick(m, dt) {
@@ -187,7 +220,7 @@ const asleep = m => !m.plan.length && !m.path.length && !m.hop && m.happy <= 0 &
 function napTick() {
   if (pup.mode === 'nap' && (witch.moving || G.zone !== 'cabin')) { pup.mode = 'follow'; pup.napping = false; pup.lift = 0; pup.path = []; return; }
   if (G.zone !== 'cabin' || pup.mode !== 'follow' || witch.still < 22 || pup.moving || G.busy || G.intro) return;
-  const bed = Z.beds.grey, path = findPath([pup.x, pup.y], bed);
+  const bed = Z.beds[pup.key] || Z.beds.grey, path = findPath([pup.x, pup.y], bed);
   if (!path) return;
   pup.mode = 'nap'; pup.path = path;
   pup.arrive = () => { pup.napping = true; pup.lift = 8; pup.dir = 'down'; };
@@ -248,7 +281,7 @@ function visit(m) {
     faceToward(witch, m.x - witch.x, m.y - witch.y);
     if (witch.dir === 'down' && m.y < witch.y) witch.dir = 'up';
     const sleepy = asleep(m), H = m.habit && HABITS[m.key].includes(m.habit) ? m.habit : null;
-    const line = sleepy ? oneOf((H && H.say) || ['Fast asleep.']) : m.key === 'cat' ? cuddle(m, H) : gracious(m, H);
+    const line = sleepy ? oneOf((H && H.say) || ['Fast asleep.']) : m.key === 'cat' ? cuddle(m, H) : m.key === 'grey' ? goofy(m, H) : gracious(m, H);
     bubble(line, witch.x, witch.y - 60, 3.4);
     m.until = m.next === 'rub' ? G.t + 2.8 : Math.max(m.until, G.t + 6);
     hearts.push({x: m.x, y: m.y - 24, t: G.t + .1});
@@ -266,6 +299,10 @@ function cuddle(m, H) {
   if (line.includes('slow blink')) { m.act = 'down_love'; m.actUntil = G.t + 2.6; }
   else { m.act = 'down_knead'; m.actUntil = m.purr = G.t + 3.4; }
   return line;
+}
+function goofy(m, H) {                                  // Yuuki at home: a pat, a wiggle, and a silly line
+  m.dir = 'down'; m.happy = 1.4;
+  return oneOf(PATS.concat(H && H.say || []));
 }
 function gracious(m, H) {
   const line = oneOf(AWAKE.concat(H && H.say || []));

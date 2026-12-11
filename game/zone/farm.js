@@ -592,7 +592,7 @@ const TIPS = [
    when: () => Z.farm && save.tut.picked && G.t - (G.pickedAt || 0) > 2.4 && idleFor(.5), done: () => save.tut.water, secs: 8},
   {key: 'explore', text: 'Whisperwood is north, up the road', at: () => [witch.x, witch.y - 58],
    when: () => Z.farm && save.tut.water && !G.done && !G.found.length && idleFor(5), done: () => G.found.length > 0 || G.done},
-  {key: 'sniff', text: 'Stuck? Yuuki can sniff things out', at: '#sniff',
+  {key: 'sniff', text: 'Stuck? Tap the paw for a little help', at: '#sniff',
    when: () => Z.id === 'whisperwood' && !G.done && G.t - G.enteredAt > 20 && idleFor(6), done: () => save.tut.sniffed},
   {key: 'journal', text: 'Ideas and rescues are kept in here', at: '#journal', when: () => G.done && !uiOn('#toast'), done: () => save.tut.journal},
   {key: 'brew', text: 'Brew a lure at the cauldron', at: () => Z.cauldron && [Z.cauldron.bubble[0], Z.cauldron.bubble[1] - 6],

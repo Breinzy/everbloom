@@ -348,7 +348,7 @@ function updatePup(dt) {
   pup.moving = moving;
   pup.still = moving ? 0 : pup.still + dt;
   // act: what something else has her doing for now, and hold keeps its first frame (ball.js)
-  let anim = moving ? `${pup.dir}_walk` : pup.act || (pup.napping ? 'down_sleep' : pup.happy > 0 ? 'down_happy' : pup.pose ? 'side_walk' : pupIdle());   // quirks.js
+  let anim = moving ? (pup.sniffing && pup.dir === 'side' ? 'side_sniff' : `${pup.dir}_walk`) : pup.act || (pup.napping ? 'down_sleep' : pup.happy > 0 ? 'down_happy' : pup.pose ? 'side_walk' : pupIdle());   // quirks.js
   const A = P.pets[pup.key].anims[anim];
   if (!moving && (pup.pose || pup.hold)) { pup.anim = anim; pup.fi = 0; return; }
   const pace = moving ? 52 / Math.max(26, pup.v) : 1;
@@ -902,7 +902,7 @@ function closeClue() {
 }
 function startScent() {
   G.busy = true;
-  toast('Yuuki caught a scent!', 'Follow the trail across the stream.', 'paw');
+  toast('Yuuki’s found the trail!', 'Follow her across the stream.', 'paw');
   G.bangUntil = G.t + 1.2;
   pup.mode = 'scent';
   const start = Z.scent[0];
