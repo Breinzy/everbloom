@@ -31,7 +31,7 @@ const near = (x, y, at, r) => Math.hypot(x - at[0], y - at[1]) < r;
 
 // ------------------------------------------------------------------ drawing them
 function wildItems(items, t) {
-  if (Z.rescues && night() !== W_.dark) { W_.dark = night(); $('#hintbar').innerHTML = hintFor(); }
+  if (Z.rescues && night() !== W_.dark) { const was = W_.dark; W_.dark = night(); if (was !== undefined) areaHint(); }
   if (Z.rescues) {
     const b = R('bunny');
     if (b && !rescued('bunny')) {
@@ -283,7 +283,7 @@ function mariThanks() {
 // the gift card's OK button (shared with the fox's) tidies up after any rescue
 $('#gift-ok').addEventListener('click', () => {
   for (const k of ['bunny', 'hedgehog', 'goat', 'redpanda']) if (rescued(k)) delete W_[k];
-  if (Z) $('#hintbar').innerHTML = hintFor();
+  if (Z) areaHint();
 });
 
 // ------------------------------------------------------------------ the pup knows where they are
@@ -337,14 +337,14 @@ function wildEntered(id) {
 }
 function wildHint() {
   if (Z.id === 'meadow') {
-    if (!rescued('bunny')) return 'Someone small is caught<br>in the bramble corner.';
-    if (!rescued('hedgehog')) return night() ? 'Something is shivering<br>by the hedgerow.' : 'Something sleeps by the hedge.<br>It wakes after dark.';
-    return 'Bees, berries and a windmill.<br>Tap the skeps for honey.';
+    if (!rescued('bunny')) return ['Someone small is caught<br>in the bramble corner.', true];
+    if (!rescued('hedgehog')) return [night() ? 'Something is shivering<br>by the hedgerow.' : 'Something sleeps by the hedge.<br>It wakes after dark.', true];
+    return ['Bees, berries and a windmill.<br>Tap the skeps for honey.'];
   }
   if (Z.id === 'ridge') {
-    if (!rescued('goat')) return 'A goat kid is stuck<br>on the rocks. Carrots!';
-    if (!rescued('redpanda')) return 'Look up in the old pine.<br>Somebody is stuck.';
-    return 'Tap the pool to fish.<br>The falls are full of trout.';
+    if (!rescued('goat')) return ['A goat kid is stuck<br>on the rocks. Carrots!', true];
+    if (!rescued('redpanda')) return ['Look up in the old pine.<br>Somebody is stuck.', true];
+    return ['Tap the pool to fish.<br>The falls are full of trout.'];
   }
   return null;
 }

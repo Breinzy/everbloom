@@ -67,10 +67,13 @@ function forecastLine() {
   const now = partOf();
   return forecast().map((f, i) => `${i === now ? 'Now' : f.part[0].toUpperCase() + f.part.slice(1)}: ${weatherName(f.w, i === 2).toLowerCase()}`).join(' · ');
 }
+// a second tap on the clock (or a tap on the forecast, or anywhere) puts it away
 function showForecast() {
+  if (G.toastKind === 'forecast' && uiOn('#toast')) { hideToast(); return; }
   save.tut.forecast = 1;
   const w = weatherNow();
   toast(`${weatherName(w, night())} ${partOf() === 2 ? 'tonight' : 'today'}`, forecastLine(), weatherIcon(w));
+  G.toastKind = 'forecast';
 }
 $('#clock').addEventListener('click', showForecast);
 

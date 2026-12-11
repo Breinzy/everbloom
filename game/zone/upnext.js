@@ -308,20 +308,21 @@ const _ranchTickNx = ranchTick;
 ranchTick = function (dt) { _ranchTickNx(dt); wayTick(dt); barTick(dt); };
 
 // ------------------------------------------------------------------ the hint bar: standing still, the top idea
+// Only when she's stood a good while with nothing to do, and not often: the
+// journal's Up next page is where the ideas live. It goes as soon as she moves.
 let barAcc = 0;
 function barTick(dt) {
   if (!save || G.intro || (barAcc -= dt) > 0) return;
   barAcc = .5;
-  const bar = $('#hintbar'), b = G.nxBar;
-  if (b && b.zone !== Z.id) G.nxBar = null;                          // a new area wrote its own hint
-  else if (b && !idleFor(3.5)) { bar.innerHTML = b.base; G.nxBar = null; return; }
-  if (!idleFor(4) || modal() || G.fade) return;
+  const b = G.nxBar;
+  if (b && (b.zone !== Z.id || !idleFor(.3) || !uiOn('#hintbar'))) { if (b.zone === Z.id && uiOn('#hintbar') && $('#hintbar').innerHTML === b.html) hideHint(); G.nxBar = null; }
+  if (!idleFor(25) || modal() || G.fade || uiOn('#hintbar') || G.t - (G.nxBarAt ?? -1e9) < 300 ||
+      G.t - (G.hintOffAt ?? -1e9) < 30 || G.t - (G.enteredAt || 0) < 30) return;
   const top = G.way ? {key: G.way.key, text: G.way.text} : upNext()[0];
   if (!top) return;
-  const html = G.way ? `Follow the arrow:<br>${top.text}` : `Up next: ${top.text}.<br>Tap here to be shown.`;
-  if (G.nxBar && G.nxBar.key === top.key && G.nxBar.html === html) return;
-  G.nxBar = {zone: Z.id, base: G.nxBar ? G.nxBar.base : bar.innerHTML, key: top.key, html};
-  bar.innerHTML = html;
+  setHint(G.way ? `Follow the arrow:<br>${top.text}` : `Up next: ${top.text}.<br>Tap here to be shown.`);
+  G.nxBar = {zone: Z.id, key: top.key, html: $('#hintbar').innerHTML};
+  G.nxBarAt = G.t;
 }
 $('#hintbar').addEventListener('click', () => {
   const b = G.nxBar;
@@ -330,7 +331,7 @@ $('#hintbar').addEventListener('click', () => {
   if (!s) return;
   if (G.way && G.way.key === s.key) { say(s.plain, 4.2); return; }
   follow(s);
-  barAcc = 0; G.nxBar.html = '';
+  hideHint(); G.nxBar = null;
 });
 
 // ------------------------------------------------------------------ the journal page

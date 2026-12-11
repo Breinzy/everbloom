@@ -929,8 +929,18 @@ function toast(title, text, icon) {
   $('#toast-title').innerHTML = (icon ? `<img src="icons/${icon}.png" alt="" width="22" height="22">` : '') + title;
   $('#toast-text').textContent = text;
   show('#toast', true);
-  G.toastAt = G.t;
+  G.toastAt = G.t; G.toastKind = null;
 }
+// The bar at the bottom only speaks up when it's worth it: a place's how-to the
+// first couple of times she's there, the story's next step, now and then an idea
+// from the journal. Then it fades and leaves the screen to her. (secs 0: it stays)
+function setHint(html, secs = 10) {
+  $('#hintbar').innerHTML = html;
+  G.hintUntil = secs ? G.t + secs : Infinity;
+  show('#hintbar', true);
+}
+function hideHint() { if (uiOn('#hintbar')) G.hintOffAt = G.t; show('#hintbar', false); G.hintUntil = 0; }
+function hideToast() { show('#toast', false); G.toastAt = 0; G.toastKind = null; }
 function bubble(text, x, y, secs) {
   const b = $('#bubble');
   b.textContent = text;
@@ -1002,13 +1012,14 @@ function startScent() {
       setTimeoutGame(() => {
         bubble('two eyes… in the log?', Z.log[0] - 4, Z.log[1] - 16);
         G.logSpark = true; G.busy = false;
-        $('#hintbar').textContent = 'Tap the log to take a peek.';
+        setHint('Tap the log to take a peek.', 0);
       }, .9);
     };
   }, 1.0);
 }
 function peek() {
   G.busy = true;
+  hideHint();
   witch.dir = 'side'; witch.flip = true;
   show('#bubble', false);
   G.logSpark = false;
@@ -1021,7 +1032,7 @@ function finish() {
   meet('fox');
   pup.mode = 'follow'; pup.pose = null;
   toast('Rescue tracked', 'Brew a honey-berry tart at home, then come back after sunset.', 'book');
-  $('#hintbar').textContent = 'Rescue in your journal.';
+  setHint('Rescue in your journal.', 8);
   G.busy = false;
 }
 const timers = [];
@@ -1164,7 +1175,7 @@ function enterZone(id, entry) {
   updateCamera(0, true);
   G.enteredAt = G.t;
   $('#where').textContent = Z.name;
-  $('#hintbar').innerHTML = hintFor();
+  hideHint(); areaHint(true);
   if (!G.intro && !$('#loading')) zoneTitle(id);       // on the way in, the loading screen shows it once it lifts
   if (save && !G.intro) { save.zone = id; persist(); }     // not the story's stops
   zoneEntered(id);
@@ -1223,6 +1234,7 @@ function update(dt) {
   updatePetals(dt);
   updateGlimmers(dt);
   if (G.toastAt && !G.card && !G.busy && G.t - G.toastAt > 7 && ui.get($('#toast'))?.on) show('#toast', false);
+  if (G.hintUntil && G.t > G.hintUntil) hideHint();
   if (G.touchAt && G.t - G.touchAt > .3) { $('#touch').classList.add('hide'); G.touchAt = 0; }
   if (witch.moving) { G.walked = true; G.movedAt = G.t; }
   flyTick();
@@ -1270,6 +1282,8 @@ function toWorld(e) {
 }
 stage.addEventListener('pointerdown', e => {
   if (e.target.closest('#loading')) return;
+  if (e.target.closest('#toast')) { hideToast(); return; }                     // a tap on a note puts it away
+  if (G.toastKind === 'forecast' && !e.target.closest('#clock')) hideToast();     // and the forecast goes with any tap
   if (e.target.closest('button') || e.target.closest('#clock') || e.target.closest('#purse')) return;
   if (G.card && e.target.closest('#card')) return;
   if (e.target.closest('#sheet') || e.target.closest('#gift') || e.target.closest('#talk') || e.target.closest('#catch')) return;

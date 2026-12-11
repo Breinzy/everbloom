@@ -413,7 +413,7 @@ function rescue(animal) {
 $('#gift-ok').addEventListener('click', () => {
   show('#gift', false);
   G.busy = false; G.lure = false; G.foxOut = 0;
-  $('#hintbar').innerHTML = hintFor();
+  areaHint();
   if (G.giftNC) { G.giftNC = null; return; }                       // a newcomer at the ranch (ranch.js) has its own card
   const k = G.giftFor || 'fox', A = ANIMALS[k];
   G.giftFor = null;
@@ -546,20 +546,32 @@ function flyTick() {
 }
 
 // ------------------------------------------------------------------ hints and first visits
+// [what the bar says about this place, and whether it's the story's next step]
 function hintFor() {
-  if (Z.indoor) return 'Tap things to look closer.<br>The front door leads outside.';
-  if (Z.farm) return 'Tap a bed to tend it.<br>Tap the cauldron to brew.';
+  if (Z.indoor) return ['Tap things to look closer.<br>The front door leads outside.'];
+  if (Z.farm) return ['Tap a bed to tend it.<br>Tap the cauldron to brew.'];
   if (Z.id === 'whisperwood') {
-    if (!G.done) return 'Tap anywhere to walk.<br>Tap things to look closer.';
-    if (!save.rescued.includes('fox')) return 'Leave a honey-berry tart by<br>the hollow log after sunset.';
-    return 'Whisperwood is quiet. For now.';
+    if (!G.done) return ['Tap anywhere to walk.<br>Tap things to look closer.'];
+    if (!save.rescued.includes('fox')) return ['Leave a honey-berry tart by<br>the hollow log after sunset.', true];
+    return ['Whisperwood is quiet. For now.'];
   }
-  if (Z.id === 'town') return 'Tap someone to say hello.<br>Gifts make friends faster.';
-  if (Z.id === 'lake') return 'Tap the lake to cast.<br>Fog and snow bring rare fish.';
-  if (Z.id === 'cove') return 'Tap the sea to cast.<br>The Dumpling rows you home.';
-  const w = wildHint();
-  if (w) return w;
-  return 'Tap anywhere to walk.';
+  if (Z.id === 'town') return ['Tap someone to say hello.<br>Gifts make friends faster.'];
+  if (Z.id === 'lake') return ['Tap the lake to cast.<br>Fog and snow bring rare fish.'];
+  if (Z.id === 'cove') return ['Tap the sea to cast.<br>The Dumpling rows you home.'];
+  return wildHint() || [''];
+}
+// A place's how-to shows the first two times she comes; the story's next step
+// shows each time she comes (and when it changes), for a few seconds.
+function areaHint(entering) {
+  if (!save || G.intro || !Z) return;
+  const [html, story] = hintFor();
+  if (!html) return;
+  if (story) { setHint(html); return; }
+  if (!entering) return;
+  const seen = save.hintSeen || (save.hintSeen = {});
+  if ((seen[Z.id] || 0) >= 2) return;
+  seen[Z.id] = (seen[Z.id] || 0) + 1; persist();
+  setHint(html);
 }
 function zoneEntered(id) {
   cabinEntered(id);
