@@ -86,11 +86,13 @@ function collect(k) {
 }
 
 // ------------------------------------------------------------------ the fox's dig
-function digSpot() {
-  if (Z.id !== 'home' || !save || !helps('fox') || giftsOf().dug === dayKey() || !awakeDay()) return null;
-  const E = Z.everbloom, n = save.bloom ? save.bloom.shown : 0;
-  const st = E && E.stages[n], r = st && Z.sprites[st.sprite];
-  const ok = DIG_SPOTS.filter(([x, y]) => free(x, y + 3) &&
+// today's spot, the same wherever she asks from (the journal can point at it from town)
+function digSpot(anywhere) {
+  if ((Z.id !== 'home' && !anywhere) || !save || !zones.home || !helps('fox') || giftsOf().dug === dayKey() || !awakeDay()) return null;
+  const zs = zones.home, Zh = zs.Z, E = Zh.everbloom, n = save.bloom ? save.bloom.shown : 0;
+  const st = E && E.stages[n], r = st && Zh.sprites[st.sprite];
+  const open = (x, y) => !zs.solid[Math.floor(y / zs.C) * zs.GW + Math.floor(x / zs.C)];
+  const ok = DIG_SPOTS.filter(([x, y]) => open(x, y + 3) &&
     !(r && x > st.x - 6 && x < st.x + r[2] + 6 && y > st.y && y < st.base + 4));   // not under the tree, however big it's grown
   return ok.length ? ok[hashStr('dig:' + dayKey()) % ok.length] : null;
 }

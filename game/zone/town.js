@@ -455,9 +455,10 @@ function whereNow(k) {
   if (G.zone === 'town') { const n = npc(k); if (!n.inside) return `Now ${PLACES[n.goal] || 'out and about'}`; }
   return `Now ${PLACES[Array.isArray(want) ? want[0] : want]}`;
 }
-function openJournal(tab = G.journalTab || 'story', sel) {
+function openJournal(tab = 'next', sel) {                            // it opens on Up next (upnext.js)
   G.journalTab = tab;
-  const tabs = `<div class="tabs"><button class="tabbtn${tab === 'story' ? ' on' : ''}" data-jtab="story">Rescues &amp; friends</button>` +
+  const tabs = `<div class="tabs"><button class="tabbtn${tab === 'next' ? ' on' : ''}" data-jtab="next">Up next</button>` +
+    `<button class="tabbtn${tab === 'story' ? ' on' : ''}" data-jtab="story">Friends</button>` +
     `<button class="tabbtn${tab === 'fish' ? ' on' : ''}" data-jtab="fish">Fish</button>` +
     (save.bloom && save.bloom.shown ? `<button class="tabbtn${tab === 'tree' ? ' on' : ''}" data-jtab="tree">Everbloom</button>` : '') + '</div>';
   const bind = () => {
@@ -466,6 +467,7 @@ function openJournal(tab = G.journalTab || 'story', sel) {
       const top = $('#sheet-body').scrollTop; openJournal('fish', el.dataset.fish); $('#sheet-body').scrollTop = top;
     }));
   };
+  if (tab === 'next') { openSheet('journal', 'Journal', 'book', tabs + upNextHtml()); bind(); bindUpNext(); return; }
   if (tab === 'fish') { openSheet('journal', 'Journal', 'book', tabs + fishLog(sel)); bind(); return; }
   if (tab === 'tree') { openSheet('journal', 'Journal', 'book', tabs + bloomLog()); bind(); return; }       // ranch.js
   const met = FOLK_KEYS.filter(k => save.folk && save.folk[k] && save.folk[k].met);

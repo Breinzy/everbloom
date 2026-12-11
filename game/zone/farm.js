@@ -594,7 +594,7 @@ const TIPS = [
    when: () => Z.farm && save.tut.water && !G.done && !G.found.length && idleFor(5), done: () => G.found.length > 0 || G.done},
   {key: 'sniff', text: 'Stuck? Yuuki can sniff things out', at: '#sniff',
    when: () => Z.id === 'whisperwood' && !G.done && G.t - G.enteredAt > 20 && idleFor(6), done: () => save.tut.sniffed},
-  {key: 'journal', text: 'Your rescues are kept in here', at: '#journal', when: () => G.done && !uiOn('#toast'), done: () => save.tut.journal},
+  {key: 'journal', text: 'Ideas and rescues are kept in here', at: '#journal', when: () => G.done && !uiOn('#toast'), done: () => save.tut.journal},
   {key: 'brew', text: 'Brew a lure at the cauldron', at: () => Z.cauldron && [Z.cauldron.bubble[0], Z.cauldron.bubble[1] - 6],
    when: () => Z.farm && brewable(), done: () => save.rescued.length > 0},
   {key: 'forecast', text: 'Tap the sky for the forecast', at: '#sky', when: () => G.t > 240 && idleFor(3), done: () => save.tut.forecast},
