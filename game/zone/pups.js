@@ -255,7 +255,7 @@ ranchItems = function (items, t) {
   _ranchItemsPP(items, t);
   const h = holeToday();
   if (h && !(PP.digging && PP.digging.zone === G.zone)) items.push([h[1] - 8, () => giftIcon('dig', h[0], h[1] + 3)]);
-  if (PP.digging && PP.digging.zone === G.zone) {
+  if (PP.digging && PP.digging.zone === G.zone && !PP.digging.noHole) {
     const d = PP.digging, k = Math.min(1, (G.t - d.t) / 2.2), c = giftImg('dig');
     if (c) items.push([d.at[1] - 8, () => { ctx.globalAlpha = .35 + .65 * k; giftIcon('dig', d.at[0], d.at[1] + 3); ctx.globalAlpha = 1; }]);
   }
@@ -269,18 +269,18 @@ drawQuirkFx = function (t) {
   if (PP.digging && pup.act === 'side_dig') {                // clods of earth, flung out behind her
     const back = PP.digging.flip ? -1 : 1;
     if (Math.random() < dt * 26) PP.clods.push({x: pup.x + back * 6, y: pup.y - 3, vx: back * (26 + Math.random() * 36), vy: -(40 + Math.random() * 40), t: 0,
-      s: Math.random() < .6 ? 2 : 3, c: Math.random() < .55 ? '#5c3a26' : '#8a5a3a'});
+      s: Math.random() < .6 ? 2 : 3, c: PP.digging.snow ? (Math.random() < .55 ? '#f4f8ff' : '#c9d6ee') : Math.random() < .55 ? '#5c3a26' : '#8a5a3a', snow: PP.digging.snow});
   }
   PP.clods = PP.clods.filter(p => (p.t += dt) < .75);
   for (const p of PP.clods) {
     p.x += p.vx * dt; p.vy += 160 * dt; p.y += p.vy * dt;
     ctx.globalAlpha = p.t > .55 ? (.75 - p.t) / .2 : 1;
     ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s - (p.s > 2 ? 1 : 0));
-    if (p.s > 2) { ctx.fillStyle = '#3e2618'; ctx.fillRect(Math.round(p.x), Math.round(p.y) + p.s - 1, p.s, 1); }
+    if (p.s > 2) { ctx.fillStyle = p.snow ? '#9fb0d0' : '#3e2618'; ctx.fillRect(Math.round(p.x), Math.round(p.y) + p.s - 1, p.s, 1); }
   }
   ctx.globalAlpha = 1;
   if (PP.sniff && PP.sniff.zone === G.zone) {                 // her scent trail: a shimmering line of gold on the ground ahead of her, curls rising off it
-    const pts = [], path = [[pup.x, pup.y]].concat(pup.path).concat([PP.sniff.at]);
+    const pts = [], path = [[pup.x, pup.y]].concat(pup.path, PP.sniff.more ? PP.sniff.more() : [], [PP.sniff.at]);
     let carry = 8;                                           // start a little ahead of her nose
     for (let i = 0; i < path.length - 1; i++) {
       const [ax, ay] = path[i], [bx, by] = path[i + 1], len = Math.hypot(bx - ax, by - ay);
