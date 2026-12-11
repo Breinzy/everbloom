@@ -4,7 +4,7 @@
 // her tongue is out. Pika is elegance itself (cabin.js): chin up, paw offered,
 // quietly unimpressed by everyone else, apart from when she barks at nothing
 // (Yuuki joins in) or does her happy rub. Queso is a cuddly, kneading loaf right
-// up until she isn't (cabin.js): then she's a spaz, and then she has a wash
+// up until he isn't (cabin.js): then he's a spaz, and then he has a wash
 // as if none of it ever happened.
 
 const GOOF = {act: null, t: 0, next: 40 + Math.random() * 25, tongueUntil: 0, starsUntil: 0, starsAt: null, seen: {}};

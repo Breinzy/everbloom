@@ -1,5 +1,5 @@
 """The cat: the artist's Siamese (top right of art/reference/cats_sheet.webp),
-copied pixel for pixel, with her points recoloured orange/peach (flame point).
+copied pixel for pixel, with his points recoloured orange/peach (flame point).
 
 Body 20x18 (whiskers included), tail piece 7x10. Keys:
   k outline   e eyes   n nose   c cream   C cream shade
@@ -56,7 +56,7 @@ PALETTE = dict(ARTIST, **{
     "t": (240, 128, 140), "W": (255, 255, 255),
 })
 
-# ------------------------------------------------------------------ her two moods
+# ------------------------------------------------------------------ his two moods
 # Spaz: the tail puffs up into a bottle brush, fur on end (the outline zigzags).
 PUFF_TAIL = check([
     "..k.k.k..",
@@ -91,7 +91,7 @@ SIDE_PUFF_TAIL = check([
 ], "cat side puffed tail")
 SIDE_PUFF_TAIL_AT = (17, 0)
 
-# Cuddly: grooming, one paw up to her mouth and a little pink tongue.
+# Cuddly: grooming, one paw up to his mouth and a little pink tongue.
 def _over(lines, h=18, w=20):
     rows = ["." * w] * h
     for y, r in lines.items():
@@ -106,7 +106,7 @@ GROOM = [
 
 
 # ------------------------------------------------------------------ side (facing left)
-# Her head with the face turned two pixels toward the way she walks; outline unchanged.
+# His head with the face turned two pixels toward the way he walks; outline unchanged.
 SIDE_HEAD = check([
     ".....kk.....kk......",
     "....ksqk...kqsk.....",
@@ -131,7 +131,7 @@ SIDE_BODY = check([
 ], "cat side body")
 SIDE_BODY_Y = 10
 
-# Slim tail held up behind her, same colours as her tail piece (cream tip, dark base).
+# Slim tail held up behind him, same colours as his tail piece (cream tip, dark base).
 SIDE_TAIL = check([
     "..kk..",
     ".kcck.",
@@ -150,7 +150,7 @@ LEG_LIFTED = ["k@@k", "kssk", ".kk."]
 
 
 # ------------------------------------------------------------------ back (walking away)
-# Same outline as her front; ear backs dark, no face, collar all the way round.
+# Same outline as his front; ear backs dark, no face, collar all the way round.
 BACK = check([
     ".....kk.....kk......",
     "....ksrk...krsk.....",

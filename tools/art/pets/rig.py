@@ -300,7 +300,7 @@ CYCLES = {
     ("up", "walk"): [dict(), dict(hop=1, plant=0, tail=1), dict(), dict(hop=1, plant=1, tail=-1)],
     # personalities. Everyone: a slow blink (I love you, in pet).
     ("down", "love"): [dict(), dict(eyes="closed", tail=1)],
-    # Queso, cuddly: kneading with her eyes shut, and a wash.
+    # Queso, cuddly: kneading with his eyes shut, and a wash.
     ("down", "knead"): [dict(eyes="closed", lift=(0, 1)), dict(eyes="closed"), dict(eyes="closed", lift=(1, 1), tail=1), dict(eyes="closed")],
     ("down", "groom"): [dict(eyes="closed", groom=1), dict(eyes="closed", groom=2)],
     # Queso, a spaz: eyes like saucers, the tail a bottle brush, up on tiptoe, then off like a shot.

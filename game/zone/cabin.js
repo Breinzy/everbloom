@@ -6,7 +6,7 @@
 // boxes wait by the door until she unpacks them.
 // Who they are (see quirks.js): Pika is elegance itself, chin up and a paw
 // offered, except when she's barking at absolutely nothing or doing her happy
-// rub; Queso is all cuddles and kneading, right up until she's a spaz.
+// rub; Queso is all cuddles and kneading, right up until he's a spaz.
 
 // Each housemate's habits: where it goes, what it does there and for how
 // long, and how often (w). day/night limit a habit to that time; perch means
@@ -62,7 +62,7 @@ const AWAKE = ['Pika offers you a paw, very properly.', 'Pika accepts one pat, g
   'Pika sits up very straight for you. Perfect posture.', 'Pika holds still for pats, like royalty.'];
 // a pat for Queso, who is awake: all cuddles
 const CUDDLE = ['Queso kneads the air and purrs like a little engine.', 'Queso headbutts your hand. More pats, please.',
-  'A slow blink from Queso. That means I love you, in cat.', 'Queso purrs so hard she squeaks.', 'Queso melts into a puddle of cat.'];
+  'A slow blink from Queso. That means I love you, in cat.', 'Queso purrs so hard he squeaks.', 'Queso melts into a puddle of cat.'];
 const BOXES = {
   1: 'Books, a lamp, and a jar of buttons. The books go on the shelf.',
   2: 'Your mugs, each one wrapped in a jumper. Tea, soon.',
@@ -259,7 +259,7 @@ function cuddle(m, H) {
   if (Math.random() < .15 && canSpaz(m) && G.t > spazAfter) {   // loving it, loving it... and then, suddenly, not
     m.act = 'down_love'; m.actUntil = G.t + 1.2;
     setTimeoutGame(() => spazOut(m, true), 1.2);
-    return 'Queso was loving that. Then, suddenly, she wasn’t.';
+    return 'Queso was loving that. Then, suddenly, he wasn’t.';
   }
   const line = oneOf(CUDDLE.concat(H && H.say || []));
   m.dir = 'down';
@@ -277,10 +277,10 @@ function gracious(m, H) {
 // ------------------------------------------------------------------ Queso's fits
 // Out of nowhere: eyes like saucers and a tail like a bottle brush, two stiff
 // hops sideways on tiptoe, then off round the room like a shot, with a skid at
-// every turn. Then she stops dead and has a wash, as if it never happened.
+// every turn. Then he stops dead and has a wash, as if it never happened.
 const SPAZ_LINES = ['Queso is pretending that didn’t happen.', 'Queso has a wash. Nothing to see here.', 'Queso is very calm now. Very calm.'];
 const canSpaz = m => m.key === 'cat' && G.zone === 'cabin' && !G.intro && !m.fit && !m.held && !m.plan.length && !m.path.length && !m.hop;
-let spazAfter = 0;                                          // she's mostly a cuddly loaf: a fit, then a good long while before the next
+let spazAfter = 0;                                          // he's mostly a cuddly loaf: a fit, then a good long while before the next
 function spazOut(m, force) {
   if (!canSpaz(m) || (!force && G.t < spazAfter)) return false;
   spazAfter = G.t + 120 + Math.random() * 120;
@@ -302,7 +302,7 @@ function spazTick(m, dt) {
   const f = m.fit;
   f.t += dt;
   if (G.zone !== 'cabin' || G.intro) { endSpaz(m); return ['down_idle', 1]; }
-  if (f.step === 'freeze') {                                // frozen, staring at something only she can see
+  if (f.step === 'freeze') {                                // frozen, staring at something only he can see
     if (f.t < .8) return ['down_spaz', 0];
     f.t = 0;
     if (m.perch || !free(m.x, m.y)) {                       // off the furniture in one bound
@@ -343,7 +343,7 @@ function spazTick(m, dt) {
     m.path = path; f.runs--; f.t = 0;
     return [m.dir === 'side' ? 'side_zoom' : `${m.dir}_walk`, .4];
   }
-  // ...and she stops dead, and has a wash
+  // ...and he stops dead, and has a wash
   if (f.t > .3 && !f.said && G.zone === 'cabin') {
     f.said = true;
     if (!G.fitSeen || Math.random() < .35) { G.fitSeen = 1; bubble(oneOf(SPAZ_LINES), witch.x, witch.y - 60, 3); }
@@ -392,7 +392,7 @@ function barkTick(m, dt) {
     if (b.t < .6) return ['side_walk', 0];
     b.step = 'bark'; b.t = 0;
     if (!G.barkSeen || Math.random() < .35) { G.barkSeen = 1; bubble(oneOf(BARK_LINES), witch.x, witch.y - 60, 2.6); }
-    // Yuuki joins in, facing the same nothing; Queso, if she's awake, takes it badly
+    // Yuuki joins in, facing the same nothing; Queso, if he's awake, takes it badly
     if (G.zone === 'cabin' && pup.key === 'grey' && Math.random() < .5) {
       GOOF.barkFlip = m.flip;
       setTimeoutGame(() => { if (pup.mode === 'follow' && !pup.napping && !pup.moving && !ballOn() && !GOOF.act && !witch.moving) goof('bark'); }, .45);

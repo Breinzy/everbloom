@@ -125,7 +125,7 @@ function devDo(id, el) {
   if (id === 'fit') {
     closeSheet();
     const q = mates.find(m => m.key === 'cat');
-    setTimeoutGame(() => { if (!q || !spazOut(q, true)) toast('Not right now', 'Queso is in the cabin, when she isn’t busy.', 'paw'); }, .5);
+    setTimeoutGame(() => { if (!q || !spazOut(q, true)) toast('Not right now', 'Queso is in the cabin, when he isn’t busy.', 'paw'); }, .5);
     return;
   }
   if (id === 'bark' || id === 'rub') {          // Pika, off duty: a bark at nothing, or her happy rub
