@@ -15,7 +15,7 @@
 html, body { margin: 0; height: 100%; background: #142119; overflow: hidden; touch-action: none; }
 body { display: flex; align-items: center; justify-content: center; font-family: Nunito, system-ui, sans-serif; color: var(--ink); }
 #stage { position: relative; width: 390px; height: 844px; flex: none; transform-origin: center; overflow: hidden; background: #1f3a2c; user-select: none; -webkit-user-select: none; }
-#view { position: absolute; inset: 0; width: 390px; height: 844px; image-rendering: pixelated; image-rendering: crisp-edges; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
 img { image-rendering: pixelated; }
 .panel { background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); }
 .px { font-family: 'Pixelify Sans', sans-serif; }
@@ -31,10 +31,10 @@ img { image-rendering: pixelated; }
 #clock b { display: block; font: 400 17px/19px 'Pixelify Sans', sans-serif; }
 #clock span { display: block; font-size: 12px; line-height: 14px; font-weight: 800; color: var(--muted); }
 #bag { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 14px; cursor: pointer; }
-#toast { position: absolute; top: 84px; left: 40px; width: 310px; padding: 10px 14px 12px; }
+#toast { position: absolute; top: 84px; left: calc(50% - 155px); width: 310px; padding: 10px 14px 12px; }
 #toast b { display: flex; align-items: center; gap: 8px; font: 400 18px/22px 'Pixelify Sans', sans-serif; }
 #toast p { margin: 2px 0 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--muted); }
-#card, #reveal { position: absolute; left: 30px; width: 330px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#card, #reveal { position: absolute; left: calc(50% - 165px); width: 330px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
 #card { top: 168px; }
 .head { display: flex; align-items: center; gap: 12px; }
 .tile { width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #fde3c8; border: 3px solid var(--ink); border-radius: 14px; }
@@ -73,9 +73,9 @@ img { image-rendering: pixelated; }
 #title b { display: block; font: 400 44px/48px 'Pixelify Sans', sans-serif; }
 #title span { display: block; margin-top: 8px; font: 400 16px/21px 'Pixelify Sans', sans-serif; }
 #bar { position: absolute; left: 14px; right: 14px; bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-#hintbar { flex: 1; padding: 8px 12px; background: rgba(59, 29, 58, .82); border-radius: 12px; color: var(--paper); font-size: 13px; line-height: 17px; font-weight: 700; text-align: center; }
+#hintbar { flex: 1; max-width: 330px; margin: 0 auto; padding: 8px 12px; background: rgba(59, 29, 58, .82); border-radius: 12px; color: var(--paper); font-size: 13px; line-height: 17px; font-weight: 700; text-align: center; }
 #touch { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255, 255, 255, .45); border: 2px solid rgba(255, 255, 255, .9); pointer-events: none; }
-#sheet { position: absolute; left: 12px; right: 12px; bottom: 92px; max-height: 600px; display: flex; flex-direction: column; padding: 12px 12px 12px 14px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#sheet { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; max-height: 600px; display: flex; flex-direction: column; padding: 12px 12px 12px 14px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
 .sheet-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 2px dashed #e3cdbb; }
 .sheet-head b { flex: 1; display: flex; align-items: center; gap: 8px; font: 400 20px/24px 'Pixelify Sans', sans-serif; }
 .sheet-head small { font: 800 12px/16px Nunito, sans-serif; color: var(--muted); }
@@ -138,18 +138,18 @@ img { image-rendering: pixelated; }
 .btn:disabled { background: #b9a6b6; box-shadow: 0 3px 0 #8d7b8a; border-color: #8d7b8a; cursor: default; }
 .tag { font: 400 13px/16px 'Pixelify Sans', sans-serif; color: #2f5a2c; padding: 4px 8px; border-radius: 10px; background: #dff0d0; }
 .tag.lock { color: var(--muted); background: #ece4dc; }
-#gift { position: absolute; left: 30px; width: 330px; top: 150px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#gift { position: absolute; left: calc(50% - 165px); width: 330px; top: 150px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
 #gift.low { top: auto; bottom: 88px; }                 /* the Everbloom's cards: low, so the tree shows above */
 .fly { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: center; }
 #bag { transform-origin: center; }
-#talk { position: absolute; left: 12px; right: 12px; bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#talk { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
 .tile.face { width: 96px; height: 90px; overflow: hidden; }
 .tile.face canvas { width: 90px; height: 84px; image-rendering: pixelated; }
 .tile.face.sm { width: 66px; height: 62px; border-radius: 12px; }
 .tile.face.sm canvas { width: 60px; height: 56px; }
 .hearts { display: flex; gap: 3px; margin-top: 5px; }
 #talk-line { margin-top: 12px; font-size: 16px; line-height: 22px; }
-#dm { position: absolute; left: 12px; right: 12px; bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#dm { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
 #dm .tile.face img { image-rendering: pixelated; margin-top: 10px; }
 #dm-line { margin-top: 12px; font-size: 16px; line-height: 22px; }
 #dm-line::before { content: '“'; } #dm-line::after { content: '”'; }
@@ -171,7 +171,7 @@ img { image-rendering: pixelated; }
 #purse { display: flex; align-items: center; gap: 6px; height: 40px; margin: 6px 8px 0 auto; padding: 4px 12px 4px 8px; font: 400 17px/20px 'Pixelify Sans', sans-serif; transform-origin: center; }
 #purse.gone, #talk-shop.gone { display: none; }
 #clock { cursor: pointer; }
-#catch { position: absolute; left: 30px; width: 330px; top: 150px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#catch { position: absolute; left: calc(50% - 165px); width: 330px; top: 150px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
 #catch .tile { width: 112px; height: 84px; background: #dff2f8; }
 #catch-size { font: 400 15px/18px 'Pixelify Sans', sans-serif; color: var(--rose); margin-top: 2px; }
 .stars { color: #e0a020; letter-spacing: 1px; }
@@ -190,7 +190,7 @@ img { image-rendering: pixelated; }
 .love { display: flex; align-items: center; gap: 3px; color: var(--rose) !important; }
 .when { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; background: #e6f3f8; border-radius: 12px; font-size: 13px; line-height: 17px; font-weight: 800; color: #2f5068; }
 #catch-price { display: inline-flex; align-items: center; gap: 4px; font: 400 16px/20px 'Pixelify Sans', sans-serif; color: var(--ink); }
-#reel { position: absolute; left: 40px; right: 40px; bottom: 100px; padding: 12px 16px 14px; text-align: center; }
+#reel { position: absolute; left: max(40px, calc(50% - 155px)); right: max(40px, calc(50% - 155px)); bottom: 100px; padding: 12px 16px 14px; text-align: center; }
 #reel b { display: block; font: 400 19px/22px 'Pixelify Sans', sans-serif; }
 #reel small { display: block; margin-top: 2px; font-size: 13px; font-weight: 800; color: var(--muted); }
 .meter { height: 18px; margin-top: 10px; background: #e3f1f6; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; }
@@ -230,7 +230,7 @@ img { image-rendering: pixelated; }
 /* the little story on a new game: a few lines over the ranch, tap to go on */
 #hud, #bar { transition: opacity .6s ease; }
 #stage.intro #hud, #stage.intro #bar { opacity: 0; pointer-events: none; }
-#story { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 30px 40px; background: linear-gradient(rgba(27, 20, 32, 0), rgba(27, 20, 32, .72) 38%, rgba(27, 20, 32, .86)); color: var(--paper); pointer-events: none; }
+#story { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px max(30px, calc(50% - 165px)) 40px; background: linear-gradient(rgba(27, 20, 32, 0), rgba(27, 20, 32, .72) 38%, rgba(27, 20, 32, .86)); color: var(--paper); pointer-events: none; }
 #story-text { margin: 0; min-height: 84px; font-size: 18px; line-height: 26px; font-weight: 800; text-shadow: 0 2px 0 rgba(27, 20, 32, .9); }
 #story-text.in { animation: storyIn .5s ease both; }
 @keyframes storyIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
@@ -242,7 +242,7 @@ img { image-rendering: pixelated; }
 #story-skip { position: absolute; top: 18px; right: 16px; min-height: 36px; padding: 4px 14px; font-size: 15px; }
 #story-text .who { display: block; margin-bottom: 2px; font: 400 16px/20px 'Pixelify Sans', sans-serif; letter-spacing: .06em; color: #f39abc; }
 #story-text.big { font: 400 34px/40px 'Pixelify Sans', sans-serif; text-align: center; }
-#iletter { position: absolute; left: 22px; right: 22px; top: 64px; padding: 14px 16px 12px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); pointer-events: none; }
+#iletter { position: absolute; left: max(22px, calc(50% - 173px)); right: max(22px, calc(50% - 173px)); top: 64px; padding: 14px 16px 12px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); pointer-events: none; }
 #iletter .letter { max-height: none; overflow: visible; font-size: 13.5px; line-height: 18px; }
 #iletter .ps { margin-top: 9px; font-style: italic; color: var(--rose); }
 #iletter .foot { margin-top: 8px; text-align: right; font: 400 14px/16px 'Pixelify Sans', sans-serif; color: var(--soft); }

@@ -22,7 +22,10 @@ let Z, D, P, ground, atlas, W, H;
 let PE, peopleImg;                         // the townsfolk: their frames and portraits (people/)
 const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat'];
 const zones = {};                          // id -> everything loaded and set up for that zone
-const VW = 195, VH = 422;                 // what one phone screen shows, in art pixels
+// What the screen shows, in art pixels (2 CSS px each). The game was drawn for a
+// 390×844 phone (195×422); a wider or taller screen sees more of the world around
+// her at the same size (fit). VIEWK: how much more, for things spread over the view.
+let VW = 195, VH = 422, VIEWK = 1;
 const cam = {x: 0, y: 0}, camV = {x: 0, y: 0}, lead = {x: 0, y: 0};
 // The canvas is drawn at the screen's full resolution: S device pixels per art
 // pixel (2 CSS px per art pixel, times the screen's density). Art keeps its
@@ -605,6 +608,7 @@ function updateGlimmers(dt) {
   const dark = skyNow().n;
   if (Z.indoor) { want = 3; cols = ['#fff6e0', '#ffe8cc']; }                                // dust in the lamplight, indoors
   else if (dark > .3) { want = Math.round(want + 14 * dark); cols = ['#fff7b0', '#d8ff9a']; }   // fireflies come out after dark
+  if (!Z.indoor) want = Math.round(want * VIEWK);                                               // as many to a screenful, on any screen
   if (glimmers.length < want && rand() < dt * 6)
     glimmers.push({x: cam.x + 8 + rand() * (VW - 16), y: cam.y + 70 + rand() * (VH - 150), t: 0, life: 3 + rand() * 3,
                    vx: (rand() - .5) * 5, vy: -(2 + rand() * 3), ph: rand() * 6.28, c: cols[Math.floor(rand() * 2)]});
@@ -790,16 +794,39 @@ function updateCamera(dt, snap) {
   const k = 1 - Math.exp(-dt * 1.8);
   lead.x += (hx * 20 - lead.x) * k; lead.y += (hy * 34 - lead.y) * k;
   const f = G.camFocus, fx = f ? f[0] : witch.x + lead.x, fy = f ? f[1] : witch.y - 24 + lead.y;
-  const tx = clamp(fx - VW / 2, 0, W - VW), ty = clamp(fy - VH / 2, 0, H - VH);
+  const tx = camSpan(fx - VW / 2, W, VW), ty = camSpan(fy - VH / 2, H, VH);
   if (snap) { cam.x = tx; cam.y = ty; camV.x = camV.y = 0; return; }
   const ease = G.intro ? 1.1 : .42;           // the story's pans are slow and gentle
   [cam.x, camV.x] = damp(cam.x, tx, camV.x, ease, dt);
   [cam.y, camV.y] = damp(cam.y, ty, camV.y, ease, dt);
 }
+// outdoors, the map's edge steps down into the dark around it, a pixel band at a time
+function drawMapEdge(ox, oy) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const x0 = -ox, y0 = -oy, w = W * S, h = H * S, x1 = x0 + w, y1 = y0 + h, b = 2 * S;
+  [.5, .3, .14].forEach((a, i) => {
+    ctx.fillStyle = `rgba(21,38,28,${a})`;
+    if (x0 > 0) ctx.fillRect(x0 + i * b, y0, b, h);
+    if (x1 < cv.width) ctx.fillRect(x1 - (i + 1) * b, y0, b, h);
+    if (y0 > 0) ctx.fillRect(x0, y0 + i * b, w, b);
+    if (y1 < cv.height) ctx.fillRect(x0, y1 - (i + 1) * b, w, b);
+  });
+}
+function clipMap(ox, oy) {
+  ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.beginPath(); ctx.rect(-ox, -oy, W * S, H * S); ctx.clip();
+}
+// a place smaller than the screen (the cabin on a wide screen) sits in the middle
+const camSpan = (v, size, view) => size <= view ? (size - view) / 2 : clamp(v, 0, size - view);
 function draw(t) {
   if (G.drive) { drawDrive(t); drawVeil(); return; }      // the story's drive north (intro.js)
   const ox = Math.round(cam.x * S), oy = Math.round(cam.y * S), cx = ox / S, cy = oy / S;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const edge = cx < 0 || cy < 0 || cx + VW > W || cy + VH > H;
+  if (edge) {                                  // and the rest of the screen is a soft dark, with nothing drawn on it
+    ctx.fillStyle = Z.indoor ? '#1e1620' : '#15261c'; ctx.fillRect(0, 0, cv.width, cv.height);
+    clipMap(ox, oy);
+  }
   const gx = Math.max(0, Math.floor(cx)), gy = Math.max(0, Math.floor(cy));
   const gw = Math.min(VW + 2, W - gx), gh = Math.min(VH + 2, H - gy);
   ctx.drawImage(ground, gx, gy, gw, gh, gx * S - ox, gy * S - oy, gw * S, gh * S);
@@ -854,14 +881,20 @@ function draw(t) {
   drawLine(t);
   drawPaneFx(t);
   if (!Z.indoor) { drawWeather(t); drawMist(t); }
+  if (edge) {                                  // the sky's light (night, the lamps) falls on the dark around it too
+    if (!Z.indoor) drawMapEdge(ox, oy);
+    ctx.restore(); ctx.setTransform(S, 0, 0, S, -ox, -oy);
+  }
   drawSky();
   if (!Z.indoor) drawWeatherOver(t);
+  if (edge) { clipMap(ox, oy); ctx.setTransform(S, 0, 0, S, -ox, -oy); }
   drawGlimmers();
   drawHearts(t);
   drawBallBubble(t);
   drawQuirkFx(t);
   if (G.bangUntil > t) drawBang(q(pup.x), q(pup.y) - 34);
   if (G.logBangUntil > t && Z.log) drawBang(Z.log[0] + 6, Z.log[1] - 12);
+  if (edge) ctx.restore();
   if (G.fade) {                                // walking from one zone to the next
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalAlpha = clamp(G.fade.a, 0, 1);
@@ -918,7 +951,7 @@ function aside(text, x, y, secs) {
 function placeBubble() {
   if (!G.bubbleAt) return;
   const b = $('#bubble'), w = b.offsetWidth;
-  const x = Math.max(8, Math.min(390 - 8 - w, (G.bubbleAt[0] - cam.x) * 2 - w / 2));
+  const x = Math.max(8, Math.min(VW * 2 - 8 - w, (G.bubbleAt[0] - cam.x) * 2 - w / 2));
   b.style.left = x + 'px'; b.style.top = ((G.bubbleAt[1] - cam.y) * 2 - b.offsetHeight) + 'px';
 }
 function clueAt(x, y) {
@@ -1209,11 +1242,24 @@ function loop(ms) {
   frame(dt);
   requestAnimationFrame(loop);
 }
+// The stage fills the screen. It's scaled so the phone it was drawn for (390×844 CSS
+// px) just fits, then grows to the screen's own shape: a wider or taller screen sees
+// more of the world, never stretched and never smaller. (Up to 1.6 times as wide as
+// tall and 2.4 times as tall as wide; past that, bars.) A video is always the phone.
 function fit() {
-  const s = Math.min(innerWidth / 390, innerHeight / 844);
+  const iw = innerWidth || 390, ih = innerHeight || 844, s = Math.min(iw / 390, ih / 844);
+  let w = 390, h = 844;
+  if (!RECORD) {
+    w = Math.max(390, Math.min(iw / s, ih / s * 1.6));
+    h = Math.max(844, Math.min(ih / s, w * 2.4));
+    w = Math.ceil(w / 2 - 1e-6) * 2; h = Math.ceil(h / 2 - 1e-6) * 2;       // whole art pixels
+  }
+  stage.style.width = w + 'px'; stage.style.height = h + 'px';
   stage.style.transform = `scale(${s})`;
-  const want = RECORD ? 4 : clamp(Math.round(2 * s * (window.devicePixelRatio || 1)), 2, 8);
-  if (want !== S || cv.width !== VW * want) {
+  VW = w / 2; VH = h / 2; VIEWK = VW * VH / (195 * 422);
+  let want = RECORD ? 4 : clamp(Math.round(2 * s * (window.devicePixelRatio || 1)), 2, 8);
+  while (want > 2 && VW * VH * want * want > 8e6) want--;                // a huge screen: a little less sharp, still quick
+  if (want !== S || cv.width !== VW * want || cv.height !== VH * want) {
     S = want; cv.width = VW * S; cv.height = VH * S;
     ctx.imageSmoothingEnabled = false;
   }
@@ -1242,7 +1288,7 @@ window.EB = {
   // x, y in world pixels; like a finger, it can only touch what's on screen
   tap(x, y) {
     const sx = (x - cam.x) * 2, sy = (y - cam.y) * 2;
-    if (sx < 0 || sx > 390 || sy < 90 || sy > 760) EB.offscreen.push([x, y, Math.round(sx), Math.round(sy)]);
+    if (sx < 0 || sx > VW * 2 || sy < 90 || sy > VH * 2 - 84) EB.offscreen.push([x, y, Math.round(sx), Math.round(sy)]);
     const t = $('#touch'); t.style.left = sx + 'px'; t.style.top = sy + 'px'; t.classList.remove('hide'); G.touchAt = G.t || .001;
     tapWorld(x, y);
   },
@@ -1276,12 +1322,13 @@ window.EB = {
 const LOADING_LINES = ['Waking the bees…', 'Watering the radishes…', 'Fluffing Yuuki and Pika…', 'Yuuki is looking for her ball…', 'Queso is stretching…', 'Counting fireflies…',
                        'Airing out the barn…', 'Polishing the cauldron…', 'Fluffing the hay…', 'Shooing the crows…'];
 const loading = {done: 0, total: 0, at: performance.now(), line: Math.floor(Math.random() * LOADING_LINES.length)};
+fit(); addEventListener('resize', fit);
 (function sky() {
   const r = (a, b) => a + Math.random() * (b - a);
   $('#loading .stars').innerHTML = Array.from({length: 26}, () =>
-    `<i style="left:${r(4, 386).toFixed(0)}px;top:${r(8, 330).toFixed(0)}px;animation-delay:${r(-3, 0).toFixed(2)}s"></i>`).join('');
+    `<i style="left:${r(1, 99).toFixed(1)}%;top:${r(1, 39).toFixed(1)}%;animation-delay:${r(-3, 0).toFixed(2)}s"></i>`).join('');
   $('#loading .flies').innerHTML = Array.from({length: 11}, () =>
-    `<i style="left:${r(20, 370).toFixed(0)}px;top:${r(380, 800).toFixed(0)}px;animation-delay:${r(-7, 0).toFixed(2)}s,${r(-2.6, 0).toFixed(2)}s"></i>`).join('');
+    `<i style="left:${r(5, 95).toFixed(1)}%;top:${r(45, 95).toFixed(1)}%;animation-delay:${r(-7, 0).toFixed(2)}s,${r(-2.6, 0).toFixed(2)}s"></i>`).join('');
   $('#ld-line').textContent = LOADING_LINES[loading.line];
   loading.timer = setInterval(() => { loading.line = (loading.line + 1) % LOADING_LINES.length; $('#ld-line').textContent = LOADING_LINES[loading.line]; }, 1400);
 })();
@@ -1317,15 +1364,15 @@ function tipPoint(t) {
   const a = typeof t.at === 'function' ? t.at() : t.at;
   if (!a) return null;
   if (typeof a === 'string') {                 // a button: below it at the top of the screen, above it at the bottom
-    const r = $(a).getBoundingClientRect(), s = stage.getBoundingClientRect(), k = s.width / 390;
+    const r = $(a).getBoundingClientRect(), s = stage.getBoundingClientRect(), k = s.width / (VW * 2);
     const x = (r.left + r.width / 2 - s.left) / k, top = (r.top - s.top) / k, bottom = (r.bottom - s.top) / k;
-    return top < 422 ? {x, y: bottom + 6, up: true} : {x, y: top - 6, up: false};
+    return top < VH ? {x, y: bottom + 6, up: true} : {x, y: top - 6, up: false};
   }
   const x = (a[0] - cam.x) * 2, y = (a[1] - cam.y) * 2;
-  return x < 20 || x > 370 || y < 120 || y > 740 ? null : {x, y, up: !!a[2]};     // a third value: the tip hangs below it
+  return x < 20 || x > VW * 2 - 20 || y < 120 || y > VH * 2 - 104 ? null : {x, y, up: !!a[2]};     // a third value: the tip hangs below it
 }
 function placeTip(p) {
-  const el = $('#tip'), w = el.offsetWidth, h = el.offsetHeight, x = clamp(p.x - w / 2, 10, 380 - w);
+  const el = $('#tip'), w = el.offsetWidth, h = el.offsetHeight, x = clamp(p.x - w / 2, 10, VW * 2 - 10 - w);
   el.style.left = x + 'px';
   el.style.top = (p.up ? p.y + 9 : p.y - h - 9) + 'px';
   el.classList.toggle('up', p.up);
@@ -1381,7 +1428,6 @@ Promise.all([
   if (intro) { G.intro = {step: -1, at: 0}; G.sky = SKIES.night; G.night = true; G.veil = {a: 1, to: 1}; start = 'flat'; }
   else if (G.fresh) G.tipsFrom = 3.4;
   enterZone(start, 'start');
-  fit(); addEventListener('resize', fit);
   frame(0);
   loaded(intro);
   window.EB.ready = true;

@@ -297,7 +297,7 @@ function drawWay(t) {
   if (!G.way || G.intro || G.fade || sheetOpen() || G.talk || G.card) return;
   const a = wayAnchor();
   if (!a) return;
-  const L = cam.x + 10, R = cam.x + VW - 10, T = cam.y + 66, B = cam.y + 362;   // clear of the buttons at top and bottom
+  const L = cam.x + 10, R = cam.x + VW - 10, T = cam.y + 66, B = cam.y + VH - 60;   // clear of the buttons at top and bottom
   if (a.x >= L && a.x <= R && a.y >= T && a.y <= B) { arrowAt(a.x, a.y, a.dir, t); return; }
   const x = clamp(a.x, L, R), y = clamp(a.y, T, B), ox = a.x - x, oy = a.y - y;
   arrowAt(x, y, Math.abs(ox) > Math.abs(oy) ? (ox > 0 ? 'right' : 'left') : (oy > 0 ? 'down' : 'up'), t);

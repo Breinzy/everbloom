@@ -255,14 +255,21 @@ function drawDrive() {
   const d = G.drive, I = INTRO;
   ctx.setTransform(S, 0, 0, S, 0, 0);
   if (!I || !introImgs.fore) { ctx.fillStyle = '#1b1420'; ctx.fillRect(0, 0, VW, VH); return; }
-  const k = Math.min(1, d.t / DRIVE), mx = k * (I.midW - VW);
-  ctx.drawImage(introImgs.sky, 0, 0);
-  ctx.drawImage(introImgs.far, q(-mx * .3), I.horizon - I.farH);
-  ctx.drawImage(introImgs.mid, q(-mx), I.midBase - I.midH);
+  // painted for a 195×422 phone screen: a bigger screen centres it, and the sky's plain
+  // edges, the grass and the hills run on out to fill the rest
+  const {sky, fore} = introImgs, ox = Math.floor((VW - 195) / 2), oy = Math.floor((VH - 422) / 2);
+  const k = Math.min(1, d.t / DRIVE), mx = k * (I.midW - VW), fp = Math.min(.3, (I.farW - VW) / (I.midW - VW));
+  if (ox > 0) { ctx.drawImage(sky, 0, 0, 1, 422, 0, oy, ox, 422); ctx.drawImage(sky, 194, 0, 1, 422, ox + 195, oy, VW - ox - 195, 422); }
+  if (oy > 0) ctx.drawImage(sky, 0, 0, 1, 1, 0, 0, VW, oy);
+  ctx.drawImage(sky, ox, oy);
+  ctx.drawImage(introImgs.far, q(-mx * fp), oy + I.horizon - I.farH);
+  ctx.drawImage(introImgs.mid, q(-mx), oy + I.midBase - I.midH);
   const ro = (mx * 1.8) % I.roadW;
-  for (let x = -ro; x < VW; x += I.roadW) ctx.drawImage(introImgs.road, q(x), I.roadY);
-  ctx.drawImage(introImgs.fore, 0, I.roadY + I.roadH);
-  const f = Math.floor(d.t / .2) % 2, cx = 66, cy = I.roadY + 22 - 48;
+  for (let x = -ro; x < VW; x += I.roadW) ctx.drawImage(introImgs.road, q(x), oy + I.roadY);
+  for (let x = ox - Math.ceil(ox / 195) * 195; x < VW; x += 195) ctx.drawImage(fore, x, oy + I.roadY + I.roadH);
+  const fb = oy + I.roadY + I.roadH + fore.height;
+  if (fb < VH) ctx.drawImage(fore, 0, fore.height - 1, 1, 1, 0, fb, VW, VH - fb);
+  const f = Math.floor(d.t / .2) % 2, cx = ox + 66, cy = oy + I.roadY + 22 - 48;
   drawCar('car' + f, cx, cy);
   drawDriver(cx, cy - f);
 }

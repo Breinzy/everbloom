@@ -124,7 +124,7 @@ function drawWeather(t) {
     }
   }
   if (w === 'rain' || w === 'storm') {
-    const storm = w === 'storm', n = storm ? 150 : 90, vy = storm ? 240 : 170, vx = storm ? -80 : -40;
+    const storm = w === 'storm', n = Math.round((storm ? 150 : 90) * VIEWK), vy = storm ? 240 : 170, vx = storm ? -80 : -40;
     const drops = [];
     for (let k = 0; k < n; k++) {
       const sp = .8 + wxRand(k, 1) * .4, life = (VH + 40) / (vy * sp);
@@ -137,7 +137,7 @@ function drawWeather(t) {
     ctx.fillStyle = 'rgba(226,240,255,.85)';
     for (const [x, y] of drops) { ctx.fillRect(x, y, 1, 3); ctx.fillRect(x - 1, y + 3, 1, 3); if (storm) ctx.fillRect(x - 2, y + 6, 1, 2); }
     ctx.fillStyle = 'rgba(230,242,255,.8)';
-    for (let k = 0; k < (storm ? 26 : 14); k++) {           // splashes where the drops land
+    for (let k = 0; k < Math.round((storm ? 26 : 14) * VIEWK); k++) {           // splashes where the drops land
       const ph = (t * 1.6 + wxRand(k, 9)) % 1, cyc = Math.floor(t * 1.6 + wxRand(k, 9));
       if (ph > .22) continue;
       const x = Math.round(cam.x + wxRand(k, 10 + cyc) * VW), y = Math.round(cam.y + 40 + wxRand(k, 20 + cyc) * (VH - 80));
@@ -150,7 +150,7 @@ function drawWeather(t) {
     }
   }
   if (w === 'snow') {
-    for (let k = 0; k < 80; k++) {
+    for (let k = 0, n = Math.round(80 * VIEWK); k < n; k++) {
       const sp = 10 + wxRand(k, 1) * 12, life = (VH + 20) / sp, ph = (t / life + wxRand(k, 2)) % 1;
       const cyc = Math.floor(t / life + wxRand(k, 2));
       const x = cam.x + wxRand(k, 3 + cyc) * (VW + 20) - 10 + Math.sin(t * (.6 + wxRand(k, 4)) + k) * 4, y = cam.y - 10 + ph * (VH + 20);
@@ -163,7 +163,7 @@ function drawWeather(t) {
     fogBlob = fogBlob || softBlob(220, 70, [244, 246, 250], .55);
     ctx.fillStyle = 'rgba(240,242,248,.22)';
     ctx.fillRect(cam.x - 2, cam.y - 2, VW + 4, VH + 4);
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0, n = Math.round(7 * VW / 195); k < n; k++) {
       const x = cam.x + ((k * 97 + t * (3 + k % 3)) % (VW + 220)) - 220, y = cam.y + (k * 61) % VH - 20;
       ctx.drawImage(fogBlob, Math.round(x), Math.round(y));
     }
