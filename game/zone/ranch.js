@@ -550,6 +550,7 @@ function orderClearing(k, kind) {
 // ------------------------------------------------------------------ care: a pet and a meal, once a day each
 const TRUST_LINES = ['Still a little shy with you.', 'Happy to see you.', 'Comes running when it sees you.', 'Thinks you\'re wonderful.',
                      'Adores you.', 'Would follow you anywhere.'];
+let perkLine = (k, n) => '';            // what a new heart brings (gifts.js)
 const isFood = item => { const I = ITEMS[item]; return I && (['harvest', 'dish', 'lure'].includes(I.kind) || item === 'berries' || item === 'honey' || FOOD_FISH.includes(item)); };
 const favOf = k => (CARE[k] || NC[k]).fav;
 const loves = (k, item) => favOf(k).includes(item) || (favOf(k).includes('anyfish') && FOOD_FISH.includes(item));
@@ -612,7 +613,7 @@ function care(k, how, item) {
   if (NC[k]) save.nc[k].joy = G.t + 1.6;
   say(line, 3);
   const after = heartsOfTrust(tr.pts);
-  if (after > before) setTimeoutGame(() => toast(`${friendName(k)} ♥ ${after}`, TRUST_LINES[after], 'heart'), 1.2);
+  if (after > before) setTimeoutGame(() => toast(`${friendName(k)} ♥ ${after}`, TRUST_LINES[after] + perkLine(k, after), 'heart'), 1.2);
   const step = nextStep();
   if (step && total < step[0] && totalHearts() >= step[0])
     setTimeoutGame(() => toast('The woods are ready', `Your friends' hearts add up to ${totalHearts()}! The neighbours will help clear a patch. Look for a pink tag.`, 'wood'), 3);

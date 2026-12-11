@@ -143,11 +143,12 @@ function growTime(rule, t0, t1) {
   return sum;
 }
 const ruleOK = (rule, ms = clockNow()) => !rule || (rule === 'night') === night(ms);
+let growBoost = () => 1;                 // a friend's help can speed the garden up (gifts.js)
 function tickBed(b, now) {
   if (!b) return;
   if (b.wet && !b.ripe) {
     const c = CROPS[b.crop];
-    b.g = Math.min(b.wetTo, b.g + growTime(c.rule, b.last, now) / 1000);
+    b.g = Math.min(b.wetTo, b.g + growTime(c.rule, b.last, now) / 1000 * growBoost());
     if (b.g >= b.wetTo - 1e-6) {
       b.wet = false;
       if (b.g >= c.grow - 1e-6) { b.g = c.grow; b.ripe = true; }
@@ -175,7 +176,7 @@ function growLine(b) {
   if (b.ripe) return `${c.name} · ready to pick!`;
   if (!b.wet) return `${c.name} · thirsty`;
   const when = c.rule && !ruleOK(c.rule) ? (c.rule === 'night' ? ' · sleeping until dark' : ' · sleeping until morning') : '';
-  return `${c.name} · ready in ${span(left)}${more > 0 ? `, and ${more} more watering${more > 1 ? 's' : ''}` : ''}${when}`;
+  return `${c.name} · ready in ${span(left / growBoost())}${more > 0 ? `, and ${more} more watering${more > 1 ? 's' : ''}` : ''}${when}`;
 }
 let tickAcc = 0;
 function farmTick(dt) {
