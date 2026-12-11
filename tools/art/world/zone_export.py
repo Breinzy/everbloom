@@ -956,6 +956,9 @@ def main(out):
     from world import gifts as GF
     for n, f in {**GF.ICONS, **GF.WORLD}.items():                 # the ranch friends' gifts, the fox's hole, the way-arrow
         save_icon(n, f())
+    from world import lostdogs as LD
+    for n, f in {**LD.ICONS, **LD.WORLD}.items():                 # the neighbours' dogs, and what the pups dig and sniff out
+        save_icon(n, f())
     # the fish at 1x too, for the aquarium and the catch, drawn in the canvas
     atlas, rects = pack({n: FI.sprite(n) for n in FI.ORDER} | {n: TK.sprite(n) for n in ["castle", "kelp", "shell", "chest"]}, 256)
     atlas.save(os.path.join(out, "icons", "fish.png"), optimize=True)

@@ -226,31 +226,44 @@ def front(pet, eyes="open", hop=0, plant=None, sink=0, tail=0, shake=0, chin=0, 
     return c.rows()
 
 
-def back(pet, hop=0, plant=None, tail=0):
+def back(pet, hop=0, plant=None, tail=0, duck=0, rear=0):
+    """duck: the head down in a hole that many pixels; rear: the bum up on
+    straightened hind legs (digging, seen from behind)."""
     p = PETS[pet]
     ox = CX - p["front_cx"]
     oy = FEET_Y - _bottom(p["back"])
     c = Canvas(CELL_W, CELL_H)
-    c.stamp(p["back"], ox, oy - hop)
+    if duck or rear:
+        n = p["neck"] + 1                       # the first row of the bum
+        head, body = p["back"][:n], p["back"][n:]
+        body = body[:3] + [body[2]] * rear + body[3:]
+        c.stamp(head, ox, oy + duck)
+        c.stamp(body, ox, oy + n - rear)
+    else:
+        c.stamp(p["back"], ox, oy - hop)
     if hop and plant is not None:
         _plant(c, p["back"], p["back_paws"][plant], p["back_paw_rows"], ox, oy)
     tx, ty = p["back_tail_at"]
-    c.stamp(p["back_tail"], ox + tx + tail, oy + ty - hop)
+    c.stamp(p["back_tail"], ox + tx + tail, oy + ty - hop - (rear + 2 if duck or rear else 0))
     return c.rows()
 
 
 def side(pet, lifts=(0, 0, 0, 0), bob=0, tail=0, puff=False, stiff=0, eyes="open", flat=False,
-         chin=0, bark=False, tongue=0, rub=0, rear=0):
-    """rub: face down in the cushions by that many pixels, bum `rear` pixels up (the happy rub)."""
+         chin=0, bark=False, tongue=0, rub=0, rear=0, nose=0, dig=0, scrape=0):
+    """rub: face down in the cushions by that many pixels, bum `rear` pixels up (the happy rub).
+    nose: the head lowered that many pixels, nose to the ground (a sniff).
+    dig: tipped forward like rub, but the front legs stay down, digging; scrape
+    pulls the lifted front paw back under her chest (the dirt goes flying)."""
     p = PETS[pet]
     leg_h = len(p["leg"])
     bottom = p["leg_y"] + leg_h - 1
     ox = CX - p["side_cx"]
     oy = FEET_Y - bottom + bob - stiff
-    up = rear if rub else 0
+    tilt = rub or dig
+    up = rear if tilt else 0
     c = Canvas(CELL_W, CELL_H)
     tail_rows, (tx, ty) = (p["side_puff"], p["side_puff_at"]) if puff else (p["side_tail"], p["side_tail_at"])
-    c.stamp(tail_rows, ox + tx + tail, oy + ty - chin - (up + 1 if rub else 0))
+    c.stamp(tail_rows, ox + tx + tail, oy + ty - chin - (up + 1 if tilt else 0))
 
     def legs(which):
         if flat:                                # sprawled flat out: no legs under her
@@ -259,15 +272,22 @@ def side(pet, lifts=(0, 0, 0, 0), bob=0, tail=0, puff=False, stiff=0, eyes="open
             if rub and i in (0, 1):             # the front legs fold away under her chest
                 continue
             rows = p["leg_lifted"] if lifts[i] else p["leg"]
+            if dig and i in (0, 1):             # digging: short front legs from the lowered chest
+                drop = dig - 1
+                rows = rows[drop:] if len(rows) > drop + 1 else rows[-2:]
+                dx = scrape if lifts[i] else 0
+                c.stamp([r.replace("@", p["leg_colours"][i]) for r in rows], ox + p["legs_x"][i] + dx,
+                        oy + p["leg_y"] + drop + (len(p["leg"]) - drop - len(rows)) if not lifts[i] else oy + p["leg_y"] + drop)
+                continue
             rows = rows[:1] * (stiff + up) + rows   # up on tiptoe, legs straight
             c.stamp([r.replace("@", p["leg_colours"][i]) for r in rows], ox + p["legs_x"][i], oy + p["leg_y"] - up)
 
     legs((0, 2))
-    if rub:                                     # tipped forward: chest down, bum up
+    if tilt:                                    # tipped forward: chest down, bum up
         for y, r in enumerate(p["side_body"]):
             for x, ch in enumerate(r):
                 if ch != ".":
-                    dy = -up if x >= 13 else 0 if x >= 8 else rub - 1
+                    dy = -up if x >= 13 else 0 if x >= 8 else tilt - 1
                     c.put([(ox + x, oy + p["side_body_y"] + y + dy)], ch)
     else:
         c.stamp(p["side_body"], ox, oy + p["side_body_y"])
@@ -283,7 +303,7 @@ def side(pet, lifts=(0, 0, 0, 0), bob=0, tail=0, puff=False, stiff=0, eyes="open
         head = _bark(head)
     if chin:
         head = _chin(p, head, chin)
-    c.stamp(head, ox, oy - chin + rub)
+    c.stamp(head, ox, oy - chin + rub + dig + nose)
     return c.rows()
 
 
@@ -323,12 +343,20 @@ CYCLES = {
     ("side", "rub"): [dict(rub=2, rear=1, eyes="joy", tongue=1), dict(rub=3, rear=1, eyes="joy", tongue=1, tail=1)],
     ("down", "roll"): [dict(roll=0, eyes="joy", tongue=1), dict(roll=1, shift=-1, tail=1, eyes="joy", tongue=1),
                        dict(roll=0, eyes="joy", tongue=1), dict(roll=-1, shift=1, tail=-1, eyes="joy", tongue=1)],
+    # Yuuki digs: face down at the hole, bum up, tail going, a front paw scraping
+    # (the game throws the dirt out behind her). Pika sniffs: nose to the ground,
+    # walking a scent trail, or snuffling on the spot.
+    ("side", "dig"): [dict(dig=2, rear=1, lifts=(1, 0, 0, 0), scrape=-1), dict(dig=2, rear=2, lifts=(0, 1, 0, 0), scrape=-1, tail=1),
+                      dict(dig=2, rear=1, tail=-1), dict(dig=2, rear=2, lifts=(1, 0, 0, 0), scrape=-1, tail=1)],
+    ("side", "sniff"): [dict(nose=2, lifts=(1, 0, 0, 1)), dict(nose=2, bob=-1, tail=1), dict(nose=2, lifts=(0, 1, 1, 0)), dict(nose=2, bob=-1, tail=1)],
+    ("side", "snuffle"): [dict(nose=2), dict(nose=3, tail=1), dict(nose=2), dict(nose=3, tail=-1)],
 }
 # animations only some of them have
 ONLY = {"knead": ("cat",), "groom": ("cat",), "spaz": ("cat",), "zoom": ("cat",),
         "blep": ("grey", "blonde"), "sneeze": ("grey", "blonde"), "dizzy": ("grey", "blonde"), "splat": ("grey", "blonde"),
         "poise": ("grey", "blonde"), "paw": ("grey", "blonde"), "bark": ("grey", "blonde"),
-        "rub": ("blonde",), "roll": ("blonde",)}
+        "rub": ("blonde",), "roll": ("blonde",),
+        "dig": ("grey",), "sniff": ("grey", "blonde"), "snuffle": ("grey", "blonde")}
 TIMING = {
     "idle": [700, 300, 150, 300],
     "walk": [130, 130, 130, 130],
@@ -349,6 +377,9 @@ TIMING = {
     "bark": [170, 230],
     "rub": [150, 150],
     "roll": [130, 130, 130, 130],
+    "dig": [110, 110, 110, 110],
+    "sniff": [190, 190, 190, 190],
+    "snuffle": [160, 120, 160, 120],
 }
 
 
