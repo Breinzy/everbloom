@@ -59,8 +59,6 @@ const TREE_PARTS = [
 ];
 const BUNDLES = Object.fromEntries(TREE_PARTS.flatMap(p => p.bundles.map(b => [b.id, {...b, part: p}])));
 
-giftImg('bundle');
-
 // ------------------------------------------------------------------ in the save
 function bundlesOf() {
   if (save.bundles) return save.bundles;
@@ -191,14 +189,7 @@ function partFinished(p) {
 }
 const treeMid = () => { const sp = Z.spots.find(s => s.id === 'green_tree'); return sp ? [sp.at[0], 470] : [489, 470]; };
 
-// ------------------------------------------------------------------ a little bundle over him, when she has something for the tree
-const _ranchItemsBN = ranchItems;
-ranchItems = function (items, t) {
-  _ranchItemsBN(items, t);
-  if (G.zone !== 'home' || !save || !treeOpen() || dmBed() || G.dmCard || G.dmScene || !(dm.mode === 'home' || dm.mode === 'wait') || !givable().length) return;
-  const c = giftImg('bundle');
-  if (c) items.push([dm.y + .2, () => ctx.drawImage(c, Math.round(dm.x + 3 - c.width / 2), Math.round(dm.y - 36 + Math.sin(t * 2.4) * 1.5))]);
-};
+// ------------------------------------------------------------------ mornings
 // a morning: once the trunk's done, the tree's roots water the garden
 let bnWater = 0;
 const _ranchTickBN = ranchTick;
