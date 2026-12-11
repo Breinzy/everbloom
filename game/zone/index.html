@@ -188,6 +188,16 @@ img { image-rendering: pixelated; }
 .trustbar i { display: block; height: 100%; background: var(--rose); }
 .love { display: flex; align-items: center; gap: 3px; color: var(--rose) !important; }
 .when { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; background: #e6f3f8; border-radius: 12px; font-size: 13px; line-height: 17px; font-weight: 800; color: #2f5068; }
+#pawmenu { position: absolute; right: 14px; bottom: 94px; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 18px; box-shadow: 0 4px 0 var(--ink); }
+#pawmenu::after { content: ''; position: absolute; right: 24px; bottom: -11px; border: 9px solid transparent; border-top-color: var(--ink); border-bottom: 0; }
+#pawmenu button { display: flex; align-items: center; gap: 10px; min-width: 150px; height: 58px; padding: 0 14px 0 8px; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 14px; cursor: pointer; font: inherit; color: var(--ink); text-align: left; }
+#pawmenu button:active { transform: translateY(1px); background: #fff4f8; border-color: #e0719c; }
+#pawmenu .face { width: 48px; height: 44px; display: flex; align-items: flex-end; justify-content: center; }
+#pawmenu .face canvas { image-rendering: pixelated; }
+#pawmenu b { display: block; font: 400 18px/20px 'Pixelify Sans', sans-serif; }
+#pawmenu small { display: block; font-size: 13px; line-height: 16px; font-weight: 800; color: var(--rose); }
+#sniff.on { background: #fff4f8; }
+.need.tips { margin-top: 16px; }
 #loot { position: absolute; left: calc(50% - 165px); width: 330px; bottom: 100px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
 #loot .tile { position: relative; width: 76px; height: 70px; background: #eaf4dc; }
 #loot .tile img { image-rendering: pixelated; }
@@ -363,6 +373,10 @@ img { image-rendering: pixelated; }
     <div id="hintbar" class="hide"></div>
     <button id="sniff" class="round" aria-label="Ask Yuuki to sniff"><img src="icons/paw.png" alt="" width="33" height="33"></button>
   </div>
+  <div id="pawmenu" class="panel hide" role="menu" aria-label="Ask a pup">
+    <button data-paw="dig" role="menuitem"><span class="face"></span><span class="what"><b>Yuuki</b><small>Dig</small></span></button>
+    <button data-paw="sniff" role="menuitem"><span class="face"></span><span class="what"><b>Pika</b><small>Sniff</small></span></button>
+  </div>
   <div id="touch" class="hide"></div>
 
   <div id="story" class="hide" aria-live="polite"><p id="story-text"></p><div class="foot"><span id="story-dots"></span><span class="on-tap">tap to go on</span></div></div>
@@ -404,6 +418,7 @@ img { image-rendering: pixelated; }
 <script src="pack.js"></script>
 <script src="forage.js"></script>
 <script src="bundles.js"></script>
+<script src="asks.js"></script>
 <script src="intro.js"></script>
 <script src="dev.js"></script>
 </body>
