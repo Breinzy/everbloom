@@ -268,7 +268,7 @@ def layers(habitats=None, homes=None, stakes=True, decor=()):
         im = sprites[p["sprite"]]
         x = p["x"] + OX + im.width // 2
         if (p["sprite"] in drop or p["x"] + OX > 800 or p["y"] > 600 or
-                (300 < x < 640 and 376 < p["base"] < 610 and not p["sprite"].startswith(("reeds", "bench", "willow")))):
+                (300 < x < 640 and 376 < p["base"] < 610 and not p["sprite"].startswith(("reeds", "bench", "willow", "fence", "gatepost")))):
             gone.append(p)                          # the old map's trees and bits where the sanctuary green is now
             continue
         props.append(prop(im, p["x"] + OX, p["y"], p["base"], name=p["sprite"], wind=p.get("wind"),
