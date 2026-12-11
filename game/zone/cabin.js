@@ -65,9 +65,10 @@ const HABITS = {
      say: ['Yuuki is waiting by the door. Walk? Walk? Walk?']},
   ],
 };
-// who's out with her, and who's minding the cabin (pups.js swaps them)
-const alongDog = () => save && save.along === 'blonde' ? 'blonde' : 'grey';
-const homeDog = () => alongDog() === 'grey' ? 'blonde' : 'grey';
+// Both pups go out with her (pack.js). Indoors Yuuki keeps at her heels and
+// Pika potters about the cabin with Queso.
+const alongDog = () => 'grey';
+const homeDog = () => 'blonde';
 const RUB_WHERE = {rub_chair: 'the comfy chair', rub_seat: 'the window seat', rub_bed: 'your bed', rub_own: 'her own bed'};
 function rubLine(m) {              // what she's rubbing, and whether she's over on her back yet
   const where = RUB_WHERE[m.habit && m.habit.id] || 'the furniture';
@@ -100,8 +101,11 @@ function cabinEntered(id) {
   // the housemates are wherever their habit has them, and the pup comes to say hello
   mates = ['cat', homeDog()].map(key => ({key, x: 0, y: 0, path: [], plan: [], dir: 'down', flip: false, fi: 0, ft: 0, anim: 'down_idle', happy: 0}));
   for (const m of mates) settle(m, pick(m, true));
-  const b = mates[1];
-  if (!night() || b.habit.id !== 'nap') setTimeoutGame(() => mateHello(b, Math.random() < .35), .6);
+  const b = mates[1], at = tag.on && pupBeside(pup.x, pup.y);
+  if (at) {                                       // Pika came in with her: in at the door, then off to something of her own
+    Object.assign(b, {x: at[0], y: at[1], perch: false, base: null, habit: null, dir: 'up'});
+    go(b, pick(b));
+  } else if (!night() || b.habit.id !== 'nap') setTimeoutGame(() => mateHello(b, Math.random() < .35), .6);
   barkAfter = Math.max(barkAfter, G.t + 40 + Math.random() * 50);
 }
 // the boxes she's unpacked are gone, and so is the floor they stood on

@@ -212,7 +212,7 @@ function findPath(from, to) {
 function findPathAround(from, to, who) {
   const cells = [], near = (a, p) => Math.abs(a.x - p[0]) < 14 && p[1] > a.y - 9 && p[1] < a.y + 5;
   const still = a => a !== who && !(a.path && a.path.length) && !(a.plan && a.plan.length) && !a.hop && !a.perch && !a.moving && !a.lift;
-  for (const a of [witch, pup, ...(typeof mates === 'undefined' ? [] : mates)]) {
+  for (const a of [witch, pup, ...(tag.on ? [tag] : []), ...(typeof mates === 'undefined' ? [] : mates)]) {
     if (!still(a) || near(a, from) || near(a, to)) continue;
     const x0 = Math.max(0, Math.floor((a.x - 12) / C)), x1 = Math.min(GW - 1, Math.floor((a.x + 12) / C));   // room for her and them side by side
     const y0 = Math.max(0, Math.floor((a.y - 5) / C)), y1 = Math.min(GH - 1, Math.floor((a.y + 1) / C));
@@ -225,8 +225,11 @@ function findPathAround(from, to, who) {
 
 // ------------------------------------------------------------------ actors
 const SPEED = 48, ACCEL = 260, BRAKE = 240;   // px/s and px/s²: she eases into a walk and out of it
+const RUN = 84;                               // and a run, on a double tap (pack.js)
 const witch = {x: 0, y: 0, path: [], dir: 'up', flip: false, moving: false, fi: 0, ft: 0, arrive: null, trail: [], still: 1};
 const pup = {key: 'grey', x: 0, y: 0, path: [], dir: 'down', flip: false, moving: false, fi: 0, ft: 0, happy: 0, mode: 'follow', pose: null, arrive: null, still: 0};
+// the other pup, trotting along behind the first out of doors (pack.js); on: she's out
+const tag = {key: 'blonde', x: 0, y: 0, path: [], dir: 'down', flip: false, moving: false, fi: 0, ft: 0, happy: 0, mode: 'follow', pose: null, arrive: null, still: 0, anim: 'down_idle', on: false};
 
 function faceToward(a, dx, dy) {
   const ax = Math.abs(dx), ay = Math.abs(dy);
@@ -285,8 +288,9 @@ function animate(a, anim, frames, msOf, dt) {
 function updateWitch(dt) {
   const was = witch.moving;
   if (!was && witch.path.length) startTrail();
-  witch.v = witch.path.length ? Math.min(SPEED, (witch.v || 0) + ACCEL * dt, Math.sqrt(2 * BRAKE * pathLeft(witch)) + 3) : 0;
+  witch.v = witch.path.length ? Math.min(witch.run ? RUN : SPEED, (witch.v || 0) + ACCEL * dt, Math.sqrt(2 * BRAKE * pathLeft(witch)) + 3) : 0;
   witch.moving = step(witch, dt, witch.v);
+  if (!witch.path.length) witch.run = false;        // a run lasts till she gets there
   if (witch.path.length) {
     const [px, py] = witch.path[0], d = Math.hypot(px - witch.x, py - witch.y);
     if (d > .5) witch.heading = [(px - witch.x) / d, (py - witch.y) / d];
@@ -336,39 +340,46 @@ function pupGoal() {
 }
 // Where to head for now: straight at the goal if nothing's in the way, else the
 // next corner of the way round (a bed, the bowls), looked up again now and then.
-function pupAim(gx, gy) {
-  if (!free(pup.x, pup.y) || lineFree([pup.x, pup.y], [gx, gy])) { pup.route = null; return [gx, gy]; }
-  let r = pup.route;
+function pupAim(gx, gy, a = pup) {
+  if (!free(a.x, a.y) || lineFree([a.x, a.y], [gx, gy])) { a.route = null; return [gx, gy]; }
+  let r = a.route;
   if (!r || G.t > r.until || Math.hypot(r.to[0] - gx, r.to[1] - gy) > 8) {
     const end = nearestFree(gx, gy);
-    r = pup.route = {until: G.t + .4, to: [gx, gy], path: end ? findPath([pup.x, pup.y], end) : null};
+    r = a.route = {until: G.t + .4, to: [gx, gy], path: end ? findPath([a.x, a.y], end) : null};
   }
   const p = r.path;
-  while (p && p.length > 1 && Math.hypot(p[0][0] - pup.x, p[0][1] - pup.y) < 1.5) p.shift();
+  while (p && p.length > 1 && Math.hypot(p[0][0] - a.x, p[0][1] - a.y) < 1.5) p.shift();
   return p && p.length ? p[0] : [gx, gy];
+}
+// A step after her toward (gx, gy): trotting faster the further behind, speeding
+// up and slowing down gently. a: the pup, or the one behind it (pack.js); hold
+// (optional) can slow it, given how fast it wants to go and which way.
+function followStep(a, gx, gy, dt, hold) {
+  const [tx, ty] = pupAim(gx, gy, a), dx = tx - a.x, dy = ty - a.y, d = Math.hypot(dx, dy);
+  const dg = Math.max(d, Math.hypot(gx - a.x, gy - a.y));
+  // trot: brisker with a ball to bring (ball.js); and when she runs, they run
+  let want = dg > (a.moving ? 1 : 5) ? Math.min(witch.moving ? (witch.run ? 150 : 90) : a.trot || 40, 6 + dg * (witch.run ? 4.6 : 3.2)) : 0;
+  // if she's walking toward or past it, it waits a beat for her to go by rather than doubling back
+  if (witch.moving && witch.heading && Math.hypot(a.x - witch.x, a.y - witch.y) < 26 &&
+      (a.x - tx) * witch.heading[0] + (a.y - ty) * witch.heading[1] > 2) want = 0;
+  if (hold) want = hold(want, dx, dy);
+  a.v = want > (a.v || 0) ? Math.min(want, (a.v || 0) + (witch.run ? 360 : 240) * dt) : Math.max(want, (a.v || 0) - 300 * dt);
+  if (!(a.v > .5 && d > .3)) return false;
+  const sp = Math.min(a.v * dt, d);
+  const nx = a.x + dx / d * sp, ny = a.y + dy / d * sp;
+  if (free(nx, ny)) { a.x = nx; a.y = ny; }
+  else if (free(nx, a.y)) a.x = nx;
+  else if (free(a.x, ny)) a.y = ny;
+  else { a.x = nx; a.y = ny; }     // never get stuck: she always leads somewhere walkable
+  faceToward(a, dx, dy);
+  return true;
 }
 function updatePup(dt) {
   if (pup.happy > 0) pup.happy -= dt;
   let moving = false;
   if (pup.mode === 'follow' && pup.happy <= 0) {
-    const [gx, gy] = pupGoal(), [tx, ty] = pupAim(gx, gy), dx = tx - pup.x, dy = ty - pup.y, d = Math.hypot(dx, dy);
-    const dg = Math.max(d, Math.hypot(gx - pup.x, gy - pup.y));
-    // trot faster the further behind, speeding up and slowing down gently
-    let want = dg > (pup.moving ? 1 : 5) ? Math.min(witch.moving ? 90 : pup.trot || 40, 6 + dg * 3.2) : 0;   // trot: brisker with a ball to bring (ball.js)
-    // if she's walking toward or past it, it waits a beat for her to go by rather than doubling back
-    if (witch.moving && witch.heading && Math.hypot(pup.x - witch.x, pup.y - witch.y) < 26 &&
-        (pup.x - tx) * witch.heading[0] + (pup.y - ty) * witch.heading[1] > 2) want = 0;
-    pup.v = want > (pup.v || 0) ? Math.min(want, (pup.v || 0) + 240 * dt) : Math.max(want, (pup.v || 0) - 300 * dt);
-    if (pup.v > .5 && d > .3) {
-      const sp = Math.min(pup.v * dt, d);
-      const nx = pup.x + dx / d * sp, ny = pup.y + dy / d * sp;
-      if (free(nx, ny)) { pup.x = nx; pup.y = ny; }
-      else if (free(nx, pup.y)) pup.x = nx;
-      else if (free(pup.x, ny)) pup.y = ny;
-      else { pup.x = nx; pup.y = ny; }     // never get stuck: she always leads somewhere walkable
-      faceToward(pup, dx, dy);
-      moving = true;
-    }
+    const [gx, gy] = pupGoal();
+    moving = followStep(pup, gx, gy, dt);
   } else if (pup.path.length) {
     // speed, accel and brake: her zoomies are quicker off the mark and skid to a stop (ball.js)
     pup.v = Math.min(pup.speed || (pup.mode === 'scent' ? 34 : 70), (pup.v || 0) + (pup.accel || 260) * dt, Math.sqrt(2 * (pup.brake || 240) * pathLeft(pup)) + 6);
@@ -773,7 +784,7 @@ function updateCamera(dt, snap) {
   // lean the view a little toward where she's heading, so she sees what's coming
   let hx = 0, hy = 0;
   if (witch.moving && witch.path.length) {
-    const [px, py] = witch.path[0], d = Math.hypot(px - witch.x, py - witch.y) || 1, f = witch.v / SPEED;
+    const [px, py] = witch.path[0], d = Math.hypot(px - witch.x, py - witch.y) || 1, f = Math.min(1.3, witch.v / SPEED);
     hx = (px - witch.x) / d * f; hy = (py - witch.y) / d * f;
   }
   const k = 1 - Math.exp(-dt * 1.8);
@@ -810,7 +821,7 @@ function draw(t) {
     const [, , w, h] = Z.sprites[p.sprite];
     if (p.x > cx + VW + 2 || p.x + w < cx - 2 || p.y > cy + VH + 2 || p.y + h < cy - 2) continue;
     if (p.fade) {
-      const want = behind(p, witch, 46) || behind(p, pup, 20) ? .45 : 1;
+      const want = behind(p, witch, 46) || behind(p, pup, 20) || (tag.on && behind(p, tag, 20)) ? .45 : 1;
       p.alpha += (want - p.alpha) * Math.min(1, G.dt * 8);
     }
     items.push([p.base, () => {
@@ -827,6 +838,7 @@ function draw(t) {
   if (Z.pond && Z.pond.frog && !G.frogGone) { const [fx, fy] = Z.pond.frog; items.push([fy, () => sprite('frog', fx, fy - 5 - (Math.floor(t / 2.2) % 5 === 0 ? 1 : 0))]); }
   items.push([witch.y, () => { drawWitch(); drawRod(); }]);
   items.push([pup.y + .5 + (pup.lift || 0), drawPup]);     // lifted when it's curled up in its bed
+  packItems(items, t);
   items.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
   if (!wetOut()) drawBees(t);
   drawFarmFx(t);
@@ -1157,6 +1169,7 @@ function update(dt) {
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= G.t) { const f = timers[i].f; timers.splice(i, 1); f(); }
   updateWitch(dt);
   updatePup(dt);
+  packTick(dt);
   folkTick(dt);
   updateCamera(dt);
   exitTick();

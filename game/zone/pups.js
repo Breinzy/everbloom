@@ -1,7 +1,6 @@
 'use strict';
-// Who comes along, and what each pup is good for. Yuuki and Pika take turns
-// going out with her; in the cabin, the paw button swaps them (the one who
-// stays minds the cabin with Queso). Out of doors the paw is the pup's skill:
+// What each pup is good for. Both come along out of doors (pack.js), and the
+// paw asks whichever one has something to do (in the cabin it calls Pika over):
 //   Yuuki digs   somewhere in every place, once a day, something's buried: she
 //                has a snuffle, a "!", trots to the spot and digs it up, dirt
 //                flying (coins, seeds, now and then a shiny, or a bone she
@@ -10,9 +9,9 @@
 //                the grass: she puts her nose down and follows the scent, and
 //                there it is (a truffle, mushrooms, berries, a shiny; coins in
 //                town)
-// When today's find is found, the paw falls back to the pup's old help (the
-// way to a clue, a friend in trouble, a thirsty bed). The neighbours' lost
-// dogs (lostdogs.js) need one pup or the other.
+// Yuuki digs first, then Pika sniffs. When both are found, the paw falls back
+// to the old help (the way to a clue, a friend in trouble, a thirsty bed). The
+// neighbours' lost dogs (lostdogs.js) need one pup or the other, and get her.
 // Loaded after upnext.js; shares the page's globals.
 
 ITEMS.truffle = {name: 'Truffle', plural: 'Truffles', kind: 'found', icon: 'truffle',
@@ -26,7 +25,7 @@ const OUTDOORS = ['home', 'whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cov
 const outdoors = (id = G.zone) => OUTDOORS.includes(id);
 function pawLabel() {
   const b = $('#sniff');
-  if (b) b.setAttribute('aria-label', G.zone === 'cabin' ? 'Swap who comes along' : pup.key === 'blonde' ? 'Ask Pika to sniff' : 'Ask Yuuki to dig');
+  if (b) b.setAttribute('aria-label', G.zone === 'cabin' ? 'Call Pika over' : 'Ask the pups to dig or sniff');
 }
 
 // ------------------------------------------------------------------ today's buried thing, and today's hidden one
@@ -105,12 +104,17 @@ function giveFind(f, x, y, who) {
 
 // ------------------------------------------------------------------ the paw
 function pawTap() {
-  if (G.zone === 'cabin') { swapPups(); return; }
+  if (G.zone === 'cabin') { callPika(); return; }
   if (G.busy || G.card || pup.mode !== 'follow' || G.fade || G.intro) return;
   save.tut.sniffed = 1;
-  if ((Z.clues || []).some(c => !G.found.includes(c.id))) { _pawSniff(); return; }   // the fox kit's clues, first time out
+  if ((Z.clues || []).some(c => !G.found.includes(c.id))) { upFront('grey'); _pawSniff(); return; }   // the fox kit's clues, first time out
   if (typeof dogPaw === 'function' && dogPaw()) return;                                                                  // a neighbour's lost dog (lostdogs.js)
-  if (pup.key === 'grey' ? yuukiDig() : pikaSniff()) return;
+  if (buriedToday() && upFront('grey') && yuukiDig()) return;                                    // Yuuki digs first,
+  if (hiddenToday()) {                                                                         // then Pika sniffs
+    if (upFront('blonde') && pikaSniff()) return;
+    if (pup.key !== 'blonde') { bubble('Pika’s nose is twitching. Ask again in a moment.', witch.x, witch.y - 60, 2.4); return; }
+  }
+  upFront('grey');
   const before = pup.mode, said = $('#bubble').textContent;
   _pawSniff();
   if (pup.mode === before && !G.busy && $('#bubble').textContent === said) nothingHere();
@@ -200,28 +204,16 @@ function nothingHere() {
   bubble(outdoors() ? 'Pika has sniffed everything here today. Very thoroughly.' : 'Pika sniffs the air politely. Nothing to find in here.', witch.x, witch.y - 60, 3);
 }
 
-// ------------------------------------------------------------------ swapping who comes along (in the cabin)
-function swapPups() {
-  if (G.busy || G.intro || !save || ballOn() || BALL.state === 'mouth' || GOOF.act || !['follow', 'nap'].includes(pup.mode) || pup.moving) return;
-  const m = mates.find(c => c.key === homeDog());
+// ------------------------------------------------------------------ in the cabin: the paw calls Pika over
+function callPika() {
+  if (G.busy || G.intro || !save) return;
+  const m = mates.find(c => c.key === 'blonde');
   if (!m) return;
-  if (m.fit || m.rub || m.bark || m.hop || m.held) { bubble(`${PUPS[m.key]} is busy. Ask again in a moment.`, witch.x, witch.y - 60, 2.4); return; }
-  const out = pup.key, inn = m.key;
-  const from = [pup.x, pup.y], to = m.perch ? nearestFree(m.x, m.y + 12) || [m.x, m.y] : [m.x, m.y];
-  save.along = inn; persist();
-  Object.assign(m, {key: out, x: from[0], y: from[1], perch: false, base: null, plan: [], path: [], hop: null, act: null, held: false,
-    arrive: null, habit: null, until: G.t + 1.6, rub: null, bark: null, next: null, dots: 0, snooted: 0, anim: 'down_idle', fi: 0, ft: 0, happy: 1.4, dir: 'down'});
-  Object.assign(pup, {key: inn, x: to[0], y: to[1], mode: 'follow', napping: false, lift: 0, act: null, hold: false, pose: null, path: [],
-    arrive: null, anim: 'down_idle', fi: 0, ft: 0, happy: 1.6, dir: 'down', v: 0});
-  PP.bone = 0;
-  hearts.push({x: pup.x, y: pup.y - 26, t: G.t}); hearts.push({x: m.x, y: m.y - 26, t: G.t + .2});
-  bubble(inn === 'blonde' ? 'Pika’s coming with you! Her nose is the finest in the county. Yuuki minds the cabin.'
-    : 'Yuuki’s coming with you! She’ll dig up anything. Pika minds the cabin, beautifully.', witch.x, witch.y - 60, 3.6);
-  if (!pupsOf().swapped) {
-    pupsOf().swapped = 1;
-    setTimeoutGame(() => toast(`${PUPS[inn]} comes along`, inn === 'blonde' ? 'Outside, tap the paw and Pika sniffs out what’s hidden.' : 'Outside, tap the paw and Yuuki digs up what’s buried.', 'paw'), 1.2);
-  }
-  pawLabel();
+  if (m.fit || m.rub || m.bark || m.hop || m.held) { bubble('Pika is busy. Ask again in a moment.', witch.x, witch.y - 60, 2.4); return; }
+  if (m.habit && m.habit.id === 'nap' && !m.plan.length && !m.path.length) { bubble('Pika is fast asleep. One paw twitches.', witch.x, witch.y - 60, 2.6); return; }
+  if (m.plan.length || m.path.length) { m.plan = []; m.path = []; m.arrive = null; }   // on her way somewhere: she'll come to you instead
+  mateHello(m, false);
+  if (m.plan.length) bubble('Pika comes over, very properly, to see what you need.', witch.x, witch.y - 60, 2.6);
 }
 
 // ------------------------------------------------------------------ patting Pika, out and about
@@ -312,37 +304,39 @@ drawQuirkFx = function (t) {
     if (c) { ctx.globalAlpha = k > .7 ? (1 - k) / .3 : 1; ctx.drawImage(c, Math.round(p.at[0] - c.width / 2), Math.round(p.at[1] - c.height - k * 12)); ctx.globalAlpha = 1; }
   }
 };
-// the bone she dug up: in her mouth for a while, like the pink ball
+// the bone she dug up: in her mouth for a while, like the pink ball (a: Yuuki,
+// whether she's in front or trotting along behind Pika)
 const _drawPupBallPP = drawPupBall;
 drawPupBall = function (fx, fy) {
   _drawPupBallPP(fx, fy);
-  if (PP.bone < G.t || pup.key !== 'grey' || BALL.state === 'mouth' || pup.anim.startsWith('up') || pup.napping || pup.anim === 'side_dig') return;
+  if (BALL.state !== 'mouth') drawBone(pup, fx, fy);
+};
+function drawBone(a, fx, fy) {
+  if (PP.bone < G.t || a.key !== 'grey' || a.anim.startsWith('up') || a.napping || a.anim === 'side_dig') return;
   const c = giftImg('bone');
   if (!c) return;
-  const n = P.pets[pup.key].anims[pup.anim].frames.length, top = frameTop(pup.key, pup.anim, pup.fi % n);
-  const cx = pup.anim.startsWith('side') ? fx + (pup.flip ? 4 : -4) : fx, cy = fy - P.feet[1] + top + 13;
+  const n = P.pets[a.key].anims[a.anim].frames.length, top = frameTop(a.key, a.anim, a.fi % n);
+  const cx = a.anim.startsWith('side') ? fx + (a.flip ? 4 : -4) : fx, cy = fy - P.feet[1] + top + 13;
   ctx.drawImage(c, Math.round(cx - c.width / 2), Math.round(cy - 3));
-};
+}
 ['bone', 'truffle', 'coin', 'dig'].forEach(giftImg);
 
 // ------------------------------------------------------------------ tips, and ideas for the journal
 TIPS.push(
-  {key: 'pupswap', text: 'The paw swaps who comes along', at: '#sniff',
-   when: () => G.zone === 'cabin' && G.t - G.enteredAt > 6 && idleFor(3) && save.rescued.length > 0, done: () => pupsOf().swapped},
   {key: 'pawdig', text: 'Something’s buried here. Tap the paw!', at: '#sniff',
-   when: () => pup.key === 'grey' && buriedToday() && G.done && G.t - G.enteredAt > 8 && idleFor(4), done: () => pupsOf().digs > 0},
+   when: () => buriedToday() && G.done && G.t - G.enteredAt > 8 && idleFor(4), done: () => pupsOf().digs > 0},
   {key: 'pawsniff', text: 'Pika smells something. Tap the paw!', at: '#sniff',
-   when: () => pup.key === 'blonde' && hiddenToday() && G.t - G.enteredAt > 8 && idleFor(4), done: () => pupsOf().sniffs > 0},
+   when: () => !buriedToday() && hiddenToday() && G.done && G.t - G.enteredAt > 8 && idleFor(4), done: () => pupsOf().sniffs > 0},
 );
 const _readyIdeasPP = readyIdeas;
 readyIdeas = function () {
   const out = _readyIdeasPP();
   if (!save.rescued || !save.rescued.length) return out;
   const zone = outdoors() ? G.zone : 'home';
-  if (pup.key === 'grey' && buriedToday(zone)) out.push({key: 'pawdig:' + zone, icon: 'dig', text: 'Yuuki smells something buried', zone,
+  if (buriedToday(zone)) out.push({key: 'pawdig:' + zone, icon: 'dig', text: 'Yuuki smells something buried', zone,
     at: null, plain: 'Tap the paw button and Yuuki will dig it up. There’s something buried in every place, once a day.'});
-  if (pup.key === 'blonde' && hiddenToday(zone)) out.push({key: 'pawsniff:' + zone, icon: 'truffle', text: 'Pika’s nose is twitching', zone,
-    at: null, plain: 'Tap the paw button and Pika will follow the scent. Something’s hidden in every place, once a day.'});
+  if (hiddenToday(zone)) out.push({key: 'pawsniff:' + zone, icon: 'truffle', text: 'Pika’s nose is twitching', zone,
+    at: null, plain: 'Tap the paw button and Pika will follow the scent (after Yuuki’s dug, if she’s found something too). Something’s hidden in every place, once a day.'});
   return out;
 };
 pawLabel();

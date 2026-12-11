@@ -15,7 +15,7 @@ const DOGS = {
   biscuit: {owner: 'rosie', name: 'Biscuit', breed: 'corgi', zone: 'meadow', by: 'warren', off: [34, 6], pup: 'grey', show: 'burrow',
     ask: 'Biscuit’s still not home. My corgi, round as a bun. She chases the rabbits in Clover Meadow, and I think one’s finally led her down a hole. Could Yuuki dig her out? I’d be ever so grateful.',
     lost: 'Rosie’s corgi. Stuck down a rabbit hole by the warren in Clover Meadow. A job for Yuuki.',
-    wrong: 'Pika sniffs the wiggling bottom, then looks at you. Very stuck. This is a job for a digger: swap Yuuki in at the cabin.',
+    wrong: 'Pika sniffs the wiggling bottom, then looks at you. Very stuck. This is a job for Yuuki, the digger.',
     found: 'Out pops Biscuit, dusty and delighted! She licks Yuuki’s whole face, then bolts for Bramblebrook.',
     thanks: 'BISCUIT! Oh, you round little rascal, look at the state of you! Thank you, love. And thank Yuuki. There’s a bun with her name on it, every day, forever.',
     after: 'Biscuit’s back in the bread window, snoring. Business has never been better.',
@@ -23,7 +23,7 @@ const DOGS = {
   juniper: {owner: 'bram', name: 'Juniper', breed: 'husky', zone: 'ridge', by: 'snowman', off: [-34, 14], pup: 'grey', show: 'drift',
     ask: 'My husky, Juniper. Went up Mistpine after the snow hares a few days back. Hasn’t come down. She’s strong, but she’s old. Your little grey one. She’s a digger, isn’t she?',
     lost: 'Bram’s old husky. Snowed in up on Mistpine Ridge, near the snowman. A job for Yuuki.',
-    wrong: 'Pika touches noses with Juniper and sits, very concerned. She’s stuck fast in the snow. Bring Yuuki, the digger: swap her in at the cabin.',
+    wrong: 'Pika touches noses with Juniper and sits, very concerned. She’s stuck fast in the snow. This is a job for Yuuki, the digger.',
     found: 'Yuuki digs like mad, and up bursts Juniper, frosty-whiskered and wagging! She shakes snow over everyone, then bounds off down the mountain.',
     thanks: 'Juniper. Daft old girl. …Thank you. Truly. Here, take these. And give your digger a scratch behind the ears from me.',
     after: 'Juniper sits on the jetty with me now. Scares the fish. Don’t care.',
@@ -31,7 +31,7 @@ const DOGS = {
   clementine: {owner: 'june', name: 'Clementine', breed: 'beagle', zone: 'whisperwood', by: 'pick1', off: [-8, -30], pup: 'blonde', lead: 'lead_clementine',
     ask: 'Clementine’s been gone three days. My beagle, lemon and white, ears like velvet. She follows her nose into Whisperwood and forgets the way home. Here, take her lead. Maybe Pika could pick up her scent?',
     lost: 'June’s beagle. Wandered into Whisperwood after something smelly. Let Pika sniff her lead.',
-    wrong: 'Yuuki sniffs Clementine’s lead, sneezes, and tries to eat it. Pika’s the nose of the family: swap her in at the cabin.',
+    wrong: 'Yuuki sniffs Clementine’s lead, sneezes, and tries to eat it. Pika’s the nose of the family.',
     found: 'There she is! Clementine, curled up in the ferns with a very interesting mushroom. She bumps noses with Pika and trots off home.',
     thanks: 'Clementine! Your ears are full of burrs, you silly thing! Thank you, thank you. I’m pressing a flower for Pika. Two flowers. And these are for your garden.',
     after: 'Clementine helps me in the glasshouse now. Mostly by lying in the sun.',
@@ -39,15 +39,15 @@ const DOGS = {
   domino: {owner: 'felix', name: 'Domino', breed: 'dalmatian', zone: 'cove', by: 'hut', off: [-26, 16], pup: 'blonde', lead: 'lead_domino',
     ask: 'Domino slipped her lead at Gull Cove! My dalmatian: spots everywhere, can’t resist a gull. Here’s her lead. That fancy nose of Pika’s could find her, I’d bet the shop on it.',
     lost: 'Felix’s dalmatian. Ran off chasing gulls at Gull Cove. Let Pika sniff her lead.',
-    wrong: 'Yuuki sniffs Domino’s lead, then sits on it. Pika’s the nose of the family: swap her in at the cabin.',
+    wrong: 'Yuuki sniffs Domino’s lead, then sits on it. Pika’s the nose of the family.',
     found: 'Domino! Hiding under the beach hut, keeping a very close eye on a gull. She wriggles out, covered in sand, and hops into the Dumpling to wait for the ride home.',
     thanks: 'Domino! You’ve been in the sea again, haven’t you! Thank you, truly. I’ll tell everyone what you did. Twice. Here, on the house.',
     after: 'Domino’s the store’s new greeter. She greets everyone. Loudly. Twice.',
     pat: ['Domino offers you a slightly damp paw.', 'Domino has a new spot. It’s sand. Felix is very proud.', 'Domino barks at a gull. The gull does not care.']},
 };
 const DOG_KEYS = Object.keys(DOGS);
-ITEMS.lead_clementine = {name: 'Clementine’s lead', plural: 'Clementine’s lead', kind: 'keep', icon: 'lead_clementine', note: 'June’s beagle is lost in Whisperwood. With Pika along, tap the paw there and let her sniff it.'};
-ITEMS.lead_domino = {name: 'Domino’s lead', plural: 'Domino’s lead', kind: 'keep', icon: 'lead_domino', note: 'Felix’s dalmatian is lost at Gull Cove. With Pika along, tap the paw there and let her sniff it.'};
+ITEMS.lead_clementine = {name: 'Clementine’s lead', plural: 'Clementine’s lead', kind: 'keep', icon: 'lead_clementine', note: 'June’s beagle is lost in Whisperwood. Tap the paw there and Pika will sniff it.'};
+ITEMS.lead_domino = {name: 'Domino’s lead', plural: 'Domino’s lead', kind: 'keep', icon: 'lead_domino', note: 'Felix’s dalmatian is lost at Gull Cove. Tap the paw there and Pika will sniff it.'};
 DOG_KEYS.forEach(k => ['open', 'teary', 'joy', 'closed'].forEach(m => giftImg(`dog_${k}_${m}`)));
 ['burrow0', 'burrow1', 'drift0', 'drift1', 'lead_clementine', 'lead_domino'].forEach(giftImg);
 
@@ -115,7 +115,7 @@ function dogPaw() {
   const k = lostHere();
   if (!k) return false;
   const D = DOGS[k];
-  if (pup.key !== D.pup) { pup.dir = 'down'; pup.happy = .6; bubble(D.wrong, witch.x, witch.y - 60, 4.2); return true; }
+  if (!upFront(D.pup)) { pup.dir = 'down'; pup.happy = .6; bubble(D.wrong, witch.x, witch.y - 60, 4.2); return true; }   // the right pup steps up (pack.js)
   if (D.pup === 'blonde') { pikaLead(k); return true; }
   const at = dogAt(k);
   if (!at) return false;
@@ -246,7 +246,7 @@ function dogTap(x, y) {
       if (!stand) return false;
       walkTo(stand[0], stand[1], () => {
         faceToward(witch, at[0] - witch.x, at[1] - witch.y);
-        if (pup.key === D.pup) {
+        if (upFront(D.pup)) {
           if (pup.mode === 'follow' && !G.busy) { bubble(D.show === 'drift' ? 'Juniper’s snowed in! Yuuki’s on it…' : 'A very round bottom, wiggling. Yuuki’s on it…', witch.x, witch.y - 60, 2.4); yuukiLead(k); }
         } else bubble(D.wrong, witch.x, witch.y - 60, 4.2);
       });
@@ -354,11 +354,9 @@ readyIdeas = function () {
   if (!save.dogs) return out;
   const dogs = [];
   for (const k of DOG_KEYS) {
-    const D = DOGS[k], st = dogStage(k), who = FOLK[D.owner].name, nm = PUPS[D.pup];
+    const D = DOGS[k], st = dogStage(k), who = FOLK[D.owner].name;
     if (st === 'asked') {
-      if (pup.key !== D.pup) dogs.push({key: 'dogpup:' + k, icon: `dog_${k}_teary`, text: `Bring ${nm} to find ${D.name}`, zone: 'cabin', at: null,
-        plain: `${who}’s ${D.breed} is lost, and it’s a job for ${nm}. Swap her in at the cabin: tap the paw inside.`});
-      else if (D.show) dogs.push({key: 'dog:' + k, icon: `dog_${k}_teary`, text: `Dig ${D.name} out`, zone: D.zone, at: G.zone === D.zone ? dogAt(k) : null,
+      if (D.show) dogs.push({key: 'dog:' + k, icon: `dog_${k}_teary`, text: `Dig ${D.name} out`, zone: D.zone, at: G.zone === D.zone ? dogAt(k) : null,
         plain: `${who}’s ${D.breed} is stuck${D.show === 'drift' ? ' in a snowdrift' : ' down a rabbit hole'}. Tap her, or tap the paw there, and Yuuki will dig her out.`});
       else dogs.push({key: 'dog:' + k, icon: D.lead, text: `Let Pika find ${D.name}`, zone: D.zone, at: null,
         plain: `${who}’s ${D.breed} is lost out there. Go, and tap the paw: Pika will sniff her lead and follow the trail. Keep up with her!`});
