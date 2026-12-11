@@ -107,7 +107,7 @@ function whereFrom(item) {
   if (I.kind === 'harvest') return 'Grow';
   if (I.kind === 'dish') return 'Cook';
   if (I.kind === 'fish') return {river: 'River', pond: 'Pond', lake: 'Lake', sea: 'Sea'}[FISH[item].water] || 'Fish';
-  return {berries: 'Bushes', honey: 'Hives', mushroom: 'Hedgehog, Pika', truffle: 'Pika', wood: 'Clearing', pinecone: 'Red panda', shiny: 'Fox, Yuuki'}[item] || 'Find';
+  return {berries: 'Bushes', honey: 'Hives', mushroom: 'Hedgehog, Pika', truffle: 'Pika', wood: 'Clearing', pinecone: 'Pines, red panda', shiny: 'Fox, Yuuki'}[item] || 'Find';
 }
 
 // ------------------------------------------------------------------ the bundle list, when she taps the tree

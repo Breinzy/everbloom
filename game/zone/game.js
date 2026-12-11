@@ -1083,6 +1083,7 @@ function tapWorld(x, y) {
   if (sheetOpen()) { closeSheet(); return; }
   if (G.talk) { closeTalk(); return; }
   if (ui.get($('#catch'))?.on) return;
+  if (uiOn('#loot')) { closeLoot(false); return; }      // a tap away leaves it be (forage.js)
   if (G.busy || ui.get($('#reveal'))?.on) return;
   if (fishTap(x, y)) return;
   taps.push({x, y, t: G.t});
@@ -1286,7 +1287,7 @@ stage.addEventListener('pointerdown', e => {
   if (G.toastKind === 'forecast' && !e.target.closest('#clock')) hideToast();     // and the forecast goes with any tap
   if (e.target.closest('button') || e.target.closest('#clock') || e.target.closest('#purse')) return;
   if (G.card && e.target.closest('#card')) return;
-  if (e.target.closest('#sheet') || e.target.closest('#gift') || e.target.closest('#talk') || e.target.closest('#catch')) return;
+  if (e.target.closest('#sheet') || e.target.closest('#gift') || e.target.closest('#talk') || e.target.closest('#catch') || e.target.closest('#loot')) return;
   const [x, y] = toWorld(e);
   tapWorld(x, y);
 });
@@ -1373,7 +1374,7 @@ function loaded(intro) {
 // as soon as she's done what it says. It never catches a tap.
 let tipNow = null, tipGap = 0;
 const uiOn = sel => !!ui.get($(sel))?.on;
-const modal = () => !!(G.intro || G.fade || G.card || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#reveal') || uiOn('#gift') || uiOn('#catch') || $('#loading'));
+const modal = () => !!(G.intro || G.fade || G.card || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#reveal') || uiOn('#gift') || uiOn('#catch') || uiOn('#loot') || $('#loading'));
 function tipPoint(t) {
   const a = typeof t.at === 'function' ? t.at() : t.at;
   if (!a) return null;

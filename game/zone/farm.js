@@ -528,6 +528,11 @@ function flyToBag(icon, wx, wy, delay = 0) {
   flying.push({el, t0: G.t + delay, from: [(wx - cam.x) * 2, (wy - cam.y) * 2], w: w * .5, h: h * .5});
 }
 function flyTick() {
+  let tx = 350, ty = 40;                       // to the bag, wherever the screen's shape has put it
+  if (flying.length) {
+    const r = $('#bag').getBoundingClientRect(), sr = stage.getBoundingClientRect(), k = sr.width / stage.offsetWidth || 1;
+    if (r.width) { tx = (r.left + r.width / 2 - sr.left) / k; ty = (r.top + r.height / 2 - sr.top) / k; }
+  }
   for (let i = flying.length - 1; i >= 0; i--) {
     const f = flying[i], k = (G.t - f.t0) / .75;
     if (k < 0) continue;
@@ -537,7 +542,7 @@ function flyTick() {
       continue;
     }
     const e = k < .3 ? 0 : (k - .3) / .7, ease = e * e * (3 - 2 * e);
-    const x = f.from[0] + (350 - f.from[0]) * ease, y = f.from[1] + (40 - f.from[1]) * ease - Math.sin(Math.min(1, k / .3) * Math.PI / 2) * 22 * (1 - ease);
+    const x = f.from[0] + (tx - f.from[0]) * ease, y = f.from[1] + (ty - f.from[1]) * ease - Math.sin(Math.min(1, k / .3) * Math.PI / 2) * 22 * (1 - ease);
     f.el.style.opacity = 1;
     f.el.style.transform = `translate(${x - f.w / 2}px, ${y - f.h / 2}px) scale(${1.4 - .5 * ease})`;
   }

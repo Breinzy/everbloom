@@ -160,7 +160,7 @@ const heartsOf = pts => LEVELS.filter(v => pts >= v).length;
 function hashStr(s) { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; }
 const dayNum = () => Math.floor(new Date(clockNow()).setHours(12, 0, 0, 0) / 864e5);
 // what she could have found or grown by now
-const knownItem = item => ITEMS[item].kind === 'found' || cropKnown(item) || has('seed_' + item) ||
+const knownItem = item => (ITEMS[item].kind === 'found' && (!ITEMS[item].wild || !!(save.forage?.ever || {})[item])) || cropKnown(item) || has('seed_' + item) ||
   (ITEMS[item].kind === 'fish' && caught(item) && !FISH[item].special) || (ITEMS[item].kind === 'dish' && !!(save.cooked || {})[item]);
 function wishOf(k) {
   const F = FOLK[k], list = F.loves.concat(F.likes).filter(knownItem);
