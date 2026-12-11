@@ -136,7 +136,122 @@ ICONS = {
 }
 
 
+# heads of the friends still to find (shown as silhouettes until she meets them)
+ANIMALS = {
+    "a_bunny": (check([
+        "..kk...kk..",
+        ".kWPk.kPWk.",
+        ".kWPk.kPWk.",
+        ".kWPk.kPWk.",
+        "..kWkkkWk..",
+        ".kWWWWWWWk.",
+        "kWWkWWWkWWk",
+        "kWPWWnWWPWk",
+        ".kWWWWWWWk.",
+        "..kkkkkkk..",
+    ], "bunny"), {"k": K, "W": (250, 246, 240), "P": (246, 170, 190), "n": (230, 120, 150)}),
+    "a_hedgehog": (check([
+        "...k.k.k.k...",
+        "..kSkSkSkSk..",
+        ".kSSsSSsSSsk.",
+        "kSsSSsSSsSSSk",
+        "kSSFFFFFFFSsk",
+        "kSFFkFFFkFFSk",
+        ".kFFFFnFFFFk.",
+        "..kFFFFFFFk..",
+        "...kkkkkkk...",
+    ], "hedgehog"), {"k": K, "S": (150, 104, 72), "s": (110, 74, 56), "F": (246, 222, 190), "n": (60, 40, 40)}),
+    "a_fawn": (check([
+        "kk.........kk",
+        "kTTk.....kTTk",
+        ".kTTkkkkkTTk.",
+        "..kkTTTTTkk..",
+        "..kTTwTTwTk..",
+        ".kTTkTTTkTTk.",
+        ".kTTTTTTTTTk.",
+        "..kTTCCCTTk..",
+        "...kCCnCCk...",
+        "....kkkkk....",
+    ], "fawn"), {"k": K, "T": (214, 150, 96), "w": (255, 244, 230), "C": (246, 226, 200), "n": (60, 40, 40)}),
+    "a_owl": (check([
+        "k.........k",
+        "kOk.....kOk",
+        "kOOkkkkkOOk",
+        "kOWWWOWWWOk",
+        "kWYkYOYkYWk",
+        "kOWWWbWWWOk",
+        "kOOOObOOOOk",
+        "kOoOoOoOoOk",
+        ".kOoOoOoOk.",
+        "..kkkkkkk..",
+    ], "owl"), {"k": K, "O": (170, 120, 84), "o": (220, 186, 140), "W": (255, 250, 240), "Y": (255, 206, 84), "b": (240, 160, 60)}),
+    "a_goat": (check([
+        "....k...k....",
+        "...khk.khk...",
+        "kkkkBBkBBkkkk",
+        "kPPkBBWBBkPPk",
+        ".kkBBBWBBBkk.",
+        "...kBkWkBk...",
+        "...kBBWBBk...",
+        "....kWWWk....",
+        "....kWnWk....",
+        ".....kkk.....",
+    ], "goat"), {"k": K, "B": (214, 156, 98), "W": (255, 250, 240), "P": (246, 176, 170), "h": (230, 214, 186), "n": (120, 80, 80)}),
+    "a_redpanda": (check([
+        ".kk.......kk.",
+        "kWRk.....kRWk",
+        "kRRkkkkkkkRRk",
+        ".kRRRRRRRRRk.",
+        "kRWWRRRRRWWRk",
+        "kRWkWRRRWkWRk",
+        "kRRWWWnWWWRRk",
+        ".kRRWWWWWRRk.",
+        "..kkRRRRRkk..",
+        "....kkkkk....",
+    ], "red panda"), {"k": K, "R": (214, 96, 52), "W": (255, 248, 240), "n": (40, 28, 36)}),
+    "a_stag": (check([
+        "k.k.k...k.k.k",
+        "kAkAk...kAkAk",
+        ".kAAk...kAAk.",
+        "..kAk...kAk..",
+        "..kAkkkkkAk..",
+        ".kkWWWWWWWkk.",
+        "kWWkWWWWWkWWk",
+        ".kkWkWWWkWkk.",
+        "...kWWWWWk...",
+        "...kWsWsWk...",
+        "....kWnWk....",
+        ".....kkk.....",
+    ], "stag"), {"k": K, "A": (236, 214, 170), "W": (244, 244, 250), "s": (206, 212, 230), "n": (90, 80, 100)}),
+}
+ICONS.update(ANIMALS)
+
+
+LOG_END = [
+    "..kkk..",
+    ".kBBBk.",
+    "kBRRRBk",
+    "kBRrRBk",
+    "kBRRRBk",
+    ".kBBBk.",
+    "..kkk..",
+]
+LOG_PAL = {"k": (92, 58, 44), "B": (150, 98, 62), "R": (236, 196, 136), "r": (206, 158, 100), "W": (248, 222, 172)}
+
+
+def wood():
+    """Three logs stacked, ends out: the wood from clearing the woods."""
+    from PIL import Image
+    end = render(LOG_END, LOG_PAL)
+    img = Image.new("RGBA", (13, 12), (0, 0, 0, 0))
+    for x, y in ((3, 0), (0, 5), (6, 5)):
+        img.alpha_composite(end, (x, y))
+    return img
+
+
 def icon(name):
+    if name == "wood":
+        return wood()
     if name == "berry":
         return items.berry()
     if name == "honey":
@@ -149,4 +264,4 @@ def icon(name):
     return render(rows, pal)
 
 
-NAMES = list(ICONS) + ["berry", "honey", "tart", "blanket"]
+NAMES = list(ICONS) + ["berry", "honey", "tart", "blanket", "wood"]

@@ -1,19 +1,27 @@
 'use strict';
-// Everbloom: Whisperwood, the first zone: nine phone screens of wood (3 x 3)
-// that the camera scrolls over as she walks, the way Stardew's maps do.
+// Everbloom: walk between Home (the ranch: farmhouse, garden, barn, sanctuary) and
+// Whisperwood (nine phone screens of wood, 3 x 3); the camera scrolls over
+// each as she walks, the way Stardew's maps do. The farm itself (beds, seeds,
+// the bag, the cauldron) lives in farm.js.
 // Tap anywhere to walk: the witch moves freely, pixel by pixel. Under the
 // hood an invisible 3 px walk grid (from zone.json) marks what's solid, and
 // A* finds a way around it. Everything that stands up (trees, bushes, the
 // log, the witch, the pup) is drawn in order of where its feet are, so she
 // walks behind things and in front of them.
 //
-// ?record     the recorder drives time with EB.step() instead of the clock
+// ?record          the recorder drives time with EB.step() instead of the clock
+// ?zone=<id>       start in that zone (home or whisperwood)
+// ?dev=1          the playtest panel: skip time, ripen beds, coins, new game (?dev=0 hides it)
 
 const $ = s => document.querySelector(s);
-const RECORD = new URLSearchParams(location.search).has('record');
+const PARAMS = new URLSearchParams(location.search);
+const RECORD = PARAMS.has('record');
 const cv = $('#view'), ctx = cv.getContext('2d');
 const stage = $('#stage');
 let Z, D, P, ground, atlas, W, H;
+let PE, peopleImg;                         // the townsfolk: their frames and portraits (people/)
+const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat'];
+const zones = {};                          // id -> everything loaded and set up for that zone
 const VW = 195, VH = 422;                 // what one phone screen shows, in art pixels
 const cam = {x: 0, y: 0}, camV = {x: 0, y: 0}, lead = {x: 0, y: 0};
 // The canvas is drawn at the screen's full resolution: S device pixels per art
@@ -227,10 +235,27 @@ function step(a, dt, speed) {
   }
   return moved;
 }
+// the reachable cell nearest to (x, y), for a tap somewhere she can't get to
+function nearestReachable(x, y) {
+  const s = Math.floor(witch.y / C) * GW + Math.floor(witch.x / C), tx = x / C, ty = y / C;
+  const seen = new Uint8Array(GW * GH), queue = [s];
+  seen[s] = 1;
+  let best = s, bd = 1e9;
+  for (let k = 0; k < queue.length; k++) {
+    const i = queue[k], cx = i % GW, cy = Math.floor(i / GW), d = (cx + .5 - tx) ** 2 + (cy + .5 - ty) ** 2;
+    if (d < bd) { bd = d; best = i; }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = cx + dx, ny = cy + dy, j = ny * GW + nx;
+      if (cellFree(nx, ny) && !seen[j]) { seen[j] = 1; queue.push(j); }
+    }
+  }
+  return [(best % GW + .5) * C, (Math.floor(best / GW) + .5) * C];
+}
 function walkTo(x, y, arrive) {
   const spot = nearestFree(x, y);
   if (!spot) return false;
-  const path = findPath([witch.x, witch.y], spot);
+  let path = findPath([witch.x, witch.y], spot);
+  if (!path && !arrive) path = findPath([witch.x, witch.y], nearestReachable(x, y));
   if (!path) return false;
   witch.path = path; witch.arrive = arrive || null;
   return true;
@@ -298,7 +323,7 @@ function updatePup(dt) {
   if (pup.mode === 'follow' && pup.happy <= 0) {
     const [tx, ty] = pupGoal(), dx = tx - pup.x, dy = ty - pup.y, d = Math.hypot(dx, dy);
     // trot faster the further behind, speeding up and slowing down gently
-    let want = d > (pup.moving ? 1 : 5) ? Math.min(witch.moving ? 90 : 40, 6 + d * 3.2) : 0;
+    let want = d > (pup.moving ? 1 : 5) ? Math.min(witch.moving ? 90 : pup.trot || 40, 6 + d * 3.2) : 0;   // trot: brisker with a ball to bring (ball.js)
     // if she's walking toward or past it, it waits a beat for her to go by rather than doubling back
     if (witch.moving && witch.heading && Math.hypot(pup.x - witch.x, pup.y - witch.y) < 26 &&
         (pup.x - tx) * witch.heading[0] + (pup.y - ty) * witch.heading[1] > 2) want = 0;
@@ -314,16 +339,18 @@ function updatePup(dt) {
       moving = true;
     }
   } else if (pup.path.length) {
-    pup.v = Math.min(pup.mode === 'scent' ? 34 : 70, (pup.v || 0) + 260 * dt, Math.sqrt(2 * 240 * pathLeft(pup)) + 6);
+    // speed, accel and brake: her zoomies are quicker off the mark and skid to a stop (ball.js)
+    pup.v = Math.min(pup.speed || (pup.mode === 'scent' ? 34 : 70), (pup.v || 0) + (pup.accel || 260) * dt, Math.sqrt(2 * (pup.brake || 240) * pathLeft(pup)) + 6);
     moving = step(pup, dt, pup.v);
     if (!pup.path.length && pup.arrive) { const f = pup.arrive; pup.arrive = null; f(); }
   }
   if (!moving && pup.mode === 'follow') pup.v = 0;
   pup.moving = moving;
   pup.still = moving ? 0 : pup.still + dt;
-  let anim = moving ? `${pup.dir}_walk` : pup.happy > 0 ? 'down_happy' : pup.pose ? 'side_walk' : 'down_idle';
+  // act: what something else has her doing for now, and hold keeps its first frame (ball.js)
+  let anim = moving ? `${pup.dir}_walk` : pup.act || (pup.napping ? 'down_sleep' : pup.happy > 0 ? 'down_happy' : pup.pose ? 'side_walk' : pupIdle());   // quirks.js
   const A = P.pets[pup.key].anims[anim];
-  if (!moving && pup.pose) { pup.anim = anim; pup.fi = 0; return; }
+  if (!moving && (pup.pose || pup.hold)) { pup.anim = anim; pup.fi = 0; return; }
   const pace = moving ? 52 / Math.max(26, pup.v) : 1;
   animate(pup, anim, A.frames.length, i => (Array.isArray(A.ms) ? A.ms[i % A.ms.length] : A.ms) * pace, dt);
 }
@@ -334,49 +361,75 @@ const rand = () => (rnd = (rnd * 16807) % 2147483647) / 2147483647;
 const WATER = ['#def4f8', '#96d4e6', '#6eb8d8'];
 let ripples = [], butterflies = [], leaves = [], taps = [], hearts = [], rings = [], props = [], trees = [];
 let petals = [], glimmers = [], blossoms = [];
-// places where the air glimmers more: Fern Hollow (cool, blue) and the meadow (warm, gold)
-const GLIMMER = [[8, 860, 200, 1230, ['#dff2ff', '#a9d6ff'], 16], [390, 140, 585, 420, ['#fff8d0', '#ffe08a'], 12]];
 let SL = 0;                               // the stream's length: it runs from the west edge into the pond
 
-function setupWorld() {
-  const {top, bot} = Z.stream;
-  SL = top.length;
-  for (let i = 0; i < 80; i++) ripples.push({x: rand() * SL, y: 0, n: 3 + Math.floor(rand() * 4), v: 5 + rand() * 6});
-  for (const r of ripples) { const c = Math.floor(r.x) % SL; r.y = top[c] + 3 + Math.floor(rand() * Math.max(1, bot[c] - top[c] - 4)); }
-  const B = (cx, cy, rx, ry, sp, ph, a, b) => ({cx, cy, rx, ry, sp, ph, a, b});
-  butterflies = [
-    B(255, 752, 34, 16, .45, 0, '#fff3b0', '#f2c94c'), B(345, 542, 30, 18, .38, 2.1, '#ffd6e8', '#e57aa6'),
-    B(315, 722, 26, 12, .52, 4.2, '#e6f0ff', '#8fb3e8'), B(450, 300, 40, 22, .4, 1, '#ffd6e8', '#e57aa6'),
-    B(520, 220, 34, 18, .5, 3, '#fff3b0', '#f2c94c'), B(500, 360, 30, 14, .44, 5, '#ffffff', '#c8d8f0'),
-    B(120, 330, 30, 16, .36, 1.5, '#e6f0ff', '#8fb3e8'), B(470, 590, 36, 12, .48, 2.6, '#fff3b0', '#f2c94c'),
-    B(300, 1080, 34, 18, .42, .7, '#ffd6e8', '#e57aa6'), B(470, 1010, 28, 14, .5, 4, '#ffffff', '#c8d8f0'),
-    B(90, 1060, 30, 16, .4, 2.2, '#e6f0ff', '#8fb3e8'), B(110, 740, 28, 14, .46, 3.3, '#fff3b0', '#f2c94c'),
-  ];
-  props = Z.props.map(p => ({...p, alpha: 1}));
+// A zone once it's loaded: its walk grid unpacked, its props, its water.
+function prepZone(id, zone, g, a) {
+  const zs = {id, Z: zone, ground: g, atlas: a, C: zone.cell, GH: zone.grid.length, GW: zone.grid[0].length};
+  zs.solid = new Uint8Array(zs.GW * zs.GH);
+  zone.grid.forEach((row, y) => [...row].forEach((ch, x) => { zs.solid[y * zs.GW + x] = ch === '1'; }));
+  zs.ripples = [];
+  if (zone.stream) {
+    const {top, bot} = zone.stream, n = top.length;
+    for (let i = 0; i < 80; i++) zs.ripples.push({x: rand() * n, y: 0, n: 3 + Math.floor(rand() * 4), v: 5 + rand() * 6});
+    for (const r of zs.ripples) { const c = Math.floor(r.x) % n; r.y = top[c] + 3 + Math.floor(rand() * Math.max(1, bot[c] - top[c] - 4)); }
+  }
+  zs.butterflies = (zone.butterflies || []).map(([cx, cy, rx, ry, sp, ph, a, b]) => ({cx, cy, rx, ry, sp, ph, a, b}));
+  zs.props = zone.props.map(p => ({...p, alpha: 1}));
+  zs.opened = {};
+  for (const s of zone.spots) s.done = false;
+  zones[id] = zs;
+}
+// Gates: things in the way until something happens (the brambles on the path
+// south clear once the fox kit is home, the north trail once Bram lends her
+// his rod). Their props go and their cells open.
+function applyGates(zs) {
+  for (const g of zs.Z.gates || []) {
+    if (zs.opened[g.id] || !save || !(save.rescued.includes(g.needs) || has(g.needs))) continue;
+    zs.opened[g.id] = true;
+    zs.props = zs.props.filter(p => !g.props.includes(p.sprite));
+    for (const i of g.cells) zs.solid[i] = 0;
+    zs.Z.spots = zs.Z.spots.filter(s => s.id !== g.id);
+    const s = zs.Z.spots.find(s => s.id === g.spot);
+    if (s && s.open) s.text = s.open;
+  }
+}
+function useZone(id) {
+  const zs = zones[id];
+  if (id === 'home') homeLayers(zs);            // the habitats she's made, laid over the base map (ranch.js)
+  applyGates(zs);
+  Z = zs.Z; ground = zs.ground; atlas = zs.atlas; [W, H] = Z.size;
+  C = zs.C; GW = zs.GW; GH = zs.GH; solid = zs.solid;
+  ripples = zs.ripples; butterflies = zs.butterflies; props = zs.props;
+  SL = Z.stream ? Z.stream.top.length : 0;
   trees = props.filter(p => p.fade && !p.petals);
   blossoms = props.filter(p => p.petals);
-  for (const s of Z.spots) s.done = false;
+  leaves = []; petals = []; glimmers = []; rings = []; taps = []; hearts = [];
+  G.zone = id; G.area = null;
+  refreshDaily();
 }
 const inView = (x, y, m = 0) => x > cam.x - m && x < cam.x + VW + m && y > cam.y - m && y < cam.y + VH + m;
+// a sprite's rect may name a sheet (a habitat's layer, ranch.js) as its fifth number; else it's in the zone's atlas
+const sheetOf = r => r[4] !== undefined ? SHEETS[r[4]] : atlas;
 function sprite(name, x, y, alpha = 1) {
-  const [sx, sy, w, h] = Z.sprites[name];
+  const r = Z.sprites[name], [sx, sy, w, h] = r;
   if (alpha < 1) ctx.globalAlpha = alpha;
-  ctx.drawImage(atlas, sx, sy, w, h, q(x), q(y), w, h);
+  ctx.drawImage(sheetOf(r), sx, sy, w, h, q(x), q(y), w, h);
   ctx.globalAlpha = 1;
 }
 // Something in the breeze: its top rows bend, the top most, base still. A slow
 // gust rolls across the wood so neighbours don't all sway in step.
 function windy(p, name, t, alpha) {
-  const [sx, sy, w, h] = Z.sprites[name], [bend, amp, period] = p.wind;
+  const rc = Z.sprites[name], [sx, sy, w, h] = rc, [bend, amp, period] = p.wind, src = sheetOf(rc);
   const gust = .6 + .4 * Math.sin(t * .55 - p.x * .018 + p.y * .006);
-  const a = amp * gust * Math.sin(t * 6.2832 / period + p.x * .071 + p.y * .043);
+  const a = amp * G.wind * gust * Math.sin(t * 6.2832 / period + p.x * .071 + p.y * .043);
   const band = bend > 24 ? 3 : bend > 10 ? 2 : 1;
   if (alpha < 1) ctx.globalAlpha = alpha;
   for (let r = 0; r < bend; r += band) {
     const n = Math.min(band, bend - r), k = 1 - (r + n / 2) / bend;
-    ctx.drawImage(atlas, sx, sy + r, w, n, p.x + q(a * k * k), p.y + r, w, n);
+    ctx.drawImage(src, sx, sy + r, w, n, p.x + q(a * k * k), p.y + r, w, n);
   }
-  if (h > bend) ctx.drawImage(atlas, sx, sy + bend, w, h - bend, p.x, p.y + bend, w, h - bend);
+  if (h > bend) ctx.drawImage(src, sx, sy + bend, w, h - bend, p.x, p.y + bend, w, h - bend);
   ctx.globalAlpha = 1;
 }
 const dot = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(q(x), q(y), 1, 1); };
@@ -384,8 +437,9 @@ const dot = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(q(x), q(y), 1, 1); };
 const pix = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); };
 
 function drawWater(t) {
-  const {top, bot} = Z.stream;
-  if (inView(cam.x + VW / 2, top[0], VH)) {
+  if (Z.stream) {
+    const {top, bot} = Z.stream;
+    if (inView(cam.x + VW / 2, top[0], VH)) {
     for (const r of ripples) {
       const x0 = (r.x + t * r.v) % SL;
       for (let i = 0; i < r.n; i++) {
@@ -400,8 +454,10 @@ function drawWater(t) {
       if (y < bot[x] - 1) { dot(x, y, '#ffffff'); if ((t / .35) % 1 < .5) { dot(x - 1, y, WATER[0]); dot(x + 1, y, WATER[0]); } }
     }
   }
+  }
+  if (Z.surf) drawSurf(t);
   const pond = Z.pond;
-  if (!inView(pond.centre[0], pond.centre[1], 80)) return;
+  if (!pond || !inView(pond.centre[0], pond.centre[1], 80)) return;
   const tick = Math.floor(t / .4);
   for (let k = 0; k < 7; k++) {
     let h = (tick * 131 + k * 197) % 9973; h = (h * 7919) % 9973;
@@ -412,6 +468,24 @@ function drawWater(t) {
   if (Math.floor((t - G.dt) / 3.1) !== Math.floor(t / 3.1)) {   // now and then a fish rises
     const [x, y] = pond.glints[Math.floor(t * 37) % pond.glints.length];
     rings.push({x, y, t});
+  }
+}
+// the sea at Gull Cove: waves wash up the sand and slide back, rolling
+// along the beach, with a second line of foam breaking further out
+function drawSurf(t) {
+  const s = Z.surf, x0 = Math.max(0, Math.floor(cam.x) - 1), x1 = Math.min(s.length - 1, Math.ceil(cam.x + VW) + 1);
+  if (!inView(cam.x + VW / 2, s[Math.floor(cam.x + VW / 2)] || 0, VH / 2 + 10)) return;
+  for (let x = x0; x <= x1; x++) {
+    const ph = t * 1.1 - x * .021, wash = Math.sin(ph) * .5 + .5, up = Math.round(wash * wash * 5);
+    for (let k = 0; k < up; k++) dot(x, s[x] + k, k === up - 1 ? 'rgba(236,250,248,.9)' : 'rgba(150,216,222,.6)');
+    const lace = Math.sin(x * .37 + t * 1.3) + Math.sin(x * .11 - t * .7);       // the foam breaks up into lace
+    if (lace > -1.2) dot(x, s[x] + up, lace > .4 ? '#ffffff' : 'rgba(255,255,255,.7)');
+    const out = Math.sin(x * .13 + t * .9) + Math.sin(x * .05 - t * .6);         // foam on a wave further out, in patches
+    if (out > .7) {
+      const y2 = s[x] - 5 - Math.round((Math.sin(ph + 2.2) * .5 + .5) * 4);
+      dot(x, y2, out > 1.2 ? 'rgba(255,255,255,.85)' : 'rgba(236,250,248,.6)');
+      if (out > 1.4) dot(x, y2 + 1, 'rgba(150,216,222,.5)');
+    }
   }
 }
 function drawRings(t) {
@@ -426,6 +500,7 @@ function drawRings(t) {
   rings = rings.filter(r => t - r.t < 1.5);
 }
 function drawBees(t) {
+  if (!Z.hive) return;
   const [hx, hy] = Z.hive;
   if (!inView(hx, hy, 30)) return;
   for (let k = 0; k < 4; k++) {
@@ -460,7 +535,7 @@ function drawButterflies(t) {
 function updatePetals(dt) {
   for (const b of blossoms) {
     const [, , w, h] = Z.sprites[b.sprite];
-    if (!inView(b.x + w / 2, b.y + h / 2, 30) || rand() > dt * 1.6) continue;
+    if (!inView(b.x + w / 2, b.y + h / 2, 30) || rand() > dt * (b.rate || 1.6)) continue;
     petals.push({x: b.x + 6 + rand() * (w - 12), y: b.y + 6 + rand() * h * .5, y0: b.base - 4 + rand() * 16, t: 0, rest: 0,
                  ph: rand() * 6.28, vy: 7 + rand() * 5, c: b.petals[Math.floor(rand() * b.petals.length)]});
   }
@@ -484,7 +559,10 @@ function drawPetals() {
 function updateGlimmers(dt) {
   const cx = cam.x + VW / 2, cy = cam.y + VH / 2;
   let want = 5, cols = ['#fffbe8', '#ffe9a8'];
-  for (const [x0, y0, x1, y1, c, n] of GLIMMER) if (cx > x0 && cx < x1 && cy > y0 && cy < y1) { want = n; cols = c; }
+  for (const [x0, y0, x1, y1, c, n] of Z.glimmer || []) if (cx > x0 && cx < x1 && cy > y0 && cy < y1) { want = n; cols = c; }
+  const dark = skyNow().n;
+  if (Z.indoor) { want = 3; cols = ['#fff6e0', '#ffe8cc']; }                                // dust in the lamplight, indoors
+  else if (dark > .3) { want = Math.round(want + 14 * dark); cols = ['#fff7b0', '#d8ff9a']; }   // fireflies come out after dark
   if (glimmers.length < want && rand() < dt * 6)
     glimmers.push({x: cam.x + 8 + rand() * (VW - 16), y: cam.y + 70 + rand() * (VH - 150), t: 0, life: 3 + rand() * 3,
                    vx: (rand() - .5) * 5, vy: -(2 + rand() * 3), ph: rand() * 6.28, c: cols[Math.floor(rand() * 2)]});
@@ -550,7 +628,7 @@ function drawBang(x, y) {
   BANG.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') dot(x - 3 + i, y + j, ch === 'k' ? '#3b1d3a' : '#fff6e8'); }));
 }
 function drawScent(t) {
-  if (!G.scentAt) return;
+  if (!G.scentAt || !Z.scent || !Z.logMouth) return;          // only Whisperwood has the trail
   const pts = Z.scent.concat([Z.logMouth]), age = t - G.scentAt;
   pts.forEach((p, i) => {
     const local = (age - i * .16) % 2.2;
@@ -560,6 +638,70 @@ function drawScent(t) {
     dot(p[0], p[1] - k * 4, '#ffffff'); dot(p[0] + 1, p[1] - k * 4 - o, '#e2ceff'); dot(p[0] - 1, p[1] - k * 4 + o, '#e2ceff');
     ctx.globalAlpha = 1;
   });
+}
+
+// ------------------------------------------------------------------ dusk and night
+// The world takes the colour of the real sky: warm at sunset, blue at night,
+// with the lanterns and the farmhouse windows glowing.
+function skyNow() {
+  if (G.sky) return G.sky;                   // the story sets its own (intro.js)
+  const d = new Date(clockNow()), h = d.getHours() + d.getMinutes() / 60;
+  const n = h >= 19 || h < 5 ? 1 : h >= 17 ? (h - 17) / 2 : h < 7 ? (7 - h) / 2 : 0;
+  const warm = h >= 16.5 && h < 19.5 ? Math.sin(Math.PI * (h - 16.5) / 3) : h >= 4.5 && h < 7 ? .6 * Math.sin(Math.PI * (h - 4.5) / 2.5) : 0;
+  return {n, warm};
+}
+function drawSky() {
+  if (Z.indoor) { indoorSky(); return; }           // the room's own light (cabin.js)
+  const {n, warm} = skyNow(), wt = weatherTint();
+  if (n <= 0 && warm <= 0 && wt[0] === 255) return;
+  const mixc = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  let c = mixc([255, 255, 255], [70, 82, 168], n * .84);
+  c = mixc(c, [255, 176, 160], warm * .32 * (1 - n * .5) * (wt[0] / 255));
+  c = c.map((v, i) => Math.round(v * wt[i] / 255));
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = `rgb(${c})`;
+  ctx.fillRect(cam.x - 2, cam.y - 2, VW + 4, VH + 4);
+  ctx.globalCompositeOperation = 'lighter';
+  const glow = (x, y, r, a, col = '255,200,110') => {
+    if (!inView(x, y, r)) return;
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(${col},${a})`); g.addColorStop(1, `rgba(${col},0)`);
+    ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  if (n > .05) {
+    const k = Math.min(1, n * 1.4);
+    for (const p of props) {
+      if (p.sprite === 'lantern') glow(p.x + 6, p.y + 6, 18, .32 * k);
+      else if (p.glow) for (const [x, y, r, a] of p.glow) glow(x, y, r, (a || (p.sprite === 'lamp' ? .3 : .2)) * k);
+      else if (p.sprite === 'lighthouse') beam(p.x + 11, p.y + 9, k);
+    }
+    if (Z.cauldron) glow(Z.cauldron.bubble[0], Z.cauldron.bubble[1] + 10, 22, .2 * k, '230,150,255');
+    if (Z.ring) {                                       // fairy lights, dancing round the ring after dark
+      const [cx, cy, rx, ry] = Z.ring;
+      glow(cx, cy, rx + 12, .14 * k, '200,160,255');
+      for (let i = 0; i < 9; i++) {
+        const a = G.t * .35 + i * Math.PI * 2 / 9, f = .55 + .45 * Math.sin(G.t * 2.3 + i * 1.7);
+        const x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry - 4 - 2 * Math.sin(G.t * 1.6 + i);
+        glow(x, y, 9, .5 * k * f, '225,180,255'); glow(x, y, 2.5, .9 * k * f, '255,240,255');
+      }
+    }
+  }
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+// the lighthouse's lamp, and its beam sweeping round over the sea
+function beam(x, y, k) {
+  const a = G.t * .6, c = Math.cos(a), sn = Math.sin(a), len = 170, w = 16;
+  const ex = x + c * len, ey = y + sn * len * .32;
+  ctx.save();
+  const g = ctx.createLinearGradient(x, y, ex, ey);
+  g.addColorStop(0, `rgba(255,240,190,${.32 * k * (.5 + .5 * Math.abs(c))})`); g.addColorStop(1, 'rgba(255,240,190,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey - w); ctx.lineTo(ex, ey + w); ctx.closePath(); ctx.fill();
+  ctx.restore();
+  const r = 30, gl = ctx.createRadialGradient(x, y, 0, x, y, r);
+  gl.addColorStop(0, `rgba(255,240,190,${.5 * k})`); gl.addColorStop(1, 'rgba(255,240,190,0)');
+  ctx.fillStyle = gl; ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
 // ------------------------------------------------------------------ drawing
@@ -576,11 +718,12 @@ function drawPup() {
   const fx = q(pup.x), fy = q(pup.y), [ax, ay] = P.feet;
   ctx.fillStyle = 'rgba(30,60,20,.28)'; ctx.fillRect(fx - 5, fy + 1, 11, 1); ctx.fillRect(fx - 3, fy + 2, 7, 1);
   const A = P.pets[pup.key].anims[pup.anim];
-  const img = petFrame(pup.key, pup.anim, pup.fi % A.frames.length);
+  const img = petFrame(pup.key, pup.anim, pup.fi % A.frames.length), hy = Math.round(pup.hy || 0);   // hy: up in the air (quirks.js)
   ctx.save();
   if (pup.anim.startsWith('side') && pup.flip) { ctx.translate(fx * 2 + 1, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(img, fx - ax, fy - ay);
+  ctx.drawImage(img, fx - ax, fy - ay - hy);
   ctx.restore();
+  drawPupBall(fx, fy - hy);                  // her pink ball, if it's in her mouth (ball.js)
 }
 function behind(p, a, headroom) {
   const [, , w] = Z.sprites[p.sprite];
@@ -604,12 +747,15 @@ function updateCamera(dt, snap) {
   }
   const k = 1 - Math.exp(-dt * 1.8);
   lead.x += (hx * 20 - lead.x) * k; lead.y += (hy * 34 - lead.y) * k;
-  const tx = clamp(witch.x + lead.x - VW / 2, 0, W - VW), ty = clamp(witch.y - 24 + lead.y - VH / 2, 0, H - VH);
+  const f = G.camFocus, fx = f ? f[0] : witch.x + lead.x, fy = f ? f[1] : witch.y - 24 + lead.y;
+  const tx = clamp(fx - VW / 2, 0, W - VW), ty = clamp(fy - VH / 2, 0, H - VH);
   if (snap) { cam.x = tx; cam.y = ty; camV.x = camV.y = 0; return; }
-  [cam.x, camV.x] = damp(cam.x, tx, camV.x, .42, dt);
-  [cam.y, camV.y] = damp(cam.y, ty, camV.y, .42, dt);
+  const ease = G.intro ? 1.1 : .42;           // the story's pans are slow and gentle
+  [cam.x, camV.x] = damp(cam.x, tx, camV.x, ease, dt);
+  [cam.y, camV.y] = damp(cam.y, ty, camV.y, ease, dt);
 }
 function draw(t) {
+  if (G.drive) { drawDrive(t); drawVeil(); return; }      // the story's drive north (intro.js)
   const ox = Math.round(cam.x * S), oy = Math.round(cam.y * S), cx = ox / S, cy = oy / S;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const gx = Math.max(0, Math.floor(cx)), gy = Math.max(0, Math.floor(cy));
@@ -617,9 +763,18 @@ function draw(t) {
   ctx.drawImage(ground, gx, gy, gw, gh, gx * S - ox, gy * S - oy, gw * S, gh * S);
   ctx.setTransform(S, 0, 0, S, -ox, -oy);
   drawWater(t);
+  drawFalls(t);
   drawRings(t);
+  drawBeds(t);
   drawTaps(t);
   const items = [];
+  farmItems(items, t);
+  townItems(items, t);
+  wildItems(items, t);
+  ranchItems(items, t);
+  cabinItems(items, t);
+  introItems(items, t);
+  ballItems(items, t);
   for (const p of props) {
     const [, , w, h] = Z.sprites[p.sprite];
     if (p.x > cx + VW + 2 || p.x + w < cx - 2 || p.y > cy + VH + 2 || p.y + h < cy - 2) continue;
@@ -628,33 +783,53 @@ function draw(t) {
       p.alpha += (want - p.alpha) * Math.min(1, G.dt * 8);
     }
     items.push([p.base, () => {
-      let name = p.sprite;
+      let name = p.anim ? p.anim[Math.floor(t / p.period) % p.anim.length] : p.sprite;
       if (p.sprite === 'bramble_fur' && G.found.includes('fur')) name = 'bramble';
       if (p.bare) name = p.sprite + '_bare';
+      if (p.night && night()) name = p.night;
       if (p.wind) windy(p, name, t, p.alpha);
       else sprite(name, p.x, p.y, p.alpha);
+      if (p.sprite === 'tank_home') drawHomeTank(t);
       if (p.sprite === 'log' && G.eyes && (t % 2.7) > .14) for (const [x, y] of Z.eyes) { dot(x, y, '#ffecaa'); dot(x, y + 1, '#f6c460'); }
     }]);
   }
-  if (!G.frogGone) { const [fx, fy] = Z.pond.frog; items.push([fy, () => sprite('frog', fx, fy - 5 - (Math.floor(t / 2.2) % 5 === 0 ? 1 : 0))]); }
-  items.push([witch.y, drawWitch]);
-  items.push([pup.y + .5, drawPup]);
+  if (Z.pond && Z.pond.frog && !G.frogGone) { const [fx, fy] = Z.pond.frog; items.push([fy, () => sprite('frog', fx, fy - 5 - (Math.floor(t / 2.2) % 5 === 0 ? 1 : 0))]); }
+  items.push([witch.y, () => { drawWitch(); drawRod(); }]);
+  items.push([pup.y + .5 + (pup.lift || 0), drawPup]);     // lifted when it's curled up in its bed
   items.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
-  drawBees(t);
-  for (const c of Z.clues) if (!G.found.includes(c.id)) drawSparkle(c.spark[0], c.spark[1], t + c.spark[0] * .01);
-  if (G.logSpark) drawSparkle(Z.log[0] + 6, Z.log[1] - 3, t, true);
+  if (!wetOut()) drawBees(t);
+  drawFarmFx(t);
+  drawSteam(t);
+  drawWildFx(t);
+  drawBallFx(t);
+  for (const c of Z.clues || []) if (!G.found.includes(c.id)) drawSparkle(c.spark[0], c.spark[1], t + c.spark[0] * .01);
+  if (G.logSpark && Z.log) drawSparkle(Z.log[0] + 6, Z.log[1] - 3, t, true);
   drawScent(t);
   drawLeaves();
   drawPetals();
-  drawButterflies(t);
+  if (!wetOut()) drawButterflies(t);
+  drawLine(t);
+  drawPaneFx(t);
+  if (!Z.indoor) { drawWeather(t); drawMist(t); }
+  drawSky();
+  if (!Z.indoor) drawWeatherOver(t);
   drawGlimmers();
   drawHearts(t);
+  drawBallBubble(t);
+  drawQuirkFx(t);
   if (G.bangUntil > t) drawBang(q(pup.x), q(pup.y) - 34);
-  if (G.logBangUntil > t) drawBang(Z.log[0] + 6, Z.log[1] - 12);
+  if (G.logBangUntil > t && Z.log) drawBang(Z.log[0] + 6, Z.log[1] - 12);
+  if (G.fade) {                                // walking from one zone to the next
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = clamp(G.fade.a, 0, 1);
+    ctx.fillStyle = '#1b1420'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.globalAlpha = 1;
+  }
+  drawVeil();
 }
 
 // ------------------------------------------------------------------ the story of this zone
-const G = {t: 0, dt: 0, found: [], card: null, eyes: false, logSpark: false, scentAt: 0, bangUntil: 0, logBangUntil: 0, busy: false, done: false};
+const G = {t: 0, dt: 0, wind: 1, warp: 0, warpLeft: 0, warpRate: 0, titled: [], found: [], card: null, eyes: false, logSpark: false, scentAt: 0, bangUntil: 0, logBangUntil: 0, busy: false, done: false};
 const ui = new Map();
 function show(el, on) {
   const e = typeof el === 'string' ? $(el) : el;
@@ -694,9 +869,10 @@ function placeBubble() {
   b.style.left = x + 'px'; b.style.top = ((G.bubbleAt[1] - cam.y) * 2 - b.offsetHeight) + 'px';
 }
 function clueAt(x, y) {
-  return Z.clues.find(c => !G.found.includes(c.id) && Math.abs(x - c.spark[0]) < 13 && Math.abs(y - c.spark[1]) < 13);
+  return (Z.clues || []).find(c => !G.found.includes(c.id) && Math.abs(x - c.spark[0]) < 13 && Math.abs(y - c.spark[1]) < 13);
 }
 function onLog(x, y) {
+  if (!Z.log) return false;
   const [lx, ly, w, h] = Z.log;
   return x > lx - 8 && x < lx + w + 4 && y > ly - 12 && y < ly + h + 6;
 }
@@ -726,7 +902,7 @@ function closeClue() {
 }
 function startScent() {
   G.busy = true;
-  toast('Your pup caught a scent!', 'Follow the trail across the stream.', 'paw');
+  toast('Yuuki caught a scent!', 'Follow the trail across the stream.', 'paw');
   G.bangUntil = G.t + 1.2;
   pup.mode = 'scent';
   const start = Z.scent[0];
@@ -756,6 +932,7 @@ function peek() {
 function finish() {
   show('#reveal', false);
   G.done = true;
+  meet('fox');
   pup.mode = 'follow'; pup.pose = null;
   toast('Rescue tracked', 'Brew a honey-berry tart at home, then come back after sunset.', 'book');
   $('#hintbar').textContent = 'Rescue in your journal.';
@@ -764,7 +941,6 @@ function finish() {
 const timers = [];
 function setTimeoutGame(f, s) { timers.push({at: G.t + s, f}); }
 
-const bag = {berries: 0, honey: 1};
 function spotAt(x, y) {
   let best = null, bd = 1e9;
   for (const s of Z.spots) {
@@ -777,17 +953,19 @@ function lookAt(s) {
   if (s.face === 'up') witch.dir = 'up';
   else if (s.face === 'left' || s.face === 'right') { witch.dir = 'side'; witch.flip = s.face === 'right'; }
   const say = (txt) => bubble(txt, witch.x, witch.y - 60, 3.2);
-  if (s.give && !s.done) {
-    s.done = true;
+  if (s.go) { travel(s.go); return; }                   // a door: in we go
+  if (s.give && !spotDone(s)) {
+    markSpot(s);
     const [item, n] = s.give;
-    bag[item] += n;
     say(s.text);
-    setTimeoutGame(() => toast(`+${n} ${item}`, `Bag: ${bag.berries} berries, ${bag.honey} honey, a pink blanket.`, item === 'berries' ? 'berry' : 'honey'), .6);
+    const at = s.prop ? s.at : [s.at[0], s.at[1] - 4];
+    setTimeoutGame(() => { gain(item, n, at[0], at[1]); toast(`+${n} ${itemName(item, n)}`, bagLine(), ITEMS[item].icon); }, .5);
     hearts.push({x: witch.x, y: witch.y - 58, t: G.t});
     if (s.prop) for (const p of props) if (p.sprite === s.prop) p.bare = true;
     return;
   }
-  if (s.id === 'pond' && !G.frogGone) {
+  if (boatTrip(s)) return;
+  if (s.id === 'pond' && Z.pond.frog && !G.frogGone) {
     G.frogGone = true;
     const [fx, fy] = Z.pond.frog;
     rings.push({x: fx + 3, y: fy - 2, t: G.t}); rings.push({x: fx + 3, y: fy - 2, t: G.t + .25});
@@ -795,14 +973,31 @@ function lookAt(s) {
     say(s.text);
     return;
   }
-  say(s.done && s.after ? s.after : s.id === 'pond' ? 'Just ripples now. The frog will be back.' : s.text);
+  if (s.friend && ranchFriends().includes(s.friend)) { openCare(s.friend); return; }      // a pet and a meal (ranch.js)
+  if (s.friend && save.rescued.includes(s.friend)) { say(s.home); hearts.push({x: witch.x, y: witch.y - 58, t: G.t}); return; }
+  if (s.id === 'sanct_sign') { say(signLine()); return; }
+  say(spotDone(s) && s.after ? s.after : s.id === 'pond' && Z.pond.frog ? 'Just ripples now. The frog will be back.' : s.night && night() ? s.night : s.text);
 }
 
 function tapWorld(x, y) {
-  if (!Z) return;
+  if (!Z || G.fade) return;
+  if (G.intro) { if (G.intro.step >= 0) storyTap(); return; }
   if (G.card) { closeClue(); return; }
+  if (sheetOpen()) { closeSheet(); return; }
+  if (G.talk) { closeTalk(); return; }
+  if (ui.get($('#catch'))?.on) return;
   if (G.busy || ui.get($('#reveal'))?.on) return;
+  if (fishTap(x, y)) return;
   taps.push({x, y, t: G.t});
+  releaseFolk();
+  if (ballTap(x, y)) return;
+  if (pupTap(x, y)) return;
+  if (townTap(x, y)) return;
+  if (farmTap(x, y)) return;
+  if (aquariumTap(x, y)) return;
+  if (wildTap(x, y)) return;
+  if (ranchTap(x, y)) return;
+  if (cabinTap(x, y)) return;
   const s = spotAt(x, y);
   if (s) { walkTo(s.stand[0], s.stand[1], () => setTimeoutGame(() => lookAt(s), .2)); return; }
   const c = clueAt(x, y);
@@ -816,11 +1011,19 @@ function tapWorld(x, y) {
     return;
   }
   if (G.logSpark && onLog(x, y)) { walkTo(Z.logStand[0], Z.logStand[1], peek); return; }
+  // a tap just short of a way out (which may be hidden under the buttons) walks on through it
+  for (const e of Z.exits || []) {
+    const [x0, y0, x1, y1] = e.box;
+    if (x >= x0 - 6 && x <= x1 + 6 && y >= y0 - 40 && y <= y1 + 40) { walkTo((x0 + x1) / 2, (y0 + y1) / 2); return; }
+  }
   walkTo(x, y);
 }
 function sniff() {
-  if (G.busy || G.card || pup.mode !== 'follow') return;
-  const left = Z.clues.filter(c => !G.found.includes(c.id));
+  if (G.busy || G.card || pup.mode !== 'follow' || G.fade) return;
+  save.tut.sniffed = 1;
+  if (Z.farm) { pupFarmHint(); return; }
+  if (wildSniff()) return;
+  const left = (Z.clues || []).filter(c => !G.found.includes(c.id));
   if (!left.length) return;
   left.sort((a, b) => Math.hypot(a.spark[0] - pup.x, a.spark[1] - pup.y) - Math.hypot(b.spark[0] - pup.x, b.spark[1] - pup.y));
   const c = left[0], spot = nearestFree(c.stand[0] + 8, c.stand[1] + 4), path = spot && findPath([pup.x, pup.y], spot);
@@ -832,37 +1035,100 @@ function sniff() {
 // ------------------------------------------------------------------ clock, loop and input
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const RECORD_START = new Date(2026, 11, 5, 15, 40, 0);   // Sat 3:40 pm, for the video
+// The real clock drives everything (crops grow while she's away). The
+// recorder's clock starts at RECORD_START and can be fast-forwarded (EB.warp).
+// The playtest panel (?dev=1) can move it forward too: G.skew seconds, kept in the save.
+const clockNow = () => RECORD ? RECORD_START.getTime() + G.t * 1000 + G.warp * 1000 : Date.now() + (G.skew || 0) * 1000;
+const night = ms => { if (ms === undefined && G.night !== undefined) return G.night; const h = new Date(ms === undefined ? clockNow() : ms).getHours(); return h < 6 || h >= 18; };
 function clockTick() {
-  const now = RECORD ? new Date(RECORD_START.getTime() + G.t * 1000) : new Date();
+  const now = new Date(clockNow());
   const h = now.getHours(), m = String(now.getMinutes()).padStart(2, '0');
   const text = `${DAYS[now.getDay()]} ${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
   if ($('#time').textContent !== text) $('#time').textContent = text;
-  const sky = h >= 6 && h < 18 ? 'icons/sun.png' : 'icons/moon.png';
+  const sky = `icons/${weatherIcon()}.png`;
   if (!$('#sky').src.endsWith(sky)) $('#sky').src = sky;
 }
 const seen = new Set();
 function areaTick() {
   const [sw, sh] = Z.screen;
-  const c = Math.max(0, Math.min(2, Math.floor(witch.x / sw))), r = Math.max(0, Math.min(2, Math.floor((witch.y - 20) / sh)));
-  const name = Z.areas[r][c];
+  const r = clamp(Math.floor((witch.y - 20) / sh), 0, Z.areas.length - 1), c = clamp(Math.floor(witch.x / sw), 0, Z.areas[0].length - 1);
+  const box = (Z.areaBoxes || []).find(([x0, y0, x1, y1]) => witch.x >= x0 && witch.x < x1 && witch.y >= y0 && witch.y < y1);
+  const name = box ? box[4] : Z.areas[r][c];
   if (name === G.area) return;
   G.area = name;
   $('#where').textContent = name;
   if (!seen.has(name)) {
     seen.add(name);
-    if (G.t > 3) { $('#area-name').textContent = name; show('#area', true); G.areaAt = G.t; }
+    if (G.t > 3 && G.t - (G.enteredAt || 0) > 2.8 && !G.intro) { $('#area-zone').textContent = Z.name; $('#area-name').textContent = name; show('#area', true); G.areaAt = G.t; }
   }
-  if (name === 'The Clearing' && !G.tutorial) {
+  if (name === 'The Clearing' && !G.tutorial && !G.done) {
     G.tutorial = true;
     setTimeoutGame(() => toast("Something's been here…", 'Three things look out of place. Tap a sparkle to look closer.'), 1.2);
   }
 }
+// ------------------------------------------------------------------ zones: walking off the edge of one into the next
+function enterZone(id, entry) {
+  reelIn(true);
+  useZone(id);
+  const e = Z.entries[entry] || Z.entries.start;
+  [witch.x, witch.y] = e.witch; [pup.x, pup.y] = e.pup;
+  witch.path = []; witch.arrive = null; witch.v = 0; witch.dir = e.dir; witch.flip = !!e.flip; witch.trail = []; witch.still = 1;
+  pup.path = []; pup.v = 0; pup.dir = 'down'; pup.mode = pup.mode === 'sit' ? 'sit' : 'follow';
+  witch.anim = `${e.dir}_idle`; witch.fi = 0; pup.anim = 'down_idle'; pup.fi = 0;
+  updateCamera(0, true);
+  G.enteredAt = G.t;
+  $('#where').textContent = Z.name;
+  $('#hintbar').innerHTML = hintFor();
+  if (!G.intro && !$('#loading')) zoneTitle(id);       // on the way in, the loading screen shows it once it lifts
+  if (save && !G.intro) { save.zone = id; persist(); }     // not the story's stops
+  zoneEntered(id);
+}
+function zoneTitle(id) {
+  if (G.titled.includes(id)) return;
+  G.titled.push(id);
+  $('#title').innerHTML = `<b>${Z.name}</b><span>${Z.title}</span>`;
+  show('#title', true);
+  setTimeoutGame(() => show('#title', false), 2.6);
+}
+function travel(exit) {
+  if (G.fade) return;
+  G.fade = {a: 0, dir: 1, exit};
+  witch.path = []; witch.arrive = null;
+  show('#bubble', false); closeSheet();
+}
+function fadeTick(dt) {
+  const f = G.fade;
+  if (!f) return;
+  f.a += dt / .35 * f.dir;
+  if (f.dir > 0 && f.a >= 1) { f.a = 1; f.dir = -1; enterZone(f.exit.to, f.exit.entry); }
+  else if (f.dir < 0 && f.a <= 0) G.fade = null;
+}
+function exitTick() {
+  if (G.fade || G.busy) return;
+  for (const e of Z.exits || []) {
+    const [x0, y0, x1, y1] = e.box;
+    if (witch.x >= x0 && witch.x <= x1 && witch.y >= y0 && witch.y <= y1) { travel(e); return; }
+  }
+}
 function update(dt) {
   G.dt = dt; G.t += dt;
+  if (G.warpLeft > 0) { const k = Math.min(G.warpLeft, G.warpRate * dt); G.warp += k; G.warpLeft -= k; }
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= G.t) { const f = timers[i].f; timers.splice(i, 1); f(); }
   updateWitch(dt);
   updatePup(dt);
+  folkTick(dt);
   updateCamera(dt);
+  exitTick();
+  fadeTick(dt);
+  farmTick(dt);
+  weatherTick(dt);
+  fishTick(dt);
+  aquariumTick(dt);
+  ranchTick(dt);
+  cabinTick(dt);
+  ballTick(dt);
+  quirkTick(dt);
+  introTick(dt);
   areaTick();
   if (G.areaAt && G.t - G.areaAt > 2.4) { show('#area', false); G.areaAt = 0; }
   if (G.bubbleUntil && G.t > G.bubbleUntil) { show('#bubble', false); G.bubbleUntil = 0; }
@@ -871,6 +1137,9 @@ function update(dt) {
   updateGlimmers(dt);
   if (G.toastAt && !G.card && !G.busy && G.t - G.toastAt > 7 && ui.get($('#toast'))?.on) show('#toast', false);
   if (G.touchAt && G.t - G.touchAt > .3) { $('#touch').classList.add('hide'); G.touchAt = 0; }
+  if (witch.moving) { G.walked = true; G.movedAt = G.t; }
+  flyTick();
+  tipTick();
 }
 function frame(dt) {
   let left = dt;
@@ -900,19 +1169,18 @@ function toWorld(e) {
   return [(e.clientX - r.left) / r.width * VW + cam.x, (e.clientY - r.top) / r.height * VH + cam.y];
 }
 stage.addEventListener('pointerdown', e => {
-  if (e.target.closest('button')) return;
+  if (e.target.closest('#loading')) return;
+  if (e.target.closest('button') || e.target.closest('#clock') || e.target.closest('#purse')) return;
   if (G.card && e.target.closest('#card')) return;
+  if (e.target.closest('#sheet') || e.target.closest('#gift') || e.target.closest('#talk') || e.target.closest('#catch')) return;
   const [x, y] = toWorld(e);
   tapWorld(x, y);
 });
 $('#card-ok').addEventListener('click', closeClue);
 $('#reveal-ok').addEventListener('click', finish);
 $('#sniff').addEventListener('click', sniff);
-$('#journal').addEventListener('click', () => {
-  const n = G.found.length;
-  toast('Rescue journal', n === 3 ? 'All three clues found. Follow your pup!' : `${n} of 3 clues found in Whisperwood.`, 'book');
-});
-$('#bag').addEventListener('click', () => toast('Bag', `${bag.berries} berries, ${bag.honey} honey and a pink blanket.`, 'bag'));
+$('#journal').addEventListener('click', () => { save.tut.journal = 1; sheetOpen() === 'journal' ? closeSheet() : openJournal(); });
+$('#bag').addEventListener('click', () => sheetOpen() === 'bag' ? closeSheet() : openBag());
 
 // the recorder's handle: step time by hand and tap like a finger would
 window.EB = {
@@ -931,39 +1199,142 @@ window.EB = {
     t.classList.remove('hide'); G.touchAt = G.t || .001;
     el.click();
   },
-  state: () => ({t: G.t, found: G.found.slice(), witch: [witch.x, witch.y], pup: [pup.x, pup.y], cam: [cam.x, cam.y], area: G.area,
-                 card: !!G.card, busy: G.busy, done: G.done, moving: witch.moving, idle: !witch.moving && !witch.path.length && !witch.arrive, bag: {...bag}}),
+  // fast-forward the recorder's clock by `secs` over `over` seconds of play
+  warp(secs, over) { G.warpLeft += secs; G.warpRate = secs / Math.max(.01, over); },
+  state: () => ({t: G.t, zone: G.zone, found: G.found.slice(), witch: [witch.x, witch.y], pup: [pup.x, pup.y], cam: [cam.x, cam.y], area: G.area,
+                 card: !!G.card, busy: G.busy, done: G.done, moving: witch.moving, idle: !witch.moving && !witch.path.length && !witch.arrive && !G.fade && !G.acting,
+                 bag: {...save.bag}, beds: save.beds.map((b, i) => b && {i, crop: b.crop, stage: bedStage(b), wet: b.wet, ripe: !!b.ripe}),
+                 sheet: sheetOpen(), clock: new Date(clockNow()).toString(), talk: G.talk ? G.talk.key : null,
+                 folk: Object.fromEntries(folk.map(n => [n.key, {x: Math.round(n.x), y: Math.round(n.y), inside: n.inside, goal: n.goal, moving: n.moving}])),
+                 friends: JSON.parse(JSON.stringify(save.folk || {})), weather: weatherNow(), coins: save.coins || 0,
+                 cast: CAST ? {state: CAST.state, fish: CAST.fish || null, x: CAST.x, y: CAST.y} : null,
+                 fish: JSON.parse(JSON.stringify(save.fish || {})),
+                 ranch: {habitats: {...save.habitats}, clearing: save.clearing, nc: JSON.parse(JSON.stringify(save.nc)), trust: JSON.parse(JSON.stringify(save.trust)),
+                         hearts: totalHearts(), glimpsed: {...save.glimpsed}, visitor: G.visitor && G.visitor.who ? {who: G.visitor.who, x: G.visitor.x, y: G.visitor.y, gone: !!G.visitor.gone} : null},
+                 intro: G.intro ? G.intro.step : null, tip: tipNow ? tipNow.key : null, tips: Object.keys(save.tut).filter(k => k.startsWith('tip_')).map(k => k.slice(4))}),
   ready: false,
 };
 
+// ------------------------------------------------------------------ the loading screen
+// A night sky over the ranch gate, a bar that fills as things arrive and a
+// cosy line or two. A returning game fades straight in; a new one waits for a
+// tap, then tells its little story.
+const LOADING_LINES = ['Waking the bees…', 'Watering the radishes…', 'Fluffing Yuuki and Pika…', 'Yuuki is looking for her ball…', 'Queso is stretching…', 'Counting fireflies…',
+                       'Airing out the barn…', 'Polishing the cauldron…', 'Fluffing the hay…', 'Shooing the crows…'];
+const loading = {done: 0, total: 0, at: performance.now(), line: Math.floor(Math.random() * LOADING_LINES.length)};
+(function sky() {
+  const r = (a, b) => a + Math.random() * (b - a);
+  $('#loading .stars').innerHTML = Array.from({length: 26}, () =>
+    `<i style="left:${r(4, 386).toFixed(0)}px;top:${r(8, 330).toFixed(0)}px;animation-delay:${r(-3, 0).toFixed(2)}s"></i>`).join('');
+  $('#loading .flies').innerHTML = Array.from({length: 11}, () =>
+    `<i style="left:${r(20, 370).toFixed(0)}px;top:${r(380, 800).toFixed(0)}px;animation-delay:${r(-7, 0).toFixed(2)}s,${r(-2.6, 0).toFixed(2)}s"></i>`).join('');
+  $('#ld-line').textContent = LOADING_LINES[loading.line];
+  loading.timer = setInterval(() => { loading.line = (loading.line + 1) % LOADING_LINES.length; $('#ld-line').textContent = LOADING_LINES[loading.line]; }, 1400);
+})();
+function track(p) {
+  loading.total++;
+  return p.then(v => { loading.done++; $('#ld-fill').style.width = `${Math.max(4, 100 * loading.done / loading.total)}%`; return v; });
+}
+function loaded(intro) {
+  clearInterval(loading.timer);
+  const l = $('#loading');
+  if (RECORD) { l.remove(); zoneTitle(Z.id); return; }
+  const gone = () => { l.classList.add('out'); setTimeout(() => l.remove(), 700); if (!intro) setTimeoutGame(() => zoneTitle(Z.id), .3); };
+  if (!intro) { setTimeout(gone, Math.max(300, 1100 - (performance.now() - loading.at))); return; }
+  setTimeout(() => l.classList.add('ready'), 350);
+  l.addEventListener('click', () => {
+    if (!l.classList.contains('ready') || l.classList.contains('out')) return;
+    gone();
+    beginStory();
+  });
+}
+
+// (the story of how she came here, on a new game, is in intro.js)
+
+// ------------------------------------------------------------------ tips: a word in context, once, then gone
+// TIPS (farm.js) says when each one's moment comes and what it points at: a
+// thing in the world, or a button. It shows once per save, one at a time,
+// never over a card or a sheet, and fades by itself after a few seconds, or
+// as soon as she's done what it says. It never catches a tap.
+let tipNow = null, tipGap = 0;
+const uiOn = sel => !!ui.get($(sel))?.on;
+const modal = () => !!(G.intro || G.fade || G.card || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#reveal') || uiOn('#gift') || uiOn('#catch') || $('#loading'));
+function tipPoint(t) {
+  const a = typeof t.at === 'function' ? t.at() : t.at;
+  if (!a) return null;
+  if (typeof a === 'string') {                 // a button: below it at the top of the screen, above it at the bottom
+    const r = $(a).getBoundingClientRect(), s = stage.getBoundingClientRect(), k = s.width / 390;
+    const x = (r.left + r.width / 2 - s.left) / k, top = (r.top - s.top) / k, bottom = (r.bottom - s.top) / k;
+    return top < 422 ? {x, y: bottom + 6, up: true} : {x, y: top - 6, up: false};
+  }
+  const x = (a[0] - cam.x) * 2, y = (a[1] - cam.y) * 2;
+  return x < 20 || x > 370 || y < 120 || y > 740 ? null : {x, y, up: !!a[2]};     // a third value: the tip hangs below it
+}
+function placeTip(p) {
+  const el = $('#tip'), w = el.offsetWidth, h = el.offsetHeight, x = clamp(p.x - w / 2, 10, 380 - w);
+  el.style.left = x + 'px';
+  el.style.top = (p.up ? p.y + 9 : p.y - h - 9) + 'px';
+  el.classList.toggle('up', p.up);
+  $('#tip-arrow').style.left = clamp(p.x - x, 16, w - 16) + 'px';
+}
+function tipTick() {
+  if (RECORD || !save) return;
+  if (tipNow) {
+    const t = tipNow, p = !modal() && Z.id === t.zone && tipPoint(t);
+    if (!p || G.t - t.t > t.secs || (t.done && t.done())) { show('#tip', false); tipNow = null; tipGap = G.t + 1.8; }
+    else placeTip(p);
+    return;
+  }
+  if (G.t < tipGap || G.t < (G.tipsFrom || 0) || modal()) return;
+  for (const t of TIPS) {
+    const key = 'tip_' + t.key;
+    if (save.tut[key]) continue;
+    if (t.done && t.done()) { save.tut[key] = 1; persist(); continue; }   // she found it out by herself
+    if (!t.when()) continue;
+    const p = tipPoint(t);
+    if (!p || (p.y < 260 && uiOn('#toast'))) continue;
+    save.tut[key] = 1; persist();
+    tipNow = Object.assign({}, t, {t: G.t, secs: t.secs || 6.5, zone: Z.id});
+    $('#tip-text').textContent = t.text;
+    show('#tip', true);
+    placeTip(p);
+    return;
+  }
+}
+
+const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
 Promise.all([
-  fetch('zone.json').then(r => r.json()),
   fetch('../creator/witch.json').then(r => r.json()),
   fetch('../creator/pets.json').then(r => r.json()),
-  new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'ground.png'; }),
-  new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = 'atlas.png'; }),
+  fetch('icons/sizes.json').then(r => r.json()).then(j => { ICON_SIZES = j; }),
+  fetch('people/people.json').then(r => r.json()).then(j => { PE = j; }),
+  loadImage('people/people.png').then(i => { peopleImg = i; }),
+  ...ZONE_IDS.map(id => Promise.all([fetch(`zones/${id}/zone.json`).then(r => r.json()), loadImage(`zones/${id}/ground.png`), loadImage(`zones/${id}/atlas.png`)])
+    .then(([z, g, a]) => prepZone(id, z, g, a))),
   document.fonts.load("17px 'Pixelify Sans'").then(() => document.fonts.load("700 15px Nunito")),
-]).then(([zone, witchData, petData, g, a]) => {
-  Z = zone; D = witchData; P = petData; ground = g; atlas = a;
-  [W, H] = Z.size; C = Z.cell; GH = Z.grid.length; GW = Z.grid[0].length;
-  solid = new Uint8Array(GW * GH);
-  Z.grid.forEach((row, y) => [...row].forEach((ch, x) => { solid[y * GW + x] = ch === '1'; }));
+].map(track)).then(([witchData, petData]) => {
+  D = witchData; P = petData;
   const [cw, ch] = D.cell;
   for (const [k, an] of Object.entries(D.anims)) decoded[k] = an.frames.map(f => f.map(([n, s]) => [n, decode(s, cw * ch)]));
   look = loadLook(); buildPalette();
-  [witch.x, witch.y] = Z.spawn.witch; [pup.x, pup.y] = Z.spawn.pup;
-  witch.anim = 'up_idle'; pup.anim = 'down_idle';
-  setupWorld();
-  updateCamera(0, true);
-  $('#loading').remove();
+  loadSave();
+  // a new game opens with the story (intro.js), until she's seen it or skipped it
+  if (G.fresh) save.introPending = 1;
+  const intro = !RECORD && (PARAMS.get('intro') === '1' || (save.introPending && PARAMS.get('intro') !== '0'));
+  if (!intro) delete save.introPending;
+  let start = ZONE_IDS.includes(PARAMS.get('zone')) ? PARAMS.get('zone') : save.zone || 'home';
+  if (start === 'flat') start = 'cabin';
+  if (intro) { G.intro = {step: -1, at: 0}; G.sky = SKIES.night; G.night = true; G.veil = {a: 1, to: 1}; start = 'flat'; }
+  else if (G.fresh) G.tipsFrom = 3.4;
+  enterZone(start, 'start');
   fit(); addEventListener('resize', fit);
-  show('#title', true);
-  setTimeoutGame(() => show('#title', false), 2.6);
   frame(0);
+  loaded(intro);
   window.EB.ready = true;
   if (!RECORD) requestAnimationFrame(loop);
 }).catch(err => {
   console.error(err);
-  const l = $('#loading') || stage.appendChild(Object.assign(document.createElement('div'), {id: 'loading'}));
-  l.textContent = 'Whisperwood could not load. Try reloading.';
+  clearInterval(loading.timer);
+  $('#ld-bar').style.display = 'none';
+  $('#ld-line').textContent = 'Everbloom could not load. Try reloading.';
 });

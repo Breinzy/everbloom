@@ -53,7 +53,56 @@ ARTIST = {
 # Her cat: cream with orange/peach points instead of brown.
 PALETTE = dict(ARTIST, **{
     "p": (247, 190, 142), "q": (238, 150, 92), "r": (214, 112, 58), "s": (176, 80, 40),
+    "t": (240, 128, 140), "W": (255, 255, 255),
 })
+
+# ------------------------------------------------------------------ her two moods
+# Spaz: the tail puffs up into a bottle brush, fur on end (the outline zigzags).
+PUFF_TAIL = check([
+    "..k.k.k..",
+    ".kckckck.",
+    "kccccccck",
+    ".kcpppck.",
+    "kpppppppk",
+    ".kprprpk.",
+    "kprprprpk",
+    ".krrrrrk.",
+    "krsrsrsrk",
+    ".ksrsrsk.",
+    "ksssssssk",
+    ".ksssssk.",
+    "..kkkkk..",
+], "cat puffed tail")
+PUFF_TAIL_AT = (13, 2)
+
+SIDE_PUFF_TAIL = check([
+    "..k.k..",
+    ".kckck.",
+    "kccccck",
+    ".kpppk.",
+    "kpqpqpk",
+    ".kqqqk.",
+    "kqrqrqk",
+    ".krrrk.",
+    "krsrsk.",
+    ".ksssk.",
+    "kssssk.",
+    "kssk...",
+], "cat side puffed tail")
+SIDE_PUFF_TAIL_AT = (17, 0)
+
+# Cuddly: grooming, one paw up to her mouth and a little pink tongue.
+def _over(lines, h=18, w=20):
+    rows = ["." * w] * h
+    for y, r in lines.items():
+        rows[y] = (r + "." * w)[:w]
+    return check(rows, "cat overlay")
+
+
+GROOM = [
+    _over({9: ".......kkt", 10: "......kpppk", 11: "......kpprk", 12: ".......kcC", 13: ".......cC"}),
+    _over({10: ".......kk", 11: "......kpppk", 12: "......kpprk", 13: ".......kcC"}),
+]
 
 
 # ------------------------------------------------------------------ side (facing left)

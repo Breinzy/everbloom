@@ -532,6 +532,11 @@ def sign(arrow="up"):
     if arrow == "down":
         glyph = [r[5:10] for r in rows[2:7]][::-1]
         rows[2:7] = [r[:5] + g + r[10:] for r, g in zip(rows[2:7], glyph)]
+    if arrow in ("left", "right"):
+        glyph = ["WWaWWWW", "WaaWWWW", "aaaaaaa", "WaaWWWW", "WWaWWWW"]
+        if arrow == "right":
+            glyph = [g[::-1] for g in glyph]
+        rows[2:7] = [r[:4] + g + r[11:] for r, g in zip(rows[2:7], glyph)]
     return render(rows, SIGN_PAL)
 
 

@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1f3a2c">
-<title>Everbloom · Whisperwood</title>
-<meta name="description" content="The first zone of Everbloom: walk around Whisperwood, find three clues and follow your pup's nose to whoever is hiding in the hollow log.">
+<title>Everbloom</title>
+<meta name="description" content="Everbloom: tend your garden at home, follow Yuuki's nose through Whisperwood to rescue a fox kit, a bunny, a hedgehog, a goat kid and a red panda, and make friends in the little town of Bramblebrook.">
 <style>
 @font-face { font-family: 'Pixelify Sans'; src: url(../fonts/pixelify-sans-latin.woff2) format('woff2'); font-weight: 400 700; font-display: block; }
 @font-face { font-family: 'Nunito'; src: url(../fonts/nunito-latin.woff2) format('woff2'); font-weight: 200 1000; font-display: block; }
@@ -48,6 +48,14 @@ img { image-rendering: pixelated; }
 #reveal { top: 120px; }
 .need { display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-top: 8px; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 12px; font-size: 14px; line-height: 18px; font-weight: 800; }
 .need small { display: block; font-size: 13px; line-height: 17px; font-weight: 700; color: var(--soft); }
+.tale { margin: 10px 0 2px; padding: 10px 12px; background: #fff6f8; border: 2px solid #efc6d4; border-radius: 12px; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--ink); }
+.letter { margin: 6px 0 2px; padding: 12px 14px; max-height: 52vh; overflow-y: auto; background: #fffaf0; border: 2px solid #e2c9b8; border-radius: 12px; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--ink); white-space: pre-line; }
+.letter .sig { margin-top: 10px; text-align: right; font-weight: 800; }
+.chapter { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 2px dashed #ead8cc; }
+.chapter:last-child { border-bottom: 0; }
+.chapter .pic { flex: 0 0 64px; display: flex; justify-content: center; align-items: flex-end; height: 58px; }
+.chapter b { display: block; font: 400 16px/19px 'Pixelify Sans', sans-serif; color: var(--ink); }
+.chapter small { display: block; margin-top: 3px; font-size: 13px; line-height: 17px; font-weight: 700; color: var(--soft); }
 .hint { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; background: #ece6f6; border-radius: 12px; font-size: 14px; line-height: 19px; font-weight: 700; color: #3f2f63; }
 #bubble { position: absolute; max-width: 250px; padding: 7px 11px; background: var(--ink); color: var(--paper); border-radius: 12px; font: 400 14px/18px 'Pixelify Sans', sans-serif; text-align: center; pointer-events: none; }
 #area { position: absolute; left: 0; right: 0; top: 150px; text-align: center; pointer-events: none; color: var(--paper); text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
@@ -59,25 +67,178 @@ img { image-rendering: pixelated; }
 #bar { position: absolute; left: 14px; right: 14px; bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #hintbar { flex: 1; padding: 8px 12px; background: rgba(59, 29, 58, .82); border-radius: 12px; color: var(--paper); font-size: 13px; line-height: 17px; font-weight: 700; text-align: center; }
 #touch { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255, 255, 255, .45); border: 2px solid rgba(255, 255, 255, .9); pointer-events: none; }
-#loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--paper); font: 400 18px 'Pixelify Sans', sans-serif; }
+#sheet { position: absolute; left: 12px; right: 12px; bottom: 92px; max-height: 600px; display: flex; flex-direction: column; padding: 12px 12px 12px 14px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+.sheet-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 2px dashed #e3cdbb; }
+.sheet-head b { flex: 1; display: flex; align-items: center; gap: 8px; font: 400 20px/24px 'Pixelify Sans', sans-serif; }
+.sheet-head small { font: 800 12px/16px Nunito, sans-serif; color: var(--muted); }
+.x { width: 40px; height: 40px; border: 3px solid var(--ink); border-radius: 12px; background: #fde3c8; color: var(--ink); font: 400 18px/1 'Pixelify Sans', sans-serif; cursor: pointer; }
+#sheet-body { overflow-y: auto; padding: 8px 4px 2px 0; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+#sheet h4 { margin: 12px 0 6px; font: 400 14px/16px 'Pixelify Sans', sans-serif; letter-spacing: .06em; color: var(--rose); text-transform: uppercase; }
+.slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.slot { position: relative; height: 60px; display: flex; align-items: center; justify-content: center; padding: 0; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 12px; cursor: pointer; }
+.slot.on { border: 3px solid var(--plum); background: #f6e8f4; }
+.slot .n { position: absolute; right: 3px; bottom: 1px; font: 400 14px/16px 'Pixelify Sans', sans-serif; color: var(--ink); text-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; }
+.detail { display: flex; gap: 12px; align-items: center; padding: 10px 12px; background: #fde3c8; border-radius: 14px; }
+.detail img { flex: none; }
+.detail b { font: 400 18px/21px 'Pixelify Sans', sans-serif; }
+.detail p { margin: 3px 0 0; font-size: 13px; line-height: 17px; font-weight: 700; color: var(--soft); }
+.detail .uses { color: var(--rose); }
+.picks { display: flex; flex-direction: column; gap: 8px; }
+.pick { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 14px 6px 10px; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 14px; text-align: left; color: var(--ink); font-family: Nunito, sans-serif; cursor: pointer; }
+.pick:active { background: #f6e8f4; }
+.pick div { flex: 1; }
+.pick b { display: block; font: 400 18px/21px 'Pixelify Sans', sans-serif; }
+.pick small, .recipe small { display: block; font-size: 13px; line-height: 17px; font-weight: 800; color: var(--muted); }
+.count { font: 400 18px/20px 'Pixelify Sans', sans-serif; color: var(--rose); }
+.lede { margin: 4px 0 8px; font-size: 13px; line-height: 17px; font-weight: 800; color: var(--muted); }
+.recipe { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-top: 8px; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 14px; }
+.recipe.locked { background: #f4eee8; }
+.recipe .rbody { flex: 1; min-width: 0; }
+.recipe b { display: block; font: 400 17px/20px 'Pixelify Sans', sans-serif; }
+.tile.sm { width: 50px; height: 50px; border-radius: 12px; }
+.sil { filter: brightness(0) opacity(.35); }
+.chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.chip { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px 2px 4px; border-radius: 10px; background: #f3e3d6; font: 400 13px/16px 'Pixelify Sans', sans-serif; color: var(--soft); }
+.chip.ok { background: #dff0d0; color: #2f5a2c; }
+.chip.unknown img { filter: brightness(0) opacity(.3); }
+.btn.sm { min-height: 40px; padding: 6px 14px; font-size: 15px; }
+.btn:disabled { background: #b9a6b6; box-shadow: 0 3px 0 #8d7b8a; border-color: #8d7b8a; cursor: default; }
+.tag { font: 400 13px/16px 'Pixelify Sans', sans-serif; color: #2f5a2c; padding: 4px 8px; border-radius: 10px; background: #dff0d0; }
+.tag.lock { color: var(--muted); background: #ece4dc; }
+#gift { position: absolute; left: 30px; width: 330px; top: 150px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#gift.low { top: auto; bottom: 88px; }                 /* the Everbloom's cards: low, so the tree shows above */
+.fly { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: center; }
+#bag { transform-origin: center; }
+#talk { position: absolute; left: 12px; right: 12px; bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+.tile.face { width: 96px; height: 90px; overflow: hidden; }
+.tile.face canvas { width: 90px; height: 84px; image-rendering: pixelated; }
+.tile.face.sm { width: 66px; height: 62px; border-radius: 12px; }
+.tile.face.sm canvas { width: 60px; height: 56px; }
+.hearts { display: flex; gap: 3px; margin-top: 5px; }
+#talk-line { margin-top: 12px; font-size: 16px; line-height: 22px; }
+#dm { position: absolute; left: 12px; right: 12px; bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#dm .tile.face img { image-rendering: pixelated; margin-top: 10px; }
+#dm-line { margin-top: 12px; font-size: 16px; line-height: 22px; }
+#dm-line::before { content: '“'; } #dm-line::after { content: '”'; }
+#dm-btns .btn { flex: 1 1 auto; padding: 10px 12px; }
+.namebox { margin-top: 10px; }
+.namebox input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 12px; background: #fffdf7; color: var(--ink); font: 400 20px/24px 'Pixelify Sans', sans-serif; outline: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { padding: 6px 12px; background: #fde3c8; border: 2px solid var(--ink); border-radius: 999px; color: var(--ink); font: 400 15px/18px 'Pixelify Sans', sans-serif; cursor: pointer; }
+.chip:active { background: #f6c8a8; }
+#talk-line::before { content: '“'; } #talk-line::after { content: '”'; }
+#talk-wish.gone { display: none; }
+.btn.ghost { background: var(--paper); color: var(--ink); }
+.tag.love { display: inline-flex; align-items: center; gap: 3px; color: var(--rose); background: #fbe1ec; }
+.friend { display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-top: 8px; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 14px; }
+.friend.locked { background: #f4eee8; }
+.friend b { display: block; font: 400 18px/21px 'Pixelify Sans', sans-serif; }
+.friend .job { font: 800 12px/16px Nunito, sans-serif; color: var(--muted); }
+.friend small { display: flex; align-items: center; flex-wrap: wrap; gap: 3px; margin-top: 3px; font-size: 13px; line-height: 17px; font-weight: 800; color: var(--muted); }
+#purse { display: flex; align-items: center; gap: 6px; height: 40px; margin: 6px 8px 0 auto; padding: 4px 12px 4px 8px; font: 400 17px/20px 'Pixelify Sans', sans-serif; transform-origin: center; }
+#purse.gone, #talk-shop.gone { display: none; }
+#clock { cursor: pointer; }
+#catch { position: absolute; left: 30px; width: 330px; top: 150px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#catch .tile { width: 112px; height: 84px; background: #dff2f8; }
+#catch-size { font: 400 15px/18px 'Pixelify Sans', sans-serif; color: var(--rose); margin-top: 2px; }
+.stars { color: #e0a020; letter-spacing: 1px; }
+.tag.new { background: #fbe1ec; color: var(--rose); }
+.habs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.hab { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 6px 6px 8px; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 14px; text-align: left; color: var(--ink); font-family: Nunito, sans-serif; cursor: pointer; }
+.hab img:first-child { width: 100%; height: auto; image-rendering: pixelated; border-radius: 9px; }
+.hab b { font: 400 17px/20px 'Pixelify Sans', sans-serif; margin-top: 3px; }
+.hab small { font-size: 12px; line-height: 15px; font-weight: 800; color: var(--muted); }
+.hab small.full { color: var(--rose); }
+.hab .who { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 2px; }
+.hab.on { border-color: var(--plum); background: #f6e8f4; box-shadow: 0 0 0 2px var(--plum); }
+#hab-go { margin-top: 10px; display: flex; flex-direction: column; align-items: stretch; }
+.trustbar { height: 6px; margin-top: 6px; background: #ecdcd2; border-radius: 4px; overflow: hidden; }
+.trustbar i { display: block; height: 100%; background: var(--rose); }
+.love { display: flex; align-items: center; gap: 3px; color: var(--rose) !important; }
+.when { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding: 8px 10px; background: #e6f3f8; border-radius: 12px; font-size: 13px; line-height: 17px; font-weight: 800; color: #2f5068; }
+#catch-price { display: inline-flex; align-items: center; gap: 4px; font: 400 16px/20px 'Pixelify Sans', sans-serif; color: var(--ink); }
+#reel { position: absolute; left: 40px; right: 40px; bottom: 100px; padding: 12px 16px 14px; text-align: center; }
+#reel b { display: block; font: 400 19px/22px 'Pixelify Sans', sans-serif; }
+#reel small { display: block; margin-top: 2px; font-size: 13px; font-weight: 800; color: var(--muted); }
+.meter { height: 18px; margin-top: 10px; background: #e3f1f6; border: 3px solid var(--ink); border-radius: 10px; overflow: hidden; }
+#reel-bar { height: 100%; width: 0; background: repeating-linear-gradient(90deg, #6fc4e8 0 8px, #8fd4f0 8px 16px); }
+.tabs { display: flex; gap: 6px; margin: 2px 0 6px; }
+.tabbtn { flex: 1; min-height: 38px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); font: 400 16px/18px 'Pixelify Sans', sans-serif; cursor: pointer; }
+.tabbtn.on { background: var(--plum); color: var(--paper); }
+.row-sell { cursor: default; gap: 8px; }
+.row-sell .btn.sm { padding: 6px 10px; }
+.row-sell small.keep { color: #c0587e; font-weight: 700; }
+.purse-sm { display: inline-flex; align-items: center; gap: 3px; margin-left: 6px; font: 400 15px/18px 'Pixelify Sans', sans-serif !important; color: var(--ink) !important; }
+.slot.gold { border-color: #e0b040; background: #fff7dc; }
+.tankwrap { display: flex; justify-content: center; padding: 6px; margin: 4px 0 6px; background: #6a4a3a; border: 3px solid var(--ink); border-radius: 12px; }
+#tank { width: 340px; height: 184px; image-rendering: pixelated; border-radius: 4px; }
+/* the loading screen: a night sky, the name, the ranch gate, and a bar that fills */
+#loading { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 30px; background: linear-gradient(#1a1733 0%, #262a4a 34%, #1f3a2c 74%, #172d22 100%); color: var(--paper); transition: opacity .6s ease; }
+#loading.out { opacity: 0; pointer-events: none; }
+#loading .stars, #loading .flies { position: absolute; inset: 0; pointer-events: none; }
+#loading .stars i { position: absolute; width: 2px; height: 2px; background: #fff6e8; animation: twinkle 3s ease-in-out infinite; }
+#loading .flies i { position: absolute; width: 4px; height: 4px; background: #ffe98a; box-shadow: 0 0 6px 2px rgba(255, 226, 120, .45); animation: drift 7s ease-in-out infinite, blink 2.6s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { opacity: .25 } 50% { opacity: .9 } }
+@keyframes blink { 0%, 100% { opacity: .1 } 45%, 60% { opacity: 1 } }
+@keyframes drift { 0%, 100% { transform: translate(0, 0) } 33% { transform: translate(14px, -10px) } 66% { transform: translate(-8px, 8px) } }
+#loading .name { position: relative; text-align: center; text-shadow: 0 3px 0 var(--ink), 3px 0 0 var(--ink), -3px 0 0 var(--ink), 0 -3px 0 var(--ink), 0 7px 0 var(--plum); }
+#loading .name b { display: block; font: 400 58px/62px 'Pixelify Sans', sans-serif; letter-spacing: 1px; }
+#loading .name span { display: block; margin-top: 10px; font: 400 17px/20px 'Pixelify Sans', sans-serif; color: #ffd3e2; text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
+#ld-art { position: relative; margin-top: 44px; width: 300px; height: 208px; image-rendering: pixelated; }
+#ld-foot { position: relative; margin-top: 64px; display: flex; flex-direction: column; align-items: center; min-height: 90px; }
+#ld-bar { width: 216px; height: 22px; padding: 3px; background: #2b1f36; border: 3px solid #fff6e8; border-radius: 11px; box-shadow: 0 3px 0 var(--ink); }
+#ld-fill { display: block; height: 100%; width: 4%; border-radius: 5px; background: repeating-linear-gradient(90deg, #f39abc 0 8px, #f8bed3 8px 16px); transition: width .3s ease; }
+#ld-line { margin: 14px 0 0; font: 400 15px/18px 'Pixelify Sans', sans-serif; color: #d8cbe4; }
+#ld-go { display: none; animation: pulse 1.8s ease-in-out infinite; }
+#loading.ready #ld-bar, #loading.ready #ld-line { display: none; }
+#loading.ready #ld-go { display: inline-flex; }
+#loading.ready { cursor: pointer; }
+@keyframes pulse { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.05) } }
+/* the little story on a new game: a few lines over the ranch, tap to go on */
+#hud, #bar { transition: opacity .6s ease; }
+#stage.intro #hud, #stage.intro #bar { opacity: 0; pointer-events: none; }
+#story { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 30px 40px; background: linear-gradient(rgba(27, 20, 32, 0), rgba(27, 20, 32, .72) 38%, rgba(27, 20, 32, .86)); color: var(--paper); pointer-events: none; }
+#story-text { margin: 0; min-height: 84px; font-size: 18px; line-height: 26px; font-weight: 800; text-shadow: 0 2px 0 rgba(27, 20, 32, .9); }
+#story-text.in { animation: storyIn .5s ease both; }
+@keyframes storyIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
+#story .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; font: 400 14px/16px 'Pixelify Sans', sans-serif; color: #d8cbe4; }
+#story-dots { display: flex; gap: 6px; }
+#story-dots i { width: 8px; height: 8px; border-radius: 2px; background: rgba(255, 246, 232, .3); }
+#story-dots i.on { background: #f39abc; }
+#story .on-tap { animation: blink 1.6s ease-in-out infinite; }
+#story-skip { position: absolute; top: 18px; right: 16px; min-height: 36px; padding: 4px 14px; font-size: 15px; }
+#story-text .who { display: block; margin-bottom: 2px; font: 400 16px/20px 'Pixelify Sans', sans-serif; letter-spacing: .06em; color: #f39abc; }
+#story-text.big { font: 400 34px/40px 'Pixelify Sans', sans-serif; text-align: center; }
+#iletter { position: absolute; left: 22px; right: 22px; top: 64px; padding: 14px 16px 12px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); pointer-events: none; }
+#iletter .letter { max-height: none; overflow: visible; font-size: 13.5px; line-height: 18px; }
+#iletter .ps { margin-top: 9px; font-style: italic; color: var(--rose); }
+#iletter .foot { margin-top: 8px; text-align: right; font: 400 14px/16px 'Pixelify Sans', sans-serif; color: var(--soft); }
+#iletter .on-tap { animation: blink 1.6s ease-in-out infinite; }
+/* tips: a word by the thing it's about; never in the way of a tap */
+#tip { position: absolute; left: 0; top: 0; width: max-content; pointer-events: none !important; }
+#tip .in { position: relative; max-width: 270px; padding: 7px 12px 8px; background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); color: var(--ink); font: 400 15px/18px 'Pixelify Sans', sans-serif; text-align: center; animation: bob 1.6s ease-in-out infinite; }
+#tip-arrow { position: absolute; top: calc(100% + 2px); width: 0; height: 0; margin-left: -9px; border: 9px solid transparent; border-top-color: var(--ink); border-bottom: 0; }
+#tip.up #tip-arrow { top: auto; bottom: calc(100% + 3px); border: 9px solid transparent; border-bottom-color: var(--ink); border-top: 0; }
+@keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
 </style>
 </head>
 <body>
 <div id="stage">
-  <canvas id="view" width="195" height="422" aria-label="Whisperwood. Tap anywhere to walk there; the view scrolls with her."></canvas>
-  <div id="loading">Loading Whisperwood…</div>
+  <canvas id="view" width="195" height="422" aria-label="The world. Tap anywhere to walk there; the view scrolls with her."></canvas>
 
   <div id="hud">
     <div id="clock" class="panel"><img id="sky" src="icons/sun.png" alt="" width="22" height="22"><div><b id="time">--:--</b><span id="where">Whisperwood</span></div></div>
+    <div id="purse" class="panel gone" aria-label="Coins"><img src="icons/coin.png" alt="" width="21" height="21"><b id="coin-n">0</b></div>
     <button id="bag" class="panel" aria-label="Bag"><img src="icons/bag.png" alt="" width="33" height="27"></button>
   </div>
 
   <div id="toast" class="panel hide" role="status" aria-live="polite"><b id="toast-title"></b><p id="toast-text"></p></div>
 
-  <div id="title" class="hide"><b>Whisperwood</b><span>Zone 1 · an old oak, a lily pond<br>and a hollow log</span></div>
+  <div id="title" class="hide"></div>
 
   <div id="bubble" class="hide"></div>
-  <div id="area" class="hide" aria-live="polite"><small>Whisperwood</small><b id="area-name"></b></div>
+  <div id="tip" class="hide"><div class="in"><span id="tip-text"></span><i id="tip-arrow"></i></div></div>
+  <div id="area" class="hide" aria-live="polite"><small id="area-zone">Whisperwood</small><b id="area-name"></b></div>
 
   <div id="card" class="panel hide" role="dialog" aria-labelledby="card-title">
     <div class="head">
@@ -102,13 +263,93 @@ img { image-rendering: pixelated; }
     <div class="row" style="justify-content: flex-end"><button id="reveal-ok" class="btn">Track this rescue</button></div>
   </div>
 
+  <div id="gift" class="panel hide" role="dialog" aria-labelledby="gift-title">
+    <div class="head">
+      <div id="gift-icon" class="tile" style="width: 70px; height: 64px; background: var(--paper)"></div>
+      <div><div class="kicker">RESCUED</div><div id="gift-title" class="title" style="font-size: 23px; line-height: 26px"></div></div>
+    </div>
+    <p id="gift-text" class="body"></p>
+    <div id="gift-list"></div>
+    <div class="row" style="justify-content: flex-end"><button id="gift-ok" class="btn">Yay!</button></div>
+  </div>
+
+  <div id="talk" class="panel hide" role="dialog" aria-labelledby="talk-name">
+    <div class="head">
+      <div class="tile face"><canvas id="talk-face" width="180" height="168"></canvas></div>
+      <div style="flex: 1; min-width: 0"><div class="kicker" id="talk-job">THE BAKER</div><div id="talk-name" class="title">Rosie</div><div id="talk-hearts" class="hearts"></div></div>
+    </div>
+    <p id="talk-line" class="body"></p>
+    <div id="talk-wish" class="hint gone"></div>
+    <div class="row"><button id="talk-bye" class="btn ghost">Bye!</button><button id="talk-shop" class="btn gone">Shop</button><button id="talk-gift" class="btn">Give a gift</button></div>
+  </div>
+
+  <div id="dm" class="panel hide" role="dialog" aria-labelledby="dm-name">
+    <div class="head">
+      <div class="tile face"><img id="dm-face" src="icons/dm_open.png" width="80" height="64" alt=""></div>
+      <div style="flex: 1; min-width: 0"><div class="kicker" id="dm-job">LIVES IN THE EVERBLOOM</div><div id="dm-name" class="title">Dormouse</div></div>
+    </div>
+    <p id="dm-line" class="body"></p>
+    <div id="dm-extra"></div>
+    <div id="dm-btns" class="row"></div>
+  </div>
+
+  <div id="catch" class="panel hide" role="dialog" aria-labelledby="catch-title">
+    <div class="head">
+      <div class="tile" id="catch-icon"></div>
+      <div style="flex: 1; min-width: 0"><div class="kicker" id="catch-kicker"></div><div id="catch-title" class="title"></div><div id="catch-size"></div></div>
+    </div>
+    <p id="catch-text" class="body"></p>
+    <div class="when"><img src="icons/rod.png" alt="" width="26" height="26"><div id="catch-when"></div></div>
+    <div class="row"><span id="catch-price"></span><span style="display: flex; gap: 8px"><button id="catch-free" class="btn ghost">Let go</button><button id="catch-keep" class="btn">Keep</button></span></div>
+  </div>
+
+  <div id="reel" class="panel hide" role="status"><b id="reel-name">Fish on!</b><small>Tap, tap, tap to reel it in!</small><div class="meter"><div id="reel-bar"></div></div></div>
+
+  <div id="sheet" class="panel hide" role="dialog" aria-labelledby="sheet-title">
+    <div class="sheet-head"><b id="sheet-title"></b><button id="sheet-x" class="x" aria-label="Close">✕</button></div>
+    <div id="sheet-body"></div>
+  </div>
+
   <div id="bar">
     <button id="journal" class="round" aria-label="Rescue journal"><img src="icons/book.png" alt="" width="36" height="33"><span id="found" class="badge">0/3</span></button>
     <div id="hintbar">Tap anywhere to walk.<br>Tap things to look closer.</div>
-    <button id="sniff" class="round" aria-label="Ask your pup to sniff"><img src="icons/paw.png" alt="" width="33" height="33"></button>
+    <button id="sniff" class="round" aria-label="Ask Yuuki to sniff"><img src="icons/paw.png" alt="" width="33" height="33"></button>
   </div>
   <div id="touch" class="hide"></div>
+
+  <div id="story" class="hide" aria-live="polite"><p id="story-text"></p><div class="foot"><span id="story-dots"></span><span class="on-tap">tap to go on</span></div></div>
+  <button id="story-skip" class="btn ghost hide">Skip</button>
+  <div id="iletter" class="panel hide" aria-live="polite">
+    <div class="kicker">UNDER THE DOOR</div>
+    <div class="title">A letter from Bramblebrook</div>
+    <div class="letter"><span id="iletter-text"></span><div class="ps" id="iletter-ps"></div><div class="sig">Mari</div></div>
+    <div class="foot"><span class="on-tap">tap to go on</span></div>
+  </div>
+
+  <div id="loading">
+    <div class="stars"></div><div class="flies"></div>
+    <div class="name"><b>Everbloom</b><span>every friend needs a home</span></div>
+    <img id="ld-art" src="title.png" alt="The Everbloom Ranch gate, with Yuuki, Pika and Queso sitting under it, and a fox kit peeking out of a bush">
+    <div id="ld-foot">
+      <div id="ld-bar" role="progressbar" aria-label="Loading"><i id="ld-fill"></i></div>
+      <p id="ld-line">Waking the bees…</p>
+      <button id="ld-go" class="btn">Tap to begin</button>
+    </div>
+  </div>
 </div>
 <script src="game.js"></script>
+<script src="farm.js"></script>
+<script src="town.js"></script>
+<script src="weather.js"></script>
+<script src="fish.js"></script>
+<script src="shop.js"></script>
+<script src="wild.js"></script>
+<script src="ranch.js"></script>
+<script src="dormouse.js"></script>
+<script src="cabin.js"></script>
+<script src="ball.js"></script>
+<script src="quirks.js"></script>
+<script src="intro.js"></script>
+<script src="dev.js"></script>
 </body>
 </html>

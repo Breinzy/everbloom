@@ -74,7 +74,7 @@ def paint_stream(img, top, bot):
 MAIN = [(292, 1272), (296, 1200), (302, 1120), (296, 1040), (300, 950), C(104, 440), C(100, 380),
         C(92, 318), C(86, 270), C(90, 236)]
 HIGH = [C(92, 202), C(86, 176), C(70, 140), C(58, 96), C(62, 60), (266, 430), (282, 370), (296, 300),
-        (300, 230), (294, 160), (290, 96), (290, 40)]
+        (300, 230), (294, 160), (290, 96), (290, 40), (290, -8)]
 WEST_LOW = [(281, 700), (240, 718), (190, 720), (150, 706), (120, 682), (106, 650)]
 WEST_HIGH = [(104, 596), (102, 566), (110, 520), (122, 460), (132, 404), (148, 362), (186, 338),
              (236, 332), (290, 326)]
@@ -99,6 +99,8 @@ OAK = (66, 270)                   # trunk centre, base
 RING = (70, 336, 19, 8)           # the fairy ring: centre and radii
 HIVE = (468, 252)                 # stump-and-skep: centre x, base
 SIGN_N = (316, 132)               # centre x, base
+TRAIL = (278, 302)                # the North Trail's columns, through the far forest
+NORTH_BRAMBLES = [(262, 64), (290, 66)]                # across the trail till Bram cuts it back, top left
 SIGN_S = (328, 1214)
 GATE = (299, 1150)               # the arch over the path: centre x, base
 DOCK = (498, 511, 668, 703)       # x0, x1, y0, y1
@@ -187,6 +189,16 @@ def forest_top(img):
     trees, opening where the North Trail goes on."""
     for y in range(0, 52):
         for x in range(W):
+            mid = (TRAIL[0] + TRAIL[1]) / 2
+            hw = 8 + (y * 7 + 3) % 5 // 2 + (y > 40) * (y - 40) // 3
+            if abs(x + .5 - mid) <= hw and y >= 6:           # the North Trail goes on, into the shade
+                r, g, b, _ = img.getpixel((x, y))
+                if (r, g, b) in [tuple(c) for c in F.DIRT] or r > g:
+                    k = .6 + .4 * y / 52
+                    img.putpixel((x, y), (int(r * k * .92), int(g * k * .96), int(b * k), 255))
+                else:
+                    img.putpixel((x, y), rgba(F.DEEP[1] if y > 30 else F.DEEP[2]))
+                continue
             img.putpixel((x, y), rgba(F.DEEP[3] if y < 34 else F.DEEP[2]))
     for i, x in enumerate(range(-24, W + 20, 30)):
         t = F.tree(100 + i, ramp=F.DEEP, out=(20, 40, 38))
@@ -410,6 +422,11 @@ def build():
         prop(f"bramble{i}", b, x, y)
         blockers.append(("ellipse", x + 18, y + 17, 17, 4))
         taken.append((x + 18, y + 20))
+    gate = []
+    for i, (x, y) in enumerate(NORTH_BRAMBLES):
+        prop(f"bramble_n{i}", F.bramble(70 + i), x, y)
+        gate.append(("ellipse", x + 18, y + 17, 17, 4))
+    blockers += gate
     bush_full = F.bush(7, berries=6)
     shade(ground, (BERRY_AT[0], BERRY_AT[1] + 16, BERRY_AT[0] + 34, BERRY_AT[1] + 23))
     prop("berry_bush", bush_full, *BERRY_AT)
@@ -510,7 +527,7 @@ def build():
 
     for t in TINTS:
         region_tint(ground, *t)
-    extra = {"top": top, "bot": bot, "pond": pond}
+    extra = {"top": top, "bot": bot, "pond": pond, "gate": gate}
     return ground, sprites, props, blockers, extra
 
 

@@ -18,6 +18,8 @@ def build():
     for key, p in rig.PETS.items():
         anims = {}
         for (view, anim), cycle in rig.CYCLES.items():
+            if key not in rig.ONLY.get(anim, (key,)):
+                continue
             anims[f"{view}_{anim}"] = {
                 "ms": rig.TIMING[anim],
                 "frames": [rle(rig.frame(key, view, f)) for f in cycle],
