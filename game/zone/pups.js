@@ -32,12 +32,41 @@ function pawLabel() {
 // somewhere open in a place: clear ground round it, away from the ways out,
 // the things she taps, and (at home) the garden and the friends' homes
 const PP_SPOT = {};
+// Where she can really walk to: flooded out from where she stands (or, for a zone she isn't in,
+// from where she'd arrive). Brambles and fences that haven't opened yet stay out of it.
+function reachMap(zs) {
+  const {GW, GH, C, solid} = zs, seen = new Uint8Array(GW * GH), st = [];
+  const seed = (x, y) => {
+    const cx = Math.floor(x / C), cy = Math.floor(y / C);
+    for (let r = 0; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+      const gx = cx + dx, gy = cy + dy, i = gy * GW + gx;
+      if (gx < 0 || gy < 0 || gx >= GW || gy >= GH || solid[i]) continue;
+      if (!seen[i]) { seen[i] = 1; st.push(i); }
+      return true;
+    }
+    return false;
+  };
+  const E = zs.Z.entries || {};
+  if (zs.id === G.zone && typeof witch !== 'undefined' && witch) seed(witch.x, witch.y);
+  if (!st.length && E.start && E.start.witch) seed(...E.start.witch);
+  if (!st.length) for (const e of Object.values(E)) if (e.witch && seed(...e.witch)) break;
+  if (!st.length) return null;                                  // nowhere to start from: don't rule anything out
+  while (st.length) {
+    const i = st.pop(), x = i % GW, y = (i - x) / GW;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy, j = ny * GW + nx;
+      if (nx < 0 || ny < 0 || nx >= GW || ny >= GH || solid[j] || seen[j]) continue;
+      seen[j] = 1; st.push(j);
+    }
+  }
+  return seen;
+}
 function pupSpot(kind, id) {
   const key = `${kind}:${dayKey()}:${id}`;
   if (key in PP_SPOT) return PP_SPOT[key];
   const zs = zones[id];
   if (!zs) return null;
-  const {GW, GH, C, solid} = zs, Zz = zs.Z;
+  const {GW, GH, C, solid} = zs, Zz = zs.Z, reach = reachMap(zs);
   const keep = [];
   if (id === 'home') {
     for (const p of DIG_SPOTS) keep.push(p);
@@ -49,13 +78,17 @@ function pupSpot(kind, id) {
     const h = hashStr(`${key}:${k}`), gx = 3 + h % (GW - 6), gy = 6 + (h >>> 12) % (GH - 9);
     let ok = true;
     for (let dy = -2; dy <= 1 && ok; dy++) for (let dx = -3; dx <= 3; dx++) if (solid[(gy + dy) * GW + gx + dx]) { ok = false; break; }
-    if (!ok) continue;
+    if (!ok || (reach && !reach[gy * GW + gx])) continue;          // never behind brambles she can't get past
     const x = (gx + .5) * C, y = (gy + .5) * C;
     if ((Zz.exits || []).some(e => x > e.box[0] - 34 && x < e.box[2] + 34 && y > e.box[1] - 34 && y < e.box[3] + 34)) continue;
     if (Zz.spots.some(s => Math.hypot(s.at[0] - x, s.at[1] - y) < 28 || Math.hypot(s.stand[0] - x, s.stand[1] - y) < 16)) continue;
     if (keep.some(p => p && Math.hypot(p[0] - x, p[1] - y) < 30)) continue;
     if ((zs.props || []).some(p => {                         // not tucked in behind a tree or a bush, where she'd vanish
       const w = Zz.sprites[p.sprite] ? Zz.sprites[p.sprite][2] : 0;
+      if (/bramble|net|thorn/.test(p.sprite)) {                // and never in among the brambles, where it looks out of reach
+        const h = Zz.sprites[p.sprite] ? Zz.sprites[p.sprite][3] : 0;
+        if (x > p.x - 26 && x < p.x + w + 26 && y > p.y - 26 && y < p.y + h + 26) return true;
+      }
       return x > p.x - 14 && x < p.x + w + 14 && y < p.base + 6 && y > p.y - 4;
     })) continue;
     if (kind === 'hide' && pupSpot('bury', id) && Math.hypot(pupSpot('bury', id)[0] - x, pupSpot('bury', id)[1] - y) < 60) continue;
@@ -165,7 +198,7 @@ function pikaSniff() {
   const at = hiddenToday();
   if (!at) return false;
   const stand = nearestFree(at[0] + 10, at[1] + 1), path = stand && findPath(pupFrom(), stand);
-  if (!path) return false;
+  if (!path) { bubble('Pika smells something, but she can’t find a way through to it.', witch.x, witch.y - 60, 2.8); return true; }
   pup.mode = 'trail'; pup.path = []; pup.v = 0; pup.dir = 'side'; pup.flip = at[0] > pup.x;
   pupLook('side_snuffle');
   setTimeoutGame(() => {

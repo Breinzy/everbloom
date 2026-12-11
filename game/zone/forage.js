@@ -133,23 +133,9 @@ function fruitTap(x, y) {
 // The same all day and different every day, like the pups' finds: a handful
 // of spots on open grass (or sand at the cove) she can walk right up to.
 function reachable() {
-  if (FG.reachOf === solid) return FG.reach;
-  const seen = new Uint8Array(GW * GH), st = [];
-  for (const e of Object.values(Z.entries || {})) {
-    if (!e.witch) continue;
-    const i = Math.floor(e.witch[1] / C) * GW + Math.floor(e.witch[0] / C);
-    if (i >= 0 && i < seen.length && !solid[i] && !seen[i]) { seen[i] = 1; st.push(i); }
-  }
-  while (st.length) {
-    const i = st.pop(), x = i % GW, y = (i - x) / GW;
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
-      const nx = x + dx, ny = y + dy, j = ny * GW + nx;
-      if (nx < 0 || ny < 0 || nx >= GW || ny >= GH || solid[j] || seen[j]) continue;
-      seen[j] = 1; st.push(j);
-    }
-  }
-  FG.reachOf = solid; FG.reach = seen;
-  return seen;
+  if (FG.reachOf === solid && FG.reachZone === G.zone) return FG.reach;
+  FG.reachOf = solid; FG.reachZone = G.zone; FG.reach = reachMap(zones[G.zone]) || new Uint8Array(GW * GH).fill(1);
+  return FG.reach;
 }
 function groundPixels() {
   if (FG.groundOf === ground) return FG.pixels;

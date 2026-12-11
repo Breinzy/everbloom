@@ -30,7 +30,6 @@ img { image-rendering: pixelated; }
 #clock { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; }
 #clock b { display: block; font: 400 17px/19px 'Pixelify Sans', sans-serif; }
 #clock span { display: block; font-size: 12px; line-height: 14px; font-weight: 800; color: var(--muted); }
-#bag { width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; padding: 0; border-radius: 14px; cursor: pointer; }
 #toast { position: absolute; top: 84px; left: calc(50% - 155px); width: 310px; padding: 10px 14px 12px; }
 #toast b { display: flex; align-items: center; gap: 8px; font: 400 18px/22px 'Pixelify Sans', sans-serif; }
 #toast p { margin: 2px 0 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--muted); }
@@ -269,7 +268,6 @@ img { image-rendering: pixelated; }
   <div id="hud">
     <div id="clock" class="panel"><img id="sky" src="icons/sun.png" alt="" width="22" height="22"><div><b id="time">--:--</b><span id="where">Whisperwood</span></div></div>
     <div id="purse" class="panel gone" aria-label="Coins"><img src="icons/coin.png" alt="" width="21" height="21"><b id="coin-n">0</b></div>
-    <button id="bag" class="panel" aria-label="Bag"><img src="icons/bag.png" alt="" width="33" height="27"></button>
   </div>
 
   <div id="toast" class="panel hide" role="status" aria-live="polite"><b id="toast-title"></b><p id="toast-text"></p></div>
@@ -361,6 +359,7 @@ img { image-rendering: pixelated; }
 
   <div id="bar">
     <button id="journal" class="round" aria-label="Rescue journal"><img src="icons/book.png" alt="" width="36" height="33"><span id="found" class="badge">0/3</span></button>
+    <button id="bag" class="round" aria-label="Bag"><img src="icons/bag.png" alt="" width="36" height="29"></button>
     <div id="hintbar" class="hide"></div>
     <button id="sniff" class="round" aria-label="Ask Yuuki to sniff"><img src="icons/paw.png" alt="" width="33" height="33"></button>
   </div>

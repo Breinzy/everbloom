@@ -1089,7 +1089,7 @@ function tapWorld(x, y) {
   taps.push({x, y, t: G.t});
   releaseFolk();
   if (ballTap(x, y)) return;
-  if (pupTap(x, y)) return;
+  // things come first: a pup standing in front of a bush, a bed or a door never steals the tap
   if (townTap(x, y)) return;
   if (farmTap(x, y)) return;
   if (aquariumTap(x, y)) return;
@@ -1109,6 +1109,7 @@ function tapWorld(x, y) {
     return;
   }
   if (G.logSpark && onLog(x, y)) { walkTo(Z.logStand[0], Z.logStand[1], peek); return; }
+  if (pupTap(x, y)) return;
   // a tap just short of a way out (which may be hidden under the buttons) walks on through it
   for (const e of Z.exits || []) {
     const [x0, y0, x1, y1] = e.box;
