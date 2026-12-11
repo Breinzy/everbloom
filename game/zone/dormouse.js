@@ -1,13 +1,15 @@
 'use strict';
 // Hazel's dormouse, who lives in the Everbloom. On a new game he's curled up
-// asleep in the old stump's roots, as he has been for forty years. The
-// morning the stump sprouts, he wakes, and she gives him a name. He never
-// follows her; he stays by the tree, in a leaf nest and later behind his own
-// little door in the roots. Tap him for a gentle tip about what to do next
-// (and "Show me", when it's here at the ranch: he scurries there and waits),
-// or for the day's swap: a treat he's craving for something from Hazel's old
-// things, hoarded under the roots. When the tree is full grown he gives her
-// the tin Hazel left in the hollow. Loaded after ranch.js; shares the page's globals.
+// asleep in the old stump's roots, as he has been for forty years. The first
+// time she comes home with a rescued friend, he wakes, and she gives him a
+// name. He knows what the tree needs to grow, and tucks her bundles into its
+// roots (bundles.js). He never follows her; he stays by the tree, in a leaf
+// nest and later behind his own little door in the roots. Tap him for a gentle
+// tip about what to do next (and "Show me", when it's here at the ranch: he
+// scurries there and waits), or for the day's swap: a treat he's craving for
+// something from Hazel's old things, hoarded under the roots. When the tree is
+// full grown he gives her the tin Hazel left in the hollow. Loaded after
+// ranch.js; shares the page's globals.
 
 // ------------------------------------------------------------------ Hazel's keepsakes, one every other swap
 const DM_KEEPS = {
@@ -133,10 +135,10 @@ function dmGoHome() {
   dm.mode = 'back';
 }
 
-// ------------------------------------------------------------------ waking up, the morning the stump sprouts
+// ------------------------------------------------------------------ waking up, the first time she brings a friend home
 function dmMaybeWake() {
   const b = bloomOf();
-  if (G.dmScene || b.shown < 1 || b.shown < b.stage || dmBed() || modal() || uiOn('#toast') || G.revealNext || G.camFocus || G.bloomFx ||
+  if (G.dmScene || !save.rescued.includes('fox') || b.shown < b.stage || dmBed() || modal() || uiOn('#toast') || G.revealNext || G.camFocus || G.bloomFx ||
       G.t < (G.calm || 0) || G.fade || G.intro) return;
   const H = dmHome();
   G.dmScene = {at: G.t};
@@ -156,7 +158,7 @@ const DM_INTRO = [
   ['yawn', 'Yaaawn… Oh! Hello. Is it spring already?'],
   ['open', 'I\'m a dormouse. Hazel\'s dormouse, really. When the animals went away and the tree went quiet, I curled up in its roots to wait.'],
   ['joy', 'Dormice sleep all winter, you know. Mine just went on rather a long time.'],
-  ['joy', 'But the tree is waking up, so I\'m waking up. That\'s your doing, isn\'t it? Thank you.'],
+  ['joy', 'But then I heard a little fox, yipping, right here at the ranch. Somebody\'s come home at last! That\'s you, isn\'t it?'],
   ['open', 'Hazel had a name for me, but I\'ve slept so long I\'ve forgotten it. Would you give me a new one?'],
 ];
 function dmIntro(i) {
@@ -178,10 +180,11 @@ function dmNamed() {
   G.dmJoy = G.t + 1.4;
   hearts.push({x: dm.x - 4, y: dm.y - 26, t: G.t}); hearts.push({x: dm.x + 4, y: dm.y - 30, t: G.t + .2});
   $('#dm-name').textContent = d.name;
-  dmCard({face: 'joy', line: `${d.name}! Oh, I like that very much.`, intro: true, btns: [{label: 'Next', on: () =>
-    dmCard({face: 'open', line: 'I\'ll be right here by the tree. If you\'re ever not sure what to do next, just ask me.', intro: true, btns: [{label: 'Next', on: () =>
-      dmCard({face: 'talk', line: 'And I\'ve a stash of Hazel\'s old things under the roots. Bring me a treat now and then, and I\'ll swap you something.',
-              intro: true, btns: [{label: 'See you soon!', on: dmWoken}]})}]})}]});
+  const next = (face, line, label, on) => dmCard({face, line, intro: true, btns: [{label, on}]});
+  next('joy', `${d.name}! Oh, I like that very much.`, 'Next', () =>
+    next('open', `Now. ${bloomOf().shown ? 'This is the Everbloom, and it\'s only just waking up.' : 'This old stump is the Everbloom, and it isn\'t gone, only sleeping.'} Hazel used to bring it a little of everything the valley gives, and it grew and grew.`, 'Next', () =>
+      next('talk', 'Bring me what it needs, and I\'ll tuck it into the roots for you. Tap the tree any time to see what that is.', 'Next', () =>
+        next('open', 'And I\'ll be right here. Ask me for a tip whenever you like. Oh, and bring me a treat now and then: I\'ve a stash of Hazel\'s old things to swap.', 'See you soon!', dmWoken))));
 }
 function dmWoken() {
   const d = dmOf();
@@ -189,7 +192,7 @@ function dmWoken() {
   persist();
   dmClose();
   G.dmScene = null; G.camFocus = null;
-  setTimeoutGame(() => toast(`${d.name} lives in the Everbloom`, 'Tap him any time for a tip, or to swap something.', 'dm_joy'), .5);
+  setTimeoutGame(() => toast(`${d.name} lives in the Everbloom`, 'Tap the tree to see what it needs. Tap him for a tip or a swap.', 'dm_joy'), .5);
 }
 
 // ------------------------------------------------------------------ his card
@@ -293,7 +296,8 @@ function dmHints() {
   if (wish) tip(`A little bird told me ${FOLK[wish].name} is hoping for ${lower(itemName(wishOf(wish), 2))} today.`);
   const b = bloomOf();
   if (b.shown < 5) tip(bloomMerit() > b.shown ? 'The tree\'s ready to grow. I can feel it humming! It grows in the night.'
-                                             : 'The tree grows when the ranch is full of love. More friends, more hearts.');
+    : givable().length ? 'You\'ve got something the tree needs! Tap it, and I\'ll tuck it into the roots.'
+    : `The tree's still waiting on ${lower2(partNow().name)}. Tap it to see what it needs.`);
   if (!out.length) tip('Everything looks lovely. Maybe just sit with the animals a while?');
   return out;
 }

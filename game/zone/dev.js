@@ -97,11 +97,11 @@ function devDo(id, el) {
     return;
   }
   if (id === 'dmwake') {
-    const d = dmOf(), bl = bloomOf();
+    const d = dmOf();
     d.awake = false; d.name = null; G.dmScene = null; dm.mode = 'home';
-    if (bl.shown < 1) { bl.stage = 1; bl.day = dayKey(); }
     persist(); closeSheet();
-    if (G.zone !== 'home') toast('The dormouse is asleep', 'Go home to wake him.', 'dm_closed');
+    if (!save.rescued.includes('fox')) toast('The dormouse is asleep', 'He wakes once the fox is rescued and home.', 'dm_closed');
+    else if (G.zone !== 'home') toast('The dormouse is asleep', 'Go home to wake him.', 'dm_closed');
     return;
   }
   if (id === 'gifts') {

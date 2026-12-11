@@ -662,45 +662,41 @@ TIPS.push(
 // ------------------------------------------------------------------ the Everbloom
 // The old stump in the middle of the green was the Everbloom, the tree the
 // ranch is named for. It went quiet when the ranch emptied, forty years ago.
-// As the ranch fills with friends and love it grows back, one stage a morning
-// at most, and only once she's seen the last: a sapling, a young tree, its
-// first blossom, a grand tree taller than the barn, and the giant it once was.
-// Each time, a neighbour remembers a little of its story, and the last stage
-// leaves a letter in its hollow. The game never says what makes it grow; the
-// tree only hints that it seems to like a ranch full of love.
+// She wakes it with bundles of everything the valley gives, which Hazel's
+// dormouse tucks into its roots (bundles.js): each part of the tree she fills,
+// it grows back a stage overnight, one stage a morning at most, and only once she's seen the
+// last: a sapling, a young tree, its first blossom, a grand tree taller than
+// the barn, and the giant it once was. Each time, a neighbour remembers a
+// little of its story, and the last stage leaves a letter in its hollow.
 const BLOOM = [
   {look: ['An old stump with a faded ribbon round it. One tiny green shoot pokes out of the middle.',
           'Someone tied that ribbon on with a bow, a long time ago.']},
-  {need: (f, h) => f >= 1,
-   title: 'The stump is growing!', text: 'Overnight, the shoot in the old stump grew into a sapling, with one pink bud.',
+  {title: 'The stump is growing!', text: 'Overnight, the shoot in the old stump grew into a sapling, with one pink bud.',
    tale: '"That\'s the Everbloom!" June gasps, when she comes by with her flower cart. "The ranch is named after it. Mum said it hadn\'t put out a leaf in forty years. Whatever you\'re doing, love, keep doing it."',
    look: ['A sapling, growing right out of the old stump. One pink bud, not open yet.', 'The faded ribbon is still tied round the stump.']},
-  {need: (f, h) => f >= 4 && h >= 4,
-   title: 'A young tree', text: 'The Everbloom is taller than you now, with buds all over.',
+  {title: 'A young tree', text: 'The Everbloom is taller than you now, with buds all over.',
    tale: 'Felix brings round a photo from his grandma\'s album: the ranch, years ago, under a great pink tree, with animals everywhere. "Gran said it flowered all year round," he says, "as long as the ranch was full of friends."',
    look: ['A young tree now, taller than you, with buds all over.', 'Its bark is warm from the sun.']},
-  {need: (f, h) => f >= 5 && h >= 10,
-   title: 'First blossom!', text: 'For the first time in forty years, the Everbloom is in flower.',
+  {title: 'First blossom!', text: 'For the first time in forty years, the Everbloom is in flower.',
    tale: '"When I was a boy, its petals drifted all the way down to my jetty," Bram says. "I\'d scoop them out of the water and wonder where they came from." He looks away a moment. "Good to see them again."',
    look: ['Pink blossom! Petals drift across the green when the wind blows.', 'The bees have found it already.']},
-  {need: (f, h) => f >= 8 && h >= 26,
-   title: 'Taller than the barn', text: 'The Everbloom is a grand tree again, with a cosy hollow in its trunk.',
+  {title: 'Taller than the barn', text: 'The Everbloom is a grand tree again, with a cosy hollow in its trunk.',
    tale: '"Have you noticed?" Mari asks. "Every animal at your ranch is glossier and happier than any I see at the clinic. The old vet I trained under used to say the Everbloom\'s magic rubs off on the friends who live under it."',
    look: ['A grand tree again, taller than the barn. There\'s a cosy hollow in its trunk.', 'Its roots hug the ground like it never wants to leave.']},
-  {need: (f, h) => f >= 12 && h >= 45,
-   title: 'The Everbloom', text: 'The Everbloom stands as tall as it ever did. Its petals drift over the whole ranch.',
+  {title: 'The Everbloom', text: 'The Everbloom stands as tall as it ever did. Its petals drift over the whole ranch.',
    tale: 'Theo comes running with a box of lanterns. "It\'s the biggest tree in the whole valley again! Can I hang these in it? Please?" Now they glow every night. And deep in the hollow, something glints…',
    look: ['The Everbloom, in full bloom. Its petals drift over the whole ranch.', 'You could sit in its shade all day.']},
 ];
 const LETTER = 'Dear friend,\n\nIf you\'re reading this, the Everbloom is blooming again, and that means the ranch is full of love.\n\n' +
   'When I was young it flowered all year round. Every creature for miles knew there was a warm place here, a full bowl, and someone ' +
-  'who\'d always come to say good morning. My grandmother said that\'s what the tree grew on. Not sun, not rain. Just that.\n\n' +
+  'who\'d always come to say good morning. My grandmother said that\'s what the tree grew on: a little of everything the valley gives, ' +
+  'shared. The first strawberries, a fish from the lake, a jar of honey. My dormouse used to help me tuck it all into the roots.\n\n' +
   'When I got too old to keep the ranch, the animals wandered off into the woods, and the tree went quiet. I tied my ribbon round it ' +
   'so it would remember us.\n\nThank you for remembering for me. Look after them all, and look after yourself, too.\n\n' +
   'P.S. If a sleepy little dormouse turns up in the roots, he was my dearest friend. Look after each other.';
 const LETTER_FROM = 'With love,\nHazel, who kept Everbloom Ranch';
 const bloomOf = () => save.bloom || (save.bloom = {stage: 0, shown: 0, day: null});
-const bloomMerit = () => { const f = ranchFriends().length, h = totalHearts(); let n = 0; while (n < 5 && BLOOM[n + 1].need(f, h)) n++; return n; };
+const bloomMerit = () => bundleParts();                       // the parts of the tree she's filled with bundles (bundles.js)
 const _ranchSave = ranchSave;
 ranchSave = function () {
   _ranchSave();
@@ -801,7 +797,7 @@ function bloomLook() {
   }
   if (n === 5 && night() && i % 3 === 0) return say('Theo\'s lanterns glow in its branches. The petals look silver in the dark.');
   if (n < 5 && bloomMerit() > n && i % 2) return say('It looks like it wants to grow. Maybe tonight…');
-  if (n < 5 && bloomMerit() <= n && i % 3 === 0) return say('It seems to grow when the ranch is full of love.');
+  if (n < 5 && bloomMerit() <= n && i % 3 === 0) return say('Something tiny is snoring in the roots. Shh…');
   say(BLOOM[n].look[i % 2 ? 0 : 1]);
 }
 const _zoneTitle = zoneTitle;
@@ -841,7 +837,7 @@ function bloomLog() {
   const rows = [];
   for (let n = 1; n <= b.shown; n++)
     rows.push(`<div class="chapter"><div class="pic">${fitImg('eb_' + n, 64, 58)}</div><div><b>${BLOOM[n].title}</b><small>${BLOOM[n].tale}</small></div></div>`);
-  if (b.shown < 5) rows.push(`<div class="chapter"><div class="pic">${img('heart_empty', .9)}</div><div><b>What comes next?</b><small>It seems to grow when the ranch is full of love.</small></div></div>`);
+  if (b.shown < 5) rows.push(`<div class="chapter"><div class="pic">${img('heart_empty', .9)}</div><div><b>What comes next?</b><small>${bundleNote()}</small></div></div>`);
   return `<p class="lede">The tree in the middle of the ranch, the one it's named for.</p>${rows.join('')}` +
     (b.letter ? `<h4>The letter in the hollow</h4>${letterHtml()}` : '');
 }

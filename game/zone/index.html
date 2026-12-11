@@ -49,6 +49,8 @@ img { image-rendering: pixelated; }
 .need { display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-top: 8px; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 12px; font-size: 14px; line-height: 18px; font-weight: 800; }
 .need small { display: block; font-size: 13px; line-height: 17px; font-weight: 700; color: var(--soft); }
 .need.far { background: #f8f3ee; border-style: dashed; }
+.need.tap { cursor: pointer; background: #fff6f8; border-color: #efc6d4; }
+.need .go { font: 400 22px/1 'Pixelify Sans', sans-serif; color: var(--rose); }
 .pick.nx { align-items: flex-start; padding-top: 10px; padding-bottom: 10px; }
 .pick.nx.on { border-color: #e0719c; background: #fff4f8; }
 .pick.nx .nxi { flex: 0 0 44px; display: flex; justify-content: center; align-items: center; min-height: 44px; }
@@ -89,6 +91,31 @@ img { image-rendering: pixelated; }
 .detail b { font: 400 18px/21px 'Pixelify Sans', sans-serif; }
 .detail p { margin: 3px 0 0; font-size: 13px; line-height: 17px; font-weight: 700; color: var(--soft); }
 .detail .uses { color: var(--rose); }
+/* the Everbloom's bundles (bundles.js) */
+.bparts { display: flex; justify-content: center; gap: 10px; margin: 2px 0 8px; }
+.bpart { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 12px; background: #f6ead8; border: 2px solid #e3cdb6; }
+.bpart.now { background: #fff1f6; border-color: #e0719c; }
+.bpart.done { background: #eef7e4; border-color: #a9cf8a; }
+.bpart img.dim { opacity: .45; filter: grayscale(.7); }
+.bhead { display: flex; gap: 10px; align-items: center; margin: 4px 0 6px; padding: 8px 10px; background: #fff6f8; border: 2px solid #efc6d4; border-radius: 12px; }
+.bhead b { display: block; font: 400 16px/19px 'Pixelify Sans', sans-serif; }
+.bhead small { display: block; margin-top: 2px; font-size: 13px; line-height: 17px; font-weight: 700; color: var(--soft); }
+.bdl { margin: 8px 0; padding: 8px 10px 8px; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 14px; }
+.bdl.done { background: #f3faec; border-color: #a9cf8a; }
+.bdl .bh { display: flex; justify-content: space-between; align-items: center; }
+.bdl .bh b { font: 400 16px/19px 'Pixelify Sans', sans-serif; }
+.bdl > small { display: block; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--muted); }
+.bslots { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+.bslot { width: 58px; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.bslot .bi { position: relative; width: 50px; height: 46px; display: flex; align-items: center; justify-content: center; background: #f3e6d6; border: 2px solid #e3cdb6; border-radius: 12px; }
+.bslot.full .bi { background: #ffe8f0; border-color: #e0719c; }
+.bslot.empty .bi img, .bslot.spare .bi img { opacity: .4; filter: grayscale(.6); }
+.bslot.spare { opacity: .55; }
+.bslot .bn { position: absolute; right: 2px; bottom: 0; font: 400 12px/14px 'Pixelify Sans', sans-serif; color: var(--ink); text-shadow: 0 1px 0 #fff, 1px 0 0 #fff, -1px 0 0 #fff; }
+.bslot small { font-size: 11px; line-height: 13px; font-weight: 700; color: var(--muted); text-align: center; }
+.bslot .btn.sm { min-height: 30px; padding: 3px 8px; font-size: 13px; }
+.bdl .rw { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--rose); }
+.lede.small { font-size: 13px; }
 .picks { display: flex; flex-direction: column; gap: 8px; }
 .pick { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 6px 14px 6px 10px; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 14px; text-align: left; color: var(--ink); font-family: Nunito, sans-serif; cursor: pointer; }
 .pick:active { background: #f6e8f4; }
@@ -359,6 +386,7 @@ img { image-rendering: pixelated; }
 <script src="upnext.js"></script>
 <script src="pups.js"></script>
 <script src="lostdogs.js"></script>
+<script src="bundles.js"></script>
 <script src="intro.js"></script>
 <script src="dev.js"></script>
 </body>
