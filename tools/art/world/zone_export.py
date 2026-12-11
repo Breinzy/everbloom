@@ -869,7 +869,7 @@ def cabin(out):
         "exits": [{"box": [CB.DOOR[0] + 4, CB.FRONT + 1, CB.DOOR[1] - 4, CB.FRONT + 8], "to": "home", "entry": "door", "name": "Outside"}],
         "entries": {"door": {"witch": [door_x, CB.FRONT - 9], "pup": [door_x + 14, CB.FRONT - 14], "dir": "up"},
                     "start": {"witch": [60, by + 30], "pup": [76, by + 34], "dir": "down"}},
-        "beds": {"grey": [153, by + 31], "blonde": [175, by + 37], "cat": [80, by - 1]},
+        "beds": {"grey": [157, by + 41], "blonde": [175, by + 37], "cat": [80, by - 1]},
         "pane": [74, CB.TOP + 9, 87, CB.TOP + 31, 80, CB.TOP + 20],       # the window's middle panes, where the rain runs
         # the walk cells each moving box takes up, freed once she unpacks it
         "boxes": {str(n): gate_cells(CB.W, CB.H, blockers, solid, [b]) for n, b in extra["boxes"].items()},
@@ -895,7 +895,7 @@ def flat(out):
         "id": "flat", "name": "The City", "title": "", "indoor": True,
         "size": [FL.W, FL.H], "screen": [FL.W, FL.H], "areas": [["The City"]],
         "cell": CELL, "grid": grid, "props": props, "water": water_grid(FL.W, FL.H, []), "spots": [], "exits": [],
-        "entries": {"start": {"witch": [88, by + 10], "pup": [127, by + 80], "dir": "up"}},
+        "entries": {"start": {"witch": [88, by + 10], "pup": [127, by + 93], "dir": "up"}},     # the pups start in their basket (intro.js)
         "beds": {"cat": [70, extra["sill"][1] - 2], "grey": [127, by + 80], "blonde": [140, by + 82]},
         "pane": extra["pane"], "door": extra["door"], "kitchen": [143, by + 14],
     }

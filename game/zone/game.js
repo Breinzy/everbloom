@@ -147,7 +147,7 @@ function nearestFree(x, y) {
   return null;
 }
 function lineFree(a, b) {
-  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]));
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 3);      // every third of a pixel: no clipping a corner
   for (let i = 1; i <= n; i++) if (!free(a[0] + (b[0] - a[0]) * i / n, a[1] + (b[1] - a[1]) * i / n)) return false;
   return true;
 }
@@ -205,6 +205,23 @@ function findPath(from, to) {
   }
   return out;
 }
+// The same, but stepping round whoever's sitting or lying about on the way (a pup
+// in her basket, Queso on the rug), not through them. who: the one going. Anyone
+// right where it starts or ends is left out, and if there's no way round, it's
+// the plain path after all.
+function findPathAround(from, to, who) {
+  const cells = [], near = (a, p) => Math.abs(a.x - p[0]) < 14 && p[1] > a.y - 9 && p[1] < a.y + 5;
+  const still = a => a !== who && !(a.path && a.path.length) && !(a.plan && a.plan.length) && !a.hop && !a.perch && !a.moving && !a.lift;
+  for (const a of [witch, pup, ...(typeof mates === 'undefined' ? [] : mates)]) {
+    if (!still(a) || near(a, from) || near(a, to)) continue;
+    const x0 = Math.max(0, Math.floor((a.x - 12) / C)), x1 = Math.min(GW - 1, Math.floor((a.x + 12) / C));   // room for her and them side by side
+    const y0 = Math.max(0, Math.floor((a.y - 5) / C)), y1 = Math.min(GH - 1, Math.floor((a.y + 1) / C));
+    for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) { const i = gy * GW + gx; if (!solid[i]) { solid[i] = 1; cells.push(i); } }
+  }
+  const path = cells.length ? findPath(from, to) : null;
+  for (const i of cells) solid[i] = 0;
+  return path || findPath(from, to);
+}
 
 // ------------------------------------------------------------------ actors
 const SPEED = 48, ACCEL = 260, BRAKE = 240;   // px/s and px/s²: she eases into a walk and out of it
@@ -254,7 +271,7 @@ function nearestReachable(x, y) {
 function walkTo(x, y, arrive) {
   const spot = nearestFree(x, y);
   if (!spot) return false;
-  let path = findPath([witch.x, witch.y], spot);
+  let path = findPathAround([witch.x, witch.y], spot, witch);
   if (!path && !arrive) path = findPath([witch.x, witch.y], nearestReachable(x, y));
   if (!path) return false;
   witch.path = path; witch.arrive = arrive || null;
@@ -317,13 +334,27 @@ function pupGoal() {
   }
   return trailPoint(LAG);
 }
+// Where to head for now: straight at the goal if nothing's in the way, else the
+// next corner of the way round (a bed, the bowls), looked up again now and then.
+function pupAim(gx, gy) {
+  if (!free(pup.x, pup.y) || lineFree([pup.x, pup.y], [gx, gy])) { pup.route = null; return [gx, gy]; }
+  let r = pup.route;
+  if (!r || G.t > r.until || Math.hypot(r.to[0] - gx, r.to[1] - gy) > 8) {
+    const end = nearestFree(gx, gy);
+    r = pup.route = {until: G.t + .4, to: [gx, gy], path: end ? findPath([pup.x, pup.y], end) : null};
+  }
+  const p = r.path;
+  while (p && p.length > 1 && Math.hypot(p[0][0] - pup.x, p[0][1] - pup.y) < 1.5) p.shift();
+  return p && p.length ? p[0] : [gx, gy];
+}
 function updatePup(dt) {
   if (pup.happy > 0) pup.happy -= dt;
   let moving = false;
   if (pup.mode === 'follow' && pup.happy <= 0) {
-    const [tx, ty] = pupGoal(), dx = tx - pup.x, dy = ty - pup.y, d = Math.hypot(dx, dy);
+    const [gx, gy] = pupGoal(), [tx, ty] = pupAim(gx, gy), dx = tx - pup.x, dy = ty - pup.y, d = Math.hypot(dx, dy);
+    const dg = Math.max(d, Math.hypot(gx - pup.x, gy - pup.y));
     // trot faster the further behind, speeding up and slowing down gently
-    let want = d > (pup.moving ? 1 : 5) ? Math.min(witch.moving ? 90 : pup.trot || 40, 6 + d * 3.2) : 0;   // trot: brisker with a ball to bring (ball.js)
+    let want = dg > (pup.moving ? 1 : 5) ? Math.min(witch.moving ? 90 : pup.trot || 40, 6 + dg * 3.2) : 0;   // trot: brisker with a ball to bring (ball.js)
     // if she's walking toward or past it, it waits a beat for her to go by rather than doubling back
     if (witch.moving && witch.heading && Math.hypot(pup.x - witch.x, pup.y - witch.y) < 26 &&
         (pup.x - tx) * witch.heading[0] + (pup.y - ty) * witch.heading[1] > 2) want = 0;
@@ -835,6 +866,7 @@ function show(el, on) {
   const e = typeof el === 'string' ? $(el) : el;
   const s = ui.get(e);
   if (s && s.on === on) return;
+  if (!s && !on && e.classList.contains('hide')) return;     // already gone: don't fade it out all over again
   ui.set(e, {on, t: G.t});
   if (on) e.classList.remove('hide');
 }
@@ -861,6 +893,15 @@ function bubble(text, x, y, secs) {
   G.bubbleUntil = secs ? G.t + secs : 0;
   placeBubble();
   show(b, true);
+}
+// What the animals get up to by themselves (a bark at nothing, a fit, a happy
+// rub, a goof) is only put into words once she's been standing still a few
+// seconds with nothing open. On the move it's just clutter: she can see them do it.
+const ASIDE_AFTER = 4;
+function aside(text, x, y, secs) {
+  if (witch.moving || witch.path.length || witch.still < ASIDE_AFTER || modal() || uiOn('#bubble')) return false;
+  bubble(text, x, y, secs);
+  return true;
 }
 function placeBubble() {
   if (!G.bubbleAt) return;

@@ -905,8 +905,8 @@ def build():
     put("c_fire0", fx, fy, base=FLOOR0 + 14.5, anim=["c_fire0", "c_fire1", "c_fire2"], period=.14,
         glow=[[fx + 10, fy + 9, 46, .55], [fx + 10, fy + 10, 14, .8]])
     put("c_chair", 120, FLOOR0 + 4, block=(121, FLOOR0 + 14, 142, FLOOR0 + 29))
-    put("c_bed_blue", 142, FLOOR0 + 24)
-    put("c_bed_pink", 164, FLOOR0 + 30)
+    put("c_bed_pink", 164, FLOOR0 + 30, block=(166, FLOOR0 + 33, 184, FLOOR0 + 43))
+    put("c_bed_blue", 146, FLOOR0 + 34, block=(148, FLOOR0 + 37, 166, FLOOR0 + 47))
     put("c_toys", 126, FLOOR0 + 44, block=(126, FLOOR0 + 50, 139, FLOOR0 + 56))
     put("c_chest", 12, FLOOR0 + 37, block=(12, FLOOR0 + 42, 41, FLOOR0 + 52))
     put("c_plant", 9, DIV - 19, block=(11, DIV - 5, 19, DIV - 1))
@@ -914,7 +914,7 @@ def build():
     put("c_counter", SIDE + 1, FLOOR1 - 12, block=(SIDE + 1, FLOOR1, SIDE + 50, FLOOR1 + 13))
     put("c_stove", SIDE + 53, FLOOR1 - WALL + 12, block=(SIDE + 53, FLOOR1, SIDE + 82, FLOOR1 + 13), steam=[SIDE + 53 + 23, FLOOR1 - WALL + 12 + WALL + 2 - 26 - 7])
     put("c_dresser", SIDE + 86, FLOOR1 - WALL + 9, block=(SIDE + 86, FLOOR1, SIDE + 111, FLOOR1 + 12))
-    put("c_bowls", SIDE + 114, FLOOR1 + 4)
+    put("c_bowls", SIDE + 114, FLOOR1 + 4, block=(SIDE + 116, FLOOR1 + 8, SIDE + 137, FLOOR1 + 13))
     tx, ty = 46, FLOOR1 + 44
     put("c_table", tx, ty, block=(tx + 2, ty + 14, tx + 32, ty + 25))
     put("c_seat_l", tx - 12, ty - 2, block=(tx - 12, ty + 12, tx - 2, ty + 21))

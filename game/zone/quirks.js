@@ -72,7 +72,7 @@ function goofTick(dt) {
   if ((witch.moving || G.busy) && a !== 'dizzy') { endGoof(); return; }
   if (a === 'bark') {                                            // woof! woof! ...wait, what are we barking at?
     if (t > 1.25 && pup.act === 'side_bark') { pup.dir = 'down'; pupLook('down_idle', true); }
-    if (t > 2.2) { endGoof(); if (!GOOF.seen.bark) { GOOF.seen.bark = 1; bubble('Yuuki barks too. She has no idea why.', witch.x, witch.y - 60, 2.8); } }
+    if (t > 2.2) { endGoof(); if (!GOOF.seen.bark && aside('Yuuki barks too. She has no idea why.', witch.x, witch.y - 60, 2.8)) GOOF.seen.bark = 1; }
     return;
   }
   if (a === 'spin') {
@@ -87,7 +87,7 @@ function goofTick(dt) {
   if (a === 'dizzy') {
     if (t > 2.1) {
       endGoof();
-      if (!GOOF.seen.spin || Math.random() < .3) { GOOF.seen.spin = 1; bubble(['So close, Yuuki. So close.', 'Yuuki almost caught her tail. Next time!'][Math.floor(Math.random() * 2)], witch.x, witch.y - 60, 2.8); }
+      if ((!GOOF.seen.spin || Math.random() < .3) && aside(['So close, Yuuki. So close.', 'Yuuki almost caught her tail. Next time!'][Math.floor(Math.random() * 2)], witch.x, witch.y - 60, 2.8)) GOOF.seen.spin = 1;
     }
     return;
   }
@@ -103,7 +103,7 @@ function goofTick(dt) {
     if (t > 2.4) {
       GOOF.choo = GOOF.looked = GOOF.looked2 = false;
       endGoof();
-      if (!GOOF.seen.sneeze) { GOOF.seen.sneeze = 1; bubble('Yuuki sneezed so hard she scared herself.', witch.x, witch.y - 60, 2.8); }
+      if (!GOOF.seen.sneeze && aside('Yuuki sneezed so hard she scared herself.', witch.x, witch.y - 60, 2.8)) GOOF.seen.sneeze = 1;
     }
     return;
   }
@@ -120,7 +120,7 @@ function goofTick(dt) {
     if (t > 2.7) {
       GOOF.landed = GOOF.up = false;
       endGoof();
-      if (!GOOF.seen.pounce) { GOOF.seen.pounce = 1; bubble('Yuuki pounced on… nothing. She’s thrilled anyway.', witch.x, witch.y - 60, 3); }
+      if (!GOOF.seen.pounce && aside('Yuuki pounced on… nothing. She’s thrilled anyway.', witch.x, witch.y - 60, 3)) GOOF.seen.pounce = 1;
     }
   }
 }

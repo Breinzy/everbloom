@@ -420,7 +420,7 @@ def build():
     put("f_lamp", 76, FLOOR0 + 22, block=(78, FLOOR0 + 62, 86, FLOOR0 + 67), night="f_lamp_n", glow=[[82, FLOOR0 + 28, 34, .45]])
     put("f_sofa", 22, FLOOR0 + 38, block=(22, FLOOR0 + 50, 71, FLOOR0 + 67))
     put("f_table", 32, FLOOR0 + 78, block=(32, FLOOR0 + 86, 61, FLOOR0 + 93))
-    put("f_basket", 116, FLOOR0 + 70)
+    put("f_basket", 116, FLOOR0 + 70, block=(118, FLOOR0 + 75, 148, FLOOR0 + 87))
     put("f_plant", 8, FRONT - 32, block=(12, FRONT - 6, 22, FRONT - 1))
     put("f_shoes", W - SIDE - 25, FRONT - 24, block=(W - SIDE - 25, FRONT - 6, W - SIDE - 1, FRONT - 1))
     for p in props:

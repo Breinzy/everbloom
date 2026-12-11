@@ -215,10 +215,12 @@ function letterComes() {
   setTimeoutGame(() => {                             // the grey pup is up first, of course
     if (!G.intro || G.zone !== 'flat') return;
     pup.napping = false; pup.lift = 0;
-    pup.path = findPath([pup.x, pup.y], nearestFree(dx + 8, Z.door[1] - 14)) || [];
+    const out = nearestFree(pup.x, pup.y + 10);                // out of the basket first (it's solid: nobody walks across it)
+    pup.path = [out, ...(findPathAround(out, nearestFree(dx + 8, Z.door[1] - 14), pup) || [])];
     pup.arrive = () => { G.bangUntil = G.t + 1.6; pup.dir = 'down'; pup.happy = 1.2; };
   }, 1.8);
-  setTimeoutGame(() => { if (G.intro && G.zone === 'flat') walkTo(dx - 10, Z.door[1] - 22, () => { witch.dir = 'down'; }); }, 2.6);
+  // over to it, round the basket, and beside it rather than in front of the pups
+  setTimeoutGame(() => { if (G.intro && G.zone === 'flat') walkTo(dx - 22, Z.door[1] - 9, () => { witch.dir = 'side'; witch.flip = true; }); }, 2.6);
 }
 function packing() {
   witch.dir = 'down';

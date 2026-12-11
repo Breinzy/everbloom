@@ -10,7 +10,8 @@
 
 // Each housemate's habits: where it goes, what it does there and for how
 // long, and how often (w). day/night limit a habit to that time; perch means
-// it's up on the furniture (a hop up and down, drawn over it at base).
+// it's up on the furniture or in its bed (a hop up and down, drawn over it at
+// base): nobody walks across a bed or the bowls, they go round.
 const HABITS = {
   cat: [
     {id: 'sill', at: [80, 86], base: 94.5, perch: true, anim: 'down_idle', secs: [14, 26], w: 3, day: true,
@@ -29,9 +30,9 @@ const HABITS = {
      say: ['Queso is having a very thorough wash.', 'Queso stops washing to look at you. Then carries on.']},
   ],
   blonde: [
-    {id: 'nap', bed: 'blonde', base: 128.5, anim: 'down_sleep', secs: [24, 50], w: 4,
+    {id: 'nap', bed: 'blonde', base: 128.5, perch: true, anim: 'down_sleep', secs: [24, 50], w: 4,
      say: ['Pika naps with both paws neatly crossed.', 'Pika sleeps like royalty. Not one hair out of place.']},
-    {id: 'bed', bed: 'blonde', base: 128.5, anim: 'down_poise', secs: [8, 16], w: 2, day: true,
+    {id: 'bed', bed: 'blonde', base: 128.5, perch: true, anim: 'down_poise', secs: [8, 16], w: 2, day: true,
      say: ['Pika sits up very straight in her pink bed, as if it were a throne.', 'Pika accepts your pat with a gracious little nod.']},
     {id: 'hearth', at: [150, 104], anim: 'down_poise', secs: [10, 18], w: 2,
      say: ['Pika poses by the fire, chin up, as if for a portrait.', 'Pika is warming by the fire. Elegantly.']},
@@ -46,13 +47,13 @@ const HABITS = {
     {id: 'rub_chair', at: [132, 121], rub: 10, anim: 'down_poise', secs: [3, 5], w: .25, day: true},
     {id: 'rub_seat', at: [81, 101], rub: 14, anim: 'down_poise', secs: [3, 5], w: .25},
     {id: 'rub_bed', at: [27, 104], base: 118.6, perch: true, rub: 8, anim: 'down_poise', secs: [3, 5], w: .25},
-    {id: 'rub_own', bed: 'blonde', base: 128.5, rub: 4, anim: 'down_poise', secs: [3, 5], w: .25},
+    {id: 'rub_own', bed: 'blonde', base: 128.5, perch: true, rub: 4, anim: 'down_poise', secs: [3, 5], w: .25},
   ],
   // Yuuki, minding the cabin while Pika's out with her (pups.js)
   grey: [
-    {id: 'nap', bed: 'grey', base: 122.8, anim: 'down_sleep', secs: [24, 50], w: 4,
+    {id: 'nap', bed: 'grey', base: 132.8, perch: true, anim: 'down_sleep', secs: [24, 50], w: 4,
      say: ['Yuuki is snoring in her blue bed. Tiny, happy snores.', 'Yuuki is asleep with one ear inside out.']},
-    {id: 'bed', bed: 'grey', base: 122.8, anim: 'down_blep', secs: [8, 16], w: 2, day: true,
+    {id: 'bed', bed: 'grey', base: 132.8, perch: true, anim: 'down_blep', secs: [8, 16], w: 2, day: true,
      say: ['Yuuki sits in her blue bed with her tongue out. She has no idea.', 'Yuuki thumps her tail on her bed. Thump, thump, thump.']},
     {id: 'hearth', at: [150, 104], anim: 'down_idle', secs: [10, 18], w: 2,
      say: ['Yuuki is warming her bum by the fire.', 'Yuuki watches the fire. The fire watches back.']},
@@ -92,6 +93,7 @@ function cabinSave() { return save.cabin || (save.cabin = {unpacked: []}); }
 function cabinEntered(id) {
   if (id === 'home') parkCar(zones.home);
   pup.key = alongDog();
+  if (pup.bedHop || pup.inBed) { pup.bedHop = null; pup.inBed = false; pup.hy = 0; pup.act = null; }
   if (id !== 'cabin') { mates = []; pup.napping = false; pup.lift = 0; return; }
   save.tut.cabin = 1;
   unbox(zones.cabin);
@@ -129,14 +131,17 @@ function settle(m, h) {
   m.habit = h; m.perch = !!h.perch; m.base = h.base || null; m.until = G.t + rnd2(h.secs) * (.3 + Math.random() * .7);
   m.dir = 'down'; m.plan = []; m.path = [];
 }
+// down off the furniture or out of a bed, onto the floor just in front (z: what
+// it's on, so it's drawn over that on the way down)
+const hopDown = m => ({hop: nearestFree(m.x, m.y + 12) || [m.x, m.y + 12], z: m.base});
 // off to the next habit: down off the furniture, across the floor, up onto the next
 function go(m, h) {
   const to = habitAt(m, h), plan = [];
-  if (m.perch) plan.push({hop: nearestFree(m.x, m.y + 12)});
+  if (m.perch) plan.push(hopDown(m));
   const floor = h.perch ? nearestFree(to[0], to[1] + 12) : nearestFree(to[0], to[1]);
   plan.push({walk: floor});
-  if (h.perch) plan.push({hop: to});
-  m.plan = plan; m.habit = h; m.base = null; m.perch = false;
+  if (h.perch) plan.push({hop: to, z: h.base});
+  m.plan = plan; m.habit = h;                     // still on what it's on until the first step (mateTick)
   m.arrive = () => {
     m.perch = !!h.perch; m.base = h.base || null; m.until = G.t + rnd2(h.secs); m.dir = h.face || 'down';
     if (h.rub) startRub(m, h);
@@ -149,9 +154,8 @@ function mateHello(m, rub) {        // rub: so pleased to see her, a happy rub a
   const spot = nearestFree(witch.x + 16 * side, witch.y + 6);
   if (!spot) return;
   const back = m.habit;
-  if (m.perch) m.plan.push({hop: nearestFree(m.x, m.y + 12)});
+  if (m.perch) m.plan.push(hopDown(m));
   m.plan.push({walk: spot});
-  m.base = null; m.perch = false;
   m.arrive = () => {                          // a paw, offered very properly
     m.dir = 'down'; m.act = 'down_paw'; m.actUntil = G.t + 2.2; hearts.push({x: m.x, y: m.y - 24, t: G.t});
     m.habit = {...back, id: 'hello', anim: 'down_poise'}; m.until = G.t + 2.6;     // then back to something of her own
@@ -163,9 +167,8 @@ function yuukiHello(m) {
   const spot = nearestFree(witch.x + (pup.x > witch.x ? -16 : 16), witch.y + 6);
   if (!spot) return;
   const back = m.habit;
-  if (m.perch) m.plan.push({hop: nearestFree(m.x, m.y + 12)});
+  if (m.perch) m.plan.push(hopDown(m));
   m.plan.push({walk: spot});
-  m.base = null; m.perch = false;
   m.arrive = () => {
     m.dir = 'down'; m.happy = 1.8; hearts.push({x: m.x, y: m.y - 24, t: G.t}); hearts.push({x: m.x + 4, y: m.y - 28, t: G.t + .2});
     m.habit = {...back, id: 'hello', anim: 'down_idle'}; m.until = G.t + 2.4;
@@ -184,14 +187,18 @@ function mateTick(m, dt) {
     h.k = Math.min(1, h.k + dt / .32);
     m.x = h.from[0] + (h.to[0] - h.from[0]) * h.k;
     m.y = h.from[1] + (h.to[1] - h.from[1]) * h.k - Math.sin(h.k * Math.PI) * 7;
-    if (h.k >= 1) { m.y = h.to[1]; m.hop = null; }
+    if (h.k >= 1) {
+      m.y = h.to[1]; m.hop = null;
+      if (!m.plan.length && m.arrive) { const f = m.arrive; m.arrive = null; f(); }   // up on it this frame, not one later
+    }
     moving = true;
   } else if (m.path.length) {
     moving = step(m, dt, m.key === 'cat' ? 26 : 28);
   } else if (m.plan.length) {
     const s = m.plan.shift();
-    if (s.hop) { faceToward(m, s.hop[0] - m.x, s.hop[1] - m.y); m.hop = {from: [m.x, m.y], to: s.hop, k: 0}; }
-    else if (s.walk) m.path = findPath([m.x, m.y], s.walk) || [s.walk];
+    m.perch = false; m.base = null;               // off it now (the hop's z keeps it drawn over the furniture)
+    if (s.hop) { faceToward(m, s.hop[0] - m.x, s.hop[1] - m.y); m.hop = {from: [m.x, m.y], to: s.hop, k: 0, z: Math.max(m.y, s.hop[1], s.z || 0) + .3}; }
+    else if (s.walk) m.path = findPathAround([m.x, m.y], s.walk, m) || [s.walk];
     moving = true;
   } else if (m.arrive) {
     const f = m.arrive; m.arrive = null; f();
@@ -217,22 +224,46 @@ function mateAnim(m, anim, dt, pace) {
 const asleep = m => !m.plan.length && !m.path.length && !m.hop && m.happy <= 0 && m.habit && m.habit.anim === 'down_sleep';
 
 // ------------------------------------------------------------------ the pup who follows her naps if she stays a while
-function napTick() {
-  if (pup.mode === 'nap' && (witch.moving || G.zone !== 'cabin')) { pup.mode = 'follow'; pup.napping = false; pup.lift = 0; pup.path = []; return; }
+// She trots to the floor in front of it and hops in (the beds are solid: nobody
+// walks across them), and hops back out when she moves on.
+const BED_BASE = {grey: 132, blonde: 128};
+function napTick(dt) {
+  if (pup.bedHop) {                                        // on her way in, or out
+    const h = pup.bedHop;
+    h.k = Math.min(1, h.k + dt / .3);
+    pup.x = h.from[0] + (h.to[0] - h.from[0]) * h.k;
+    pup.y = h.from[1] + (h.to[1] - h.from[1]) * h.k;
+    pup.hy = Math.sin(h.k * Math.PI) * 6;
+    pup.lift = h.z - pup.y;                                // drawn over the bed all the way
+    if (h.k >= 1) { pup.bedHop = null; pup.hy = 0; pup.act = null; h.done(); }
+    return;
+  }
+  if (pup.mode === 'nap' && (witch.moving || G.zone !== 'cabin')) {
+    pup.napping = false; pup.path = []; pup.arrive = null;
+    const out = pup.inBed && G.zone === 'cabin' && nearestFree(pup.x, pup.y + 12);
+    if (!out) { pup.mode = 'follow'; pup.lift = 0; pup.inBed = false; return; }
+    bedHop(out, pup.y + pup.lift, () => { pup.mode = 'follow'; pup.lift = 0; pup.inBed = false; });
+    return;
+  }
   if (G.zone !== 'cabin' || pup.mode !== 'follow' || witch.still < 22 || pup.moving || G.busy || G.intro) return;
-  const bed = Z.beds[pup.key] || Z.beds.grey, path = findPath([pup.x, pup.y], bed);
+  const bed = Z.beds[pup.key] || Z.beds.grey, floor = nearestFree(bed[0], bed[1] + 12), path = floor && findPathAround([pup.x, pup.y], floor, pup);
   if (!path) return;
   pup.mode = 'nap'; pup.path = path;
-  pup.arrive = () => { pup.napping = true; pup.lift = 8; pup.dir = 'down'; };
+  pup.arrive = () => bedHop(bed, Math.max(pup.y, (BED_BASE[pup.key] || bed[1]) + .5), () => { pup.napping = true; pup.inBed = true; pup.lift = 8; pup.dir = 'down'; });
+}
+function bedHop(to, z, done) {
+  faceToward(pup, to[0] - pup.x, to[1] - pup.y);
+  pup.act = 'side_walk';
+  pup.bedHop = {from: [pup.x, pup.y], to, k: 0, z, done};
 }
 
 // ------------------------------------------------------------------ hooks game.js calls
 function cabinTick(dt) {
   for (const m of mates) mateTick(m, dt);          // in the cabin, or wherever the story has put them
-  napTick();
+  napTick(dt);
 }
 function cabinItems(items) {
-  for (const m of mates) items.push([m.base || m.y, () => drawMate(m)]);
+  for (const m of mates) items.push([m.base || (m.hop && m.hop.z) || m.y, () => drawMate(m)]);   // a hop: over what it's hopping on or off
   if (G.zone === 'home' && carImg && !G.noCar) items.push([CAR.base, () => drawCar('car_parked', CAR.x, CAR.base - 50)]);
 }
 
@@ -343,8 +374,9 @@ function spazTick(m, dt) {
     if (f.t < .8) return ['down_spaz', 0];
     f.t = 0;
     if (m.perch || !free(m.x, m.y)) {                       // off the furniture in one bound
-      f.step = 'leap'; m.perch = false; m.base = null;
-      m.hop = {from: [m.x, m.y], to: nearestFree(m.x, m.y + 12) || [m.x, m.y + 12], k: 0};
+      const d = hopDown(m);
+      f.step = 'leap'; m.hop = {from: [m.x, m.y], to: d.hop, k: 0, z: Math.max(m.y, d.hop[1], d.z || 0) + .3};
+      m.perch = false; m.base = null;
     } else f.step = 'hop';
   }
   if (f.step === 'leap') {
@@ -383,7 +415,7 @@ function spazTick(m, dt) {
   // ...and he stops dead, and has a wash
   if (f.t > .3 && !f.said && G.zone === 'cabin') {
     f.said = true;
-    if (!G.fitSeen || Math.random() < .35) { G.fitSeen = 1; bubble(oneOf(SPAZ_LINES), witch.x, witch.y - 60, 3); }
+    if ((!G.fitSeen || Math.random() < .35) && aside(oneOf(SPAZ_LINES), witch.x, witch.y - 60, 3)) G.fitSeen = 1;
   }
   if (f.t > 3.6) endSpaz(m);
   return ['down_groom', 1];
@@ -428,7 +460,7 @@ function barkTick(m, dt) {
   if (b.step === 'alert') {                                 // ears up: she's heard something
     if (b.t < .6) return ['side_walk', 0];
     b.step = 'bark'; b.t = 0;
-    if (!G.barkSeen || Math.random() < .35) { G.barkSeen = 1; bubble(oneOf(BARK_LINES), witch.x, witch.y - 60, 2.6); }
+    if ((!G.barkSeen || Math.random() < .35) && aside(oneOf(BARK_LINES), witch.x, witch.y - 60, 2.6)) G.barkSeen = 1;
     // Yuuki joins in, facing the same nothing; Queso, if he's awake, takes it badly
     if (G.zone === 'cabin' && pup.key === 'grey' && Math.random() < .5) {
       GOOF.barkFlip = m.flip;
@@ -481,7 +513,7 @@ function happyRub(m) {
 function startRub(m, h) {
   m.rub = {step: 'rub', t: 0, x0: m.x, span: h.rub, pass: 0, passes: 3 + Math.floor(Math.random() * 2)};
   m.dir = 'side'; m.flip = Math.random() < .5; m.act = null; m.happy = 0;
-  if (!G.rubSeen || Math.random() < .3) { G.rubSeen = 1; bubble(rubLine(m), witch.x, witch.y - 60, 3); }
+  if ((!G.rubSeen || Math.random() < .3) && aside(rubLine(m), witch.x, witch.y - 60, 3)) G.rubSeen = 1;
 }
 function rubTick(m, dt) {
   const r = m.rub;

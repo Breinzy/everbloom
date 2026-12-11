@@ -161,7 +161,7 @@ function trip() {
   pupLook('side_splat');
   puff(pup.x + (pup.flip ? 5 : -5), pup.y, 4);
   setPhase('tripped');
-  if (!GOOF.seen.trip) { GOOF.seen.trip = 1; setTimeoutGame(() => bubble('Yuuki tripped over her own paws. The ball kept going.', witch.x, witch.y - 60, 3), .4); }
+  if (!GOOF.seen.trip) setTimeoutGame(() => { if (aside('Yuuki tripped over her own paws. The ball kept going.', witch.x, witch.y - 60, 3)) GOOF.seen.trip = 1; }, .4);
 }
 // she tears off the wrong way, stops, looks about... oh! there it is
 function wrongWay(ux, uy) {
@@ -193,7 +193,7 @@ function flop(tired) {
   if (tired) {
     YU.throws = 0; YU.tiredAt = 5 + Math.floor(Math.random() * 3); YU.tiredUntil = G.t + 50;
     YU.next = Math.max(YU.next, G.t + 180 + Math.random() * 120);
-    setTimeoutGame(() => bubble('Yuuki is happily worn out.', pup.x, pup.y - 34, 3), .6);
+    setTimeoutGame(() => aside('Yuuki is happily worn out.', pup.x, pup.y - 34, 3), .6);
   }
   setPhase('rest');
 }
