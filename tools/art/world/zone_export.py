@@ -953,6 +953,9 @@ def main(out):
         save_icon("dm_" + m, DM.sit(m), 4)
     for n in DM.KEEPSAKES:                                         # Hazel's keepsakes, from his stash
         save_icon("ks_" + n, DM.keepsake(n))
+    from world import gifts as GF
+    for n, f in {**GF.ICONS, **GF.WORLD}.items():                 # the ranch friends' gifts, the fox's hole, the way-arrow
+        save_icon(n, f())
     # the fish at 1x too, for the aquarium and the catch, drawn in the canvas
     atlas, rects = pack({n: FI.sprite(n) for n in FI.ORDER} | {n: TK.sprite(n) for n in ["castle", "kelp", "shell", "chest"]}, 256)
     atlas.save(os.path.join(out, "icons", "fish.png"), optimize=True)
