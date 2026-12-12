@@ -368,10 +368,9 @@ function drawDrive() {
   drawPassenger(cx, cy - f);
   drawDriver(cx, cy - f);
 }
-// Alec, up front beside her on the far side, a head taller: his dark quiff, a brow over a brown eye, his
-// leather jacket open on a white tee
-const PASSENGER = ['..lll..', '.lbbbl.', 'bbbaxxa', 'bbaaagq', 'cbaaaaa', '.csssa.', '.dyyd..'];
-const PASSENGER_PAL = {l: '#7a563e', b: '#583c2e', c: '#402a24', x: '#2c1e1c', a: '#f6d6c0', g: '#3a2824', q: '#f6d6c0', s: '#d2ac9a', d: '#362e32', y: '#ececf0'};
+// Alec, up front beside her on the far side, a head taller: short brown hair, a brown eye, his red flannel
+const PASSENGER = ['..llbb.', '.lbbbbb', 'bbbaaaa', 'bbaaagq', 'cbaaaa.', '.csssa.', '.dkdd..'];
+const PASSENGER_PAL = {l: '#966a4c', b: '#704c38', c: '#52362c', a: '#f6d6c0', g: '#4a322a', q: '#f6d6c0', s: '#d2ac9a', d: '#b84640', k: '#542c30'};
 function drawPassenger(cx, cy) {
   grid(PASSENGER, cx + 34, cy + 18, PASSENGER_PAL);
 }
