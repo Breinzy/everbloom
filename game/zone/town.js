@@ -96,11 +96,11 @@ const FOLK = {
     shut: "Theo's window is dark. Someone's snoring very small snores.",
   },
   mari: {
-    name: 'Marin', job: 'the vet', home: 'clinic',
+    name: 'Nora', job: 'the vet', home: 'clinic',
     sched: [[8, 12, 'clinic_door'], [12, 14, 'paddock'], [14, 18, 'clinic_door'], [18, 21, 'bench_e']],
     loves: ['dewberry', 'moonbloom', 'honey'], likes: ['carrot', 'radish', 'lavender', 'berries'],
     lines: [
-      ["Hi! I'm Marin, the vet. And this must be Yuuki! What a healthy coat.",
+      ["Hi! I'm Nora, the vet. And this must be Yuuki! What a healthy coat.",
        "Welcome! If any creature needs looking after, you'll find me here."],
       ['You took in a fox kit? Good for you. Keep it warm and keep it fed.',
        'Most of my patients are hedgehogs. Very prickly about check-ups.',

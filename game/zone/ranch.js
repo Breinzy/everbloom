@@ -681,7 +681,7 @@ const BLOOM = [
    tale: '"When I was a boy, its petals drifted all the way down to my jetty," Bram says. "I\'d scoop them out of the water and wonder where they came from." He looks away a moment. "Good to see them again."',
    look: ['Pink blossom! Petals drift across the green when the wind blows.', 'The bees have found it already.']},
   {title: 'Taller than the barn', text: 'The Everbloom is a grand tree again, with a cosy hollow in its trunk.',
-   tale: '"Have you noticed?" Marin asks. "Every animal at your ranch is glossier and happier than any I see at the clinic. The old vet I trained under swore Hazel was a real hedge-witch, and that the Everbloom\'s magic rubs off on the friends who live under it. I used to think he was teasing."',
+   tale: '"Have you noticed?" Nora asks. "Every animal at your ranch is glossier and happier than any I see at the clinic. The old vet I trained under swore Hazel was a real hedge-witch, and that the Everbloom\'s magic rubs off on the friends who live under it. I used to think he was teasing."',
    look: ['A grand tree again, taller than the barn. There\'s a cosy hollow in its trunk.', 'Its roots hug the ground like it never wants to leave.']},
   {title: 'The Everbloom', text: 'The Everbloom stands as tall as it ever did. Its petals drift over the whole ranch.',
    tale: 'Theo comes running with a box of lanterns. "It\'s the biggest tree in the whole valley again! Can I hang these in it? Please?" Now they glow every night. And deep in the hollow, something glints…',

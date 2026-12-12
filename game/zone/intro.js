@@ -1,7 +1,7 @@
 // ------------------------------------------------------------------ how she came here: a new game's opening
 // Five little scenes, tap to go on (or Skip):
 //   her flat in the city on a wet night; a letter under the door the next
-//   morning, from Marin, the vet in Bramblebrook; the drive north; Marin
+//   morning, from Nora, the vet in Bramblebrook; the drive north; Nora
 //   meeting her at the ranch at dusk; the first night in the cabin.
 // Then the game begins in the cabin, at 7 the next morning on the valley's clock.
 // The scenes are zones (the flat, the ranch, the cabin), with the sky and the
@@ -16,7 +16,7 @@ const DRIVE = 14;                       // seconds on the road
 
 const MARI_LETTER = `Dear friend,
 
-I’m Marin, the vet in Bramblebrook. I hope you don’t mind a letter from someone you’ve never met.
+I’m Nora, the vet in Bramblebrook. I hope you don’t mind a letter from someone you’ve never met.
 
 At the edge of Whisperwood there’s an old ranch that has stood empty for years. Its keeper, Hazel, was the closest thing this valley had to a witch: she brewed treats in a big old cauldron, and every animal for miles came when she called. When she left, they scattered into the woods, and they’ve been lost and hungry ever since.
 
@@ -33,9 +33,9 @@ const BEATS = [
   {text: 'She read it three times. Then she started packing.', go: packing},
   {scene: 'drive', text: 'Everything that mattered fit into one little car.'},
   {text: 'The city gave way to fields, and the fields to forest.', drive: DRIVE * .5},
-  {scene: 'ranch', sky: 'dusk', who: 'Marin', text: 'You made it! I’m Marin. Welcome to Everbloom Ranch.', go: arrive},
-  {who: 'Marin', text: 'The key was under the flowerpot, but I wanted to see you in. The animals out there have waited a long time for someone kind.', go: keyGiven},
-  {who: 'Marin', text: 'Get some rest. Come and find me in Bramblebrook when you’re settled.', go: mariGoes},
+  {scene: 'ranch', sky: 'dusk', who: 'Nora', text: 'You made it! I’m Nora. Welcome to Everbloom Ranch.', go: arrive},
+  {who: 'Nora', text: 'The key was under the flowerpot, but I wanted to see you in. The animals out there have waited a long time for someone kind.', go: keyGiven},
+  {who: 'Nora', text: 'Get some rest. Come and find me in Bramblebrook when you’re settled.', go: mariGoes},
   {scene: 'cabin', sky: 'night', text: 'Boxes everywhere. A fire in the grate. Everyone far too tired to unpack.', go: firstNight},
   {text: 'Welcome home.', big: true},
 ];
@@ -232,7 +232,7 @@ function packing() {
 function arrive() {
   walkTo(312, 215, () => { witch.dir = 'side'; witch.flip = false; });
   const b = mates[0];
-  if (b) { b.plan = [{walk: nearestFree(330, 222)}]; b.arrive = () => { b.act = 'down_paw'; b.actUntil = G.t + 1.8; hearts.push({x: b.x, y: b.y - 24, t: G.t}); }; }   // a paw for Marin
+  if (b) { b.plan = [{walk: nearestFree(330, 222)}]; b.arrive = () => { b.act = 'down_paw'; b.actUntil = G.t + 1.8; hearts.push({x: b.x, y: b.y - 24, t: G.t}); }; }   // a paw for Nora
 }
 function keyGiven() {
   hearts.push({x: witch.x, y: witch.y - 58, t: G.t + .2});

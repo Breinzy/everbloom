@@ -439,7 +439,7 @@ $('#gift-ok').addEventListener('click', () => {
   if (G.giftNC) { G.giftNC = null; return; }                       // a newcomer at the ranch (ranch.js) has its own card
   const k = G.giftFor || 'fox', A = ANIMALS[k];
   G.giftFor = null;
-  if (k === 'goat') toast("Rescued: Marin's goat kid", "She lives in Marin's paddock in Bramblebrook now.", A.icon);
+  if (k === 'goat') toast("Rescued: Nora's goat kid", "She lives in Nora's paddock in Bramblebrook now.", A.icon);
   else toast(`Rescued: ${A.name.toLowerCase()}`, 'It is waiting for you at the ranch. New seeds are in your bag!', A.icon);
 });
 

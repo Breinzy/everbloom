@@ -8,12 +8,12 @@
 
 const MAIL = {
   welcome: {from: 'June', icon: 'seed_radish',
-    text: 'Hello, neighbour!\n\nI’m June, I keep the flower cart in Bramblebrook. Marin told me someone kind had moved into Everbloom Ranch, ' +
+    text: 'Hello, neighbour!\n\nI’m June, I keep the flower cart in Bramblebrook. Nora told me someone kind had moved into Everbloom Ranch, ' +
           'and I couldn’t wait to say hello.\n\nHere are a few seeds from my glasshouse to get your garden going. Radishes are quick, ' +
           'and carrots are a bunny’s favourite.\n\nCome and find me in town once the lane is clear. I’ll be the one talking to the daisies.',
     ps: 'P.S. Hazel’s strawberry patch is still growing by your house! She used to bake honey-berry tarts for the foxes in Whisperwood.',
     gifts: {seed_radish: 3, seed_carrot: 3}},
-  fox: {from: 'Marin', icon: 'honey', after: () => rescued('fox'),
+  fox: {from: 'Nora', icon: 'honey', after: () => rescued('fox'),
     text: 'Theo says he saw a fox kit at your ranch, and now the whole of Bramblebrook knows. You’ve made a little boy very happy, and a vet too.\n\n' +
           'The brambles on the south lane are gone, so come down and see us! The clinic is just off the square.\n\n' +
           'Here’s some honey from the hives behind the clinic. Hazel’s bees, once upon a time.',

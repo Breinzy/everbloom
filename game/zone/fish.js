@@ -46,7 +46,7 @@ const FISH = {
   mistwhisker:  {name: 'Mistwhisker', water: 'lake', times: 'm', weather: ['fog'], rarity: 'legendary', size: [60, 100], price: 420, special: true,
                  note: 'A ghost of a catfish, with whiskers like morning mist.', hint: 'Bram says it only rises from the lake on a foggy morning.'},
   frostfin:     {name: 'Frostfin', water: 'lake', times: 'n', weather: ['snow'], rarity: 'legendary', size: [30, 50], price: 450, special: true,
-                 note: 'Its fins are feathers of frost.', hint: 'Marin read that it comes up to the lake on snowy nights. Only in winter.'},
+                 note: 'Its fins are feathers of frost.', hint: 'Nora read that it comes up to the lake on snowy nights. Only in winter.'},
   // the sea, at Gull Cove
   sardine:      {name: 'Sardine', water: 'sea', times: 'man', rarity: 'common', size: [10, 20], price: 6, note: 'Never goes anywhere without the family.'},
   mackerel:     {name: 'Mackerel', water: 'sea', times: 'ma', rarity: 'common', size: [25, 40], price: 24, note: 'Tiger stripes and a silver tummy.'},
