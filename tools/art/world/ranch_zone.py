@@ -576,8 +576,6 @@ def export(out, write, pack, glints, water_grid, butterflies, entry_check=True):
                  "field": [HS.FIELD[0] + OX, HS.FIELD[1], HS.FIELD[2] + OX, HS.FIELD[3]]},
         "cauldron": {"at": [kx + 10 + OX, ky + 6], "r": 16, "stand": [kx + 9 + OX, ky + 30], "bubble": [kx + 10 + OX, ky + 3]},
         "basket": [pl["den"][0] + 13, pl["den"][1] + 31],
-        "aquarium": {"at": [HS.TANK[0] + 17 + OX, HS.TANK[1] + 12], "r": 18, "stand": [HS.TANK[0] + 17 + OX, HS.TANK[1] + 42],
-                     "water": [HS.TANK[0] + HS.TANK_WATER[0] + OX, HS.TANK[1] + HS.TANK_WATER[1], HS.TANK_WATER[2], HS.TANK_WATER[3]]},
         "spots": spots(pl, "South: Bramblebrook, the little town by the brook."),
         "butterflies": butterflies,
         "glimmer": [[300 + OX, 60, 410 + OX, 250, ["#fff8d0", "#ffe08a"], 10], [360, 400, 620, 540, ["#fff8d0", "#ffd6e8"], 8]],
@@ -621,7 +619,7 @@ def export(out, write, pack, glints, water_grid, butterflies, entry_check=True):
     free = write(out, "home", ground, sprites, zone)
     for bd in beds:
         assert free(bd["stand"]), f"bed stand {bd['stand']} is blocked"
-    assert free(zone["cauldron"]["stand"]) and free(zone["aquarium"]["stand"])
+    assert free(zone["cauldron"]["stand"])
     for k, m in gmeta.items():
         assert m["stand"] and m["tag"] and free(m["stand"]), f"patch {k}: no way to its tag {m}"
     seen = reachable(grid, START)

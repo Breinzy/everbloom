@@ -17,7 +17,7 @@ import random
 
 from PIL import Image
 
-from world import town as T, ranch as R
+from world import town as T, ranch as R, homestead as HS
 from world.paint import rgba, mix, shade
 
 W, H = 195, 422
@@ -30,6 +30,7 @@ DIVF = DIV + 5                # its face starts here
 FLOOR1 = DIVF + WALL          # the kitchen's floor starts here
 FRONT = 374                   # the front wall's top edge: the kitchen's floor ends here
 GAP = (150, 176)              # the doorway between the rooms
+TANK = (154, 292)             # the aquarium's top left, in the kitchen by the right wall
 DOOR = (84, 110)              # the front door
 
 VOID = (30, 22, 32)
@@ -879,6 +880,7 @@ def build():
         "c_plant": plant(), "c_plant_big": plant(True), "c_counter": counter(), "c_stove": stove(), "c_dresser": dresser(),
         "c_table": table(), "c_seat_l": chair(), "c_seat_r": chair(True), "c_bowls": bowls(), "c_coats": coat_rack(),
         "c_chest": chest(), "c_box1": box(20, 16), "c_box2": box(16, 13, LILAC), "c_box3": box(14, 11, BLUE),
+        "tank_home": HS.aquarium(),
     }
     for i in range(3):
         sprites[f"c_fire{i}"] = fire(i)
@@ -921,6 +923,8 @@ def build():
     put("c_seat_r", tx + 34, ty - 2, block=(tx + 34, ty + 12, tx + 44, ty + 21))
     put("c_coats", 64, FRONT - 40, block=(66, FRONT - 6, 78, FRONT - 1))
     put("c_plant_big", W - SIDE - 20, FRONT - 30, block=(W - SIDE - 16, FRONT - 6, W - SIDE - 6, FRONT - 1))
+    ax, ay = TANK                                                   # the aquarium, on its table against the right wall
+    put("tank_home", ax, ay, block=(ax + 2, ay + 25, ax + 31, ay + 28))
     # boxes she hasn't unpacked yet: gone once she has
     put("c_box1", 124, FRONT - 38, block=(124, FRONT - 26, 143, FRONT - 22), box=1)
     put("c_box2", 144, FRONT - 32, block=(144, FRONT - 22, 159, FRONT - 19), box=2)

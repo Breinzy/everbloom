@@ -317,11 +317,6 @@ def build(wild=True):
     prop("cauldron", caul, kx, ky)
     blockers.append(("ellipse", kx + caul.width // 2, ky + caul.height - 2, caul.width // 2, 3))
     prop("shrooms_c", F.mushroom_cluster(5, "pink"), kx + 24, ky + 10)
-    tx, ty = HS.TANK
-    tank = HS.aquarium()
-    shade(ground, (tx - 1, ty + tank.height - 5, tx + tank.width + 1, ty + tank.height + 1), (.8, .82, .88))
-    prop("tank_home", tank, tx, ty)
-    blockers.append(("rect", tx + 2, ty + tank.height - 5, tx + tank.width - 3, ty + tank.height - 2))
     bx, by = HS.PET_BED
     sprites["petbed"] = render(S.BED, S.BED_PAL)
     props.append({"sprite": "petbed", "x": bx, "y": by, "base": by - 40})

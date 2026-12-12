@@ -870,6 +870,8 @@ def cabin(out):
         "entries": {"door": {"witch": [door_x, CB.FRONT - 9], "pup": [door_x + 14, CB.FRONT - 14], "dir": "up"},
                     "start": {"witch": [60, by + 30], "pup": [76, by + 34], "dir": "down"}},
         "beds": {"grey": [157, by + 41], "blonde": [175, by + 37], "cat": [80, by - 1]},
+        "aquarium": {"at": [CB.TANK[0] + 17, CB.TANK[1] + 12], "r": 18, "stand": [CB.TANK[0] + 17, CB.TANK[1] + 42],
+                     "water": [CB.TANK[0] + HS.TANK_WATER[0], CB.TANK[1] + HS.TANK_WATER[1], HS.TANK_WATER[2], HS.TANK_WATER[3]]},
         "pane": [74, CB.TOP + 9, 87, CB.TOP + 31, 80, CB.TOP + 20],       # the window's middle panes, where the rain runs
         # the walk cells each moving box takes up, freed once she unpacks it
         "boxes": {str(n): gate_cells(CB.W, CB.H, blockers, solid, [b]) for n, b in extra["boxes"].items()},

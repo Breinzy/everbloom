@@ -43,9 +43,8 @@ BEDS = [(48 + c * 28, 274 + r * 24) for r in range(4) for c in range(4)]
 OPEN = 6                                             # beds dug at the start; the rest open as friends are rescued
 ORDER = [5, 6, 9, 10, 4, 7, 8, 11, 1, 2, 13, 14, 0, 3, 12, 15]   # which bed opens next: from the middle out
 
-TANK = (198, 168)                                    # the aquarium on its table, by the house, top left
-TANK_WATER = (3, 6, 28, 10)                          # where the fish swim, inside the sprite
-CAULDRON = (244, 172)                                # top left
+TANK_WATER = (3, 6, 28, 10)                          # where the fish swim, inside the aquarium sprite (it lives in the cabin now)
+CAULDRON = (217, 135)                                # top left: Hazel's old cauldron, round the side of the house
 PET_BED = (126, 204)
 HIVE = (356, 150)                                    # centre x, base
 BERRY = (330, 192)                                   # berry bush top left
@@ -340,18 +339,13 @@ def build():
             sprites[f"{crop}{n_}"] = K.stage(crop, n_)
     sprites["cloud"] = cloud()
 
-    # the cauldron and the aquarium, by the porch
+    # Hazel's cauldron, on its flagstones round the side of the house (the aquarium is indoors, in the cabin)
     kx, ky = CAULDRON
     caul = render(S.CAULDRON, S.CAULDRON_PAL)
     shade(ground, (kx - 2, ky + 14, kx + caul.width + 2, ky + 20), (.8, .82, .88))
     prop("cauldron", caul, kx, ky)
     blockers.append(("ellipse", kx + caul.width // 2, ky + caul.height - 2, caul.width // 2, 3))
-    prop("shrooms_c", F.mushroom_cluster(5, "pink"), kx + 24, ky + 10)
-    tx, ty = TANK
-    tank = aquarium()
-    shade(ground, (tx - 1, ty + tank.height - 5, tx + tank.width + 1, ty + tank.height + 1), (.8, .82, .88))
-    prop("tank_home", tank, tx, ty)
-    blockers.append(("rect", tx + 2, ty + tank.height - 5, tx + tank.width - 3, ty + tank.height - 2))
+    prop("shrooms_c", F.mushroom_cluster(5, "pink"), kx - 15, ky + 10)
     bx, by = PET_BED
     sprites["petbed"] = render(S.BED, S.BED_PAL)
     props.append({"sprite": "petbed", "x": bx, "y": by, "base": by - 40})   # flat: always under whoever naps on it
