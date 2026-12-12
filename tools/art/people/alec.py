@@ -1,18 +1,17 @@
-"""Alec, who came up to the cabin with her: short, messy brown hair, a
-stubbly jaw, blue eyes, a slate-navy hoodie with its drawstrings out, dark
-jeans and white trainers. He's 5'9", so he stands a little taller than her
-(`tall`: a row more in the chest and two in the legs)."""
+"""Alec, who came up to the cabin with her: short, messy brown hair swept
+across his forehead, clean shaven, brown eyes, a slate-navy hoodie with its
+drawstrings out, dark jeans and white trainers. He's 5'9", so he stands a
+little taller than her (`tall`: a row more in the chest and two in the
+legs)."""
 from people.rig import Folk, pad, at, BLINK, SMILE, IDLE_FRONT
 
 PAL = {
     # skin (fair)
     "a": (246, 214, 192), "e": (230, 184, 164), "f": (236, 160, 154), "k": (186, 98, 100), "r": (206, 148, 122),
-    # stubble, a soft shadow over the jaw
-    "s": (210, 172, 154), "S": (180, 140, 126),
     # hair (mid brown)
     "l": (150, 106, 76), "b": (112, 76, 56), "c": (82, 54, 44), "x": (58, 38, 34),
-    # eyes (blue)
-    "g": (64, 118, 196), "z": (170, 206, 246),
+    # eyes: the same as everyone's in the valley, a dark brown pupil
+    "g": (74, 50, 42),
     "i": (60, 40, 46), "o": (247, 248, 250), "O": (214, 224, 248),
     # hoodie, its drawstrings, jeans, trainers
     "d": (80, 98, 140), "D": (58, 72, 110), "q": (110, 130, 172), "y": (236, 238, 244),
@@ -22,66 +21,67 @@ PAL = {
     "v": (176, 86, 74), "V": (128, 58, 54),
 }
 
-# short and messy: a few tufts sticking up, the fringe falling forward in
-# points over his forehead, short at the sides with his ear showing
+# short and messy: a few tufts sticking up, the fringe swept across from a
+# patch of forehead on his right, short at the sides with his ear showing.
+# The two blank rows on top keep the face where the rig expects it.
 FRONT = pad([
-    ".......b..l..b",
-    "....bbblbllbbbb.b",
-    "...bllbbllbbbbbbbb",
-    "..bbllbbbbbbblbbbbb",
-    "..bblbbbbbbbbbbbbbbc",
-    "..cbbbbbbbbbbbbbbbbc",
-    "..cbbcbbbbcbbbbcbbc",
-    "..cbcbbcbbcbbcbbbcc",
-    "..ccbacbaabacabbcc",
+    "",
+    "",
+    "........l.b.b",
+    ".....bbbllbbbbb",
+    "...bbbllbbbbbbbb",
+    "..bbllbbbbbbbbbbbc",
+    "..cbbbbbbbbbcbbbbc",
+    "..cbaabbbbbbbcbbbc",
+    "..caaaabbbcbbbcbcc",
     "..ccaccaaaccccaac",
     "..caiiiaaiiiiaef",
-    "..ccizgeezgoiaeff",
-    "...caggfeggoaeff",
-    "...caaaeeaaaaef",
-    "...ssaseesasss",
-    "....sSsssssSs",
-    ".....sSSSSs",
+    "..cciooeeoooiaeff",
+    "...eaogfegooaeff",
+    "...eaooeeooaaef",
+    "....aaaaaaaaae",
+    ".....aaaaaaae",
+    "......eeeee",
     "........ee",
 ], 20)
 
 SIDE = pad([
-    ".........b..l",
-    ".......bbllbbbbb",
-    "....bbbbllbbbbbbbb",
-    "...lbbbbbbbbbbbbbbb",
-    "...lbbcbbbbbbcbbbbbc",
-    "..bbcbbbbbbbbbbbbbbc",
-    "..bcbacbbbbbbbcbbbbc",
-    "...cbbaaecbbbbbbbbbc",
-    "...caaaaacccbbbbbbbc",
+    "",
+    "",
+    "...........l.b",
+    "........bbllbbbb",
+    ".....bbbllbbbbbbb",
+    "...bbllbbbbbbbbbbb",
+    "..bbbbbbbbbbbcbbbbc",
+    "...cbbaabbbbbbbbbbc",
+    "...caaaaacbcbbbbbbc",
     "...aiiaiiiibbffbbbc",
     "...iOOaaogoaefffbc",
     "...aogeeogeeeffbbc",
     "...eogfeeeeeeebc",
-    "...seeaaaaaaaec",
-    "....ssassssss",
-    ".....sSSSSs",
+    "...aeeaaaaaaaec",
+    "....aaaaaaaaa",
+    ".....eeeeee",
 ], 21)
 
 BACK = pad([
-    "........b..l..b",
-    "......bbbllbbbbbb",
+    "",
+    "",
+    ".........l.b.b",
+    "......bbbllbbbbb",
     ".....bbllllbbbbbbb",
     "....bblllbbbbbbbbbb",
-    "...bblbbllbbbbbbbbbb",
-    "...bbbbbbbcbbbbbcbbb",
-    "...bbbbcbbcbbcbbcbbb",
-    "...bbbbcbbcbbcbbbcbb",
-    "...bbbcbbcbbbcbbbcbb",
-    "...bcbcbbcbbbbcbbcbb",
-    "...bccbbbcbbbbcbbbcb",
-    "..fbccbbcbbbbbcbbbbf",
+    "...bbbllbbbbbbcbbbbb",
+    "...bbbbbbbcbbbcbbbbb",
+    "...bbbbcbbcbbbbcbbbb",
+    "...bbcbbbcbbbbbcbbbb",
+    "...bbcbbbcbbbbcbbbcb",
+    "..fbbcbbcbbbbbcbbcbf",
     "..ffcbbbcbbbcbbcbbff",
-    "...fcbbbbbbccbbbbbcf",
-    "....ccbbbbbcbbbbcc",
-    ".....cccbbbbbbccc",
-    ".......cacacaca",
+    "...fccbbbbbcbbbbbccf",
+    ".....ccbbbbcbbbbcc",
+    "......ccbbbbbbbcc",
+    "........cacacac",
     ".........aaaa",
 ], 22)
 
@@ -103,6 +103,8 @@ TORSO_FRONT = [
     ".pppP..PppP.",
 ]
 
+# from the side the jeans sit inside the line of the hoodie's back and step
+# in again to the legs (the rig's stock hips stick out behind)
 TORSO_SIDE = [
     "..eeqqq....",
     ".qqqdddqd..",
@@ -113,10 +115,10 @@ TORSO_SIDE = [
     "..DDDDDddD.",
     "..ddddddDD.",
     ".DqDqDqDqD.",
-    ".pppppppppP",
-    ".ppppppppPP",
-    ".ppppppppPP",
-    "..pppppPPP.",
+    ".ppppppPP..",
+    ".ppppppPP..",
+    ".pppppPPP..",
+    "..ppppPP...",
 ]
 
 TORSO_BACK = [
@@ -163,7 +165,7 @@ SITGRIN = [dict(sit=True, bob=0, armL="down", armR="down", eyes="joy"), dict(sit
 EXTRA = {"sit": ("down", SIT, [700, 300, 450, 150]), "grin": ("down", GRIN, [600, 600]), "sitgrin": ("down", SITGRIN, [600, 600]), "read": ("down", READ, [1400, 1400, 1400, 500]),
          "doze": ("down", DOZE, [1300, 1300]), "hug": ("side", HUG, [500, 500])}
 
-# His face: kind blue eyes under straight brows, and an easy, lopsided grin.
+# His face: kind eyes under straight brows, and an easy, lopsided grin.
 FACE = {
     "down": {
         "open": {11: at(7, "kk")},
