@@ -2,7 +2,7 @@
 stubbly jaw, blue eyes, a slate-navy hoodie with its drawstrings out, dark
 jeans and white trainers. He's 5'9", so he stands a little taller than her
 (`tall`: a row more in the chest and two in the legs)."""
-from people.rig import Folk, pad, at, BLINK, SMILE
+from people.rig import Folk, pad, at, BLINK, SMILE, IDLE_FRONT
 
 PAL = {
     # skin (fair)
@@ -158,7 +158,9 @@ DOZE = [dict(sit=True, bob=0, head=1, armL="down", armR="down", eyes="blink"),
         dict(sit=True, bob=1, head=1, armL="down", armR="down", eyes="blink")]
 HUG = [dict(bob=0, legN="under", legF="under", armN="hug", armF="down", eyes="joy"),
        dict(bob=1, legN="under", legF="under", armN="hug", armF="down", eyes="joy")]
-EXTRA = {"sit": ("down", SIT, [700, 300, 450, 150]), "read": ("down", READ, [1400, 1400, 1400, 500]),
+GRIN = [dict(IDLE_FRONT[0], eyes="joy"), dict(IDLE_FRONT[2], eyes="joy")]
+SITGRIN = [dict(sit=True, bob=0, armL="down", armR="down", eyes="joy"), dict(sit=True, bob=1, armL="down", armR="down", eyes="joy")]
+EXTRA = {"sit": ("down", SIT, [700, 300, 450, 150]), "grin": ("down", GRIN, [600, 600]), "sitgrin": ("down", SITGRIN, [600, 600]), "read": ("down", READ, [1400, 1400, 1400, 500]),
          "doze": ("down", DOZE, [1300, 1300]), "hug": ("side", HUG, [500, 500])}
 
 # His face: kind blue eyes under straight brows, and an easy, lopsided grin.

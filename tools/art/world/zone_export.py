@@ -850,7 +850,6 @@ def cabin(out):
         "spots": [
             sp("bed", [27, by + 8], 20, [50, by + 36], "Your bed, with the patchwork quilt. The pups think it's theirs.",
                night="Your bed, with the patchwork quilt. It's late; it looks very inviting."),
-            sp("note", [49, by - 1], 7, [52, by + 18], "The note from the moving box, propped against the lamp."),
             sp("window", [81, CB.TOP + 20], 16, [81, by + 14], "The woods, the garden, and the sky.",
                night="Stars over the woods. Somewhere out there, an owl."),
             sp("books", [111, by - 14], 13, [111, by + 16], "Books about plants, books about animals, and one very well-read mystery."),
