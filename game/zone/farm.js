@@ -247,6 +247,7 @@ function farmItems(items, t) {
     const [lx, ly] = Z.logMouth;
     items.push([ly + 10, () => { sprite('blanket', lx - 30, ly + 2); sprite('tart', lx - 20, ly + 1); }]);
     if (G.foxOut) items.push([ly + 11, () => sprite(G.t - G.foxOut > 1.2 ? 'fox_joy' : 'fox_open', lx - 6, ly - 14)]);
+    if (mgOn('fox')) MG.items(items, t);                           // peeking over the log (games.js)
   }
 }
 const DROP = ['..k..', '.kWk.', 'kWwBk', 'kwBBk', '.kkk.'];
@@ -403,17 +404,11 @@ function pupFarmHint() {
 // ------------------------------------------------------------------ the fox kit, lured out at dusk
 function lureAtLog() {
   const say = txt => bubble(txt, witch.x, witch.y - 60, 3.4);
-  if (!has('tart')) { say("It's hiding. A honey-berry tart might coax it out."); return; }
+  if (!paid('fox') && !has('tart')) { say("It's hiding. A honey-berry tart might coax it out."); return; }
   if (!has('blanket')) { say('It needs somewhere soft to curl up, too. Your pink blanket is still packed in a box in the cabin.'); return; }
   if (!night()) { say('Foxes come out at dusk. Come back after sunset, or nap in your bed till then.'); return; }
-  G.busy = true;
-  take('tart', 1);
-  G.lure = true;
-  say('A tart, and somewhere warm to curl up…');
-  setTimeoutGame(() => { G.eyes = true; }, 1.2);
-  setTimeoutGame(() => { G.eyes = false; G.foxOut = G.t; }, 2.6);
-  setTimeoutGame(() => { for (let k = 0; k < 3; k++) hearts.push({x: Z.logMouth[0] - 2 + k * 4, y: Z.logMouth[1] - 18, t: G.t + k * .2}); }, 3.6);
-  setTimeoutGame(() => rescue('fox'), 4.6);
+  pay('fox');
+  foxGame();                                                       // peekaboo (games.js)
 }
 function rescue(animal) {
   if (save.rescued.includes(animal)) return;

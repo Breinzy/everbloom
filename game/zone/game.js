@@ -1239,6 +1239,7 @@ function update(dt) {
   cabinTick(dt);
   ballTick(dt);
   quirkTick(dt);
+  mgTick(dt);
   introTick(dt);
   areaTick();
   if (G.areaAt && G.t - G.areaAt > 2.4) { show('#area', false); G.areaAt = 0; }

@@ -1,16 +1,18 @@
 'use strict';
 // The wild friends after the fox kit, each rescued a different way:
 //   the bunny     (Clover Meadow)   untangle: a carrot crunch calms it, then
-//                                   she snips the knots in the old netting
+//                                   she snips the knots in the old netting,
+//                                   while it's still
 //   the hedgehog  (Clover Meadow,   comfort: out on the cold grass after dark,
 //                  after dark)      curled tight; a blanket and a pumpkin pie,
-//                                   and a quiet wait, and it uncurls
-//   the goat kid  (Mistpine Ridge)  coax: stuck up on the rocks; three carrots
-//                                   and it hops down, ledge by ledge, then
-//                                   trots home to Nora in Bramblebrook
+//                                   and she hums along with its breathing
+//   the goat kid  (Mistpine Ridge)  coax: stuck up on the rocks; three carrots,
+//                                   tossed onto steady rocks, and it hops down
+//                                   ledge by ledge, then trots home to Nora
 //   the red panda (Mistpine Ridge)  climb: clinging to a bough of the old
 //                                   pine; a melon parfait at the foot of the
-//                                   tree and down it comes
+//                                   tree, and the pups kept quiet, and down it comes
+// Each rescue's little game is in games.js.
 // Rescued friends live at the ranch (the goat kid in Nora's paddock).
 // Loaded after farm.js and town.js; shares the page's globals.
 
@@ -40,7 +42,7 @@ function wildItems(items, t) {
         const k = G.t - st.t, f = Math.min(1, k / 1.4), hop = Math.abs(Math.sin(f * Math.PI * 3)) * 5;
         items.push([y + 1, () => feet('bunny_joy', x + f * 12, y + f * 2 - hop)]);
       } else {
-        const shiver = !st.phase && Math.floor(t * 5) % 7 === 0 ? 1 : 0;
+        const shiver = !st.phase ? (Math.floor(t * 5) % 7 === 0 ? 1 : 0) : bunnyWriggling(st) ? Math.round(Math.sin(t * 40)) : 0;
         items.push([y, () => {
           if (st.phase === 'eat') feet('treat_crunch', x + 13, y + 1);
           feet('bunny_tangled', x + shiver, y);
@@ -49,11 +51,12 @@ function wildItems(items, t) {
     }
     const h = R('hedgehog');
     if (h && !rescued('hedgehog') && (night() || W_.hedgehog)) {
-      const st = W_.hedgehog || {}, [x, y] = h.at, k = st.phase ? G.t - st.t : 0;
+      const st = W_.hedgehog || {}, [x, y] = h.at;
       let name = 'hog_ball', dx = Math.floor(t * 6) % 2;             // shivering
-      if (st.phase === 'comfort') {
-        dx = k < 1.4 ? dx : 0;
-        name = k < 2.8 ? 'hog_ball' : k < 4 ? 'hog_teary' : k < 5.2 ? 'hog_open' : 'hog_joy';
+      if (st.phase === 'game') {                                     // uncurling as she hums (games.js)
+        const n = st.n || 0;
+        dx = n ? 0 : dx;
+        name = n < 2 ? 'hog_ball' : n < 3 ? 'hog_teary' : n < 4 ? 'hog_open' : 'hog_joy';
       }
       items.push([y, () => {
         if (st.phase) { feet('blanket', x, y + 3); feet('treat_pie', x + (h.face === 'right' ? 15 : -15), y + 2); }
@@ -62,42 +65,20 @@ function wildItems(items, t) {
     }
     const g = R('goat');
     if (g && !rescued('goat')) {
-      const st = W_.goat || {}, L = g.ledges, rock = props.find(p => p.sprite === 'goat_rocks');
-      let [x, y] = L[0], name = Math.floor(t / 3.6) % 3 === 2 && (t % 3.6) < .6 ? 'goat_bleat' : 'goat_teary', key = rock ? rock.base + 1 : y;
-      if (st.phase === 'coax') {
-        const k = G.t - st.t, hop = Math.min(L.length - 1, Math.max(0, Math.floor((k - .8) / .8)));
-        name = 'goat_open';
-        if (k > .8 && k < .8 + .8 * (L.length - 1)) {
-          const f = ((k - .8) % .8) / .8, [ax, ay] = L[hop], [bx, by] = L[Math.min(L.length - 1, hop + 1)];
-          x = ax + (bx - ax) * f; y = ay + (by - ay) * f - Math.sin(f * Math.PI) * 9;
-          name = 'goat_joy';
-        } else if (k >= .8 + .8 * (L.length - 1)) {
-          const f = ease((k - .8 - .8 * (L.length - 1)) / .9), [ax, ay] = L[L.length - 1];
-          x = ax + (st.to[0] - ax) * f; y = ay + (st.to[1] - ay) * f - Math.abs(Math.sin(f * Math.PI * 3)) * 2;
-          name = f >= 1 ? 'goat_joy' : 'goat_open';
-          key = y;
-        }
-        if (k < .8 + .8 * (L.length - 1) && hop >= L.length - 2) key = Math.max(key, y);
+      if (mgOn('goat')) MG.items(items, t);                         // hopping down (games.js)
+      else if (!W_.goat) {
+        const rock = props.find(p => p.sprite === 'goat_rocks'), [x, y] = g.ledges[0];
+        const name = Math.floor(t / 3.6) % 3 === 2 && (t % 3.6) < .6 ? 'goat_bleat' : 'goat_teary';
+        items.push([rock ? rock.base + 1 : y, () => feet(name, x, y)]);
       }
-      items.push([key, () => feet(name, x, y)]);
-      if (st.phase === 'coax') items.push([witch.y + .1, () => feet('treat_carrot', witch.x + 7, witch.y - 14)]);
     }
     const p = R('redpanda');
     if (p && !rescued('redpanda')) {
-      const st = W_.redpanda || {}, tree = props.find(q => q.sprite === 'old_pine'), [bx, by] = p.bough, [fx, fy] = p.foot;
-      let x = bx, y = by, name = 'panda_teary';
-      if (st.phase === 'climb') {
-        const k = G.t - st.t, tx = p.trunk[0] - 8;
-        name = 'panda_open';
-        if (k < 1) { /* looking down at the parfait */ }
-        else if (k < 2.4) { const f = ease((k - 1) / 1.4); x = bx + (tx - bx) * f; y = by - Math.abs(Math.sin(f * Math.PI * 4)); }
-        else if (k < 4.6) { const f = ease((k - 2.4) / 2.2); x = tx + (fx - tx) * f; y = by + (fy - by) * f; }
-        else { x = fx; y = fy; name = k > 5.2 ? 'panda_joy' : 'panda_open'; }
+      if (mgOn('redpanda')) MG.items(items, t);                     // creeping down (games.js)
+      else if (!W_.redpanda) {
+        const tree = props.find(q => q.sprite === 'old_pine'), [x, y] = p.bough;
+        items.push([tree ? tree.base + 1 : y, () => feet('panda_teary', x, y)]);
       }
-      items.push([tree ? tree.base + 1 : y, () => {
-        if (st.phase === 'climb') feet('treat_parfait', p.foot[0] + 14, p.foot[1]);
-        feet(name, x, y);
-      }]);
     }
   }
   if (Z.homes) {                                                   // friends at home on the ranch
@@ -136,29 +117,22 @@ function wildItems(items, t) {
 // sparkles on the knots she still has to snip
 function drawWildFx(t) {
   const st = W_.bunny;
-  if (st && st.phase === 'eat') for (const [x, y] of st.knots) drawSparkle(x, y, t + x * .1, true);
+  if (st && st.phase === 'eat' && Z.id === 'meadow') {
+    if (bunnyWriggling(st)) for (const [x, y] of st.knots) { dot(x - 1, y, '#e05a6a'); dot(x + 1, y, '#e05a6a'); dot(x, y - 1, '#e05a6a'); dot(x, y + 1, '#e05a6a'); dot(x, y, '#ffffff'); }
+    else for (const [x, y] of st.knots) drawSparkle(x, y, t + x * .1, true);
+  }
+  if (MG && MG.fx && Z.id === MG.zone) MG.fx(t);
 }
 
 // ------------------------------------------------------------------ tapping them
 function wildTap(x, y) {
   if (!Z.rescues && !Z.goatPen) return false;
-  const st = W_.bunny;
-  if (st && st.phase === 'eat') {                                  // snipping the knots
-    let i = -1, bd = 9;
-    st.knots.forEach(([kx, ky], j) => { const d = Math.hypot(x - kx, y - ky); if (d < bd) { bd = d; i = j; } });
-    if (i >= 0) {
-      const b = R('bunny'), go = () => snip(i);
-      if (Math.hypot(witch.x - b.stand[0], witch.y - b.stand[1]) > 12) walkTo(b.stand[0], b.stand[1], () => { faceTo(b); setTimeoutGame(go, .1); });
-      else go();
-      return true;
-    }
-  }
   for (const k of ['bunny', 'hedgehog', 'goat', 'redpanda']) {
     const r = R(k);
     if (!r || rescued(k)) continue;
     if (k === 'hedgehog' && !night() && !W_.hedgehog) continue;    // asleep in the leaves by day (that's a spot)
     if (!near(x, y, [r.at[0], r.at[1] - 8], r.r) && !(k === 'redpanda' && near(x, y, [r.trunk[0], r.trunk[1] - 16], 16))) continue;
-    if (W_[k] && W_[k].phase) { if (k === 'bunny') bubble('Tap the knots to snip them loose.', witch.x, witch.y - 60, 2.6); return true; }
+    if (W_[k] && W_[k].phase) return true;
     walkTo(r.stand[0], r.stand[1], () => { faceTo(r); setTimeoutGame(() => approach(k), .2); });
     return true;
   }
@@ -191,7 +165,7 @@ function tracked(k, how) {
 }
 
 // what each rescue costs; once paid it stays paid, even across a reload
-const COST = {bunny: ['crunch', 1], hedgehog: ['pie', 1], goat: ['carrot', 3], redpanda: ['parfait', 1]};
+const COST = {fox: ['tart', 1], bunny: ['crunch', 1], hedgehog: ['pie', 1], goat: ['carrot', 3], redpanda: ['parfait', 1]};
 const paid = k => (save.tut.paid || []).includes(k);
 function pay(k) {
   if (paid(k)) return;
@@ -205,43 +179,25 @@ function approach(k) {
     tracked('bunny', 'Brew a carrot crunch at home to calm it.');
     if (!afford('bunny')) { say(save.tut.bunnySeen ? "It's still too frightened to let you close. A carrot crunch might calm it." : "A bunny, all tangled up in old garden netting! It's too frightened to let you near."); save.tut.bunnySeen = 1; persist(); return; }
     pay('bunny');
-    W_.bunny = {phase: 'eat', t: G.t, knots: R('bunny').knots.map(p => p.slice())};
-    hearts.push({x: R('bunny').at[0], y: R('bunny').at[1] - 22, t: G.t});
-    say("It's nibbling the carrot crunch… Gently now, tap the knots to snip them loose.", 4);
+    bunnyGame();
   }
   if (k === 'hedgehog') {
     tracked('hedgehog', 'Brew a pumpkin pie at home, and come back after dark.');
     if (!afford('hedgehog')) { say(save.tut.hogSeen ? "It's too cold to uncurl. A warm pumpkin pie and something soft might help." : "A hedgehog, curled up tight and shivering. It's cold, and very shy."); save.tut.hogSeen = 1; persist(); return; }
     pay('hedgehog');
-    G.busy = true;
-    W_.hedgehog = {phase: 'comfort', t: G.t};
-    say('A warm pie, and your soft blanket… Now stay very still.', 3.6);
-    setTimeoutGame(() => say('…', 1.6), 2.4);
-    setTimeoutGame(() => { const [x, y] = R('hedgehog').at; for (let i = 0; i < 3; i++) hearts.push({x: x - 4 + i * 4, y: y - 16, t: G.t + i * .2}); }, 5.2);
-    setTimeoutGame(() => { G.busy = false; rescue('hedgehog'); }, 6.4);
+    hogGame();
   }
   if (k === 'goat') {
     tracked('goat', "Goats love carrots. Bring three, and coax it down.");
     if (!afford('goat')) { say(save.tut.goatSeen ? "It daren't jump. Goats love carrots: three might tempt it down." : "A goat kid, stuck up on the rocks! It hopped up, and now it daren't hop down."); save.tut.goatSeen = 1; persist(); return; }
     pay('goat');
-    G.busy = true;
-    const r = R('goat');
-    const last = r.ledges[r.ledges.length - 1];
-    W_.goat = {phase: 'coax', t: G.t, to: [witch.x + (last[0] < witch.x ? -13 : 13), witch.y + 1]};
-    say('Here, little one! Carrots!', 2.4);
-    const down = .8 + .8 * (r.ledges.length - 1) + .9;
-    setTimeoutGame(() => { for (let i = 0; i < 3; i++) hearts.push({x: witch.x + 10 + i * 4, y: witch.y - 30, t: G.t + i * .2}); }, down + .1);
-    setTimeoutGame(() => { G.busy = false; goatHome(); }, down + 1.4);
+    goatGame();
   }
   if (k === 'redpanda') {
     tracked('redpanda', 'Brew a melon parfait at home: Felix has the seeds now. Leave it at the foot of the old pine.');
     if (!afford('redpanda')) { say(save.tut.pandaSeen ? "It's too scared to climb down. Something sweet at the foot of the tree, maybe a melon parfait?" : "A red panda, clinging to a branch way up high! It's too scared to climb down."); save.tut.pandaSeen = 1; persist(); return; }
     pay('redpanda');
-    G.busy = true;
-    W_.redpanda = {phase: 'climb', t: G.t};
-    say('A melon parfait, right here at the bottom…', 3);
-    setTimeoutGame(() => { const [x, y] = R('redpanda').foot; for (let i = 0; i < 3; i++) hearts.push({x: x - 4 + i * 4, y: y - 24, t: G.t + i * .2}); }, 5.2);
-    setTimeoutGame(() => { G.busy = false; rescue('redpanda'); }, 6.4);
+    pandaGame();
   }
 }
 function snip(i) {
@@ -249,8 +205,9 @@ function snip(i) {
   if (!st || st.phase !== 'eat' || !st.knots[i]) return;
   const [x, y] = st.knots.splice(i, 1)[0];
   fx.puffs.push({x, y, t: G.t, c: '#a8d8a8'});
-  if (st.knots.length) { say(['Snip!', 'Snip! One more…'][Math.min(1, 2 - st.knots.length)], 1.4); return; }
+  if (st.knots.length) { say(st.knots.length > 1 ? 'Snip!' : 'Snip! One more…', 1.4); return; }
   W_.bunny = {phase: 'free', t: G.t};
+  mgEnd();
   G.busy = true;
   say('Snip! Free!', 1.8);
   const [bx, by] = R('bunny').at;

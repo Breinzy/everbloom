@@ -94,6 +94,9 @@ img { image-rendering: pixelated; }
 #title span { display: block; margin-top: 8px; font: 400 16px/21px 'Pixelify Sans', sans-serif; }
 #bar { position: absolute; left: 14px; right: 14px; bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 #hintbar { flex: 1; max-width: 330px; margin: 0 auto; padding: 8px 12px; background: rgba(59, 29, 58, .82); border-radius: 12px; color: var(--paper); font-size: 13px; line-height: 17px; font-weight: 700; text-align: center; }
+#hintbar .pips { display: flex; justify-content: center; gap: 5px; margin-top: 5px; }
+#hintbar .pips i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 246, 232, .28); }
+#hintbar .pips i.on { background: #f7a8c4; box-shadow: 0 0 0 2px rgba(247, 168, 196, .35); }
 #touch { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255, 255, 255, .45); border: 2px solid rgba(255, 255, 255, .9); pointer-events: none; }
 #sheet { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; max-height: 600px; display: flex; flex-direction: column; padding: 12px 12px 12px 14px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
 .sheet-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 2px dashed #e3cdbb; }
@@ -445,6 +448,7 @@ img { image-rendering: pixelated; }
 <script src="fish.js"></script>
 <script src="shop.js"></script>
 <script src="wild.js"></script>
+<script src="games.js"></script>
 <script src="ranch.js"></script>
 <script src="dormouse.js"></script>
 <script src="gifts.js"></script>

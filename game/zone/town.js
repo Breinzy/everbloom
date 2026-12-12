@@ -450,6 +450,7 @@ function give(k, item) {
 function rescueLine() {
   const n = G.found.length;
   if (save.rescued.includes('fox')) return 'The fox kit lives with you now. More friends are out there, waiting.';
+  if (G.done && typeof paid === 'function' && paid('fox')) return 'Nearly there! Go back to the hollow log after sunset and finish.';
   if (G.done) return 'Brew a honey-berry tart at home, then leave it by the hollow log after sunset.';
   return n === 3 ? 'All three clues found. Follow Yuuki!' : `${n} of 3 clues found in Whisperwood.`;
 }
