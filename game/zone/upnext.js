@@ -98,6 +98,7 @@ function nxGet(item) {
 const RESCUE_MEET = {
   bunny: 'Someone is caught in old garden netting, in the bramble corner of Clover Meadow, south of town.',
   hedgehog: 'Out on the cold grass in Clover Meadow, after dark. By day it sleeps under a leaf pile by the hedge.',
+  fawn: 'Small hoofprints by the Misty Reeds at the lake, going into the reeds. Tap them.',
   redpanda: 'Look up in the old pine on Mistpine Ridge, east of the lake. Somebody\'s stuck!',
 };
 const RESCUE_LURE = {
@@ -141,6 +142,8 @@ function rescueIdea() {
   if (!k || !zone || !nxReach(zone)) return null;
   const A = ANIMALS[k], L = LURES.find(l => l.animal === k), r = zones[zone].Z.rescues[k], who = lc(A.name), dark = k === 'hedgehog' && !night() ? ', after dark' : '';
   if (!save.met.includes(k)) return {key: 'meet:' + k, icon: 'paw', text: `Someone needs help in ${nxPlace(zone)}${dark}`, zone, at: r.at, plain: RESCUE_MEET[k]};
+  if (k === 'fawn') return {key: 'play:fawn', icon: A.icon, text: 'Find the fawn in the reeds', zone, at: r.at,
+    plain: 'Tap its hoofprints by the Misty Reeds. Watch for its ears over the reeds, and tap that clump. Lose it? Pika will sniff it out.'};
   if (paid(k)) return {key: 'back:' + k, icon: A.icon, text: `Go back to the ${who}`, zone, at: r.at, plain: `The ${who} in ${nxPlace(zone)} is nearly ready to come home.`};
   if (has(L.id)) return {key: 'take:' + k, icon: L.id, text: `Take the ${lc(L.name)} to the ${who}${dark}`, zone, at: r.at, plain: RESCUE_LURE[k]};
   return lureIdea(L, k);

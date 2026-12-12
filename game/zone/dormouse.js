@@ -306,6 +306,7 @@ function dmRescueTip() {
   if (!k) return null;
   const A = ANIMALS[k], L = LURES.find(l => l.animal === k), where = A.where;
   if (!save.met.includes(k)) return {text: `I keep hearing about someone small who needs help, in ${where}. Maybe go and have a look?`};
+  if (k === 'fawn') return {text: 'The fawn in the Misty Reeds wants to play hide-and-seek. Watch for its ears! Pika will help.'};
   if (paid(k)) return {text: `The ${lower2(A.name)} in ${where} is nearly ready to come home. Go back and see!`};
   if (has(L.id)) return {text: `You've got a ${lower2(L.name)}! Take it to the ${lower2(A.name)} in ${where}.`};
   const miss = Object.entries(L.needs).filter(([i, n]) => countOf(i) < n);

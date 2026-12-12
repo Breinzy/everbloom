@@ -12,7 +12,7 @@
 //   the red panda (Mistpine Ridge)  climb: clinging to a bough of the old
 //                                   pine; a melon parfait at the foot of the
 //                                   tree, and the pups kept quiet, and down it comes
-// Each rescue's little game is in games.js.
+// Each rescue's little game is in games.js (the fawn's, with its reeds, in fawn.js).
 // Rescued friends live at the ranch (the goat kid in Nora's paddock).
 // Loaded after farm.js and town.js; shares the page's globals.
 
@@ -266,6 +266,7 @@ function friendsHtml() {
     else if (k === 'fox') line = rescueLine();
     else if (!met) line = `Someone in ${A.where}…`;
     else if (paid(k)) line = `Nearly there! Go back to ${A.where.split(',')[0]} and finish.`;
+    else if (k === 'fawn') line = 'Hide-and-seek in the Misty Reeds. Watch for its ears!';
     else if (k === 'goat') line = has('carrot', 3) ? 'You have three carrots. Go and coax her down!' : 'Bring three carrots to Mistpine Ridge.';
     else line = has(lure.id) ? `You have a ${lure.name.toLowerCase()}! Take it to ${A.where}.` : `Brew a ${lure.name.toLowerCase()} at the cauldron.`;
     return `<div class="friend${met || done ? '' : ' locked'}"><div class="tile sm">${img(A.icon, .75, met || done ? '' : 'sil')}</div>` +

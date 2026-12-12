@@ -13,6 +13,7 @@
 //                 rock with a crack, trickling grit, wobbles, and it won't go
 //   the red panda shush the pups: it creeps down the pine to the parfait, but
 //                 Yuuki and Pika are so excited; tap whichever is about to bark
+//   the fawn      hide-and-seek in the reeds at the lake (fawn.js, with its art)
 // While a game is on, every tap in the world goes to it (she stays put), and
 // the hint bar says what to do, with a pip for each step. Leaving the place
 // puts it away; what she brought stays paid for (wild.js), so she can come back.
@@ -40,6 +41,7 @@ function mgSay(text, secs = 2.2) { if (G.t < MG.sayAt) return; MG.sayAt = G.t + 
 function mgTick(dt) {
   if (!MG) return;
   if (Z.id !== MG.zone || G.fade) { mgAbort(); return; }
+  for (const d of [pup, tag]) if (d.act && d.actUntil && G.t > d.actUntil) { d.act = null; d.actUntil = 0; }   // a hush or a yip, over
   if (MG.tick) MG.tick(dt);
 }
 const _tapWorldMG = tapWorld;

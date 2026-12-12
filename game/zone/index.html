@@ -93,7 +93,8 @@ img { image-rendering: pixelated; }
 #title b { display: block; font: 400 44px/48px 'Pixelify Sans', sans-serif; }
 #title span { display: block; margin-top: 8px; font: 400 16px/21px 'Pixelify Sans', sans-serif; }
 #bar { position: absolute; left: 14px; right: 14px; bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-#hintbar { flex: 1; max-width: 330px; margin: 0 auto; padding: 8px 12px; background: rgba(59, 29, 58, .82); border-radius: 12px; color: var(--paper); font-size: 13px; line-height: 17px; font-weight: 700; text-align: center; }
+/* its own row, just over the buttons: squeezed in between them, a phone only had room for a word a line */
+#hintbar { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); max-width: 330px; margin: 0 auto; padding: 8px 12px; background: rgba(59, 29, 58, .82); border-radius: 12px; color: var(--paper); font-size: 13px; line-height: 17px; font-weight: 700; text-align: center; }
 #hintbar .pips { display: flex; justify-content: center; gap: 5px; margin-top: 5px; }
 #hintbar .pips i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 246, 232, .28); }
 #hintbar .pips i.on { background: #f7a8c4; box-shadow: 0 0 0 2px rgba(247, 168, 196, .35); }
@@ -460,6 +461,7 @@ img { image-rendering: pixelated; }
 <script src="pups.js"></script>
 <script src="lostdogs.js"></script>
 <script src="pack.js"></script>
+<script src="fawn.js"></script>
 <script src="forage.js"></script>
 <script src="bundles.js"></script>
 <script src="asks.js"></script>

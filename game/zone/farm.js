@@ -32,19 +32,20 @@ const ANIMALS = {
   fox:      {name: 'Fox kit', where: 'Whisperwood', icon: 'fox'},
   bunny:    {name: 'Bunny', where: 'Clover Meadow', icon: 'a_bunny'},
   hedgehog: {name: 'Hedgehog', where: 'Whisperwood, after dark', icon: 'a_hedgehog'},
-  fawn:     {name: 'Fawn', where: 'Lakeside', icon: 'a_fawn', soon: true},
+  fawn:     {name: 'Fawn', where: 'Lakeside', icon: 'a_fawn'},
   owl:      {name: 'Owl', where: 'the Old Oak, at night', icon: 'a_owl', soon: true},
   redpanda: {name: 'Red panda', where: 'Mistpine Ridge', icon: 'a_redpanda'},
   stag:     {name: 'White stag', where: 'the Moonlit Glade', icon: 'a_stag', soon: true},
 };
-// friends whose rescue isn't built yet stay out of the cauldron and the journal
-const lureReady = l => !ANIMALS[l.animal].soon;
+// friends whose rescue isn't built yet stay out of the cauldron and the journal, and so
+// does a friend won round by playing, not by a lure (game: the fawn, fawn.js)
+const lureReady = l => !ANIMALS[l.animal].soon && !l.game;
 // Each lure wins one friend's trust; each friend's gift unlocks the next lure's crops.
 const LURES = [
   {id: 'tart', name: 'Honey-berry tart', animal: 'fox', needs: {strawberry: 3, honey: 1}, gift: {seed_strawberry: 3}, beds: 2},
   {id: 'crunch', name: 'Carrot crunch', animal: 'bunny', needs: {carrot: 3, radish: 2}, gift: {seed_pumpkin: 2}, beds: 2},
   {id: 'pie', name: 'Pumpkin pie', animal: 'hedgehog', needs: {pumpkin: 1, strawberry: 2}, gift: {seed_lavender: 2, seed_sunflower: 2}, beds: 2},
-  {id: 'posy', name: 'Meadow posy', animal: 'fawn', needs: {lavender: 2, sunflower: 2}, gift: {seed_dewberry: 2, seed_moonbloom: 2}, beds: 2},
+  {id: 'posy', name: 'Meadow posy', animal: 'fawn', needs: {}, game: true, gift: {seed_dewberry: 2, seed_moonbloom: 2}, beds: 2},   // hide-and-seek instead
   {id: 'moontea', name: 'Moon tea', animal: 'owl', needs: {moonbloom: 2, lavender: 1, honey: 1}, gift: {seed_honeymelon: 1}, beds: 2},
   {id: 'parfait', name: 'Melon parfait', animal: 'redpanda', needs: {honeymelon: 1, dewberry: 3}, gift: {seed_starlily: 1}, beds: 2},
   {id: 'wreath', name: 'Starlight wreath', animal: 'stag', needs: {starlily: 2, moonbloom: 2, sunflower: 2}, gift: {}, beds: 0},
@@ -468,7 +469,7 @@ function openSeeds(i) {
   G.seedBed = i;
 }
 function usedIn(item) {
-  return LURES.filter(l => l.needs[item] && lureReady(l)).map(l => save.met.includes(l.animal) ? `${l.name} (for the ${ANIMALS[l.animal].name.toLowerCase()})` : `${l.name} (for someone in ${ANIMALS[l.animal].where})`)
+  return LURES.filter(l => lureReady(l) && l.needs[item]).map(l => save.met.includes(l.animal) ? `${l.name} (for the ${ANIMALS[l.animal].name.toLowerCase()})` : `${l.name} (for someone in ${ANIMALS[l.animal].where})`)
     .concat(DISHES.filter(d => d.needs[item] || (d.needs.anyfish && FOOD_FISH.includes(item))).map(d => d.name));
 }
 function itemDetail(item) {
@@ -617,7 +618,7 @@ function emptyBed() {
   });
   return best;
 }
-const brewable = () => LURES.some(l => save.met.includes(l.animal) && !save.rescued.includes(l.animal) && !has(l.id) &&
+const brewable = () => LURES.some(l => lureReady(l) && save.met.includes(l.animal) && !save.rescued.includes(l.animal) && !has(l.id) &&
                                        Object.entries(l.needs).every(([item, n]) => has(item, n)));
 const TIPS = [
   {key: 'walk', text: 'Tap anywhere to walk', at: () => [witch.x, witch.y - 58], when: () => idleFor(1.5), done: () => G.walked, secs: 9},
