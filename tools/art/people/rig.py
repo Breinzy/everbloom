@@ -38,11 +38,15 @@ class Folk:
     this much lower; legs: and its legs are this much shorter (so its torso
     is drop - legs rows shorter too). skirt: raised knees go under it.
     face: {view: {"open"|"blink"|"joy": {row: pixels}}}, the villager's own
-    eyes and mouth, resting, blinking and smiling (see `face_on`)."""
+    eyes and mouth, resting, blinking and smiling (see `face_on`). tall: a
+    grown-up taller than the witch stands this many rows taller (see `taller`).
+    lap: what shows below the hips when they sit (see `seated`), from the
+    torso's left edge down to the feet. extra: their own animations beyond
+    walk and idle, {name: (view, cycle, ms)}."""
 
     def __init__(self, key, name, pal, head, torso, behind=None, leg=None, band=None, foot=None,
                  sleeve=0, sleeve_keys=None, sleeve_side=None, drop=0, legs=0, skirt=False, far=None, top=None,
-                 face=None):
+                 face=None, tall=0, lap=None, extra=None):
         self.key, self.name, self.pal = key, name, pal
         self.head, self.torso, self.behind = head, torso, behind or {}
         self.leg = leg or {}
@@ -54,6 +58,8 @@ class Folk:
         self.far = dict(FAR, **(far or {}))
         self.top = top or {}
         self.face = face or {}
+        self.tall = tall
+        self.lap, self.extra = lap, extra or {}
         for view, (rows, _, _) in head.items():
             check(rows, f"{key} head {view}")
         for view, (rows, _, _) in torso.items():
@@ -324,6 +330,8 @@ def side(folk, p):
     return c.rows()
 
 
+S.ARM_POSES.setdefault("hug", ((-3, 3), (-8, 4)))      # an arm round someone in front
+
 # ------------------------------------------------------------------ cycles
 WALK_FRONT = [
     dict(bob=0, legL="knee_mid", legR="stand", armL="down", armR="down"),
@@ -357,7 +365,57 @@ CYCLES = {
 TIMING = {"walk": 150, "idle": [700, 300, 450, 150]}
 
 
+def taller(rows, at):
+    """Stretches a finished frame upwards: each row in `at` (top first) is
+    drawn twice, and everything above it moves up a row. The feet stay put."""
+    out = list(rows)
+    for y in sorted(at):
+        assert not out[0].strip(".") , "no room above the head to grow"
+        out = out[1:y + 1] + [out[y]] + out[y + 1:]
+    return out
+
+
+def stretch_rows(folk, view, p):
+    """Where a tall villager grows: a row mid-chest, then the thighs."""
+    bob = p.get("bob", 0) + folk.drop
+    chest = TORSO_AT[view][1] + bob + 4
+    hip = (35 + SY if view == "side" else OY + F.HIP_Y) + p.get("bob", 0)
+    rows = [chest, hip + 1, hip + 3, hip + 5][:folk.tall]
+    return rows
+
+
+# ------------------------------------------------------------------ sitting, from the front
+BOOK = ["vooVoov", "vvvVvvv", "vvvVvvv"]
+PAGE = ["voVooov", "vvvVvvv", "vvvVvvv"]
+
+
+def seated(folk, p):
+    """Sitting on a chair, a sofa or a bench, facing us: the body as it stands
+    down to the hips, lowered onto the seat, then `folk.lap` (thighs coming
+    towards us, knees, shins to the floor). The lap stays put while the body
+    above it breathes. p["head"] dips the head (dozing); p["book"] puts an
+    open book in their hands."""
+    q = dict(p, legL="stand", legR="stand")
+    rows = front(folk, q)
+    if folk.tall:
+        rows = taller(rows, stretch_rows(folk, "down", q)[:1])
+    trows, tdx, tdy = folk.torso["down"]
+    tx, ty = TORSO_AT["down"][0] + tdx, TORSO_AT["down"][1] + tdy
+    cut = ty + len(trows) - 1 + p.get("bob", 0)        # the torso's last row
+    lap_y = FEET_Y - len(folk.lap) + 1
+    drop = lap_y - (ty + len(trows) - 1)
+    c = Canvas(CELL_W, CELL_H)
+    c.stamp(rows[:cut], 0, drop)
+    c.stamp(folk.lap, tx, lap_y)
+    if p.get("book"):
+        c.stamp(PAGE if p["book"] == "turn" else BOOK, tx + 2, lap_y - 4)
+    return c.rows()
+
+
 def frame(folk, view, p):
-    if view == "side":
-        return side(folk, p)
-    return front(folk, p, back=view == "up")
+    if p.get("sit"):
+        return seated(folk, p)
+    rows = side(folk, p) if view == "side" else front(folk, p, back=view == "up")
+    if folk.tall:
+        rows = taller(rows, stretch_rows(folk, view, p))
+    return rows

@@ -42,6 +42,9 @@ def build():
         for (view, anim), cycle in rig.CYCLES.items():
             ids = [add(render(rig.frame(f, view, p), f.pal)) for p in cycle]
             anims[f"{view}_{anim}"] = {"ms": rig.TIMING[anim], "frames": ids}
+        for anim, (view, cycle, ms) in f.extra.items():
+            ids = [add(render(rig.frame(f, view, p), f.pal)) for p in cycle]
+            anims[f"{view}_{anim}"] = {"ms": ms, "frames": ids}
         folk[f.key] = {"name": f.name, "anims": anims, "portrait": {e: portrait(f, e) for e in ("open", "joy")}}
     cols = 16
     rows = (len(cells) + cols - 1) // cols
