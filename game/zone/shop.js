@@ -4,7 +4,7 @@
 // Felix buys anything she grows, finds, catches or cooks, and sells seeds
 // for the crops she's already growing, plus bits for the aquarium. Fish
 // dishes are cooked in the cauldron, and sell for more than what went in.
-// The aquarium sits by the farmhouse porch: put fish in it from the bag, take them
+// The aquarium sits in the cabin kitchen: put fish in it from the bag, take them
 // out again, and watch them swim (in the world too, small).
 // Loaded after fish.js.
 
