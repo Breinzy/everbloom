@@ -53,15 +53,15 @@ SIDE = pad([
     ".....bbbllbbbbbbb",
     "...bbllbbbbbbbbbbb",
     "..bbbbbbbbbbbcbbbbc",
-    "...cbbaabbbbbbbbbbc",
-    "...caaaaacbcbbbbbbc",
-    "...aiiaiiiibbffbbbc",
-    "...iOOaaogoaefffbc",
-    "...aogeeogeeeffbbc",
-    "...eogfeeeeeeebc",
-    "...aeeaaaaaaaec",
-    "....aaaaaaaaa",
-    ".....eeeeee",
+    "...cbbbbbbcbbbbbbbc",
+    "...caccaaaccbbbbbbc",
+    "....aaaaaiiibbbbbbc",
+    "....aiiaiOOOibfffbc",
+    "....iOOaaogobbfffbc",
+    "....aogeeogeeeffbbc",
+    "....eogfeeeeeecbbc",
+    "....eeeaaaaaaae",
+    ".....eaaaaaaee",
 ], 21)
 
 BACK = pad([
@@ -165,17 +165,21 @@ SITGRIN = [dict(sit=True, bob=0, armL="down", armR="down", eyes="joy"), dict(sit
 EXTRA = {"sit": ("down", SIT, [700, 300, 450, 150]), "grin": ("down", GRIN, [600, 600]), "sitgrin": ("down", SITGRIN, [600, 600]), "read": ("down", READ, [1400, 1400, 1400, 500]),
          "doze": ("down", DOZE, [1300, 1300]), "hug": ("side", HUG, [500, 500])}
 
-# His face: kind eyes under straight brows, and an easy, lopsided grin.
+# His face: kind eyes under straight brows, and an easy, closed-mouth smile
+# (no teeth) with his cheeks gone rosy.
 FACE = {
     "down": {
         "open": {11: at(7, "kk")},
         "blink": BLINK["down"],
-        "joy": {**SMILE["down"], 11: at(6, "kook"), 12: at(7, "kk")},
+        "joy": {**SMILE["down"], 10: at(4, "faaeeaaaf"), 11: at(6, "kkkk")},
     },
     "side": {
         "open": {11: at(5, "kf")},
         "blink": BLINK["side"],
-        "joy": {**SMILE["side"], 10: at(8, "k"), 11: at(5, "kkk")},
+        # drawn whole rather than on the shared smile: shut eyes up where his
+        # open ones sit, a gap between them, a rosy cheek under the near one
+        "joy": {6: at(4, "aaaaaaaa"), 7: at(4, "aiiaaiiaa"), 8: at(4, "iaaaiaai"),
+                9: at(4, "aaaeeffeee"), 10: at(4, "eaafeeeeee"), 11: at(4, "ekkkaaaaaae")},
     },
 }
 
