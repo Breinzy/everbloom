@@ -66,6 +66,19 @@ img { image-rendering: pixelated; }
 .hours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .hours .btn.sm { min-height: 38px; padding: 4px 0; font-size: 14px; }
 .hours + .lede.small { margin-top: 12px; }
+#map { position: absolute; left: 0; right: 0; bottom: 92px; width: max-content; margin: 0 auto; padding: 10px 12px 12px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#map-title { display: flex; align-items: center; gap: 8px; }
+#map-art { position: relative; margin: 8px auto 0; font-size: 12px; }
+#map-art .mapimg { display: block; width: 100%; height: 100%; }
+.mplace { position: absolute; transform: translate(-50%, -50%); padding: .15em .55em; font: 400 1em/1.2 'Pixelify Sans', sans-serif; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; box-shadow: 0 2px 0 var(--ink); white-space: nowrap; cursor: pointer; }
+.mplace.small { font-size: .85em; padding: .05em .45em; }
+.mplace.here { background: #ffd6e4; }
+.mplace.shut { background: #efe2d0; color: #8d7b8a; border-color: #8d7b8a; border-style: dashed; box-shadow: none; }
+.mplace:active { transform: translate(-50%, calc(-50% + 1px)); }
+.mplace { display: inline-flex; align-items: center; gap: .3em; }
+.mpin { width: 1.15em; height: 1.15em; animation: pinbob 1.3s ease-in-out infinite; }
+@keyframes pinbob { 50% { transform: translateY(-2px); } }
+#map-note { margin: 8px 2px 0; min-height: 34px; font-size: 13px; line-height: 17px; font-weight: 800; color: var(--muted); }
 .chapter { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 2px dashed #ead8cc; }
 .chapter:last-child { border-bottom: 0; }
 .chapter .pic { flex: 0 0 64px; display: flex; justify-content: center; align-items: flex-end; height: 58px; }
@@ -378,6 +391,11 @@ img { image-rendering: pixelated; }
 
   <div id="reel" class="panel hide" role="status"><b id="reel-name">Fish on!</b><small>Tap, tap, tap to reel it in!</small><div class="meter"><div id="reel-bar"></div></div></div>
 
+  <div id="map" class="panel hide" role="dialog" aria-labelledby="map-title">
+    <div class="sheet-head"><b id="map-title"><img src="icons/map.png" alt="" width="32" height="26">The valley</b><button id="map-x" class="x" aria-label="Close">✕</button></div>
+    <div id="map-art"></div>
+    <p id="map-note"></p>
+  </div>
   <div id="sheet" class="panel hide" role="dialog" aria-labelledby="sheet-title">
     <div class="sheet-head"><b id="sheet-title"></b><button id="sheet-x" class="x" aria-label="Close">✕</button></div>
     <div id="sheet-body"></div>
@@ -386,6 +404,7 @@ img { image-rendering: pixelated; }
   <div id="bar">
     <button id="journal" class="round" aria-label="Rescue journal"><img src="icons/book.png" alt="" width="36" height="33"><span id="found" class="badge">0/3</span></button>
     <button id="bag" class="round" aria-label="Bag"><img src="icons/bag.png" alt="" width="36" height="29"></button>
+    <button id="mapbtn" class="round" aria-label="Map of the valley"><img src="icons/map.png" alt="" width="38" height="31"></button>
     <div id="hintbar" class="hide"></div>
     <button id="sniff" class="round" aria-label="Ask Yuuki to sniff"><img src="icons/paw.png" alt="" width="33" height="33"></button>
   </div>
@@ -440,6 +459,7 @@ img { image-rendering: pixelated; }
 <script src="lore.js"></script>
 <script src="mail.js"></script>
 <script src="sleep.js"></script>
+<script src="map.js"></script>
 <script src="intro.js"></script>
 <script src="dev.js"></script>
 </body>
