@@ -914,6 +914,7 @@ function show(el, on) {
   if (!s && !on && e.classList.contains('hide')) return;     // already gone: don't fade it out all over again
   ui.set(e, {on, t: G.t});
   if (on) e.classList.remove('hide');
+  if (on && e.id === 'gift' && ui.get($('#toast'))?.on) show('#toast', false);     // a card covers the toast: let it go
 }
 function uiTick() {
   for (const [e, s] of ui) {
