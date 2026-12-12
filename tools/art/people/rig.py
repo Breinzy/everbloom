@@ -408,7 +408,7 @@ def seated(folk, p):
     c.stamp(rows[:cut], 0, drop)
     c.stamp(folk.lap, tx, lap_y)
     if p.get("book"):
-        c.stamp(PAGE if p["book"] == "turn" else BOOK, tx + 2, lap_y - 4)
+        c.stamp(PAGE if p["book"] == "turn" else BOOK, tx - tdx + 2, lap_y - 4)   # where it sits on her lap, whatever the torso offset
     return c.rows()
 
 
