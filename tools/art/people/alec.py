@@ -25,25 +25,25 @@ PAL = {
 # patch of forehead on his right, short at the sides with his ear showing.
 # The two blank rows on top keep the face where the rig expects it. His face
 # is hers: her eyes, her brows peeking through the fringe, the soft shade
-# under her nose for a mouth, with a jaw a row longer.
+# under her nose for a mouth. The hair is a round cap no wider than his ear,
+# and the back of his head is the same width as the front.
 FRONT = pad([
     "",
     "",
-    "........l.b.b",
-    ".....bbbllbbbbb",
-    "...bbbllbbbbbbbb",
-    "..bbllbbbbbbbbbbbc",
-    "..cbbbbbbbbbcbbbbc",
-    "..cbaaibbibbbcbbbc",
-    "..caaiaabbiibbcbcc",
-    "..caaaaaabbbbbbaac",
+    ".......l.b",
+    ".....bbllbbbb",
+    "...bbbllbbbbbbb",
+    "..bbllbbbbbbbbbc",
+    "..cbbbbbbbbbcbbc",
+    "..cbaaibbibbbcbc",
+    "..caaiaabbiibbcc",
+    "..caaaaaabbbbbbc",
     "..caiiiaaiiiiaef",
     "..cciooeeoooiaeff",
     "...eaogfegooaeff",
     "...eaooeeooaaef",
-    "....aaeeeeaaae",
-    ".....aaaaaaae",
-    "......eeeee",
+    "...eaaeeeeaaae",
+    "....eeaaaaaee",
 ], 20)
 
 SIDE = pad([
@@ -68,21 +68,20 @@ SIDE = pad([
 BACK = pad([
     "",
     "",
-    ".........l.b.b",
-    "......bbbllbbbbb",
-    ".....bbllllbbbbbbb",
-    "....bblllbbbbbbbbbb",
-    "...bbbllbbbbbbcbbbbb",
-    "...bbbbbbbcbbbcbbbbb",
-    "...bbbbcbbcbbbbcbbbb",
-    "...bbcbbbcbbbbbcbbbb",
-    "...bbcbbbcbbbbcbbbcb",
-    "..fbbcbbcbbbbbcbbcbf",
-    "..ffcbbbcbbbcbbcbbff",
-    "...fccbbbbbcbbbbbccf",
-    ".....ccbbbbcbbbbcc",
-    "......ccbbbbbbbcc",
-    "........cacacac",
+    ".........l.b",
+    ".......bbllbbbb",
+    ".....bbbllbbbbbb",
+    "....bbllbbbbbbbbbc",
+    "....bbbbbbbcbbbbbc",
+    "....bbbbcbbcbbbbcb",
+    "....bbcbbbcbbbbbcb",
+    "....bbcbbbcbbbbcbb",
+    "...fbcbbcbbbbbcbbcf",
+    "...fcbbbcbbbcbbbcbf",
+    "....ccbbbbbcbbbbcc",
+    ".....ccbbbcbbbbcc",
+    "......ccbbbbbbcc",
+    ".......ccacacc",
     ".........aaaa",
 ], 22)
 
