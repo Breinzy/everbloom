@@ -1,7 +1,7 @@
 'use strict';
 // The playtest panel, for trying the game end to end without waiting on the
-// real clock. Off unless the page is opened with ?dev=1 (it stays on in this
-// browser until ?dev=0). Time skips are kept in the save as G.skew, so the
+// clock. Off unless the page is opened with ?dev=1 (it stays on in this
+// browser until ?dev=0). Time skips move the valley's clock (G.clock), so the
 // crops, the folk, the weather and the daily bushes all move forward together.
 // Five quick taps on the clock's time do the same. Loaded last; shares the page's globals.
 
@@ -14,7 +14,7 @@ const DEV = (() => {
 })();
 
 function devSkip(secs) {
-  if (RECORD) { G.warp += secs; } else { G.skew = (G.skew || 0) + secs; save.skew = G.skew; }
+  if (RECORD) { G.warp += secs; } else { G.clock += secs * 1000; save.clock = G.clock; }
   const now = clockNow();
   for (const b of save.beds) tickBed(b, now);
   refreshDaily();
@@ -48,17 +48,17 @@ function devKit() {
   return got;
 }
 function openDev() {
-  const now = new Date(clockNow()), ahead = RECORD ? G.warp : G.skew || 0;
+  const now = new Date(clockNow());
   const b = (id, label) => `<button class="btn sm" data-dev="${id}">${label}</button>`;
   openSheet('dev', 'Playtest tools', 'sun',
-    `<p class="lede">For trying things out. The clock is ${ahead ? `${span(ahead)} ahead of real time` : 'on real time'}: ${now.toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.</p>` +
+    `<p class="lede">For trying things out. The valley's clock reads ${now.toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.</p>` +
     `<h4>Time</h4><div class="devrow">${b('h1', '+1 hour')}${b('h6', '+6 hours')}${b('morning', 'Next morning')}${b('night', 'Tonight')}</div>` +
     `<h4>Farm and bag</h4><div class="devrow">${b('ripen', 'Ripen all beds')}${b('coins', '+250 coins')}${b('kit', 'Lure items')}</div>` +
     `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Finish clearing')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
     `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}.${nextStep() ? ` Next clearing: ${nextStep()[0]} hearts and ${nextStep()[1]} coins.` : ''} Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
     `<h4>Pets</h4><div class="devrow">${b('zoomies', 'Yuuki’s zoomies')}${b('goof', 'Yuuki being silly')}${b('fit', 'Queso’s fit')}${b('bark', 'Pika barks at nothing')}${b('rub', 'Pika’s happy rub')}</div>` +
-    `<h4>Start over</h4><div class="devrow">${ahead && !RECORD ? b('real', 'Back to real time') : ''}${b('new', 'New game')}</div>` +
-    '<p class="lede">"Lure items" fills your bag with whatever the friends you\'ve met are waiting for. "Back to real time" can make crops wait: they only grow forward.</p>');
+    `<h4>Start over</h4><div class="devrow">${b('new', 'New game')}</div>` +
+    '<p class="lede">"Lure items" fills your bag with whatever the friends you\'ve met are waiting for.</p>');
   $('#sheet-body').querySelectorAll('[data-dev]').forEach(el => el.addEventListener('click', () => devDo(el.dataset.dev, el)));
 }
 function devDo(id, el) {
@@ -137,7 +137,6 @@ function devDo(id, el) {
     }, .5);
     return;
   }
-  if (id === 'real') { G.skew = 0; save.skew = 0; persist(); return done('Real time', 'The clock is back on real time.'); }
   if (id === 'new') {
     if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again to wipe the save'; return; }
     try { localStorage.removeItem(SAVE_KEY); } catch (e) {}

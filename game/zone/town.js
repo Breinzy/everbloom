@@ -1,5 +1,5 @@
 'use strict';
-// Bramblebrook's folk: six neighbours who keep to the real clock. Each has
+// Bramblebrook's folk: six neighbours who keep to the valley's clock. Each has
 // a day: where they stand in the morning, the afternoon and the evening, and
 // when they go indoors to sleep. Tap someone to say hello: she walks over,
 // they turn to face her, and they chat. Friendship grows a little every day

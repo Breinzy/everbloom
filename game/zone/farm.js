@@ -1,6 +1,6 @@
 'use strict';
 // Everbloom's farm: sixteen beds in the garden at home, ten crops that grow on
-// the real clock, one big bag, and the cauldron that turns crops into lures.
+// the valley's clock, one big bag, and the cauldron that turns crops into lures.
 // Every action is a tap, with no tools: tap an empty bed to plant, a dry one
 // to water, a ripe one to harvest.
 //
@@ -17,15 +17,15 @@
 
 const MIN = 60, HOUR = 3600;
 const CROPS = {
-  radish:     {name: 'Radish', plural: 'Radishes', grow: 3 * MIN, waters: 1, yield: 2, note: 'Ready before the kettle boils.'},
-  carrot:     {name: 'Carrot', plural: 'Carrots', grow: 15 * MIN, waters: 1, yield: 2, note: 'Crunchy. Bunnies go wild for them.'},
-  strawberry: {name: 'Strawberry', plural: 'Strawberries', grow: 45 * MIN, waters: 2, yield: 3, note: 'Sweet, red and a little bit sun-warm.'},
-  pumpkin:    {name: 'Pumpkin', plural: 'Pumpkins', grow: 3 * HOUR, waters: 2, yield: 1, note: 'Big, round and very proud of itself.'},
-  lavender:   {name: 'Lavender', plural: 'Lavender', grow: 2 * HOUR, waters: 2, yield: 3, note: 'Smells like a nap in the sun.'},
-  sunflower:  {name: 'Sunflower', plural: 'Sunflowers', grow: 6 * HOUR, waters: 2, yield: 2, rule: 'day', note: 'Only grows while the sun is up.'},
-  dewberry:   {name: 'Dewberry', plural: 'Dewberries', grow: 8 * HOUR, waters: 3, yield: 3, note: 'Every berry holds a drop of morning.'},
-  moonbloom:  {name: 'Moonbloom', plural: 'Moonblooms', grow: 6 * HOUR, waters: 3, yield: 2, rule: 'night', note: 'Only grows by moonlight.'},
-  honeymelon: {name: 'Honeymelon', plural: 'Honeymelons', grow: 24 * HOUR, waters: 3, yield: 1, note: 'Takes a whole day. Worth every minute.'},
+  radish:     {name: 'Radish', plural: 'Radishes', grow: 3 * HOUR, waters: 1, yield: 2, note: 'Plant after breakfast, pick before lunch.'},
+  carrot:     {name: 'Carrot', plural: 'Carrots', grow: 8 * HOUR, waters: 1, yield: 2, note: 'Crunchy. Bunnies go wild for them.'},
+  strawberry: {name: 'Strawberry', plural: 'Strawberries', grow: 24 * HOUR, waters: 2, yield: 3, note: 'Sweet, red and a little bit sun-warm.'},
+  pumpkin:    {name: 'Pumpkin', plural: 'Pumpkins', grow: 48 * HOUR, waters: 2, yield: 1, note: 'Big, round and very proud of itself.'},
+  lavender:   {name: 'Lavender', plural: 'Lavender', grow: 36 * HOUR, waters: 2, yield: 3, note: 'Smells like a nap in the sun.'},
+  sunflower:  {name: 'Sunflower', plural: 'Sunflowers', grow: 24 * HOUR, waters: 2, yield: 2, rule: 'day', note: 'Only grows while the sun is up.'},
+  dewberry:   {name: 'Dewberry', plural: 'Dewberries', grow: 60 * HOUR, waters: 3, yield: 3, note: 'Every berry holds a drop of morning.'},
+  moonbloom:  {name: 'Moonbloom', plural: 'Moonblooms', grow: 24 * HOUR, waters: 3, yield: 2, rule: 'night', note: 'Only grows by moonlight.'},
+  honeymelon: {name: 'Honeymelon', plural: 'Honeymelons', grow: 72 * HOUR, waters: 3, yield: 1, note: 'Takes three whole days. Worth every minute.'},
   starlily:   {name: 'Star lily', plural: 'Star lilies', grow: 36 * HOUR, waters: 3, yield: 1, rule: 'night', note: 'Opens a little more each night. Legendary.'},
 };
 const ANIMALS = {
@@ -89,8 +89,13 @@ function loadSave() {
     if (s && s.v === 1 && Array.isArray(s.beds)) save = s;
   } catch (e) {}
   G.fresh = !save;
-  G.skew = save && save.skew || 0;
+  // the valley's clock (game.js): a new game wakes at 7 am on today's date; a game from the
+  // days of the real clock carries on from now (and any time the playtest panel skipped)
+  G.clock = save && save.clock || (save ? Date.now() + (save.skew || 0) * 1000 : new Date().setHours(7, 0, 0, 0));
+  if (save && !save.clockV && new Date(G.clock).getHours() < 6) G.clock = new Date(G.clock).setHours(7, 0, 0, 0);   // not in the small hours
+  if (save && !save.clockV) clockMigrate(save);
   save = save || freshSave();
+  save.clockV = 1; save.clock = G.clock; delete save.skew;
   // a game from before the tips: she knows her way round the garden already
   if (!G.fresh && !save.tut.tips) for (const k of ['walk', 'pick', 'plant', 'explore']) save.tut['tip_' + k] = 1;
   save.tut.tips = 1;
@@ -100,6 +105,19 @@ function loadSave() {
   $('#found').textContent = `${G.found.length}/3`;
   const now = clockNow();
   for (const b of save.beds) tickBed(b, now);
+}
+// Crops used to grow in real minutes; now they grow in the valley's hours. A bed already
+// growing keeps its place: the same share grown, the same share watered.
+const OLD_GROW = {radish: 180, carrot: 900, strawberry: 2700, pumpkin: 10800, lavender: 7200, sunflower: 21600,
+                  dewberry: 28800, moonbloom: 21600, honeymelon: 86400, starlily: 129600};
+function clockMigrate(s) {
+  for (const b of s.beds) {
+    if (!b || !OLD_GROW[b.crop]) continue;
+    const k = CROPS[b.crop].grow / OLD_GROW[b.crop];
+    b.g = b.ripe ? CROPS[b.crop].grow : Math.min(CROPS[b.crop].grow, b.g * k);
+    if (b.wetTo) b.wetTo = Math.min(CROPS[b.crop].grow, b.wetTo * k);
+    b.last = Math.min(b.last || G.clock, G.clock);
+  }
 }
 let dirty = 0;
 function persist() {
@@ -387,7 +405,7 @@ function lureAtLog() {
   const say = txt => bubble(txt, witch.x, witch.y - 60, 3.4);
   if (!has('tart')) { say("It's hiding. A honey-berry tart might coax it out."); return; }
   if (!has('blanket')) { say('It needs somewhere soft to curl up, too. Your pink blanket is still packed in a box in the cabin.'); return; }
-  if (!night()) { say('Foxes come out at dusk. Come back after sunset.'); return; }
+  if (!night()) { say('Foxes come out at dusk. Come back after sunset, or nap in your bed till then.'); return; }
   G.busy = true;
   take('tart', 1);
   G.lure = true;

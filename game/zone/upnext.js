@@ -134,7 +134,7 @@ function rescueIdea() {
     if (has('tart') && !has('blanket')) return {key: 'fox:blanket', icon: 'blanket', text: 'Fetch your pink blanket', zone: 'cabin', at: blanketBox(),
       plain: 'The fox kit will want somewhere soft to curl up. Your pink blanket is packed in one of the moving boxes in the cabin.'};
     if (has('tart')) return {key: 'fox:log', icon: 'tart', text: 'Leave the tart by the hollow log', zone: 'whisperwood', at: W.logStand,
-      plain: night() ? 'It\'s dark now. Tap the hollow log in Whisperwood with the tart in your bag, then wait quietly.' : 'After sunset, tap the hollow log in Whisperwood with the tart in your bag, then wait quietly.'};
+      plain: night() ? 'It\'s dark now. Tap the hollow log in Whisperwood with the tart in your bag, then wait quietly.' : 'After sunset, tap the hollow log in Whisperwood with the tart in your bag, then wait quietly. To skip ahead to evening, nap in your bed in the cabin.'};
     return lureIdea(LURES.find(l => l.animal === 'fox'), 'fox');
   }
   const k = SPINE.filter(k => !ANIMALS[k].soon).find(k => !rescued(k)), zone = k && rescueZone(k);

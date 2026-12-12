@@ -687,7 +687,7 @@ function drawScent(t) {
 }
 
 // ------------------------------------------------------------------ dusk and night
-// The world takes the colour of the real sky: warm at sunset, blue at night,
+// The world takes the colour of the valley's sky: warm at sunset, blue at night,
 // with the lanterns and the farmhouse windows glowing.
 function skyNow() {
   if (G.sky) return G.sky;                   // the story sets its own (intro.js)
@@ -1134,14 +1134,23 @@ function sniff() {
 // ------------------------------------------------------------------ clock, loop and input
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const RECORD_START = new Date(2026, 11, 5, 15, 40, 0);   // Sat 3:40 pm, for the video
-// The real clock drives everything (crops grow while she's away). The
-// recorder's clock starts at RECORD_START and can be fast-forwarded (EB.warp).
-// The playtest panel (?dev=1) can move it forward too: G.skew seconds, kept in the save.
-const clockNow = () => RECORD ? RECORD_START.getTime() + G.t * 1000 + G.warp * 1000 : Date.now() + (G.skew || 0) * 1000;
+// The valley keeps its own clock, like a farming game's: a minute passes for every real
+// second (about twenty minutes from 6 am to 2 am), and only while she's out and about.
+// Menus, cards, chats and the story hold it still, and nothing grows while the game is
+// shut. The cabin bed moves it on to any hour (sleep.js); at 2 am she nods off. It's kept
+// in the save as G.clock (ms, read like a date). The recorder's clock starts at
+// RECORD_START and can be fast-forwarded (EB.warp).
+const CLOCK_RATE = 60;
+const clockNow = () => RECORD ? RECORD_START.getTime() + G.t * 1000 + G.warp * 1000 : G.clock || Date.now();
+function gameClock(dt) {
+  if (RECORD || !save || !G.clock || G.intro || G.sleeping || modal()) return;
+  G.clock += dt * 1000 * CLOCK_RATE;
+  save.clock = G.clock;
+}
 const night = ms => { if (ms === undefined && G.night !== undefined) return G.night; const h = new Date(ms === undefined ? clockNow() : ms).getHours(); return h < 6 || h >= 18; };
 function clockTick() {
   const now = new Date(clockNow());
-  const h = now.getHours(), m = String(now.getMinutes()).padStart(2, '0');
+  const h = now.getHours(), m = String(Math.floor(now.getMinutes() / 10) * 10).padStart(2, '0');     // ten minutes at a time
   const text = `${DAYS[now.getDay()]} ${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
   if ($('#time').textContent !== text) $('#time').textContent = text;
   const sky = `icons/${weatherIcon()}.png`;
@@ -1213,6 +1222,7 @@ function update(dt) {
   G.dt = dt; G.t += dt;
   if (G.warpLeft > 0) { const k = Math.min(G.warpLeft, G.warpRate * dt); G.warp += k; G.warpLeft -= k; }
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= G.t) { const f = timers[i].f; timers.splice(i, 1); f(); }
+  gameClock(dt);
   updateWitch(dt);
   updatePup(dt);
   packTick(dt);
@@ -1375,7 +1385,7 @@ function loaded(intro) {
 // as soon as she's done what it says. It never catches a tap.
 let tipNow = null, tipGap = 0;
 const uiOn = sel => !!ui.get($(sel))?.on;
-const modal = () => !!(G.intro || G.fade || G.card || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#reveal') || uiOn('#gift') || uiOn('#catch') || uiOn('#loot') || uiOn('#pawmenu') || $('#loading'));
+const modal = () => !!(G.intro || G.fade || G.sleeping || G.card || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#reveal') || uiOn('#gift') || uiOn('#catch') || uiOn('#loot') || uiOn('#pawmenu') || $('#loading'));
 function tipPoint(t) {
   const a = typeof t.at === 'function' ? t.at() : t.at;
   if (!a) return null;

@@ -3,7 +3,7 @@
 //   her flat in the city on a wet night; a letter under the door the next
 //   morning, from Marin, the vet in Bramblebrook; the drive north; Marin
 //   meeting her at the ranch at dusk; the first night in the cabin.
-// Then the game begins in the cabin, on the real clock.
+// Then the game begins in the cabin, at 7 the next morning on the valley's clock.
 // The scenes are zones (the flat, the ranch, the cabin), with the sky and the
 // weather in the window set by the story, except the drive: painted layers
 // that scroll past her car (intro/). A soft dark veil fades between them.
@@ -107,7 +107,7 @@ function scene(b, done) {
     veil(0, .7, done);
   });
 }
-// the end, or Skip: into the cabin, on the real clock
+// the end, or Skip: into the cabin, where the valley's clock starts
 function endStory() {
   const I = G.intro;
   if (!I || I.ending) return;

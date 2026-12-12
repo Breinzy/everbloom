@@ -61,6 +61,11 @@ img { image-rendering: pixelated; }
 .letter .ps { margin-top: 10px; font-style: italic; color: var(--rose); }
 #gift.mail .letter { max-height: min(34vh, 300px); }          /* letters in the mailbox: the card sits just above the bar */
 #gift.mail .need .ics { display: flex; gap: 4px; align-items: center; }
+.wake-main { width: 100%; flex-direction: column; gap: 0; margin: 4px 0 2px; }
+.wake-main small { font-size: 12px; font-weight: 700; opacity: .85; }
+.hours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.hours .btn.sm { min-height: 38px; padding: 4px 0; font-size: 14px; }
+.hours + .lede.small { margin-top: 12px; }
 .chapter { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 2px dashed #ead8cc; }
 .chapter:last-child { border-bottom: 0; }
 .chapter .pic { flex: 0 0 64px; display: flex; justify-content: center; align-items: flex-end; height: 58px; }
@@ -434,6 +439,7 @@ img { image-rendering: pixelated; }
 <script src="info.js"></script>
 <script src="lore.js"></script>
 <script src="mail.js"></script>
+<script src="sleep.js"></script>
 <script src="intro.js"></script>
 <script src="dev.js"></script>
 </body>
