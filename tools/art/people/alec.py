@@ -1,7 +1,7 @@
 """Alec, who came up to the cabin with her, drawn the way the villagers are:
 her head and face (the same eyes, the same rosy cheek), with short brown hair
-parted on one side and cut short over the ears; a red flannel shirt open on
-a dark tee, jeans and brown boots. He's 5'9", so he stands a little taller
+parted on one side and cut short over the ears; a grey hoodie with its
+drawstrings out, jeans and brown boots. He's 5'9", so he stands a little taller
 than her (`tall`: a row more in the chest and two in the legs)."""
 from people.rig import Folk, pad, at, BLINK, SMILE, IDLE_FRONT
 
@@ -13,8 +13,8 @@ PAL = {
     # eyes: a warm brown pupil
     "g": (74, 50, 42), "z": (220, 180, 140),
     "i": (60, 40, 46), "o": (247, 248, 250), "O": (214, 224, 248),
-    # flannel (red, with dark checks), the tee under it, jeans, boots
-    "d": (184, 70, 64), "D": (140, 48, 50), "q": (84, 44, 48), "y": (70, 72, 82), "Y": (54, 56, 64),
+    # hoodie (heather grey), its hood and drawstrings, jeans, boots
+    "d": (150, 154, 166), "D": (116, 120, 134), "q": (184, 188, 198), "y": (246, 246, 250),
     "p": (70, 86, 124), "P": (52, 64, 96), "j": (90, 106, 146),
     "t": (112, 78, 56), "T": (80, 56, 44),
     # the book he's always halfway through
@@ -81,35 +81,36 @@ FACE = {
              "joy": {**SMILE["side"], 11: at(5, "kaf"), 12: at(6, "k")}},
 }
 
-# the flannel hangs open on the tee, then jeans
+# the hoodie: its hood bunched round the neck, the strings hanging down, a
+# front pocket and a ribbed hem, then jeans
 TORSO_FRONT = [
-    ".dqdeeeedqd.",
-    ".dqdqyyqdqd.",
-    "..qqqyyqqqq.",
-    "..dqDyyDqdD.",
-    "..dqDyyDqdD.",
-    "..qqqyyqqqq.",
-    "..dqDyyDqdD.",
-    "..dqDYYDqdD.",
-    ".DqDDYYDDqD.",
+    ".qqqeeeeqqq.",
+    ".dddqeeqddd.",
+    "..ddyddyddD.",
+    "..ddyddyddD.",
+    "..ddddddddD.",
+    "..dDDDDDDdD.",
+    "..dDddddDdD.",
+    "..dDDDDDDDD.",
+    ".DDqDqDqDqD.",
     ".pppppppppp.",
     ".ppppppppPP.",
     ".pppppPppPP.",
     ".pppP..PppP.",
 ]
 
-# from the side a strip of tee shows at the front; the jeans sit inside the
-# line of the shirt's back and step in again to the legs
+# from the side the jeans sit inside the line of the hoodie's back and step
+# in again to the legs (the rig's stock hips stick out behind)
 TORSO_SIDE = [
-    "..eeqdq....",
-    ".dqdddqdd..",
-    ".yqqqqqqqD.",
-    ".ydqdddqDD.",
-    ".ydqdddqDD.",
-    "..qqqqqqqD.",
-    "..dqdddqdD.",
-    "..dqdddqDD.",
-    ".DqDDDDqDD.",
+    "..eeqqq....",
+    ".qqqdddqd..",
+    ".qdddddddD.",
+    ".ddyddddDD.",
+    ".ddyddddDD.",
+    "..dddddddD.",
+    "..DDDDDddD.",
+    "..ddddddDD.",
+    ".DqDqDqDqD.",
     ".ppppppPP..",
     ".ppppppPP..",
     ".pppppPPP..",
@@ -117,15 +118,15 @@ TORSO_SIDE = [
 ]
 
 TORSO_BACK = [
-    "..dqdddqdd..",
-    ".ddqdddqddd.",
     "..qqqqqqqq..",
-    "..dqdddqdd..",
-    "..dqdddqdd..",
-    "..qqqqqqqq..",
-    "..dqdddqdd..",
-    "..DqDddqDD..",
-    ".DDqDDDqDDD.",
+    ".qdDddddDdq.",
+    "..dDDddDDd..",
+    "..dddDDddd..",
+    "..dddddddd..",
+    "..Dddddddd..",
+    "..dddddddd..",
+    "..DddddddD..",
+    ".DqDqDqDqDD.",
     ".pppppppppp.",
     ".PpppppppPP.",
     ".ppppPPpppP.",
