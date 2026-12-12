@@ -25,8 +25,8 @@ const HAB = {
   pond: {name: 'Lily pond', line: 'Lily pads, reeds to hide in, a little jetty and a warm spring.'},
   pups: {name: 'Pup yard', line: 'A fenced yard with kennels, a jump, a tunnel and toys. Room to run!'},
   paddock: {name: 'Paddock', line: 'A rail fence round sweet grass, hay, a shelter and a trough.'},
-  frost: {name: 'Frost pool', line: 'Snow that never melts, an icy pool and an igloo. A snow charm keeps it cold.'},
-  sunny: {name: 'Sunny grove', line: 'Warm sand, palms and a hammock. A sun charm keeps it summer all year.'},
+  frost: {name: 'Frost pool', line: 'Snow that never melts, an icy pool and an igloo. A snow charm from Hazel\'s book keeps it cold.'},
+  sunny: {name: 'Sunny grove', line: 'Warm sand, palms and a hammock. A sun charm from Hazel\'s book keeps it summer all year.'},
 };
 const HAB_KINDS = Object.keys(HAB);
 const ROOM = {glade: 3, pond: 2, pups: 4, paddock: 3, frost: 2, sunny: 1};     // homes in one habitat
@@ -681,7 +681,7 @@ const BLOOM = [
    tale: '"When I was a boy, its petals drifted all the way down to my jetty," Bram says. "I\'d scoop them out of the water and wonder where they came from." He looks away a moment. "Good to see them again."',
    look: ['Pink blossom! Petals drift across the green when the wind blows.', 'The bees have found it already.']},
   {title: 'Taller than the barn', text: 'The Everbloom is a grand tree again, with a cosy hollow in its trunk.',
-   tale: '"Have you noticed?" Mari asks. "Every animal at your ranch is glossier and happier than any I see at the clinic. The old vet I trained under used to say the Everbloom\'s magic rubs off on the friends who live under it."',
+   tale: '"Have you noticed?" Marin asks. "Every animal at your ranch is glossier and happier than any I see at the clinic. The old vet I trained under swore Hazel was a real hedge-witch, and that the Everbloom\'s magic rubs off on the friends who live under it. I used to think he was teasing."',
    look: ['A grand tree again, taller than the barn. There\'s a cosy hollow in its trunk.', 'Its roots hug the ground like it never wants to leave.']},
   {title: 'The Everbloom', text: 'The Everbloom stands as tall as it ever did. Its petals drift over the whole ranch.',
    tale: 'Theo comes running with a box of lanterns. "It\'s the biggest tree in the whole valley again! Can I hang these in it? Please?" Now they glow every night. And deep in the hollow, something glints…',
@@ -691,6 +691,8 @@ const LETTER = 'Dear friend,\n\nIf you\'re reading this, the Everbloom is bloomi
   'When I was young it flowered all year round. Every creature for miles knew there was a warm place here, a full bowl, and someone ' +
   'who\'d always come to say good morning. My grandmother said that\'s what the tree grew on: a little of everything the valley gives, ' +
   'shared. The first strawberries, a fish from the lake, a jar of honey. My dormouse used to help me tuck it all into the roots.\n\n' +
+  'The valley called me its witch, on account of the cauldron. There was never much to it: good food, patience, and a little of the ' +
+  'tree\'s magic in every pot. My recipes are yours now.\n\n' +
   'When I got too old to keep the ranch, the animals wandered off into the woods, and the tree went quiet. I tied my ribbon round it ' +
   'so it would remember us.\n\nThank you for remembering for me. Look after them all, and look after yourself, too.\n\n' +
   'P.S. If a sleepy little dormouse turns up in the roots, he was my dearest friend. Look after each other.';

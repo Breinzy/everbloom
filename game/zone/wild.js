@@ -7,15 +7,15 @@
 //                                   and a quiet wait, and it uncurls
 //   the goat kid  (Mistpine Ridge)  coax: stuck up on the rocks; three carrots
 //                                   and it hops down, ledge by ledge, then
-//                                   trots home to Mari in Bramblebrook
+//                                   trots home to Marin in Bramblebrook
 //   the red panda (Mistpine Ridge)  climb: clinging to a bough of the old
 //                                   pine; a melon parfait at the foot of the
 //                                   tree and down it comes
-// Rescued friends live at the ranch (the goat kid in Mari's paddock).
+// Rescued friends live at the ranch (the goat kid in Marin's paddock).
 // Loaded after farm.js and town.js; shares the page's globals.
 
 ANIMALS.hedgehog.where = 'Clover Meadow, after dark';
-ANIMALS.goat = {name: "Mari's goat kid", where: 'Mistpine Ridge', icon: 'a_goat', side: true};
+ANIMALS.goat = {name: "Marin's goat kid", where: 'Mistpine Ridge', icon: 'a_goat', side: true};
 const SPINE = ['fox', 'bunny', 'hedgehog', 'fawn', 'owl', 'redpanda', 'stag'];
 const W_ = {};                    // the rescue under way, per friend: {phase, t, ...}
 const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
@@ -115,7 +115,7 @@ function wildItems(items, t) {
       items.push([y + 60, () => feet(dark ? 'panda_curl' : blink ? 'panda_closed' : 'panda_open', x, y)]);
     }
   }
-  if (Z.goatPen && rescued('goat')) {                              // Pip, home in Mari's paddock
+  if (Z.goatPen && rescued('goat')) {                              // Pip, home in Marin's paddock
     const g = W_.pen || (W_.pen = {x: Z.goatPen[0] + 20, y: Z.goatPen[3] - 6, from: null, at: 0});
     const [x0, y0, x1, y1] = Z.goatPen;
     if (G.t > g.at) {
@@ -258,7 +258,7 @@ function snip(i) {
   setTimeoutGame(() => { G.busy = false; rescue('bunny'); }, 2);
 }
 
-// ------------------------------------------------------------------ the goat kid goes home to Mari
+// ------------------------------------------------------------------ the goat kid goes home to Marin
 function goatHome() {
   if (rescued('goat')) return;
   save.rescued.push('goat'); meet('goat');
@@ -266,17 +266,17 @@ function goatHome() {
   f.pts += 8;
   persist();
   $('#gift-icon').innerHTML = img('a_goat', 1.5);
-  $('#gift-title').textContent = "Mari's goat kid is safe!";
+  $('#gift-title').textContent = "Marin's goat kid is safe!";
   $('#gift-text').textContent = 'She butted your knee, bleated her thanks, and trotted off down the trail toward Bramblebrook.';
-  $('#gift-list').innerHTML = `<div class="need">${img('heart', .75)}<div style="flex: 1">Mari ♥ ${heartsOf(f.pts)}<small>${heartsOf(f.pts) > before ? 'Your friendship grew!' : 'Mari will be so happy.'} Go and say hello.</small></div></div>`;
+  $('#gift-list').innerHTML = `<div class="need">${img('heart', .75)}<div style="flex: 1">Marin ♥ ${heartsOf(f.pts)}<small>${heartsOf(f.pts) > before ? 'Your friendship grew!' : 'Marin will be so happy.'} Go and say hello.</small></div></div>`;
   show('#gift', true);
   G.giftFor = 'goat';
 }
-// Mari, the first time she sees her after: a thank-you and a finder's reward
+// Marin, the first time she sees her after: a thank-you and a finder's reward
 function mariThanks() {
   if (!rescued('goat') || save.goatThanked) return null;
   save.goatThanked = true;
-  setTimeoutGame(() => { coins(150); toast('+150 coins', "A finder's reward from Mari. She insisted.", 'coin'); }, .8);
+  setTimeoutGame(() => { coins(150); toast('+150 coins', "A finder's reward from Marin. She insisted.", 'coin'); }, .8);
   return "You found Pip! She came trotting down the road on her own, bleating like a little trumpet. Thank you. Truly.";
 }
 
@@ -305,7 +305,7 @@ function friendsHtml() {
     const A = ANIMALS[k], done = rescued(k), met = save.met.includes(k);
     const lure = LURES.find(l => l.animal === k);
     let line;
-    if (done) line = k === 'goat' ? "Home in Mari's paddock." : 'Home at the ranch.';
+    if (done) line = k === 'goat' ? "Home in Marin's paddock." : 'Home at the ranch.';
     else if (k === 'fox') line = rescueLine();
     else if (!met) line = `Someone in ${A.where}…`;
     else if (paid(k)) line = `Nearly there! Go back to ${A.where.split(',')[0]} and finish.`;
@@ -324,7 +324,7 @@ function friendsHtml() {
 function wildEntered(id) {
   if (id === 'town' && rescued('goat')) {
     const s = Z.spots.find(s => s.id === 'paddock');
-    if (s) s.text = "Pip, Mari's goat kid, skipping about the paddock. She bleats you a hello.";
+    if (s) s.text = "Pip, Marin's goat kid, skipping about the paddock. She bleats you a hello.";
   }
   if (id === 'meadow' && !save.tut.meadow) {
     save.tut.meadow = 1; persist();

@@ -417,7 +417,7 @@ $('#gift-ok').addEventListener('click', () => {
   if (G.giftNC) { G.giftNC = null; return; }                       // a newcomer at the ranch (ranch.js) has its own card
   const k = G.giftFor || 'fox', A = ANIMALS[k];
   G.giftFor = null;
-  if (k === 'goat') toast("Rescued: Mari's goat kid", "She lives in Mari's paddock in Bramblebrook now.", A.icon);
+  if (k === 'goat') toast("Rescued: Marin's goat kid", "She lives in Marin's paddock in Bramblebrook now.", A.icon);
   else toast(`Rescued: ${A.name.toLowerCase()}`, 'It is waiting for you at the ranch. New seeds are in your bag!', A.icon);
 });
 
@@ -497,7 +497,7 @@ function openBrew() {
     return `<div class="recipe${met ? '' : ' locked'}"><div class="tile sm">${img(A.icon, .75, met ? '' : 'sil')}</div>` +
       `<div class="rbody"><b>${l.name}</b><small>${met ? `for the ${A.name.toLowerCase()}` : `for someone in ${A.where}`}</small><div class="chips">${chips}</div></div>${right}</div>`;
   }).join('');
-  openSheet('brew', 'Cauldron', 'pot', `${kitchenHtml()}<h4>Lures</h4><p class="lede">Lures win a shy friend's trust. Rarer friends need rarer crops.</p>${rows}`);
+  openSheet('brew', 'Cauldron', 'pot', `${kitchenHtml()}<h4>Lures</h4><p class="lede">Hazel's recipes. Lures win a shy friend's trust; rarer friends need rarer crops.</p>${rows}`);
   $('#sheet-body').querySelectorAll('[data-brew]').forEach(el => el.addEventListener('click', () => brew(el.dataset.brew)));
   $('#sheet-body').querySelectorAll('[data-cook]').forEach(el => el.addEventListener('click', () => cook(el.dataset.cook)));
 }

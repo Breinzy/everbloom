@@ -69,7 +69,7 @@ function wanted(item) {
     if (!lureReady(l) || !l.needs[item] || !save.met.includes(l.animal) || save.rescued.includes(l.animal) || has(l.id) || paid(l.animal)) continue;
     n += l.needs[item]; by.push(l.name.toLowerCase());
   }
-  if (item === 'carrot' && save.met.includes('goat') && !save.rescued.includes('goat') && !paid('goat')) { n += 3; by.push("Mari's goat kid"); }
+  if (item === 'carrot' && save.met.includes('goat') && !save.rescued.includes('goat') && !paid('goat')) { n += 3; by.push("Marin's goat kid"); }
   return {n, by};
 }
 // seeds Felix stocks: any crop she's grown or had seeds for, and any crop a friend she's met is waiting on
