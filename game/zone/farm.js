@@ -41,7 +41,7 @@ const ANIMALS = {
 const lureReady = l => !ANIMALS[l.animal].soon;
 // Each lure wins one friend's trust; each friend's gift unlocks the next lure's crops.
 const LURES = [
-  {id: 'tart', name: 'Honey-berry tart', animal: 'fox', needs: {berries: 3, honey: 1}, gift: {seed_strawberry: 3}, beds: 2},
+  {id: 'tart', name: 'Honey-berry tart', animal: 'fox', needs: {strawberry: 3, honey: 1}, gift: {seed_strawberry: 3}, beds: 2},
   {id: 'crunch', name: 'Carrot crunch', animal: 'bunny', needs: {carrot: 3, radish: 2}, gift: {seed_pumpkin: 2}, beds: 2},
   {id: 'pie', name: 'Pumpkin pie', animal: 'hedgehog', needs: {pumpkin: 1, strawberry: 2}, gift: {seed_lavender: 2, seed_sunflower: 2}, beds: 2},
   {id: 'posy', name: 'Meadow posy', animal: 'fawn', needs: {lavender: 2, sunflower: 2}, gift: {seed_dewberry: 2, seed_moonbloom: 2}, beds: 2},
@@ -74,10 +74,12 @@ const isOpen = i => farmZ().order.indexOf(i) < save.open;
 const has = (item, n = 1) => (save.bag[item] || 0) >= n;
 function freshSave() {
   const now = clockNow(), f = farmZ();
-  const s = {v: 1, zone: 'home', bag: {seed_radish: 3, seed_carrot: 3, honey: 1, blanket: 1}, beds: f.beds.map(() => null),
+  // an empty bag: the seeds come in the post (mail.js), and the blanket is packed in a box in the cabin
+  const s = {v: 1, zone: 'home', bag: {}, beds: f.beds.map(() => null),
              open: f.open, met: [], rescued: [], daily: {}, lastSeed: 'radish', tut: {}, story: {found: [], done: false}, folk: {}};
-  s.beds[f.order[0]] = {crop: 'radish', g: CROPS.radish.grow, wet: false, ripe: true, last: now};   // her first radish is ready
-  s.beds[f.order[1]] = {crop: 'carrot', g: 0, wet: false, last: now};                              // and a carrot, just planted
+  // Hazel's old strawberry patch is still growing: one bed ripe (enough for the fox kit's tart), one thirsty
+  s.beds[f.order[0]] = {crop: 'strawberry', g: CROPS.strawberry.grow, wet: false, ripe: true, last: now, hazel: 1};
+  s.beds[f.order[1]] = {crop: 'strawberry', g: CROPS.strawberry.grow / 2, wet: false, last: now, hazel: 1};
   return s;
 }
 function loadSave() {
@@ -363,7 +365,8 @@ function harvest(i) {
   gain(b.crop, c.yield, px - 4, py - 10);
   setTimeoutGame(() => gain('seed_' + b.crop, seeds, px + 2, py - 6), .25);
   persist();
-  toast(`+${c.yield} ${itemName(b.crop, c.yield)}`, `And ${seeds === 1 ? 'a seed' : 'two seeds'} to plant again. ${c.note}`, b.crop);
+  toast(`+${c.yield} ${itemName(b.crop, c.yield)}`, b.hazel ? `Hazel’s strawberries, still growing after all these years. And ${seeds === 1 ? 'a seed' : 'two seeds'} to plant again.`
+    : `And ${seeds === 1 ? 'a seed' : 'two seeds'} to plant again. ${c.note}`, b.crop);
 }
 function pupFarmHint() {
   let best = -1, bd = 1e9;
@@ -383,6 +386,7 @@ function pupFarmHint() {
 function lureAtLog() {
   const say = txt => bubble(txt, witch.x, witch.y - 60, 3.4);
   if (!has('tart')) { say("It's hiding. A honey-berry tart might coax it out."); return; }
+  if (!has('blanket')) { say('It needs somewhere soft to curl up, too. Your pink blanket is still packed in a box in the cabin.'); return; }
   if (!night()) { say('Foxes come out at dusk. Come back after sunset.'); return; }
   G.busy = true;
   take('tart', 1);

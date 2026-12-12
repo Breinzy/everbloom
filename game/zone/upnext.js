@@ -118,12 +118,21 @@ function lureIdea(L, key) {
   const g = nxGet(miss[0][0]);
   return g && Object.assign({key: key + ':get:' + miss[0][0]}, g, {plain: `For a ${lure}, for the ${who}, you still need ${need}. ${g.plain}`});
 }
+// the moving box with her blanket in it, by the cabin door
+function blanketBox() {
+  const zs = zones.cabin, p = zs && zs.props.find(p => p.box === 2);
+  if (!p) return null;
+  const [, , w] = zs.Z.sprites[p.sprite];
+  return [p.x + w / 2, p.base];
+}
 function rescueIdea() {
   if (!save.rescued.includes('fox')) {
     const W = zones.whisperwood.Z, clue = (W.clues || []).find(c => !G.found.includes(c.id));
     if (!G.done && clue) return {key: 'fox:clue:' + clue.id, icon: 'paw', text: `Look for clues in Whisperwood`, zone: 'whisperwood', at: clue.spark,
       plain: `${G.found.length} of 3 found. Tap anything that looks out of place. Stuck? Tap the paw and Yuuki will lead you to something.`};
     if (!G.done) return {key: 'fox:follow', icon: 'paw', text: 'Follow Yuuki in Whisperwood', zone: 'whisperwood', at: W.logStand, plain: 'All three clues found. Yuuki knows where they lead!'};
+    if (has('tart') && !has('blanket')) return {key: 'fox:blanket', icon: 'blanket', text: 'Fetch your pink blanket', zone: 'cabin', at: blanketBox(),
+      plain: 'The fox kit will want somewhere soft to curl up. Your pink blanket is packed in one of the moving boxes in the cabin.'};
     if (has('tart')) return {key: 'fox:log', icon: 'tart', text: 'Leave the tart by the hollow log', zone: 'whisperwood', at: W.logStand,
       plain: night() ? 'It\'s dark now. Tap the hollow log in Whisperwood with the tart in your bag, then wait quietly.' : 'After sunset, tap the hollow log in Whisperwood with the tart in your bag, then wait quietly.'};
     return lureIdea(LURES.find(l => l.animal === 'fox'), 'fox');

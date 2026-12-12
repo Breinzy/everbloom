@@ -85,7 +85,7 @@ const CUDDLE = ['Queso kneads the air and purrs like a little engine.', 'Queso h
   'A slow blink from Queso. That means I love you, in cat.', 'Queso purrs so hard he squeaks.', 'Queso melts into a puddle of cat.'];
 const BOXES = {
   1: 'Books, a lamp, and a jar of buttons. The books go on the shelf.',
-  2: 'Your mugs, each one wrapped in a jumper. Tea, soon.',
+  2: 'Your mugs, each one wrapped in a jumper. And on top, your pink blanket!',
   3: 'The pups’ toys! Pika makes off with the squeaky carrot. No sign of Yuuki’s pink ball, though.',
 };
 let mates = [];
@@ -557,6 +557,7 @@ function unpack(b) {
   for (let k = 0; k < 8; k++) glimmers.push({x: b.x + w * (k + .5) / 8, y: b.y + h / 2 + (k % 2) * 3, t: 0, life: 1 + k % 3 * .3, vx: (k - 3.5) * 3, vy: -12, ph: k, c: k % 2 ? '#fff6d8' : '#ffd6e4'});
   unbox(zones.cabin);
   if (n === 3) { const m = mates.find(m => m.key === 'blonde'); if (m) mateHello(m); }
+  if (n === 2 && !has('blanket')) setTimeoutGame(() => { gain('blanket', 1, witch.x, witch.y - 40); toast('Your pink blanket', 'Into your bag. Every rescue needs somewhere cosy.', 'blanket'); }, 1.4);
   if (s.unpacked.length === 3) setTimeoutGame(() => { toast('All unpacked', 'The cabin feels like home now.', 'blanket'); hearts.push({x: witch.x, y: witch.y - 58, t: G.t}); }, 3.8);
 }
 
