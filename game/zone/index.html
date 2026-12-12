@@ -276,6 +276,7 @@ img { image-rendering: pixelated; }
 #hud, #bar { transition: opacity .6s ease; }
 #stage.intro #hud, #stage.intro #bar { opacity: 0; pointer-events: none; }
 #story { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px max(30px, calc(50% - 165px)) 40px; background: linear-gradient(rgba(27, 20, 32, 0), rgba(27, 20, 32, .72) 38%, rgba(27, 20, 32, .86)); color: var(--paper); pointer-events: none; }
+#story.up { top: 0; bottom: auto; padding: 66px max(30px, calc(50% - 165px)) 64px; background: linear-gradient(rgba(27, 20, 32, .86), rgba(27, 20, 32, .72) 62%, rgba(27, 20, 32, 0)); }
 #story-text { margin: 0; min-height: 84px; font-size: 18px; line-height: 26px; font-weight: 800; text-shadow: 0 2px 0 rgba(27, 20, 32, .9); }
 #story-text.in { animation: storyIn .5s ease both; }
 @keyframes storyIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: none } }
@@ -290,6 +291,8 @@ img { image-rendering: pixelated; }
 #iletter { position: absolute; left: max(22px, calc(50% - 173px)); right: max(22px, calc(50% - 173px)); top: 64px; padding: 14px 16px 12px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); pointer-events: none; }
 #iletter .letter { max-height: none; overflow: visible; font-size: 13.5px; line-height: 18px; }
 #iletter .ps { margin-top: 9px; font-style: italic; color: var(--rose); }
+#iletter .ps:empty { display: none; }
+#iletter.note .letter { font-size: 14.5px; line-height: 20px; }
 #iletter .foot { margin-top: 8px; text-align: right; font: 400 14px/16px 'Pixelify Sans', sans-serif; color: var(--soft); }
 #iletter .on-tap { animation: blink 1.6s ease-in-out infinite; }
 /* tips: a word by the thing it's about; never in the way of a tap */
@@ -418,9 +421,9 @@ img { image-rendering: pixelated; }
   <div id="story" class="hide" aria-live="polite"><p id="story-text"></p><div class="foot"><span id="story-dots"></span><span class="on-tap">tap to go on</span></div></div>
   <button id="story-skip" class="btn ghost hide">Skip</button>
   <div id="iletter" class="panel hide" aria-live="polite">
-    <div class="kicker">UNDER THE DOOR</div>
-    <div class="title">A letter from Bramblebrook</div>
-    <div class="letter"><span id="iletter-text"></span><div class="ps" id="iletter-ps"></div><div class="sig">Nora</div></div>
+    <div class="kicker" id="iletter-kick"></div>
+    <div class="title" id="iletter-title"></div>
+    <div class="letter"><span id="iletter-text"></span><div class="ps" id="iletter-ps"></div><div class="sig" id="iletter-sig"></div></div>
     <div class="foot"><span class="on-tap">tap to go on</span></div>
   </div>
 

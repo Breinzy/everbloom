@@ -8,8 +8,8 @@
 
 const MAIL = {
   welcome: {from: 'June', icon: 'seed_radish',
-    text: 'Hello, neighbour!\n\nI’m June, I keep the flower cart in Bramblebrook. Nora told me someone kind had moved into Everbloom Ranch, ' +
-          'and I couldn’t wait to say hello.\n\nHere are a few seeds from my glasshouse to get your garden going. Radishes are quick, ' +
+    text: 'Hello, neighbour!\n\nI’m June, I keep the flower cart in Bramblebrook. Nora told me someone kind was staying up at Everbloom Ranch, ' +
+          'and I couldn’t wait to say hello.\n\nHere are a few seeds from my glasshouse, so the garden has something growing while you’re here. Radishes are quick, ' +
           'and carrots are a bunny’s favourite.\n\nCome and find me in town once the lane is clear. I’ll be the one talking to the daisies.',
     ps: 'P.S. Hazel’s strawberry patch is still growing by your house! She used to bake honey-berry tarts for the foxes in Whisperwood.',
     gifts: {seed_radish: 3, seed_carrot: 3}},

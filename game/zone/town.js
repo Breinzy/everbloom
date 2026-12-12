@@ -100,10 +100,11 @@ const FOLK = {
     sched: [[8, 12, 'clinic_door'], [12, 14, 'paddock'], [14, 18, 'clinic_door'], [18, 21, 'bench_e']],
     loves: ['dewberry', 'moonbloom', 'honey'], likes: ['carrot', 'radish', 'lavender', 'berries'],
     lines: [
-      ["Hi! I'm Nora, the vet. And this must be Yuuki! What a healthy coat.",
+      ["You must be my guest up at Everbloom! I'm Nora, the vet. I left the note on your door. And this must be Yuuki! What a healthy coat.",
        "Welcome! If any creature needs looking after, you'll find me here."],
       ['You took in a fox kit? Good for you. Keep it warm and keep it fed.',
        'Most of my patients are hedgehogs. Very prickly about check-ups.',
+       'Only a week, you said. The animals at your ranch seem to think otherwise.',
        'I built that paddock for a goat kid that was meant to come to me. She ran off into the hills.'],
       ['You have a gift with animals. They trust you. That is rare.',
        'I studied in the city, but I like the little patients here better.',

@@ -1,42 +1,59 @@
 // ------------------------------------------------------------------ how she came here: a new game's opening
 // Five little scenes, tap to go on (or Skip):
-//   her flat in the city on a wet night; a letter under the door the next
-//   morning, from Nora, the vet in Bramblebrook; the drive north; Nora
-//   meeting her at the ranch at dusk; the first night in the cabin.
+//   her flat in the city on a wet night, at the end of another long week; the
+//   next morning she books a week away in the old cabin at Everbloom Ranch; the
+//   drive north; the ranch at dusk, empty, with a note on the door and the key
+//   under the flowerpot, and little eyes in the woods; the first night in the
+//   cabin, where she finds a note tucked on a moving box.
 // Then the game begins in the cabin, at 7 the next morning on the valley's clock.
 // The scenes are zones (the flat, the ranch, the cabin), with the sky and the
 // weather in the window set by the story, except the drive: painted layers
 // that scroll past her car (intro/). A soft dark veil fades between them.
 
+// ------------------------------------------------------------------ the note in the box: yours to write
+// On her first night she finds this tucked on top of a moving box, from whoever
+// helped her pack, and afterwards it sits on her bedside table (tap the table to
+// read it again). Write your own words and sign-off here: \n starts a new line.
+const BOX_NOTE = 'You spend so much of your time looking after everyone else. This week is just for you.\n\n' +
+  'Sleep in. Get muddy. Let the pups show you round.\n\n' +
+  'You’re the kindest person I know. Don’t ever forget it.';
+const BOX_NOTE_FROM = 'Love you. x';
+
 let INTRO = null, carImg = null;
 const introImgs = {};
-let mari = null;
-const SKIES = {night: {n: 1, warm: 0}, morning: {n: 0, warm: .45}, dusk: {n: .46, warm: 1}};
+const SKIES = {night: {n: 1, warm: 0}, morning: {n: 0, warm: .45}, dusk: {n: .88, warm: 1}};
 const DRIVE = 14;                       // seconds on the road
 
-const MARI_LETTER = `Dear friend,
-
-I’m Nora, the vet in Bramblebrook. I hope you don’t mind a letter from someone you’ve never met.
-
-At the edge of Whisperwood there’s an old ranch that has stood empty for years. Its keeper, Hazel, was the closest thing this valley had to a witch: she brewed treats in a big old cauldron, and every animal for miles came when she called. When she left, they scattered into the woods, and they’ve been lost and hungry ever since.
-
-It needs someone kind. The cabin is yours, if you’ll have it. The key is under the flowerpot.
-
-Come soon, and bring the pups.`;
-const MARI_PS = 'P.S. Someone who loves you very much told me you’re the kindest person they know.';
+// the three bits of paper in the story, on one card: the booking, the note on the door, and the note in the box
+const CARDS = {
+  booked: {kick: 'BOOKED', title: 'The old cabin at Everbloom Ranch',
+           text: 'A cosy cabin at the edge of Whisperwood, up the lane from Bramblebrook. A wood stove, a big soft bed, ' +
+                 'a garden gone a little wild, and not a car horn for miles.\n\nYour host will leave the key out.',
+           ps: 'Pets very welcome.', sig: 'One week. See you Friday!'},
+  door: {kick: 'PINNED TO THE DOOR', title: 'A note for the guest',
+         text: 'Welcome to Everbloom!\n\nThe key’s under the flowerpot. Make yourself at home: there are logs by the stove ' +
+               'and clean sheets on the bed.\n\nThis place was Hazel’s, once. The valley called her its witch: she fed every ' +
+               'stray for miles, and a few still come round at dusk, looking for her. Don’t mind them.',
+         ps: '', sig: 'N.'},
+  box: {kick: 'TUCKED IN A MOVING BOX', title: 'For when you get there', text: BOX_NOTE, ps: '', sig: BOX_NOTE_FROM},
+};
 
 const BEATS = [
   {scene: 'flat', sky: 'night', text: 'The city never really gets dark. Or quiet.'},
   {text: 'Another long week. Queso watched the rain, and Yuuki and Pika dreamed in their basket.'},
-  {scene: 'flat', sky: 'morning', text: 'Then, one morning, something came under the door.', go: letterComes},
-  {letter: true},
-  {text: 'She read it three times. Then she started packing.', go: packing},
+  {scene: 'flat', sky: 'morning', text: 'The next morning, she booked a week away. Somewhere green. Somewhere quiet.', go: booking},
+  {card: 'booked'},
+  {text: '“Pets very welcome.” That settled it. She was packed before she could change her mind.', go: packing},
   {scene: 'drive', text: 'Everything that mattered fit into one little car.'},
   {text: 'The city gave way to fields, and the fields to forest.', drive: DRIVE * .5},
-  {scene: 'ranch', sky: 'dusk', who: 'Nora', text: 'You made it! I’m Nora. Welcome to Everbloom Ranch.', go: arrive},
-  {who: 'Nora', text: 'The key was under the flowerpot, but I wanted to see you in. The animals out there have waited a long time for someone kind.', go: keyGiven},
-  {who: 'Nora', text: 'Get some rest. Come and find me in Bramblebrook when you’re settled.', go: mariGoes},
+  {scene: 'ranch', sky: 'dusk', text: 'Everbloom Ranch, at dusk. Nobody about, and the garden gone wild.', go: arrive},
+  {card: 'door'},
+  {text: 'The key was under the flowerpot, just where it said. Then, at the edge of the woods, something rustled.', go: rustle},
+  {text: 'Little eyes, watching her. Then they were gone.', go: eyesGo},
   {scene: 'cabin', sky: 'night', text: 'Boxes everywhere. A fire in the grate. Everyone far too tired to unpack.', go: firstNight},
+  {text: 'And on the last box, tucked under the tape, a note she hadn’t seen before.', go: noteFound, up: true},
+  {card: 'box'},
+  {text: '“Just a week,” she told Queso. He didn’t believe her either.', go: justAWeek, up: true},
   {text: 'Welcome home.', big: true},
 ];
 const SCENE_COUNT = BEATS.filter(b => b.scene).length;
@@ -81,17 +98,22 @@ function storyNext() {
   scene(b, () => { I.busy = false; I.at = G.t; beat(b); });
 }
 function beat(b) {
-  if (b.letter) {
-    G.env = null;                                    // she's picked it up
+  if (b.card) {
+    const c = CARDS[b.card];
     show('#story', false);
-    $('#iletter-text').textContent = MARI_LETTER;
-    $('#iletter-ps').textContent = MARI_PS;
+    $('#iletter-kick').textContent = c.kick;
+    $('#iletter-title').textContent = c.title;
+    $('#iletter-text').textContent = c.text;
+    $('#iletter-ps').textContent = c.ps;
+    $('#iletter-sig').textContent = c.sig;
+    $('#iletter').classList.toggle('note', b.card !== 'booked');
     show('#iletter', true);
     return;
   }
   const el = $('#story-text');
   el.innerHTML = (b.who ? `<b class="who">${b.who}</b>` : '') + b.text;
   el.classList.toggle('big', !!b.big);
+  $('#story').classList.toggle('up', !!b.up);                // at the top, when what's happening is at the bottom
   el.classList.remove('in'); void el.offsetWidth; el.classList.add('in');
   const n = BEATS.slice(0, G.intro.step + 1).filter(x => x.scene).length;
   $('#story-dots').innerHTML = Array.from({length: SCENE_COUNT}, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('');
@@ -101,7 +123,7 @@ function beat(b) {
 function scene(b, done) {
   veil(1, .5, () => {
     G.sky = SKIES[b.sky] || null; G.night = b.sky ? b.sky === 'night' : undefined;
-    G.drive = null; G.paneWx = null; G.camFocus = null; G.env = null; mari = null;
+    G.drive = null; G.paneWx = null; G.camFocus = null; G.doorNote = false; G.storyEyes = null;
     SCENES[b.scene]();
     updateCamera(0, true);
     veil(0, .7, done);
@@ -114,10 +136,10 @@ function endStory() {
   I.ending = true;
   show('#story', false); show('#story-skip', false); show('#iletter', false);
   veil(1, .5, () => {
-    G.sky = null; G.night = undefined; G.paneWx = null; G.drive = null; G.camFocus = null; G.env = null; mari = null;
+    G.sky = null; G.night = undefined; G.paneWx = null; G.drive = null; G.camFocus = null; G.doorNote = false; G.storyEyes = null;
     G.intro = null;
     stage.classList.remove('intro');
-    pup.mode = 'follow'; pup.napping = false; pup.lift = 0; pup.path = []; pup.happy = 0;
+    pup.mode = 'follow'; pup.napping = false; pup.lift = 0; pup.path = []; pup.happy = 0; pup.act = null;
     delete save.introPending;
     enterZone('cabin', 'start');                     // and saves her there
     G.tipsFrom = G.t + 3.4;                          // after the title card
@@ -149,20 +171,43 @@ function introTick(dt) {
     if (nx && nx.drive !== undefined && G.drive.t >= nx.drive) storyNext();
     else if (G.drive.t >= DRIVE) storyNext();
   }
-  if (mari) {
-    mari.moving = step(mari, dt, 28);
-    if (!mari.moving && mari.leaving) mari.alpha = Math.max(0, mari.alpha - dt / .5);
-    const anim = `${mari.dir}_${mari.moving ? 'walk' : 'idle'}`, A = PE.folk.mari.anims[anim];
-    animate(mari, anim, A.frames.length, i => Array.isArray(A.ms) ? A.ms[i % A.ms.length] : A.ms, dt);
-  }
 }
 function introItems(items, t) {
-  if (mari && G.zone === 'home' && mari.alpha > 0) items.push([mari.y + .25, () => drawFolk(mari, t)]);
-  if (G.env && G.zone === 'flat') {
-    const e = G.env, k = Math.min(1, (G.t - e.t) / .9), y = e.y0 + (e.y1 - e.y0) * (1 - (1 - k) * (1 - k));
-    items.push([y + 7, () => sprite('f_env', e.x, y)]);
-  }
+  if (G.doorNote && G.zone === 'home') items.push([197.5, drawDoorNote]);       // on the farmhouse door, over the house
+  if (G.zone === 'cabin' && !G.intro) items.push([99.2, drawBedsideNote]);      // her note, by the lamp ever after
 }
+// the note pinned to the farmhouse door: a scrap of paper and a pink pin
+function drawDoorNote() {
+  ctx.fillStyle = '#b89a86'; ctx.fillRect(298, 171, 6, 7);
+  ctx.fillStyle = '#fff6e8'; ctx.fillRect(298, 171, 5, 6);
+  ctx.fillStyle = '#c9b6c4'; ctx.fillRect(299, 173, 3, 1); ctx.fillRect(299, 175, 2, 1);
+  ctx.fillStyle = '#f39abc'; ctx.fillRect(300, 170, 1, 1);
+}
+// the note from the box, propped against the bedside lamp
+function drawBedsideNote() {
+  ctx.fillStyle = '#b89a86'; ctx.fillRect(47, 82, 4, 4);
+  ctx.fillStyle = '#fff6e8'; ctx.fillRect(47, 82, 3, 3);
+  ctx.fillStyle = '#f39abc'; ctx.fillRect(48, 83, 1, 1);
+}
+// little eyes in the woods at dusk, glowing over the dark, and blinking now and then
+const EYES = [[259, 37], [366, 34]];   // in the shadow under the trees, between the trunks
+function drawStoryEyes(t) {
+  const E = G.storyEyes;
+  if (!E || G.zone !== 'home') return;
+  const k = clamp(E.out ? 1 - (G.t - E.out) / .5 : (G.t - E.t) / .7, 0, 1);
+  if (k <= 0) return;
+  EYES.forEach(([x, y], i) => {
+    if ((t + i * 1.3) % 2.6 < .14) return;               // a blink
+    const g = ctx.createRadialGradient(x + 2, y + 1, 0, x + 2, y + 1, 7);
+    g.addColorStop(0, `rgba(255,220,130,${.35 * k})`); g.addColorStop(1, 'rgba(255,220,130,0)');
+    ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(x - 5, y - 6, 14, 14);
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = k;
+    for (const dx of [0, 3]) { dot(x + dx, y, '#fff4c8'); dot(x + dx + 1, y, '#ffecaa'); dot(x + dx, y + 1, '#f6c460'); dot(x + dx + 1, y + 1, '#e8a840'); }
+    ctx.globalAlpha = 1;
+  });
+}
+const _drawGlimmersI = drawGlimmers;
+drawGlimmers = function () { _drawGlimmersI(); drawStoryEyes(G.t); };
 
 // ------------------------------------------------------------------ the scenes
 const mate = (key, at, anim, o = {}) => ({key, x: at[0], y: at[1], path: [], plan: [], dir: 'down', flip: false, fi: 0, ft: 0, anim,
@@ -181,7 +226,7 @@ const SCENES = {
     mates = [mate('cat', Z.beds.cat, dark ? 'down_sleep' : 'down_idle', {perch: true, base: 121.5}),
              mate('blonde', Z.beds.blonde, 'down_sleep', {base: 208.6})];
     if (dark) placeWitch(88, 130, 'up');             // at the window, watching the rain
-    else placeWitch(Z.kitchen[0], Z.kitchen[1], 'up');   // putting the kettle on
+    else placeWitch(32, 143, 'up');                  // at her desk, looking for somewhere green
   },
   drive() {
     G.drive = {t: 0};
@@ -189,38 +234,36 @@ const SCENES = {
   },
   ranch() {
     enterZone('home', 'start');
-    const cx = CAR.x + 34, cy = CAR.base + 7;
+    const cx = CAR.x + 34, cy = CAR.base + 7;           // just out of the car
     placeWitch(cx, cy, 'side', false);
-    pup.mode = 'follow'; pup.napping = false; pup.lift = 0; pup.path = [];
+    pup.mode = 'follow'; pup.napping = false; pup.lift = 0; pup.path = []; pup.act = null;
     [pup.x, pup.y] = nearestFree(cx + 16, cy + 3);
     mates = [mate('blonde', nearestFree(cx + 30, cy + 2), 'down_idle')];
-    mari = {key: 'mari', x: 280, y: 213, dir: 'side', flip: true, anim: 'side_idle', fi: 0, ft: 0, path: [], alpha: 1, talking: true, moving: false};
-    G.camFocus = [366, 206];
+    G.doorNote = true;                                   // something pinned to the door
+    G.camFocus = [335, 200];
   },
   cabin() {
     enterZone('cabin', 'start');
     G.paneWx = 'sunny';
-    // everyone in a heap on her bed but Queso, who has the window seat
-    pup.mode = 'story'; pup.napping = true; pup.path = []; pup.happy = 0; pup.dir = 'down';
+    // the pups in a heap on her bed, and Queso on top of a box, as cats are
+    pup.mode = 'story'; pup.napping = true; pup.path = []; pup.happy = 0; pup.dir = 'down'; pup.act = null;
     [pup.x, pup.y] = [21, 104]; pup.lift = 15;
-    mates = [mate('cat', [80, 86], 'down_sleep', {perch: true, base: 94.5}), mate('blonde', [35, 107], 'down_sleep', {perch: true, base: 119.2})];
-    placeWitch(62, 128, 'side', false);
+    mates = [mate('cat', [133, 341], 'down_idle', {perch: true, base: 352.5}), mate('blonde', [35, 107], 'down_sleep', {perch: true, base: 119.2})];
+    placeWitch(104, 368, 'side', true);                // in at the door, among the boxes
   },
 };
 
 // ------------------------------------------------------------------ what happens in them
-function letterComes() {
-  const [dx] = Z.door;
-  setTimeoutGame(() => { if (G.zone === 'flat') G.env = {x: dx - 5, y0: Z.door[1] + 2, y1: Z.door[1] - 10, t: G.t}; }, .9);
-  setTimeoutGame(() => {                             // the grey pup is up first, of course
+// the morning: she's at her desk, and the grey pup is up first, of course
+function booking() {
+  setTimeoutGame(() => {
     if (!G.intro || G.zone !== 'flat') return;
+    witch.dir = 'down';
     pup.napping = false; pup.lift = 0;
     const out = nearestFree(pup.x, pup.y + 10);                // out of the basket first (it's solid: nobody walks across it)
-    pup.path = [out, ...(findPathAround(out, nearestFree(dx + 8, Z.door[1] - 14), pup) || [])];
-    pup.arrive = () => { G.bangUntil = G.t + 1.6; pup.dir = 'down'; pup.happy = 1.2; };
-  }, 1.8);
-  // over to it, round the basket, and beside it rather than in front of the pups
-  setTimeoutGame(() => { if (G.intro && G.zone === 'flat') walkTo(dx - 22, Z.door[1] - 9, () => { witch.dir = 'side'; witch.flip = true; }); }, 2.6);
+    pup.path = [out, ...(findPathAround(out, nearestFree(witch.x + 16, witch.y + 6), pup) || [])];
+    pup.arrive = () => { pup.dir = 'down'; pup.happy = 1.2; };
+  }, 1.2);
 }
 function packing() {
   witch.dir = 'down';
@@ -229,25 +272,60 @@ function packing() {
   const b = mates.find(m => m.key === 'blonde');
   if (b) { b.habit = {anim: 'down_idle'}; b.act = 'down_poise'; b.actUntil = G.t + 2.6; hearts.push({x: b.x, y: b.y - 26, t: G.t + .6}); }   // Pika approves, chin up
 }
+// up the path to the door, where a note is pinned
 function arrive() {
-  walkTo(312, 215, () => { witch.dir = 'side'; witch.flip = false; });
+  walkTo(300, 207, () => { witch.dir = 'up'; });
   const b = mates[0];
-  if (b) { b.plan = [{walk: nearestFree(330, 222)}]; b.arrive = () => { b.act = 'down_paw'; b.actUntil = G.t + 1.8; hearts.push({x: b.x, y: b.y - 24, t: G.t}); }; }   // a paw for Nora
+  if (b) { b.plan = [{walk: nearestFree(322, 214)}]; b.arrive = () => { b.dir = 'down'; }; }
 }
-function keyGiven() {
-  hearts.push({x: witch.x, y: witch.y - 58, t: G.t + .2});
-  for (let k = 0; k < 8; k++) glimmers.push({x: (witch.x + mari.x) / 2 + (k - 3.5) * 2, y: witch.y - 30, t: 0, life: 1.2, vx: (k - 3.5) * 2, vy: -10, ph: k, c: '#ffe9a8'});
-}
-function mariGoes() {
+// the key from under the flowerpot by the step, and then a rustle in the trees
+function rustle() {
+  G.doorNote = false;                                    // she's read it, and it's in her pocket
+  walkTo(283, 207, () => {
+    witch.dir = 'up';
+    for (let k = 0; k < 8; k++) glimmers.push({x: 281 + (k - 3.5) * 1.5, y: 190, t: 0, life: 1.1, vx: (k - 3.5) * 3, vy: -12, ph: k, c: '#ffe9a8'});
+    hearts.push({x: witch.x, y: witch.y - 58, t: G.t + .3});
+  });
   setTimeoutGame(() => {
-    if (!mari) return;
-    mari.path = [[300, 223], [470, 223], [489, 320]];
-    mari.leaving = true;
-    witch.dir = 'side'; witch.flip = true;
-  }, 1.4);
+    if (!G.intro || G.zone !== 'home') return;
+    const [ex, ey] = EYES[0];
+    for (let k = 0; k < 7; k++) leaves.push({x: ex - 14 + k * 5, y: ey - 14 + (k % 3) * 3, y0: ey + 12 + (k % 4) * 3, t: 0, c: k % 2 ? '#56a05c' : '#86c26e'});
+    G.storyEyes = {t: G.t + .9};
+    G.bangUntil = G.t + 1.6;                             // Yuuki: !
+    witch.dir = 'up';
+    pup.dir = 'up'; pup.path = [];
+    const b = mates[0];
+    if (b) { b.dir = 'side'; b.flip = ex > b.x; b.act = 'side_bark'; b.actUntil = G.t + 1.3; b.bang = 0; }   // Pika: who goes there?
+  }, 2.4);
+}
+// a blink, and they're gone, back into the trees
+function eyesGo() {
+  const [ex, ey] = EYES[0];
+  if (!G.storyEyes) G.storyEyes = {t: G.t - 1};
+  setTimeoutGame(() => {
+    if (!G.storyEyes) return;
+    G.storyEyes.out = G.t;
+    for (let k = 0; k < 5; k++) leaves.push({x: ex - 10 + k * 5, y: ey - 12 + (k % 2) * 3, y0: ey + 10 + (k % 3) * 3, t: 0, c: k % 2 ? '#56a05c' : '#86c26e'});
+  }, 1.8);
+  const b = mates[0];
+  if (b) setTimeoutGame(() => { b.dir = 'down'; b.act = 'down_poise'; b.actUntil = G.t + 2; }, 2.4);
 }
 function firstNight() {
   setTimeoutGame(() => hearts.push({x: 28, y: 80, t: G.t}), 1.2);
+}
+// the note on the last box, which she hadn't packed
+function noteFound() {
+  walkTo(152, 362, () => {
+    witch.dir = 'up';
+    for (let k = 0; k < 8; k++) glimmers.push({x: 152 + (k - 3.5) * 2, y: 343, t: 0, life: 1.2, vx: (k - 3.5) * 3, vy: -12, ph: k, c: k % 2 ? '#fff6d8' : '#ffd6e4'});
+  });
+}
+// and Queso, from the top of his box, gives her a long, slow blink
+function justAWeek() {
+  witch.dir = 'side'; witch.flip = false;
+  const cat = mates.find(m => m.key === 'cat');
+  if (cat) { cat.purr = G.t + 2.6; cat.happy = 2.4; }
+  setTimeoutGame(() => hearts.push({x: witch.x, y: witch.y - 58, t: G.t}), 1.6);
 }
 
 // ------------------------------------------------------------------ the drive
@@ -283,3 +361,20 @@ function drawDriver(cx, cy) {
   px(36, 22, 1, 1, hair);
   px(31, 26, 6, 2, cloth);
 }
+
+// ------------------------------------------------------------------ the note, on her bedside table ever after
+// Tap the table by the bed and she reads it again, on the same card as Hazel's letter.
+const plainHtml = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const _lookAtI = lookAt;
+lookAt = function (s) {
+  if (G.zone !== 'cabin' || s.id !== 'note' || G.intro || !save) { _lookAtI(s); return; }
+  witch.dir = 'up';
+  $('#gift .kicker').textContent = 'ON THE BEDSIDE TABLE';
+  $('#gift-icon').innerHTML = fitImg('mail', 66, 60);
+  $('#gift-title').textContent = 'For when you get there';
+  $('#gift-text').textContent = '';
+  $('#gift-list').innerHTML = `<div class="letter">${plainHtml(BOX_NOTE)}<div class="sig">${plainHtml(BOX_NOTE_FROM)}</div></div>`;
+  $('#gift-ok').textContent = 'Back to it';
+  G.giftNC = 'note'; G.busy = true;
+  show('#gift', true);
+};
