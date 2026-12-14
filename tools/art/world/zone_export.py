@@ -996,6 +996,9 @@ def main(out):
     from world import lostdogs as LD
     for n, f in {**LD.ICONS, **LD.WORLD}.items():                 # the neighbours' dogs, and what the pups dig and sniff out
         save_icon(n, f())
+    from world import keepsakes as KS
+    for n, f in KS.ICONS.items():                                  # what the neighbours give when their favours are done
+        save_icon(n, f())
     from world import sprites as SP
     save_icon('bundle', SP.ICONS['bundle']())                     # the Everbloom's bundles (the sprites in that file aren't in the game)
     # the fish at 1x too, for the aquarium and the catch, drawn in the canvas

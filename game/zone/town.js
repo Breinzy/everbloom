@@ -384,11 +384,27 @@ function drawFolk(n, t) {
   ctx.restore();
   ctx.globalAlpha = 1;
   // a little speech bubble over anyone she hasn't said hello to today, or what they're nattering about
+  const top = n.y - headOf(n.key);
   if (n.emote && !n.talking && !n.fade) {
     const [rows, pal] = EMOTES[n.emote.k], a = G.t - n.emote.t;
-    grid(rows, n.x - 5, n.y - 60 - Math.round(Math.min(1, a * 8) * 2) + (a > 1.6 ? 1 : 0), pal);
-  } else if (!n.talking && !n.fade && !friend(n.key).talked) grid(SAY, n.x - 4, n.y - 58 + Math.round(Math.sin(t * 2.4 + n.x) * 1.2), SAY_PAL);
+    grid(rows, n.x - 5, top - 11 - Math.round(Math.min(1, a * 8) * 2) + (a > 1.6 ? 1 : 0), pal);
+  } else if (!n.talking && !n.fade && (mk = folkMark(n))) grid(mk[0], n.x - 4, top - 12 + Math.round(Math.sin(t * 3.2 + n.x) * 1.5), mk[1]);
+  else if (!n.talking && !n.fade && !friend(n.key).talked) grid(SAY, n.x - 4, top - 9 + Math.round(Math.sin(t * 2.4 + n.x) * 1.2), SAY_PAL);
 }
+// how tall each of them stands, from the top of their head to their feet (read once from the sprite)
+const HEADS = {};
+function headOf(k) {
+  if (HEADS[k]) return HEADS[k];
+  const [sx, sy] = PE.folk[k].anims.down_idle.frames[0], [cw, ch] = PE.cell, c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const g = c.getContext('2d');
+  g.drawImage(peopleImg, sx, sy, cw, ch, 0, 0, cw, ch);
+  const d = g.getImageData(0, 0, cw, ch).data;
+  let top = 0;
+  while (top < ch - 1 && ![...Array(cw).keys()].some(x => d[(top * cw + x) * 4 + 3])) top++;
+  return (HEADS[k] = PE.feet[1] - top);
+}
+let mk = null, folkMark = () => null;            // quests.js: a "!" over someone with a favour to ask
 function townItems(items, t) {
   if (G.zone !== 'town') return;
   for (const n of folk) if (!n.inside && inView(n.x, n.y - 24, 40)) items.push([n.y + .25, () => drawFolk(n, t)]);

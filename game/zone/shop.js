@@ -141,7 +141,12 @@ function buySeed(c, n = 1) {
   toast(`${n} ${CROPS[c].name.toLowerCase()} seed${n > 1 ? 's' : ''}`, 'Into your bag. Plant them in any empty bed at home.', 'seed_' + c);
 }
 // the store front: tap the door or the window and she walks up to it
-function storeAt(x, y) { return Z.doors && Z.doors.store && x > 0 && x < 124 && y > 440 && y < 514; }
+function storeAt(x, y) {                       // anywhere on the store's front, below the roof
+  const p = Z.doors && Z.doors.store && Z.sprites.store && props.find(p => p.sprite === 'store');
+  if (!p) return false;
+  const [, , w, h] = Z.sprites.store;
+  return x > p.x && x < p.x + w && y > p.y + h * .35 && y < p.base + 2;
+}
 function storeTap() {
   const d = Z.doors.store, f = npc('felix');
   walkTo(d[0], d[1] + 14, () => {
