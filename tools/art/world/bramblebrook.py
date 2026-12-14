@@ -603,7 +603,7 @@ def build():
     pg, pg_lit = V.pergola(), V.pergola(lit=True)
     px0, py0 = 136, 132
     sprites["pergola_lit"] = pg_lit.img
-    p = prop("pergola", pg, px0, py0, py0 + pg.h - 1)
+    p = prop("pergola", pg, px0, py0, py0 + 12)                  # drawn behind whoever sits under it: the beam is above their heads
     p["night"] = "pergola_lit"
     p["glow"] = [[px0 + x, py0 + y, 7, .14] for x, y in pg.info["bulbs"][::3]]
     for x in (px0 + 4, px0 + pg.w - 9):
@@ -745,7 +745,7 @@ def build():
         (1203, 30, 300, "green"), (1204, 246, 478, "pink"), (1206, 410, 600, "green"), (1207, 566, 588, "lilac"),
         (1208, 30, 640, "green"), (1210, 260, 808, "lilac"), (1211, 430, 812, "green"), (1212, 562, 806, "peach"),
         (1213, 220, 340, "green"), (1214, 372, 520, "lilac"), (1215, 22, 470, "pink"), (1216, 560, 380, "green"),
-        (1217, 172, 548, "pink"), (1218, 360, 300, "green"),
+        (1217, 172, 548, "pink"), (1218, 372, 304, "green"),
     ]
     for seed, x, base, kind in trees:
         if kind in ("pink", "lilac"):

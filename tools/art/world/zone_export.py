@@ -431,7 +431,7 @@ TOWN_STANDS = {  # where villagers stand: feet, facing
     "counter": (366, 556, "down"), "store_door": (413, 558, "down"),
     "glasshouse": (526, 504, "down"), "garden": (520, 566, "up"),
     "porch": (508, 718, "down"), "rocker": (457, 717, "down"), "hens": (548, 690, "up"), "yard": (500, 772, "down"),
-    "cart": (204, 282, "down"), "board": (323, 196, "up"), "stall": (345, 276, "down"),
+    "cart": (204, 282, "down"), "board": (323, 196, "up"), "stall": (331, 272, "down"),
     "bench_w": (234, 290, "down"), "bench_e": (320, 290, "down"),
     "fountain_s": (296, 260, "down"), "fountain_e": (302, 228, "left"),
     "square_n": (250, 206, "down"), "square_w": (216, 236, "right"),

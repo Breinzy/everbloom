@@ -1,5 +1,5 @@
 'use strict';
-// Bramblebrook's folk: six neighbours who keep to the valley's clock. Each has
+// Bramblebrook's folk: nine neighbours who keep to the valley's clock. Each has
 // a day: where they stand in the morning, the afternoon and the evening, and
 // when they go indoors to sleep. Tap someone to say hello: she walks over,
 // they turn to face her, and they chat. Friendship grows a little every day
@@ -12,7 +12,7 @@
 const FOLK = {
   rosie: {
     name: 'Rosie', job: 'the baker', home: 'bakery',
-    sched: [[7, 15, 'bakery_front'], [15, 18, 'bench_w'], [18, 21, 'bakery_door']],
+    sched: [[7, 15, 'bakery_front'], [15, 16, 'bench_w'], [16, 17, 'cafe_l'], [17, 18, 'bench_w'], [18, 21, 'bakery_door']],
     loves: ['strawberry', 'honey', 'pumpkin'], likes: ['berries', 'carrot', 'honeymelon', 'dewberry'],
     lines: [
       ["Oh! A new face! I'm Rosie, I run the Honey Bun. If you smell cinnamon, that's me.",
@@ -33,7 +33,7 @@ const FOLK = {
   },
   bram: {
     name: 'Bram', job: 'the fisherman', home: 'boathouse',
-    sched: [[5, 12, 'jetty'], [12, 16, 'fountain_s'], [16, 23, 'jetty']],
+    sched: [[5, 12, 'jetty'], [12, 16, 'fountain_s'], [16, 17, 'cafe_r'], [17, 23, 'jetty']],          // tea with Rosie at four
     loves: ['pumpkin', 'honeymelon', 'radish'], likes: ['carrot', 'honey', 'berries'],
     lines: [
       ['Hm. Bram. I fish.', "New, are you? Mind my lines."],
@@ -137,6 +137,72 @@ const FOLK = {
     react: {love: "For me? Stop it. No, don't stop. I love it!", like: 'Ooh, very nice. Thank you!',
             ok: "Oh! Thanks! I'll put it in the window.", wish: 'Exactly what I needed! Have these, fresh off the shelf.'},
     shut: "The store's shut. A sign says: 'Back at 8. Probably.'",
+  },
+  pearl: {
+    name: 'Pearl', job: "Theo's gran", home: 'house',
+    sched: [[7, 10, 'hens'], [10, 12, 'rocker'], [12, 13, 'oak'], [13, 16, 'cafe_seat'], [16, 20, 'rocker']],
+    loves: ['lavender', 'plum', 'honey'], likes: ['mint', 'apple', 'daisy', 'strawberry'],
+    lines: [
+      ["So you're the one keeping Hazel's ranch. I'm Pearl, Theo's gran. Sit down, dear, you look like you need a scarf.",
+       'Mind the hens. Mrs Beaks bites, and she knows exactly what she is doing.'],
+      ['Hazel and I went to school together. She was trouble. The best kind.',
+       "I'm knitting Theo a jumper. He grows faster than I can purl.",
+       "The hens lay better if you sing to them. Don't ask me how I know.",
+       'Every spring Hazel brought me the first lavender off her hill. I still keep a sprig in my button tin.'],
+      ["You remind me of her, you know. You both talk to animals like they're answering.",
+       "Ada works too hard. Don't tell her I said so. Tell her to eat something.",
+       "I've started a scarf in your colours. No peeking."],
+      ["Here, it's finished. Well, nearly. Scarves are never really finished, they just get warmer.",
+       'Hazel would be so proud of what you have done up there. I know I am.'],
+    ],
+    night: 'Cocoa and one more row. Just one. Possibly two.',
+    react: {love: "Oh, my favourite! You've been asking around, haven't you?", like: "That's very thoughtful, dear. Thank you.",
+            ok: "How kind. I'll find a use for it, I always do.", wish: "Just what I was after! Take these. No, I insist. I'm old, I get to insist."},
+    shut: "Theo's house is quiet. There's a basket of wool on the step.",
+  },
+  ada: {
+    name: 'Ada', job: 'the carpenter', home: 'house',
+    sched: [[7, 12, ['workbench', 'sawhorse']], [12, 13, 'oak_e'], [13, 18, ['workbench', 'sawhorse', 'mill_door']], [18, 21, 'yard']],
+    loves: ['wood', 'apple', 'stew'], likes: ['carrot', 'pumpkin', 'acorn', 'honey', 'pinecone'],
+    lines: [
+      ["Hi! Ada. I build things, fix things, and chase Theo. Mostly the last one.",
+       'If anything at the ranch creaks, wobbles or falls off, come and find me at the old mill.'],
+      ['I built that footbridge over the brook. Took three tries and one swim.',
+       "The mill hasn't ground flour in years, but it's the best workshop in the valley. Great light.",
+       'Theo says there\'s a puppy under the stone bridge. Theo also says he saw a dragon. So.',
+       'Hazel paid me in jam for every fence I ever fixed. Best deal I ever made.'],
+      ["You're good for this town. And for Mum. She's knitting in colours again.",
+       "I've drawn up plans for a proper doghouse. Theo doesn't know. Yet.",
+       'The wood from your clearing is lovely stuff. Straight grain. Hazel\'s trees always were.'],
+      ["If you ever want the ranch fixed up, porch, barn, anything, I'm yours. Mates' rates. Free, actually.",
+       'You and those pups. Theo wants to be you when he grows up. So do I, a bit.'],
+    ],
+    night: 'Tools away, boots off, feet up. Bliss.',
+    react: {love: "Now that's useful AND lovely. My favourite kind of thing!", like: 'Ha, nice one. Thanks!',
+            ok: "Thanks! It can live on the workshop shelf.", wish: "You're a lifesaver! Here, I've got these going spare."},
+    shut: "Theo's house is quiet. Someone's left a hammer on the step.",
+  },
+  basil: {
+    name: 'Basil', job: 'the painter', home: 'cottage',
+    sched: [[9, 13, 'easel'], [13, 15, 'cafe_l'], [15, 18, ['bridge_n', 'pond_s', 'oak_e']], [18, 22, 'stall']],
+    loves: ['sunflower', 'starlily', 'poppy', 'seaglass'], likes: ['bluebell', 'feather', 'peach', 'moonbloom'],
+    lines: [
+      ["Oh! Hello. Sorry, you were standing in exactly the right light. I'm Basil. I paint.",
+       'I came to Bramblebrook for one summer. That was four summers ago.'],
+      ['The mill pond is never the same colour twice. I have painted it forty-one times.',
+       'Hazel bought my very first painting. She hung it in her barn, which I chose to take as a compliment.',
+       'Do you think ducks know they\'re beautiful? I think they do. Look at them.',
+       "I'm trying to paint the wind. It's going badly."],
+      ['Could I paint you one day? With the pups. Nobody will sit still, I know. That\'s the point.',
+       "I put a tiny you in my painting of the square. Don't look for it. Okay, it's by the fountain.",
+       "There's a big old tree on your ranch, isn't there? I can feel it from here. Artists can, you know."],
+      ["I finished it. You, the pups, the ranch at sunset. It's yours, if you'll have it.",
+       'You make this valley look like a painting. I just copy it down.'],
+    ],
+    night: 'Moonlight is all blues and silvers. Terrible for painting. I love it.',
+    react: {love: 'Oh, the COLOUR of it. I have to paint this.', like: 'Lovely. Really lovely. Thank you.',
+            ok: "Thank you! It'll be in a still life by Thursday.", wish: 'You found one! Here, these seeds were going in my next painting anyway.'},
+    shut: 'Lark Cottage is dark. It smells of turpentine and toast.',
   },
 };
 const FOLK_KEYS = Object.keys(FOLK);
@@ -256,12 +322,57 @@ function folkTick(dt) {
     }
     const anim = `${n.dir}_${n.moving ? 'walk' : 'idle'}`, A = PE.folk[n.key].anims[anim];
     animate(n, anim, A.frames.length, i => Array.isArray(A.ms) ? A.ms[i % A.ms.length] : A.ms, dt);
+    natter(n);
   }
+  if (check) pairUp();
+}
+
+// ------------------------------------------------------------------ hanging out
+// Neighbours whose spots are side by side (Rosie and Bram's tea at the cafe,
+// Pearl and Ada's lunch under the oak, Basil and Nora at the stall of an
+// evening) turn to face each other and natter: little bubbles pop up over
+// one head, then the other. Tapping either of them still says hello.
+const CHAT_NEAR = 42;
+function pairUp() {
+  const idle = folk.filter(n => !n.inside && !n.moving && !n.talking && !n.fade && !n.path.length && n.goal && n.goal !== 'home');
+  for (const n of folk) {
+    const was = n.mate;
+    n.mate = null;
+    if (idle.includes(n)) {
+      let bd = CHAT_NEAR;
+      for (const m of idle) {
+        const d = m === n ? 1e9 : Math.hypot(m.x - n.x, m.y - n.y);
+        if (d < bd) { bd = d; n.mate = m; }
+      }
+    }
+    if (n.mate) faceToward(n, n.mate.x - n.x, n.mate.y - n.y);
+    else if (was && idle.includes(n)) faceStand(n, n.goal);
+  }
+}
+const SWEET = ['bram', 'rosie'];                      // Felix was right about the tea
+function natter(n) {
+  if (!n.mate || n.talking || n.moving) { n.emote = null; n.emoteAt = 0; return; }
+  if (!n.emoteAt) n.emoteAt = G.t + .4 + rand() * 2.6;
+  if (n.emote && G.t - n.emote.t > 1.9) n.emote = null;
+  if (G.t < n.emoteAt || (n.mate.emote && !n.emote)) return;
+  const sweet = SWEET.includes(n.key) && SWEET.includes(n.mate.key), r = rand();
+  const k = r < .42 ? 'chat' : r < .62 ? 'laugh' : r < .76 ? 'note' : r < (sweet ? .98 : .88) ? 'heart' : 'star';
+  n.emote = {k, t: G.t};
+  n.emoteAt = G.t + 3.2 + rand() * 4;
+  n.mate.emoteAt = Math.max(n.mate.emoteAt || 0, G.t + 2.1 + rand() * 1.2);   // and then the other one answers
 }
 
 // ------------------------------------------------------------------ drawing them
 const SAY = ['.kkkkkkk.', 'kwwwwwwwk', 'kwpwpwpwk', 'kwwwwwwwk', '.kkkkkkk.', '..kk.....', '..k......'];
 const SAY_PAL = {k: '#3b1d3a', w: '#fff6e8', p: '#c2477a'};
+const BUB = inner => ['.kkkkkkkkk.', ...inner, '.kkkkkkkkk.', '...kk......', '...k.......'];
+const EMOTES = {
+  chat: [BUB(['kwwwwwwwwwk', 'kwoooowoowk', 'kwoowoooowk', 'kwwwwwwwwwk']), {k: '#3b1d3a', w: '#fff6e8', o: '#a89cb8'}],
+  laugh: [BUB(['kwwkwwwkwwk', 'kwkwkwkwkwk', 'kwwpwwwpwwk', 'kwwwpppwwwk']), {k: '#3b1d3a', w: '#fff6e8', p: '#e0607a'}],
+  note: [BUB(['kwwwwnnwwwk', 'kwwwwnwnwwk', 'kwwnnnwwwwk', 'kwwwnnwwwwk']), {k: '#3b1d3a', w: '#fff6e8', n: '#7c5cc4'}],
+  heart: [BUB(['kwwppwppwwk', 'kwwpppppwwk', 'kwwwpppwwwk', 'kwwwwpwwwwk']), {k: '#3b1d3a', w: '#fff6e8', p: '#f0607e'}],
+  star: [BUB(['kwwwwywwwwk', 'kwwyyyyywwk', 'kwwwyyywwwk', 'kwwwywywwwk']), {k: '#3b1d3a', w: '#fff6e8', y: '#f2b532'}],
+};
 function drawFolk(n, t) {
   const fx = q(n.x), fy = q(n.y), A = PE.folk[n.key].anims[n.anim] || PE.folk[n.key].anims.down_idle;
   const [sx, sy] = A.frames[n.fi % A.frames.length], [cw, ch] = PE.cell, [ax, ay] = PE.feet;
@@ -272,8 +383,11 @@ function drawFolk(n, t) {
   ctx.drawImage(peopleImg, sx, sy, cw, ch, fx - ax, fy - ay, cw, ch);
   ctx.restore();
   ctx.globalAlpha = 1;
-  // a little speech bubble over anyone she hasn't said hello to today
-  if (!n.talking && !n.fade && !friend(n.key).talked) grid(SAY, n.x - 4, n.y - 58 + Math.round(Math.sin(t * 2.4 + n.x) * 1.2), SAY_PAL);
+  // a little speech bubble over anyone she hasn't said hello to today, or what they're nattering about
+  if (n.emote && !n.talking && !n.fade) {
+    const [rows, pal] = EMOTES[n.emote.k], a = G.t - n.emote.t;
+    grid(rows, n.x - 5, n.y - 60 - Math.round(Math.min(1, a * 8) * 2) + (a > 1.6 ? 1 : 0), pal);
+  } else if (!n.talking && !n.fade && !friend(n.key).talked) grid(SAY, n.x - 4, n.y - 58 + Math.round(Math.sin(t * 2.4 + n.x) * 1.2), SAY_PAL);
 }
 function townItems(items, t) {
   if (G.zone !== 'town') return;
