@@ -371,70 +371,105 @@ def old_home(out):
     assert free(zone["aquarium"]["stand"]), "aquarium stand is blocked"
 
 
-def town_ground(water, top, bot, bridge):
-    by0, by1 = bridge
-    j0, j1, jy0, jy1 = BB.JETTY
+def town_ground(extra):
+    """What she can't walk on in Bramblebrook: the woods round the edge (open
+    where the lanes go on north and south), the brook and the pond (but the
+    bridges and the jetty), and the stone wall round Clinic Hill (but its steps)."""
+    water, wall = extra["water"], set(extra["face"]) | set(extra["side"])
+    decks = [(x0 + 4, x1 - 4, y0 - 2, y1 + 2) for x0, x1, y0, y1 in extra["bridges"][:2]]
+    j0, j1, jy0, jy1 = extra["bridges"][2]
+    decks.append((j0 + 3, j1 - 3, jy0, jy1 + 2))
 
     def solid(x, y):
         xi, yi = int(x), int(y)
-        north = 188 <= x <= 212 and y > 20                   # the road home
-        south = 186 <= x <= 210                              # and the road on to Clover Meadow
-        if x < BB.WALK_SIDE or x > BB.W - BB.WALK_SIDE or (y > BB.WALK_BOTTOM and not south) or (y < BB.WALK_TOP and not north):
+        north = 282 <= x <= 302                              # the lane home
+        south = 316 <= x <= 336                              # and the road on to Clover Meadow
+        if x < 12 or x > BB.W - 12 or (y < 54 and not north) or (y > BB.H - 26 and not south):
             return True
-        if BB.BRIDGE[0] + 3 <= x <= BB.BRIDGE[1] - 3 and by0 - 2 <= y <= by1 + 2:
-            return False
-        if j0 + 3 <= x <= j1 - 3 and jy0 <= y <= jy1 + 2:
-            return False
-        if xi < len(top) and top[xi] - 3 <= y <= bot[xi] + 1:
+        for x0, x1, y0, y1 in decks:
+            if x0 <= x <= x1 and y0 <= y <= y1:
+                return False
+        if any((xi + dx, yi + dy) in wall for dx in (-2, 0, 2) for dy in (-1, 0, 1)):
             return True
         return any((xi + dx, yi + dy) in water for dx in (-3, 0, 3) for dy in (-2, 0, 2))
     return solid
 
 
 BUTTERFLIES_TOWN = [
-    [300, 600, 40, 16, .42, 0, "#fff3b0", "#f2c94c"], [260, 580, 30, 14, .5, 2.1, "#ffd6e8", "#e57aa6"],
-    [80, 260, 34, 16, .4, 4.2, "#e6f0ff", "#8fb3e8"], [320, 290, 30, 14, .46, 1, "#ffd6e8", "#e57aa6"],
-    [100, 780, 36, 12, .44, 3, "#ffffff", "#c8d8f0"], [140, 120, 30, 14, .5, 5, "#fff3b0", "#f2c94c"],
+    [520, 540, 40, 16, .42, 0, "#fff3b0", "#f2c94c"], [260, 660, 30, 14, .5, 2.1, "#ffd6e8", "#e57aa6"],
+    [110, 300, 34, 16, .4, 4.2, "#e6f0ff", "#8fb3e8"], [460, 220, 30, 14, .46, 1, "#ffd6e8", "#e57aa6"],
+    [130, 770, 36, 12, .44, 3, "#ffffff", "#c8d8f0"], [180, 120, 30, 14, .5, 5, "#fff3b0", "#f2c94c"],
+    [380, 670, 26, 12, .48, 1.6, "#fff3b0", "#f2c94c"],
 ]
+
+TOWN_SPOTS = [  # id, at, r, stand, face, text
+    ("fountain", (268, 224), 22, (268, 250), "up", "A penny's glinting at the bottom. Someone made a wish."),
+    ("board", (323, 166), 16, (323, 196), "up",
+     "BAKE SALE Saturday at the Honey Bun! FOUND: one glove (left). Paintings for sale, ask at Lark Cottage."),
+    ("paddock", (544, 140), 32, (542, 204), "up",
+     "Nora's paddock: fresh hay, a full trough, and room for somebody small to kick up their heels."),
+    ("boat", (230, 692), 14, (204, 696), "down", "Bram's rowing boat, the Dumpling. It's seen better days, and so has Bram."),
+    ("sign_s", (346, 798), 11, (362, 804), "left", "South: Clover Meadow. Wildflowers, a windmill, and somebody's bees."),
+    ("wheel", (132, 448), 18, (160, 436), "left", "The old mill wheel creaks round and round. Ada says it still turns her lathe."),
+    ("stall", (345, 248), 18, (345, 276), "up", "An honesty box under the awning: apples, plums, a jar of honey. "
+     "'Take what you need, leave what you can.'"),
+    ("oak", (150, 270), 24, (176, 318), "left", "The old oak. Every child in Bramblebrook has carved their initials in it. "
+     "Down by the roots: a little 'H' in a heart."),
+    ("hens", (548, 650), 20, (548, 690), "up", "Theo's hens: Pancake, Waffle and Mrs Beaks. Mrs Beaks is in charge."),
+    ("cat", (451, 537), 10, (452, 560), "up", "A ginger cat asleep on the crates. One ear twitches at you. Felix calls him Postie."),
+    ("scarecrow", (254, 656), 12, (254, 690), "up", "The scarecrow is wearing what is definitely one of Bram's old hats."),
+    ("hives", (380, 660), 16, (384, 686), "up", "Bram's bees. He says they're better company than people. He says that about most things."),
+    ("washing", (532, 750), 20, (532, 778), "up", "Washing on the line, flapping in the breeze. Including a very small pair of dinosaur socks."),
+    ("cafe", (178, 156), 22, (178, 182), "up", "The Honey Bun's terrace. Somebody's left half a cinnamon bun. It would be wrong to... no."),
+    ("easel", (121, 762), 10, (121, 790), "up", "A painting of the mill pond, still wet. The ducks are three dabs of white."),
+]
+
+TOWN_STANDS = {  # where villagers stand: feet, facing
+    "bakery_front": (52, 186, "down"), "bakery_door": (97, 186, "down"),
+    "cafe_l": (150, 172, "right"), "cafe_r": (182, 174, "left"), "cafe_seat": (176, 168, "down"),
+    "clinic_door": (456, 184, "down"), "paddock": (542, 204, "up"), "orchard": (486, 236, "down"),
+    "counter": (366, 556, "down"), "store_door": (413, 558, "down"),
+    "glasshouse": (526, 504, "down"), "garden": (520, 566, "up"),
+    "porch": (508, 718, "down"), "rocker": (457, 717, "down"), "hens": (548, 690, "up"), "yard": (500, 772, "down"),
+    "cart": (204, 282, "down"), "board": (323, 196, "up"), "stall": (345, 276, "down"),
+    "bench_w": (234, 290, "down"), "bench_e": (320, 290, "down"),
+    "fountain_s": (296, 260, "down"), "fountain_e": (302, 228, "left"),
+    "square_n": (250, 206, "down"), "square_w": (216, 236, "right"),
+    "bridge": (296, 398, "down"), "bridge_n": (292, 352, "down"), "jetty": (204, 696, "down"),
+    "oak": (150, 318, "down"), "oak_e": (176, 318, "left"),
+    "easel": (140, 782, "left"), "pond_s": (160, 770, "up"),
+    "workbench": (178, 380, "left"), "sawhorse": (168, 414, "up"), "mill_door": (78, 468, "down"),
+    "allotment": (254, 692, "up"), "hives": (384, 688, "up"), "south_road": (326, 760, "down"),
+}
 
 
 def town(out):
     ground, sprites, props, blockers, extra = BB.build()
-    grid = walk_grid(BB.W, BB.H, blockers, town_ground(extra["water"], extra["top"], extra["bot"], extra["bridge"]))
+    grid = walk_grid(BB.W, BB.H, blockers, town_ground(extra))
     d = extra["doors"]
-    stands = {k: {"at": [x, y], "face": f} for k, (x, y, f) in BB.STANDS.items()}
+    stands = {k: {"at": [x, y], "face": f} for k, (x, y, f) in TOWN_STANDS.items()}
     for k, (x, y) in d.items():
         stands[k + "_in"] = {"at": [x, y - 2], "face": "up", "inside": True}
+    brook = [[round(x, 1), round(y, 1)] for x, y in extra["curve"][::2]]
+    river = set(extra["water"]) - extra["pond"]
     zone = {
         "id": "town", "name": "Bramblebrook", "title": "a little town by the brook<br>and the folk who live there",
         "size": [BB.W, BB.H], "screen": [BB.SW, BB.SH], "areas": BB.AREAS,
         "cell": CELL, "grid": grid, "props": props,
-        "stream": {"top": extra["top"], "bot": extra["bot"]},
+        "brook": {"line": brook, "glints": glints(ground, river, 140, 17)},
         "pond": {"glints": glints(ground, extra["pond"], 90, 13), "centre": BB.POND[:2]},
-        "water": water_grid(BB.W, BB.H, [("p", extra["pond"]), ("r", extra["water"] - extra["pond"])]),
-        "fountain": extra["fountain"],
+        "water": water_grid(BB.W, BB.H, [("p", extra["pond"]), ("r", river)]),
+        "fountain": extra["fountain"], "hive": extra["hive"], "smoke": extra["smoke"],
         "doors": d, "stands": stands,
-        "spots": [
-            {"id": "fountain", "at": [extra["fountain"][0], extra["fountain"][1] + 24], "r": 24,
-             "stand": [BB.STANDS["fountain_s"][0], BB.STANDS["fountain_s"][1] + 2], "face": "up",
-             "text": "A penny's glinting at the bottom. Someone made a wish."},
-            {"id": "board", "at": [BB.BOARD[0] + 17, BB.BOARD[1] + 18], "r": 16, "stand": [BB.BOARD[0] + 17, BB.BOARD[1] + 50],
-             "face": "up", "text": "LOST: one tabby cat, answers to Biscuit. FOUND: one glove (left). Bake sale, Saturday!"},
-            {"id": "paddock", "at": [336, 280], "r": 30, "stand": [328, 350], "face": "up",
-             "text": "Mari's paddock. Fresh hay, a full trough, and no goat: little Pip wandered off toward the hills and hasn't come back."},
-            {"id": "boat", "at": [BB.BOAT[0] + 17, BB.BOAT[1] + 7], "r": 16, "stand": [BB.JETTY[0] + 6, BB.JETTY[2] + 8], "face": "down",
-             "text": "Bram's rowing boat, the Dumpling. It's seen better days, and so has Bram."},
-            {"id": "sign_s", "at": [BB.SIGN_S[0], BB.SIGN_S[1] - 8], "r": 11, "stand": [BB.SIGN_S[0] + 16, BB.SIGN_S[1] - 2],
-             "face": "left", "text": "South: Clover Meadow. Wildflowers, a windmill, and somebody's bees."},
-        ],
+        "spots": [{"id": i, "at": list(at), "r": r, "stand": list(st), "face": f, "text": t} for i, at, r, st, f, t in TOWN_SPOTS],
         "butterflies": BUTTERFLIES_TOWN,
-        "glimmer": [[226, 540, 384, 640, ["#fff8d0", "#ffe08a"], 10]],
-        "exits": [{"box": [184, 0, 216, 46], "to": "home", "entry": "south", "name": "Home"},
-                  {"box": [186, BB.H - 5, 210, BB.H], "to": "meadow", "entry": "north", "name": "Clover Meadow"}],
-        "entries": {"north": {"witch": [200, 74], "pup": [212, 70], "dir": "down"},
-                    "south": {"witch": [198, BB.H - 22], "pup": [208, BB.H - 28], "dir": "up"},
-                    "boat": {"witch": [BB.JETTY[0] + 6, BB.JETTY[2] + 8], "pup": [BB.JETTY[0] + 6, BB.JETTY[2] - 6], "dir": "down"},
-                    "start": {"witch": [200, 74], "pup": [212, 70], "dir": "down"}},
+        "glimmer": [[470, 500, 580, 570, ["#fff8d0", "#ffe08a"], 10], [40, 740, 300, 810, ["#fff8d0", "#ffe08a"], 8]],
+        "exits": [{"box": [276, 0, 308, 46], "to": "home", "entry": "south", "name": "Home"},
+                  {"box": [314, BB.H - 5, 338, BB.H], "to": "meadow", "entry": "north", "name": "Clover Meadow"}],
+        "entries": {"north": {"witch": [292, 70], "pup": [304, 66], "dir": "down"},
+                    "south": {"witch": [326, BB.H - 24], "pup": [336, BB.H - 30], "dir": "up"},
+                    "boat": {"witch": [204, 692], "pup": [204, 676], "dir": "down"},
+                    "start": {"witch": [292, 70], "pup": [304, 66], "dir": "down"}},
     }
     sprites.update(critter_sprites("goat"))
     x0, y0, x1, y1 = BB.PADDOCK

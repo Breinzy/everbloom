@@ -143,9 +143,14 @@ const FOLK_KEYS = Object.keys(FOLK);
 const PLACES = {
   bakery_front: 'outside the Honey Bun', bakery_door: 'at the bakery door', clinic_door: 'at the Critter Clinic',
   paddock: 'by the paddock', counter: 'at the store counter', store_door: 'at the store', glasshouse: 'at the glasshouse',
-  porch: 'on the porch', cart: 'at the flower cart', board: 'by the notice board', bench_w: 'in the square',
-  bench_e: 'in the square', fountain_s: 'by the fountain', fountain_e: 'by the fountain', bridge: 'on the bridge',
-  jetty: 'on the jetty', square_n: 'in the square', square_w: 'in the square',
+  porch: 'on the porch', cart: 'at the flower cart', board: 'by the notice board', bench_w: 'on the Green',
+  bench_e: 'on the Green', fountain_s: 'by the fountain', fountain_e: 'by the fountain', bridge: 'on the stone bridge',
+  jetty: 'on the jetty', square_n: 'on the Green', square_w: 'on the Green',
+  cafe_l: 'at the cafe', cafe_r: 'at the cafe', cafe_seat: 'at the cafe', orchard: 'in the orchard', garden: "in June's garden",
+  rocker: 'on the porch', hens: 'with the hens', yard: 'in the garden', stall: 'at the market stall', bridge_n: 'by the brook',
+  oak: 'under the old oak', oak_e: 'under the old oak', easel: 'by the mill pond', pond_s: 'by the mill pond',
+  workbench: 'at the mill', sawhorse: 'at the mill', mill_door: 'at the mill', allotment: 'at the allotment',
+  hives: 'by the beehives', south_road: 'on Market Row',
 };
 const LEVELS = [4, 10, 18, 28, 40];        // friendship points for each heart
 const GIFT_PTS = {wish: 6, love: 5, like: 3, ok: 1};

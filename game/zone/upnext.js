@@ -63,7 +63,7 @@ function folkSpot(k) {
     return st && !st.inside ? st.at : null;
   };
 }
-const FELIX_DOOR = [87, 512];
+const FELIX_DOOR = [413, 556];
 const anyBed = () => { const i = farmZ().order.find((i, n) => n < save.open && !save.beds[i]); return i === undefined ? null : bedXY(i); };
 const lc = s => s.toLowerCase();
 const listAnd = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];

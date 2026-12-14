@@ -41,12 +41,13 @@ class Folk:
     eyes and mouth, resting, blinking and smiling (see `face_on`). tall: a
     grown-up taller than the witch stands this many rows taller (see `taller`).
     lap: what shows below the hips when they sit (see `seated`), from the
-    torso's left edge down to the feet. extra: their own animations beyond
-    walk and idle, {name: (view, cycle, ms)}."""
+    torso's left edge down to the feet; seat: how many torso rows stay above
+    it (all but the last, unless a long skirt gives way to the lap). extra:
+    their own animations beyond walk and idle, {name: (view, cycle, ms)}."""
 
     def __init__(self, key, name, pal, head, torso, behind=None, leg=None, band=None, foot=None,
                  sleeve=0, sleeve_keys=None, sleeve_side=None, drop=0, legs=0, skirt=False, far=None, top=None,
-                 face=None, tall=0, lap=None, extra=None):
+                 face=None, tall=0, lap=None, extra=None, seat=None):
         self.key, self.name, self.pal = key, name, pal
         self.head, self.torso, self.behind = head, torso, behind or {}
         self.leg = leg or {}
@@ -60,6 +61,7 @@ class Folk:
         self.face = face or {}
         self.tall = tall
         self.lap, self.extra = lap, extra or {}
+        self.seat = seat
         for view, (rows, _, _) in head.items():
             check(rows, f"{key} head {view}")
         for view, (rows, _, _) in torso.items():
@@ -310,6 +312,7 @@ def side_arm(c, folk, shoulder, pose, far):
     arm.put([(hx - 1, hy), (hx, hy), (hx - 1, hy + 1), (hx, hy + 1)], "a")
     arm.put([(hx + 1, hy), (hx + 1, hy + 1)], "e")
     _merge(c, arm, far, folk)
+    return hand
 
 
 def side(folk, p):
@@ -325,6 +328,11 @@ def side(folk, p):
     side_leg(c, folk, (17, 35 + SY + lb), p["legN"], far=False)
     if folk.skirt:
         stamp(c, folk.torso["side"], TORSO_AT["side"], bob)
+    if p.get("tool"):                                # a hammer, a brush: (rows, dx, dy) from the near hand, held in it
+        under = Canvas(CELL_W, CELL_H)
+        hx, hy = side_arm(under, folk, (16, 24 + SY + bob), p["armN"], far=False)
+        rows_, dx, dy = p["tool"]
+        c.stamp(rows_, hx + dx, hy + dy)
     side_arm(c, folk, (16, 24 + SY + bob), p["armN"], far=False)
     stamp(c, _head(folk, "side", p), HEAD_AT["side"], hb)
     return c.rows()
@@ -401,14 +409,19 @@ def seated(folk, p):
         rows = taller(rows, stretch_rows(folk, "down", q)[:1])
     trows, tdx, tdy = folk.torso["down"]
     tx, ty = TORSO_AT["down"][0] + tdx, TORSO_AT["down"][1] + tdy
-    cut = ty + len(trows) - 1 + p.get("bob", 0)        # the torso's last row
+    seat = folk.seat or len(trows) - 1               # torso rows above the lap
+    top = ty + folk.drop                             # where the torso starts in the frame
+    cut = top + seat + p.get("bob", 0)
     lap_y = FEET_Y - len(folk.lap) + 1
-    drop = lap_y - (ty + len(trows) - 1)
+    drop = lap_y - (top + seat)
     c = Canvas(CELL_W, CELL_H)
     c.stamp(rows[:cut], 0, drop)
     c.stamp(folk.lap, tx, lap_y)
     if p.get("book"):
         c.stamp(PAGE if p["book"] == "turn" else BOOK, tx - tdx + 2, lap_y - 4)   # where it sits on her lap, whatever the torso offset
+    if p.get("hold"):                                # anything else in their hands: (rows, dx, dy) from the book's place
+        rows_, hx, hy = p["hold"]
+        c.stamp(rows_, tx - tdx + 2 + hx, lap_y - 4 + hy + p.get("bob", 0))
     return c.rows()
 
 

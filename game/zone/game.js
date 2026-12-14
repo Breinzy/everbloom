@@ -419,6 +419,10 @@ function prepZone(id, zone, g, a) {
     for (let i = 0; i < 80; i++) zs.ripples.push({x: rand() * n, y: 0, n: 3 + Math.floor(rand() * 4), v: 5 + rand() * 6});
     for (const r of zs.ripples) { const c = Math.floor(r.x) % n; r.y = top[c] + 3 + Math.floor(rand() * Math.max(1, bot[c] - top[c] - 4)); }
   }
+  if (zone.brook) {                       // a brook that winds: ripples ride along its line, each a little off the middle
+    const L = zone.brook.line.length;
+    for (let i = 0; i < 110; i++) zs.ripples.push({s: rand() * L, lat: (rand() - .5) * 1.1, n: 2 + Math.floor(rand() * 3), v: 2.6 + rand() * 2.6});
+  }
   zs.butterflies = (zone.butterflies || []).map(([cx, cy, rx, ry, sp, ph, a, b]) => ({cx, cy, rx, ry, sp, ph, a, b}));
   zs.props = zone.props.map(p => ({...p, alpha: 1}));
   zs.opened = {};
@@ -500,6 +504,7 @@ function drawWater(t) {
     }
   }
   }
+  if (Z.brook) drawBrook(t);
   if (Z.surf) drawSurf(t);
   const pond = Z.pond;
   if (!pond || !inView(pond.centre[0], pond.centre[1], 80)) return;
@@ -514,6 +519,46 @@ function drawWater(t) {
     const [x, y] = pond.glints[Math.floor(t * 37) % pond.glints.length];
     rings.push({x, y, t});
   }
+}
+// a brook that winds through a town: ripples drift down it along its line,
+// glints wink on and off, and it all runs faster where it's narrow
+function drawBrook(t) {
+  const line = Z.brook.line, L = line.length;
+  for (const r of ripples) {
+    if (r.s === undefined) continue;
+    const s0 = (r.s + t * r.v) % L;
+    for (let i = 0; i < r.n; i++) {
+      const k = Math.floor(s0 + i) % L, k2 = Math.min(L - 1, k + 1), [x, y] = line[k], [x2, y2] = line[k2];
+      const dx = x2 - x, dy = y2 - y, d = Math.hypot(dx, dy) || 1, off = r.lat * 6;
+      const px = x - dy / d * off + dx / d * (s0 % 1) * 2, py = y + dx / d * off + dy / d * (s0 % 1) * 2;
+      if (!inView(px, py, 4)) break;
+      dot(px, py, i === 0 || i === r.n - 1 ? WATER[1] : WATER[0]);
+    }
+  }
+  const g = Z.brook.glints, tick = Math.floor(t / .35);
+  for (let k = 0; k < 16; k++) {
+    let h = (tick * 73 + k * 151) % 9973; h = (h * 7919) % 9973;
+    const [x, y] = g[h % g.length];
+    if (!inView(x, y, 2)) continue;
+    dot(x, y, '#ffffff');
+    if ((t / .35) % 1 < .5) { dot(x - 1, y, WATER[0]); dot(x + 1, y, WATER[0]); }
+  }
+}
+// chimney smoke: soft puffs that drift up and lean with the wind, fading as they go
+function drawSmoke(t) {
+  if (!Z.smoke) return;
+  for (const [cx, cy] of Z.smoke) {
+    if (!inView(cx, cy - 20, 30)) continue;
+    for (let i = 0; i < 6; i++) {
+      const ph = (t * .32 + i / 6 + cx * .013) % 1, r = 1 + ph * 3.2;
+      const x = cx + Math.sin(t * .9 + i * 1.7 + cx) * (1 + ph * 3) + ph * ph * 14 * (G.wind || .6);
+      const y = cy - ph * 30;
+      ctx.globalAlpha = (1 - ph) * (night() ? .3 : .55);
+      ctx.fillStyle = night() ? '#9aa3c0' : '#f4f2f6';
+      ctx.beginPath(); ctx.arc(q(x), q(y), r, 0, 6.2832); ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
 }
 // the sea at Gull Cove: waves wash up the sand and slide back, rolling
 // along the beach, with a second line of foam breaking further out
@@ -868,6 +913,7 @@ function draw(t) {
   packItems(items, t);
   items.sort((a, b) => a[0] - b[0]).forEach(([, f]) => f());
   if (!wetOut()) drawBees(t);
+  drawSmoke(t);
   drawFarmFx(t);
   drawSteam(t);
   drawWildFx(t);

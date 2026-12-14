@@ -469,7 +469,7 @@ def bakery(glow=False):
     gy = 116
     wl = (10, 60, 101, gy)
     chimney(s, 74, 14, 46)
-    smoke_puffs(s, 77, 8)
+    # (its smoke curls up in the game: zone "smoke")
     roof = Roof(56, 22, 66, 14, 54, power=1.6, curl=5)
     wall(s, wl, CREAM, PLASTER_OUT, "plaster", seed=3)
     roof.paint(s, HONEY, HONEY_OUT, scales, seed=4, wall=wl)
