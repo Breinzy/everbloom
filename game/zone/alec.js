@@ -1,13 +1,13 @@
 // ------------------------------------------------------------------ Alec: her boyfriend, who came up to Everbloom with her
-// He's with her from the very first scene of the story (intro.js) and stays for
-// the "one week" that keeps on getting longer. At home he has a little day of his
+// He's with her from the very first scene of the story (intro.js), when she reads
+// Nora's notice and he says "That's us, then", and he moved up with her. At home he has a little day of his
 // own, by the valley's clock (ALEC_DAY): coffee at the counter first thing, a book
 // on the porch bench in the morning, a potter round the garden after lunch, the
 // armchair by the fire in the evening, and asleep in it by half nine, because he
 // meant to wait up. Queso takes his lap whenever it's on offer.
 // Tap him and she goes over: a hug if he's up and about, a word if he's reading, a
 // kiss on the head if he's dozed off. What he says knows the hour, the weather, the
-// animals she's brought home, and how long their week away has been going.
+// animals she's brought home, and how long they've lived at Everbloom.
 // He's drawn from the villagers' atlas (people.json, "alec"), but he isn't one of
 // the townsfolk: he never goes to Bramblebrook, and there's no talk card, just him.
 
@@ -197,7 +197,7 @@ function alecSave() {
   if (!save.alec) save.alec = {since: new Date(clockNow()).setHours(0, 0, 0, 0)};
   return save.alec;
 }
-// which day of their "one week" it is
+// which day at Everbloom it is
 function alecDay() {
   const since = alecSave().since, today = new Date(clockNow()).setHours(0, 0, 0, 0);
   return Math.round((today - since) / 864e5) + 1;
@@ -224,9 +224,9 @@ function alecLine(dozing) {
   if (first && h >= 5 && h < 11) return oneOf(ALEC_SAYS.morning);
   const extra = [];
   if (n === 1) extra.push('“Your first rescue! I’m so proud of you.”');
-  if (n >= 2) extra.push(`“That’s ${n} animals now. ‘Just a week,’ you said.”`);
-  if (day === 7) extra.push('“Last day of our week away. Unless…”');
-  if (day >= 8) extra.push(`“Day ${day} of our week away.”`, '“So… shall I tell work it’s another week?”');
+  if (n >= 2) extra.push(`“That’s ${n} animals now. Hazel would be proud of you.”`);
+  if (day === 7) extra.push('“A whole week here already. Feels like we’ve always lived here.”');
+  if (day >= 8) extra.push(`“Day ${day} at Everbloom. Best thing we ever did.”`, '“I don’t miss the city. Not one bit.”');
   if (wx === 'snow') extra.push(...ALEC_SAYS.snow);
   else if (wetOut()) extra.push(...ALEC_SAYS.wet);
   const pool = h < 11 ? ALEC_SAYS.morning.slice(0, 1) : h < 17 ? ALEC_SAYS.day : ALEC_SAYS.evening;

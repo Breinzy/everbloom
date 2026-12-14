@@ -1,11 +1,14 @@
 // ------------------------------------------------------------------ how she came here: a new game's opening
 // Five little scenes, tap to go on (or Skip):
 //   her flat in the city on a wet night, at the end of another long week, Alec
-//   asleep on the sofa; the next morning she books a week away in the old cabin
-//   at Everbloom Ranch, and he reads it over her shoulder; the drive north, the
-//   two of them up front; the ranch at dusk, empty, with a note on the door and
-//   the key under the flowerpot, and little eyes in the woods; the first night in
-//   the cabin, where Alec takes the armchair and Queso takes Alec (alec.js).
+//   asleep on the sofa, and her wishing for a kinder sort of life, with room for
+//   animals; the next morning she finds Nora's notice: Hazel, who fed every stray
+//   in the valley, is gone, and Everbloom Ranch needs someone to look after her
+//   animals. Alec reads it over her shoulder, and she writes back at once. The
+//   drive north, the two of them up front; the ranch at dusk, empty, with Nora's
+//   note on the door and the key under the flowerpot, and little eyes in the
+//   woods: one of Hazel's; the first night in the cabin, where Alec takes the
+//   armchair and Queso takes Alec (alec.js), and she means to find them tomorrow.
 // Then the game begins in the cabin, at 7 the next morning on the valley's clock.
 // The scenes are zones (the flat, the ranch, the cabin), with the sky and the
 // weather in the window set by the story, except the drive: painted layers
@@ -16,34 +19,39 @@ const introImgs = {};
 const SKIES = {night: {n: 1, warm: 0}, morning: {n: 0, warm: .45}, dusk: {n: .88, warm: 1}};
 const DRIVE = 14;                       // seconds on the road
 
-// the two bits of paper in the story, on one card: the booking, and the note on the door
+// the two bits of paper in the story, on one card: Nora's notice, and her note on the door
 const CARDS = {
-  booked: {kick: 'BOOKED', title: 'The old cabin at Everbloom Ranch',
-           text: 'A cosy cabin at the edge of Whisperwood, up the lane from Bramblebrook. A wood stove, a big soft bed, ' +
-                 'a garden gone a little wild, and not a car horn for miles.\n\nYour host will leave the key out.',
-           ps: 'Pets very welcome.', sig: 'One week. See you Friday!'},
-  door: {kick: 'PINNED TO THE DOOR', title: 'A note for the guest',
-         text: 'Welcome to Everbloom!\n\nThe key’s under the flowerpot. Make yourself at home: there are logs by the stove ' +
-               'and clean sheets on the bed.\n\nThis place was Hazel’s, once. The valley called her its witch: she fed every ' +
-               'stray for miles, and a few still come round at dusk, looking for her. Don’t mind them.',
-         ps: '', sig: 'N.'},
+  notice: {kick: 'SOMEONE KIND WANTED', title: 'Everbloom Ranch needs a keeper',
+           text: 'For fifty years Hazel kept Everbloom Ranch, at the edge of Whisperwood, and fed every stray in the valley ' +
+                 'from her old cauldron. The valley called her its witch.\n\nShe’s gone now, and the ranch stands empty. ' +
+                 'Her animals still come to the door at dusk, looking for her, and some of them are in trouble.\n\n' +
+                 'They need someone. The farmhouse comes with it: a wood stove, a big soft bed, a garden gone wild. ' +
+                 'No rent. Just be kind to them.',
+           ps: 'Pets very welcome.', sig: 'Dr. Nora, the vet in Bramblebrook'},
+  door: {kick: 'PINNED TO THE DOOR', title: 'You came!',
+         text: 'Welcome to Everbloom! The key’s under the flowerpot. There are logs by the stove and clean sheets on the bed.\n\n' +
+               'Hazel’s animals will have seen you arrive. They’re shy, so go gently. I’ll leave a letter in the mailbox ' +
+               'in the morning with all I know.\n\nThank you. Truly.',
+         ps: '', sig: 'Nora'},
 };
 
 const BEATS = [
   {scene: 'flat', sky: 'night', text: 'The city never really gets dark. Or quiet.'},
   {text: 'Another long week. Alec dozed on the sofa, Queso watched the rain, and Yuuki and Pika dreamed in their basket.'},
-  {scene: 'flat', sky: 'morning', text: 'The next morning, she booked a week away. Somewhere green. Somewhere quiet.', go: booking},
-  {card: 'booked'},
-  {text: '“Pets very welcome.” Alec read it over her shoulder, grinning. They were packed before they could change their minds.', go: packing},
+  {text: 'She kept wishing for a different sort of life. Slower. Kinder. With room for animals.'},
+  {scene: 'flat', sky: 'morning', text: 'The next morning, a notice from a little valley up north caught her eye.', go: booking},
+  {card: 'notice'},
+  {text: '“Pets very welcome,” Alec read over her shoulder. He grinned. “That’s us, then.”', go: packing},
+  {text: 'She wrote to Nora before her coffee went cold. By the end of the month, the flat was empty.'},
   {scene: 'drive', text: 'Everything that mattered fit into one little car.'},
   {text: 'Alec picked the music. The city gave way to fields, and the fields to forest.', drive: DRIVE * .5},
   {scene: 'ranch', sky: 'dusk', text: 'Everbloom Ranch, at dusk. Nobody about, and the garden gone wild.', go: arrive},
   {card: 'door'},
-  {text: 'The key was under the flowerpot, just where it said. Then, at the edge of the woods, something rustled.', go: rustle},
-  {text: 'Little eyes, watching them. Then they were gone. “Probably just a fox,” said Alec.', go: eyesGo},
+  {text: 'The key was under the flowerpot, just where Nora said. Then, at the edge of the woods, something rustled.', go: rustle},
+  {text: 'Little eyes, watching them from the dark. Then they were gone. “One of Hazel’s,” Alec whispered.', go: eyesGo},
   {scene: 'cabin', sky: 'night', text: 'Boxes everywhere. A fire in the grate. Everyone far too tired to unpack.', go: firstNight},
   {text: 'Alec claimed the armchair by the fire. Queso claimed Alec.', go: claimed},
-  {text: '“Just a week,” she said. Alec and Queso shared a look.', go: justAWeek},
+  {text: '“Tomorrow,” she said, “we go and find them.” Alec smiled. Queso was already asleep.', go: tomorrow},
   {text: 'Welcome home.', big: true, go: welcomeHome},
 ];
 const SCENE_COUNT = BEATS.filter(b => b.scene).length;
@@ -96,7 +104,7 @@ function beat(b) {
     $('#iletter-text').textContent = c.text;
     $('#iletter-ps').textContent = c.ps;
     $('#iletter-sig').textContent = c.sig;
-    $('#iletter').classList.toggle('note', b.card !== 'booked');
+    $('#iletter').classList.toggle('note', b.card === 'door');
     show('#iletter', true);
     return;
   }
@@ -309,7 +317,7 @@ function eyesGo() {
   }, 1.8);
   const b = mates[0];
   if (b) setTimeoutGame(() => { b.dir = 'down'; b.act = 'down_poise'; b.actUntil = G.t + 2; }, 2.4);
-  setTimeoutGame(() => { if (G.intro && G.zone === 'home') { alec.dir = 'side'; alec.flip = witch.x > alec.x; } }, 2.2);   // “probably just a fox”
+  setTimeoutGame(() => { if (G.intro && G.zone === 'home') { alec.dir = 'side'; alec.flip = witch.x > alec.x; } }, 2.2);   // “one of Hazel’s”
 }
 function firstNight() {
   setTimeoutGame(() => hearts.push({x: 28, y: 80, t: G.t}), 1.2);
@@ -326,8 +334,8 @@ function claimed() {
     alec.grin = G.t + 2.6;
   };
 }
-// “just a week”: she looks over at the two of them, and they look back
-function justAWeek() {
+// “tomorrow we go and find them”: she looks over at the two of them, and Alec smiles back
+function tomorrow() {
   witch.dir = 'up';
   const cat = mates.find(m => m.key === 'cat');
   if (cat) { cat.habit = {anim: 'down_idle'}; cat.purr = G.t + 2.6; }

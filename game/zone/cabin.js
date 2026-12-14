@@ -272,15 +272,18 @@ function cabinItems(items) {
 }
 
 // ------------------------------------------------------------------ her car, parked on the path by the farmhouse
+// Solid over its whole body, not just its wheels. The ranch rebuilds its walk grid
+// each time it's laid out (homeLayers, ranch.js), so the car (and the mailbox,
+// mail.js) are stamped back on after every rebuild.
 const CAR = {x: 398, base: 238};
 function parkCar(zs) {
-  if (zs.parked) return;
-  zs.parked = true;
   for (let gy = 0; gy < zs.GH; gy++) for (let gx = 0; gx < zs.GW; gx++) {
     const x = (gx + .5) * zs.C, y = (gy + .5) * zs.C;
-    if (x >= CAR.x + 1 && x <= CAR.x + 61 && y >= CAR.base - 8 && y <= CAR.base + 1) zs.solid[gy * zs.GW + gx] = 1;
+    if (x >= CAR.x + 2 && x <= CAR.x + 60 && y >= CAR.base - 16 && y <= CAR.base + 1) zs.solid[gy * zs.GW + gx] = 1;
   }
 }
+const _homeLayersCar = homeLayers;
+homeLayers = function (zs) { _homeLayersCar(zs); parkCar(zs); };
 function drawMate(m) {
   const fx = q(m.x), fy = q(m.y), [ax, ay] = P.feet;
   if (!m.perch && !m.hop) { ctx.fillStyle = 'rgba(60,30,40,.22)'; ctx.fillRect(fx - 5, fy + 1, 11, 1); ctx.fillRect(fx - 3, fy + 2, 7, 1); }

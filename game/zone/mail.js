@@ -1,20 +1,20 @@
-// ------------------------------------------------------------------ the mailbox, by the lane at home
-// A periwinkle mailbox with a pink flag, across the lane from the house path.
-// Letters come in the morning: on a new game June's welcome (with the seeds to
-// start the garden) is waiting, and later the neighbours write when news of a
-// rescue reaches town. The flag is up while there's something in it; tap the
+// ------------------------------------------------------------------ the mailbox, by the farmhouse door
+// A periwinkle mailbox with a pink flag, on the grass beside the porch steps.
+// Letters come in the morning: on a new game Nora's letter is waiting, with all
+// she knows about Hazel's animals and June's seeds to start the garden, and
+// later the neighbours write when news of a rescue reaches town. The flag is up while there's something in it; tap the
 // mailbox, read the letter, and whatever came with it goes into the bag.
 // Loaded after cabin.js, farm.js and upnext.js; shares the page's globals.
 
 const MAIL = {
-  welcome: {from: 'June', icon: 'seed_radish',
-    text: 'Hello, neighbour!\n\nI’m June, I keep the flower cart in Bramblebrook. Nora told me someone kind was staying up at Everbloom Ranch, ' +
-          'and I couldn’t wait to say hello.\n\nHere are a few seeds from my glasshouse, so the garden has something growing while you’re here. Radishes are quick, ' +
-          'and carrots are a bunny’s favourite.\n\nCome and find me in town once the lane is clear. I’ll be the one talking to the daisies.',
-    ps: 'P.S. Hazel’s strawberry patch is still growing by your house! She used to bake honey-berry tarts for the foxes in Whisperwood.',
+  welcome: {from: 'Nora', icon: 'seed_radish',
+    text: 'Good morning, and welcome home!\n\nThose little eyes last night? Hazel’s fox kit, I’d bet. It won’t let anyone near, ' +
+          'but Hazel won it round with honey-berry tarts. Her strawberries and bees are by the house, and her recipe book’s ' +
+          'with the cauldron.\n\nSeeds from June at the flower cart!',
+    ps: 'P.S. The lane to town is all brambles. Once it’s clear, come and find me at the clinic.',
     gifts: {seed_radish: 3, seed_carrot: 3}},
   fox: {from: 'Nora', icon: 'honey', after: () => rescued('fox'),
-    text: 'Theo says he saw a fox kit at your ranch, and now the whole of Bramblebrook knows. You’ve made a little boy very happy, and a vet too.\n\n' +
+    text: 'You found Hazel’s fox kit! Theo saw it asleep at your ranch, and now the whole of Bramblebrook knows. You’ve made a little boy very happy, and a vet too.\n\n' +
           'The brambles on the south lane are gone, so come down and see us! The clinic is just off the square.\n\n' +
           'Here’s some honey from the hives behind the clinic. Hazel’s bees, once upon a time.',
     gifts: {honey: 2}},
@@ -24,7 +24,7 @@ const MAIL = {
     ps: 'P.S. Don’t tell Theo. He’ll want one too.',
     gifts: {coins: 60}},
 };
-const MB = {x: 498, base: 207};                       // the mailbox's left edge and the foot of its post
+const MB = {x: 254, base: 216};                       // the mailbox's left edge and the foot of its post: left of the porch steps
 const mbAt = () => [MB.x + 9, MB.base - 12];
 let mailImg = null;
 loadImage('mail/mailbox.png').then(i => { mailImg = i; }).catch(e => console.error(e));
@@ -109,8 +109,6 @@ cabinTick = function (dt) { _cabinTickMail(dt); mailTick(dt); };
 const _parkCarMail = parkCar;
 parkCar = function (zs) {
   _parkCarMail(zs);
-  if (zs.mailbox) return;
-  zs.mailbox = true;
   for (let gy = 0; gy < zs.GH; gy++) for (let gx = 0; gx < zs.GW; gx++) {
     const x = (gx + .5) * zs.C, y = (gy + .5) * zs.C;
     if (x >= MB.x + 5 && x <= MB.x + 13 && y >= MB.base - 4 && y <= MB.base + 1) zs.solid[gy * zs.GW + gx] = 1;
@@ -131,7 +129,7 @@ const _readyIdeasMail = readyIdeas;
 readyIdeas = function () {
   const out = _readyIdeasMail();
   if (mailWaiting()) out.unshift({key: 'mail', icon: 'mail', text: 'Something in the mailbox', zone: 'home', at: mbAt(),
-    plain: 'The flag is up on the mailbox, across the lane from the house. Tap it to see what came.'});
+    plain: 'The flag is up on the mailbox, by the farmhouse steps. Tap it to see what came.'});
   return out;
 };
 const _nxAllMail = nxAll;
