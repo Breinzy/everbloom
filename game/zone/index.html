@@ -59,6 +59,9 @@ img { image-rendering: pixelated; }
 .letter { margin: 6px 0 2px; padding: 12px 14px; max-height: 52vh; overflow-y: auto; background: #fffaf0; border: 2px solid #e2c9b8; border-radius: 12px; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--ink); white-space: pre-line; }
 .letter .sig { margin-top: 10px; text-align: right; font-weight: 800; }
 .letter .ps { margin-top: 10px; font-style: italic; color: var(--rose); }
+.letter.wanted { background: #fff6cf; border-color: #e6cc7c; }          /* a help-wanted note from the notice board (board.js) */
+#gift .also { margin: 8px 2px 0; font-size: 12px; line-height: 16px; font-weight: 700; color: var(--soft); }
+#gift .need .btn:disabled { opacity: .45; }
 #gift.mail .letter { max-height: min(34vh, 300px); }          /* letters in the mailbox: the card sits just above the bar */
 #gift.mail .need .ics { display: flex; gap: 4px; align-items: center; }
 .wake-main { width: 100%; flex-direction: column; gap: 0; margin: 4px 0 2px; }
@@ -475,6 +478,7 @@ img { image-rendering: pixelated; }
 <script src="bundles.js"></script>
 <script src="quests.js"></script>
 <script src="brook.js"></script>
+<script src="board.js"></script>
 <script src="asks.js"></script>
 <script src="info.js"></script>
 <script src="lore.js"></script>
