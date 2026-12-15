@@ -373,18 +373,52 @@ const EMOTES = {
   heart: [BUB(['kwwppwppwwk', 'kwwpppppwwk', 'kwwwpppwwwk', 'kwwwwpwwwwk']), {k: '#3b1d3a', w: '#fff6e8', p: '#f0607e'}],
   star: [BUB(['kwwwwywwwwk', 'kwwyyyyywwk', 'kwwwyyywwwk', 'kwwwywywwwk']), {k: '#3b1d3a', w: '#fff6e8', y: '#f2b532'}],
 };
+// ------------------------------------------------------------------ sitting down
+// Some spots are seats: once Pearl gets to her rocker on the porch, or the stool
+// at the cafe, she sits and knits (eyes down at her work, a glance up now and
+// then). She puts it in her lap to natter or to say hello, and of an evening in
+// the rocker she nods off over it now and again. `at` is where her feet go when
+// the seat isn't right on the stand; `yarn` runs a strand down to her basket.
+const SEATS = {pearl: {rocker: {yarn: [477, 708]}, cafe_seat: {at: [176, 163]}}};
+function seatOf(n) {
+  const s = (SEATS[n.key] || {})[n.goal], st = s && Z.stands[n.goal];
+  if (!st || n.inside || n.moving || n.path.length || n.fade || Math.hypot(n.x - st.at[0], n.y - st.at[1]) > 2) return null;
+  const h = new Date(clockNow()).getHours(), dozy = n.goal === 'rocker' && h >= 17 && (G.t + n.x) % 80 > 46;
+  const anim = n.talking || n.mate ? 'down_sit' : dozy ? 'down_doze' : 'down_knit';
+  return {at: s.at || st.at, anim, yarn: s.yarn};
+}
+function poseFrame(A, t) {                 // which frame of a cycle, by the clock rather than a counter
+  const ms = Array.isArray(A.ms) ? A.ms : A.frames.map(() => A.ms);
+  let x = (t * 1000) % ms.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < ms.length; i++) if ((x -= ms[i]) < 0) return i;
+  return 0;
+}
+const ZZ = ['kkkk', '..k.', '.k..', 'kkkk'];
 function drawFolk(n, t) {
-  const fx = q(n.x), fy = q(n.y), A = PE.folk[n.key].anims[n.anim] || PE.folk[n.key].anims.down_idle;
-  const [sx, sy] = A.frames[n.fi % A.frames.length], [cw, ch] = PE.cell, [ax, ay] = PE.feet;
+  const seat = seatOf(n), [px, py] = seat ? seat.at : [n.x, n.y];
+  const fx = q(px), fy = q(py), A = (seat && PE.folk[n.key].anims[seat.anim]) || PE.folk[n.key].anims[n.anim] || PE.folk[n.key].anims.down_idle;
+  const [sx, sy] = A.frames[(seat ? poseFrame(A, t + n.x * .37) : n.fi) % A.frames.length], [cw, ch] = PE.cell, [ax, ay] = PE.feet;
   ctx.globalAlpha = n.alpha;
   ctx.fillStyle = 'rgba(30,60,20,.28)'; ctx.fillRect(fx - 6, fy, 12, 1); ctx.fillRect(fx - 4, fy + 1, 8, 1);
   ctx.save();
-  if (n.dir === 'side' && n.flip) { ctx.translate(fx * 2, 0); ctx.scale(-1, 1); }
+  if (!seat && n.dir === 'side' && n.flip) { ctx.translate(fx * 2, 0); ctx.scale(-1, 1); }
   ctx.drawImage(peopleImg, sx, sy, cw, ch, fx - ax, fy - ay, cw, ch);
   ctx.restore();
   ctx.globalAlpha = 1;
+  if (seat && seat.yarn) {                 // a strand of blue from her knitting, sagging down to the ball in her basket
+    const [x0, y0] = [px + 2, py - 10 + (seat.anim === 'down_knit' ? 0 : 1)], [x1, y1] = seat.yarn, len = Math.round(Math.hypot(x1 - x0, y1 - y0));
+    for (let i = 1; i < len; i++) { const f = i / len; dot(x0 + (x1 - x0) * f, y0 + (y1 - y0) * f + Math.sin(Math.PI * f) * 4, i % 4 ? '#96c4ec' : '#6496d2'); }
+  }
+  if (seat && seat.anim === 'down_doze') {   // little z's drifting up
+    for (let k = 0; k < 2; k++) {
+      const ph = (t * .45 + k * .5) % 1;
+      ctx.globalAlpha = ph < .15 ? ph / .15 : ph > .75 ? (1 - ph) / .25 : 1;
+      grid(ZZ, px + 5 + Math.round(ph * 5), py - headOf(n.key, 'down_doze') - 2 - Math.round(ph * 9), {k: '#8a7ab8'});
+    }
+    ctx.globalAlpha = 1;
+  }
   // a little speech bubble over anyone she hasn't said hello to today, or what they're nattering about
-  const top = n.y - headOf(n.key);
+  const top = seat ? py - headOf(n.key, seat.anim) : n.y - headOf(n.key);
   if (n.emote && !n.talking && !n.fade) {
     const [rows, pal] = EMOTES[n.emote.k], a = G.t - n.emote.t;
     grid(rows, n.x - 5, top - 11 - Math.round(Math.min(1, a * 8) * 2) + (a > 1.6 ? 1 : 0), pal);
@@ -393,16 +427,17 @@ function drawFolk(n, t) {
 }
 // how tall each of them stands, from the top of their head to their feet (read once from the sprite)
 const HEADS = {};
-function headOf(k) {
-  if (HEADS[k]) return HEADS[k];
-  const [sx, sy] = PE.folk[k].anims.down_idle.frames[0], [cw, ch] = PE.cell, c = document.createElement('canvas');
+function headOf(k, anim = 'down_idle') {
+  const id = k + '/' + anim;
+  if (HEADS[id]) return HEADS[id];
+  const [sx, sy] = PE.folk[k].anims[anim].frames[0], [cw, ch] = PE.cell, c = document.createElement('canvas');
   c.width = cw; c.height = ch;
   const g = c.getContext('2d');
   g.drawImage(peopleImg, sx, sy, cw, ch, 0, 0, cw, ch);
   const d = g.getImageData(0, 0, cw, ch).data;
   let top = 0;
   while (top < ch - 1 && ![...Array(cw).keys()].some(x => d[(top * cw + x) * 4 + 3])) top++;
-  return (HEADS[k] = PE.feet[1] - top);
+  return (HEADS[id] = PE.feet[1] - top);
 }
 let mk = null, folkMark = () => null;            // quests.js: a "!" over someone with a favour to ask
 function townItems(items, t) {

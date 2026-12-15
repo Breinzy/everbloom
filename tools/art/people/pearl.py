@@ -1,7 +1,9 @@
 """Pearl, Theo's gran and Hazel's oldest friend: silver hair up in a big bun
 with a knitting needle through it, round specs, pearl earrings, a lavender
 cardigan over a cream blouse, a long plum skirt and sensible brown shoes.
-A little shorter than the grown-ups (`drop`), and never without her knitting."""
+A little shorter than the grown-ups (`drop`), and never without her knitting:
+in her rocker on the porch, or on a stool at the cafe, she sits and knits a
+sky-blue scarf, glances up now and then, and of an evening nods off over it."""
 from people.rig import Folk, pad, at, glasses, BLINK
 
 PAL = {
@@ -19,6 +21,8 @@ PAL = {
     "W": (252, 244, 228), "V": (226, 212, 196),
     "m": (140, 70, 110), "M": (108, 50, 88),
     "t": (128, 84, 60), "T": (94, 60, 46),
+    # sitting: the skirt lit across her lap; the scarf she's knitting, sky blue like the yarn in her basket
+    "j": (164, 92, 134), "y": (150, 196, 236), "Y": (100, 150, 210),
 }
 
 # her hair swept up from her face into the bun, a needle stuck through it
@@ -163,6 +167,40 @@ FACE = {
     },
 }
 
+# sitting: the long skirt across her lap, a fold between the knees, falling to her shoes
+LAP = [
+    "mmmmmmmmmmMM",
+    "jjjjjjjjjjjM",
+    "jjjjjjjjjjjM",
+    "mmmmmMmmmmmM",
+    "mmmmmMmmmmMM",
+    "mmmmmmMmmmMM",
+    "MmmmmmMmmmMM",
+    "MMMMMMMMMMMM",
+    "..tT....tT..",
+    ".ttTT..ttTT.",
+]
+# the scarf on her needles, held up at her hands: one needle dips, then the other
+KNIT_A = ["N........", ".n.....N.", "..n...n..", "..yyyyyy.", "..yYyYyy.", "...yyyy..", "....yy..."]
+KNIT_B = [".........", "N......N.", ".n....n..", "..nyyyyy.", "..yYyYyy.", "...yyyy..", "....yy..."]
+# put down in her lap, needles and all
+RESTING = ["N.......N", ".nn...nn.", "..yyyyy..", "..yYyYy.."]
+
+
+def _knit(rows, bob=0, eyes="blink"):         # eyes down at her work, mostly
+    return dict(sit=True, bob=bob, eyes=eyes, armL="fwd", armR="fwd", hold=(rows, -1, -3))
+
+
+def _rest(bob=0, eyes="open", head=0):
+    return dict(sit=True, bob=bob, eyes=eyes, head=head, armL="down", armR="down", hold=(RESTING, -1, 0))
+
+
+KNIT = [_knit(KNIT_A), _knit(KNIT_B), _knit(KNIT_A, 1), _knit(KNIT_B, 1), _knit(KNIT_A), _knit(KNIT_B, 0, "open")]
+SIT = [_rest(), _rest(1), _rest(1), _rest(0, "blink")]
+DOZE = [_rest(0, "blink", 1), _rest(1, "blink", 1)]
+EXTRA = {"knit": ("down", KNIT, [300, 300, 300, 300, 300, 1100]), "sit": ("down", SIT, [900, 700, 500, 160]),
+         "doze": ("down", DOZE, [1500, 1500])}
+
 FOLK = Folk(
     "pearl", "Pearl", PAL,
     head={"down": (glasses(FRONT, "down", 6), 0, 0), "side": (glasses(SIDE, "side", 5), 0, 0), "up": (BACK, 0, 0)},
@@ -172,4 +210,5 @@ FOLK = Folk(
     band={"h": "m", "H": "M"}, foot={"a": "t", "e": "T"},
     sleeve="long", sleeve_keys={"a": "d", "e": "D"}, sleeve_side="long",
     skirt=True, drop=2, legs=2,
+    lap=LAP, seat=9, extra=EXTRA,
 )
