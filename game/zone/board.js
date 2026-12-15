@@ -83,7 +83,7 @@ function drawBoardNote(t) {
   const x = BOARD.x + 8, y = BOARD.y + 15;            // pinned over the old notice on the left, clear of the lamp
   if (b.done) grid(BD_HEART, x, y, BD_PAL);
   else grid((t % 3.4) < .3 ? BD_FLAP : BD_NOTE, x, y, BD_PAL);
-  if (bdMark() && !modal()) grid(ASK_MARK, BOARD.at[0] - 4, BOARD.y - 13 + Math.round(Math.sin(t * 3.2) * 1.5), ASK_PAL);
+  if (bdMark() && !modal()) grid(ASK_MARK, BOARD.at[0] - 4, BOARD.y - 6 + Math.round(Math.sin(t * 3.2) * 1.5), ASK_PAL);
 }
 const _townItemsBD = townItems;
 townItems = function (items, t) {
