@@ -997,6 +997,9 @@ def main(out):
     for n, f in {**LD.ICONS, **LD.WORLD}.items():                 # the neighbours' dogs, and what the pups dig and sniff out
         save_icon(n, f())
     from world import keepsakes as KS
+    from world import brookfriends as BF
+    for n, f in BF.ICONS.items():                                  # the otter pup's and the bridge pup's faces
+        save_icon(n, f())
     for n, f in KS.ICONS.items():                                  # what the neighbours give when their favours are done
         save_icon(n, f())
     from world import sprites as SP
