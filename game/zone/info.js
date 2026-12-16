@@ -21,7 +21,7 @@ function whereFound(item) {
   const I = ITEMS[item];
   if (!I) return '';
   if (I.kind === 'seeds') return 'Felix’s store in Bramblebrook sells seeds for any crop you know. Harvests give some back, and Yuuki digs up old packets.';
-  if (I.kind === 'lure') { const l = LURES.find(l => l.id === item); return `Brew it at the cauldron at home${l ? ` from ${listAnd(Object.keys(l.needs).map(i => ITEMS[i].plural.toLowerCase()))}` : ''}.`; }
+  if (I.kind === 'lure') { const l = LURES.find(l => l.id === item); return `Brew it at the cauldron at home${l && Object.keys(l.needs).length ? ` from ${listAnd(Object.keys(l.needs).map(i => ITEMS[i].plural.toLowerCase()))}` : ''}.`; }
   if (I.kind === 'dish') return 'Cook it in the kitchen at the cauldron, at home.';
   if (I.kind === 'fish' && FISH[item]) { const [w, t, sky] = whenLine(FISH[item]).split(' · '); return `Fish for it in ${w.toLowerCase()}: ${t}, ${sky}.`; }
   if (I.kind === 'keep') return I.note || 'A keepsake.';

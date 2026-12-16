@@ -7,7 +7,8 @@
 // meant to wait up. Queso takes his lap whenever it's on offer.
 // Tap him and she goes over: a hug if he's up and about, a word if he's reading, a
 // kiss on the head if he's dozed off. What he says knows the hour, the weather, the
-// animals she's brought home, and how long they've lived at Everbloom.
+// animals she's brought home (the newest one first, the day it comes and the day
+// after), and how long they've lived at Everbloom.
 // He's drawn from the villagers' atlas (people.json, "alec"), but he isn't one of
 // the townsfolk: he never goes to Bramblebrook, and there's no talk card, just him.
 
@@ -195,7 +196,14 @@ function alecSaid() {
 }
 function alecSave() {
   if (!save.alec) save.alec = {since: new Date(clockNow()).setHours(0, 0, 0, 0)};
-  return save.alec;
+  const S = save.alec, r = save.rescued || [];
+  if (!S.knew) S.knew = r.slice();                     // a game from before: old news
+  else if (S.knew.length !== r.length) {                // someone new came home: he'll want to talk about it, today and tomorrow
+    const fresh = r.filter(k => !S.knew.includes(k) && ALEC_NEWS[k]);
+    if (fresh.length) S.news = {k: fresh[fresh.length - 1], day: dayNum()};
+    S.knew = r.slice();
+  }
+  return S;
 }
 // which day at Everbloom it is
 function alecDay() {
@@ -217,12 +225,25 @@ const ALEC_SAYS = {
   doze: ['Alec mumbles something about pancakes, and smiles in his sleep.', '“Mm… wasn’t asleep. Just resting my eyes.”',
          '“Zzz… love you… zzz.”', 'Alec’s fast asleep. You tuck the blanket round him.'],
 };
+// the latest friend home, the day it came and the day after
+const ALEC_NEWS = {
+  fox: '“The fox kit’s curled up in the basket! It looked right at me. I think we’re friends now. From a distance.”',
+  bunny: '“That bunny keeps doing little jumps in the air. Is that normal? It looks so happy.”',
+  hedgehog: '“There’s a hedgehog snuffling about out there. I think it snores. I love it.”',
+  fawn: '“I saw the fawn from the window, wobbling about on those long legs. I may have cried a bit.”',
+  redpanda: '“A red panda. A real red panda, in our tree. I keep going out to check it’s still real.”',
+  goat: '“You got Nora’s goat kid down off a mountain? Of course you did.”',
+  otter: '“There’s an otter in our pond, doing loops. Loops! I watched it for an hour.”',
+  dragon: '“Theo came past with a scruffy little dog at his heels, grinning ear to ear. Was that you?”',
+};
 function alecLine(dozing) {
   if (dozing) return oneOf(ALEC_SAYS.doze);
   const h = new Date(clockNow()).getHours(), S = alecSave(), first = S.hi !== dayKey();
   const n = (save.rescued || []).length, day = alecDay(), wx = weatherNow();
   if (first && h >= 5 && h < 11) return oneOf(ALEC_SAYS.morning);
-  const extra = [];
+  const news = S.news && dayNum() - S.news.day <= 1 && ALEC_NEWS[S.news.k];
+  if (news && S.newsSaid !== dayKey()) { S.newsSaid = dayKey(); return news; }
+  const extra = news ? [news] : [];
   if (n === 1) extra.push('“Your first rescue! I’m so proud of you.”');
   if (n >= 2) extra.push(`“That’s ${n} animals now. Hazel would be proud of you.”`);
   if (day === 7) extra.push('“A whole week here already. Feels like we’ve always lived here.”');

@@ -2,7 +2,10 @@
 // A periwinkle mailbox with a pink flag, on the grass beside the porch steps.
 // Letters come in the morning: on a new game Nora's letter is waiting, with all
 // she knows about Hazel's animals and June's seeds to start the garden, and
-// later the neighbours write when news of a rescue reaches town. The flag is up while there's something in it; tap the
+// later the neighbours write when news of a rescue reaches town: Nora for the
+// fox kit, Felix for the bunny, June for the hedgehog, Basil for the fawn, Ada
+// for the red panda, Rosie for the otter pup and Pearl for Dragon. (Nora's goat
+// kid and the lost dogs get their thanks in person.) The flag is up while there's something in it; tap the
 // mailbox, read the letter, and whatever came with it goes into the bag.
 // Loaded after cabin.js, farm.js and upnext.js; shares the page's globals.
 
@@ -23,16 +26,53 @@ const MAIL = {
           'The whole town’s talking about it. Well, I am.\n\nEnclosed: a neighbour’s discount. Spend it at Felix’s, obviously.',
     ps: 'P.S. Don’t tell Theo. He’ll want one too.',
     gifts: {coins: 60}},
+  hedgehog: {from: 'June', icon: 'seed_lavender', after: () => rescued('hedgehog'),
+    text: 'I heard the hedgehog found its way to your ranch! They eat the slugs, you know. Hazel’s garden never had a single nibbled leaf.\n\n' +
+          'Here are some lavender seeds. The bees go silly for it, and so does everyone else.',
+    ps: 'P.S. If it snores, that’s normal. I looked it up.',
+    gifts: {seed_lavender: 3}},
+  fawn: {from: 'Basil', icon: 'coin', after: () => rescued('fawn'),
+    text: 'Basil here, the painter. I was out at Lakeside trying to paint the mist, and there you were in the reeds, playing hide-and-seek with a fawn!\n\n' +
+          'I painted it from memory, and a visitor bought it before it was dry. Half of that is yours, I think.',
+    ps: 'P.S. I gave the fawn slightly bigger ears. Artistic licence.',
+    gifts: {coins: 60}},
+  redpanda: {from: 'Ada', icon: 'apple', after: () => rescued('redpanda'),
+    text: 'Ada here, Theo’s mum. He came home with pine needles in his hair, talking about a red panda that came all the way down off Mistpine with you. He hasn’t stopped since.\n\n' +
+          'Some apples for it, from the trees in town. Theo swears red pandas love fruit. He also swears they can fly, so.',
+    ps: 'P.S. If it ever wants a bigger tree house, you know where the workshop is.',
+    gifts: {apple: 3}},
+  otter: {from: 'Rosie', icon: 'minnow', after: () => rescued('otter'),
+    text: 'Bram came in for his loaf this morning and told the whole queue about your otter pup. Twice. He did the little squeak it makes and everything.\n\n' +
+          'I’ve never seen him smile so much. He asked me to send these on, for its supper.',
+    ps: 'P.S. They’re wrapped. Mostly.',
+    gifts: {minnow: 3}},
+  dragon: {from: 'Pearl', icon: 'honey', after: () => !!(save.brook && save.brook.pup === 'home' && save.brook.named),
+    text: 'Pearl here, Theo’s gran. Thank you for Dragon. Theo says you found him under the bridge. Dragon says nothing at all, but he follows that boy everywhere, so I think he agrees.\n\n' +
+          'Once Theo’s jumper is done I’m starting a smaller one, with a hole for a tail. Here’s a little honey for your tea, from the jar I hide from Theo.',
+    ps: 'P.S. Ada pretends she doesn’t like him. She does.',
+    gifts: {honey: 2}},
 };
+const MAIL_BEFORE = ['welcome', 'fox', 'bunny'];      // the letters a save could already know about
 const MB = {x: 254, base: 216};                       // the mailbox's left edge and the foot of its post: left of the porch steps
 const mbAt = () => [MB.x + 9, MB.base - 12];
 let mailImg = null;
 loadImage('mail/mailbox.png').then(i => { mailImg = i; }).catch(e => console.error(e));
 
 function mailOf() {
-  if (save.mail) return save.mail;
-  const m = save.mail = {box: ['welcome'], read: [], due: {}};
-  for (const [id, L] of Object.entries(MAIL)) if (L.after && L.after()) m.read.push(id);   // a game from before: old news
+  if (!save.mail) {
+    const m = save.mail = {box: ['welcome'], read: [], due: {}, known: Object.keys(MAIL)};
+    for (const [id, L] of Object.entries(MAIL)) if (L.after && L.after()) m.read.push(id);   // a game from before: old news
+    return m;
+  }
+  const m = save.mail;
+  if (!m.known || m.known.length < Object.keys(MAIL).length) {      // letters new since this game began: news it already had is old news
+    m.known = m.known || MAIL_BEFORE.slice();
+    for (const [id, L] of Object.entries(MAIL)) {
+      if (m.known.includes(id)) continue;
+      m.known.push(id);
+      if (L.after && L.after() && !m.box.includes(id) && !m.read.includes(id) && !(id in m.due)) m.read.push(id);
+    }
+  }
   return m;
 }
 const mailWaiting = () => !!(save && mailOf().box.length);
