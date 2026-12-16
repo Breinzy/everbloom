@@ -1064,6 +1064,8 @@ def main(out):
         save_icon(n, f())
     from world import sprites as SP
     save_icon('bundle', SP.ICONS['bundle']())                     # the Everbloom's bundles (the sprites in that file aren't in the game)
+    from world import families as FM
+    FM.export(out, save_icon)                                      # coats, the little ones, straw and the nest
     # the fish at 1x too, for the aquarium and the catch, drawn in the canvas
     atlas, rects = pack({n: FI.sprite(n) for n in FI.ORDER} | {n: TK.sprite(n) for n in ["castle", "kelp", "shell", "chest"]}, 256)
     atlas.save(os.path.join(out, "icons", "fish.png"), optimize=True)
