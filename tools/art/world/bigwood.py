@@ -18,7 +18,7 @@ from PIL import Image
 
 from pixel import render
 from world import forest as F
-from world.paint import rgba, shade
+from world.paint import rgba, shade, mix
 
 SW, SH = F.W, F.H                 # one phone screen: 195 x 422
 W, H = 3 * SW, 3 * SH             # 585 x 1266
@@ -101,6 +101,8 @@ HIVE = (468, 252)                 # stump-and-skep: centre x, base
 SIGN_N = (316, 132)               # centre x, base
 TRAIL = (278, 302)                # the North Trail's columns, through the far forest
 NORTH_BRAMBLES = [(262, 64), (290, 66)]                # across the trail till Bram cuts it back, top left
+GLADE = (61, 77)                  # a deer path through the far forest above the Old Oak, to the Moonlit Glade
+MOONSTONES = [(50, 84), (88, 84)]  # the star stones either side of it: base centre
 SIGN_S = (328, 1214)
 GATE = (299, 1150)               # the arch over the path: centre x, base
 DOCK = (498, 511, 668, 703)       # x0, x1, y0, y1
@@ -200,14 +202,33 @@ def forest_top(img):
                     img.putpixel((x, y), rgba(F.DEEP[1] if y > 30 else F.DEEP[2]))
                 continue
             img.putpixel((x, y), rgba(F.DEEP[3] if y < 34 else F.DEEP[2]))
+    deer_path(img)
     for i, x in enumerate(range(-24, W + 20, 30)):
+        if GLADE[0] - 8 < x < GLADE[1] + 8:
+            continue
         t = F.tree(100 + i, ramp=F.DEEP, out=(20, 40, 38))
         img.alpha_composite(t, (x - t.width // 2, -30 + (i % 2) * 7))
     for i, x in enumerate(range(-10, W + 20, 38)):
-        if 262 < x < 322:
+        if 262 < x < 322 or GLADE[0] - 8 < x < GLADE[1] + 8:
             continue
         t = F.tree(150 + i, ramp=F.DEEP[:1] + F.LEAF[1:], out=F.LEAF_OUT)
         img.alpha_composite(t, (x - t.width // 2, -12 + (i % 3) * 4))
+
+
+def deer_path(img):
+    """The deer path to the Moonlit Glade: a mossy way between the far trees,
+    cool and dim, going on into the dark. A silver mist hangs in it (stag.js)."""
+    mid = (GLADE[0] + GLADE[1]) / 2
+    moss = [(126, 174, 136), (104, 152, 124), (84, 128, 112)]
+    for y in range(8, 74):
+        hw = 5 + (y * 5 + 1) % 3 // 2 + (y > 44) * (y - 44) // 5
+        for x in range(int(mid - hw - 1), int(mid + hw + 2)):
+            d = abs(x + .5 - mid) / hw
+            if d > 1.1 or (d > 1 and (x + y) % 2):
+                continue
+            c = moss[0] if d < .4 and (x * 3 + y) % 5 else moss[1] if d < .8 else moss[2]
+            k = min(1, max(0, (y - 8) / 50))
+            img.putpixel((x, y), rgba(mix(F.DEEP[3], c, .25 + .75 * k * k)))
 
 
 TINTS = [  # (cx, cy, rx, ry, multiply): a little shade in the hollow, sun on the meadow
@@ -515,6 +536,18 @@ def build():
         shade(ground, (x, y + b.height - 5, x + b.width, y + b.height + 2))
         prop(f"bush{i}", b, x, y)
         blockers.append(("ellipse", x + b.width // 2, y + b.height - 5, b.width // 2, 4))
+
+    # the two star stones either side of the deer path (the same stones as the Moonlit Glade's)
+    from world import glade as GL
+    gx0, gx1 = GLADE[0] - 6, GLADE[1] + 6
+    props[:] = [p for p in props if not (p["x"] + sprites[p["sprite"]].width > gx0 - 12 and p["x"] < gx1 + 12 and p["base"] < 104
+                                         and not p.get("fade"))]
+    ms = render(GL.STONE_ROWS, GL.STONE_PAL)
+    sprites["moonstone_lit"] = render(GL.STONE_ROWS, GL.LIT_PAL)
+    for i, (x, b) in enumerate(MOONSTONES):
+        shade(ground, (x - 7, b - 2, x + 7, b + 2), (.76, .8, .86))
+        prop(f"moonstone{i}", ms, x - ms.width // 2, b - ms.height + 1, b)
+        blockers.append(("ellipse", x, b - 1, 5, 2))
 
     # characters and items
     from world import fox, items

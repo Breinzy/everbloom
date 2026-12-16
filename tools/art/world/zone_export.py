@@ -22,7 +22,7 @@ import sys
 from pixel import zoom
 from world import forest as F, icons, crops as K, fish as FI, tackle as TK
 from world import bigwood as B, homestead as HS, bramblebrook as BB, lakeside as LS, cove as CV, shore as SH
-from world import meadow as MD, ridge as RG, critters as CR, lures as LU
+from world import meadow as MD, ridge as RG, critters as CR, lures as LU, glade as GL
 
 W, H = B.W, B.H
 CELL = 3                       # walk grid cell, in pixels
@@ -57,7 +57,8 @@ def wood_ground(top, bot, pond):
     def solid(x, y):
         xi, yi = min(W - 1, max(0, int(x))), int(y)
         north = B.TRAIL[0] + 4 <= x <= B.TRAIL[1] - 4 and y > 4      # the North Trail, up to Lakeside
-        blocked = x < B.WALK_SIDE or x > W - B.WALK_SIDE or (y < B.WALK_TOP and not north) or y > B.WALK_BOTTOM
+        deer = B.GLADE[0] + 3 <= x <= B.GLADE[1] - 3 and y > 4       # the deer path, up to the Moonlit Glade
+        blocked = x < B.WALK_SIDE or x > W - B.WALK_SIDE or (y < B.WALK_TOP and not (north or deer)) or y > B.WALK_BOTTOM
         if not blocked and xi < B.STREAM_END and top[xi] - 3 <= y <= bot[xi] + 1:
             on_stones = B.CROSSING[0] <= x <= B.CROSSING[1]
             on_bridge = B.BRIDGE[0] + 3 <= x <= B.BRIDGE[1] - 3
@@ -174,6 +175,8 @@ def spots():
          "text": "Old stones, older moss. Someone lived here once."},
         {"id": "sign_s", "at": [B.SIGN_S[0], B.SIGN_S[1] - 8], "r": 11, "stand": [B.SIGN_S[0] - 14, B.SIGN_S[1] - 6],
          "face": "right", "text": "South: home. The sanctuary's just down the path."},
+        {"id": "moonstones", "at": [sum(B.GLADE) // 2, 74], "r": 24, "stand": [sum(B.GLADE) // 2, 96], "face": "up",
+         "text": "Two old stones with a star carved on each, either side of a deer path. A cold silver mist hangs in it, thick as a curtain."},
     ]
     for i, (x, y) in enumerate(B.PICK):
         out.append({"id": f"pick{i}", "at": [x + 17, y + 10], "r": 17, "stand": [x + 17, y + 30], "face": "up",
@@ -231,8 +234,12 @@ BUTTERFLIES_HOME = [
 ]
 
 
+VEIL = ("rect", B.GLADE[0] - 3, 58, B.GLADE[1] + 3, 76)         # the silver mist across the deer path
+
+
 def whisperwood(out):
     ground, sprites, props, blockers, extra = B.build()
+    blockers = blockers + [VEIL]
     grid = walk_grid(W, H, blockers, wood_ground(extra["top"], extra["bot"], extra["pond"]))
     zone = {
         "id": "whisperwood", "name": "Whisperwood", "title": "Zone 1 · an old oak, a lily pond<br>and a hollow log",
@@ -252,8 +259,13 @@ def whisperwood(out):
                   {"box": [B.TRAIL[0], 0, B.TRAIL[1], 40], "to": "lake", "entry": "south", "name": "Lakeside"}],
         "gates": [{"id": "brambles_n", "needs": "rod", "props": ["bramble_n0", "bramble_n1"], "spot": "sign_n",
                    "cells": gate_cells(W, H, blockers, wood_ground(extra["top"], extra["bot"], extra["pond"]), extra["gate"])}],
+        # the mist on the deer path: it parts on a clear night once every friend trusts her (stag.js)
+        "veil": {"box": [B.GLADE[0] - 6, 4, B.GLADE[1] + 6, 80], "stones": B.MOONSTONES,
+                 "cells": gate_cells(W, H, blockers, wood_ground(extra["top"], extra["bot"], extra["pond"]), [VEIL]),
+                 "exit": {"box": [B.GLADE[0] + 2, 0, B.GLADE[1] - 2, 22], "to": "moonglade", "entry": "south", "name": "Moonlit Glade"}},
         "entries": {"south": {"witch": [298, 1192], "pup": [280, 1196], "dir": "up"},
                     "north": {"witch": [290, 104], "pup": [302, 100], "dir": "down"},
+                    "glade": {"witch": [sum(B.GLADE) // 2, 94], "pup": [sum(B.GLADE) // 2 + 12, 100], "dir": "down"},
                     "start": {"witch": [298, 1192], "pup": [280, 1196], "dir": "up"}},
     }
     free = write(out, "whisperwood", ground, sprites, zone)
@@ -539,6 +551,51 @@ def lake(out):
                     "start": {"witch": [156, 322], "pup": [170, 338], "dir": "up"}},
     }
     write(out, "lake", ground, sprites, zone)
+
+
+def glade_ground(pool):
+    def solid(x, y):
+        xi, yi = int(x), int(y)
+        south = GL.PATH[0][0] - 10 <= x <= GL.PATH[0][0] + 10 and y > GL.WALK_BOTTOM - 6     # back down to Whisperwood
+        if x < GL.WALK_SIDE or x > GL.W - GL.WALK_SIDE or y < GL.WALK_TOP or (y > GL.WALK_BOTTOM and not south):
+            return True
+        return any((xi + dx, yi + dy) in pool for dx in (-3, 0, 3) for dy in (-2, 0, 2))
+    return solid
+
+
+def moonglade(out):
+    """The Moonlit Glade, where the white stag lives (glade.py)."""
+    from world import stag as ST
+    ground, sprites, props, blockers, extra = GL.build()
+    pool = extra["pool"]
+    grid = walk_grid(GL.W, GL.H, blockers, glade_ground(pool))
+    sx, sb = GL.SEAT
+    zone = {
+        "id": "moonglade", "name": "Moonlit Glade", "title": "a moon pool, a ring of star stones<br>and silver birches",
+        "size": [GL.W, GL.H], "screen": [GL.SW, GL.SH_], "areas": GL.AREAS,
+        "cell": CELL, "grid": grid, "props": props,
+        "pond": {"glints": glints(ground, pool, 60, 23, cols=(GL.MOON[2], GL.MOON[3])), "centre": GL.POOL[:2]},
+        "water": water_grid(GL.W, GL.H, [("m", pool)]),
+        "stones": [[x, y] for x, y in GL.STONES], "pool": list(GL.POOL), "bed": list(GL.BED[:2]), "stand": list(GL.STAND),
+        "spots": [
+            {"id": "moonpool", "at": [GL.POOL[0], GL.POOL[1]], "r": 40, "stand": list(GL.STAND), "face": "up",
+             "text": "A still pool with the moon in it. The water's so clear the moon looks close enough to touch."},
+            {"id": "stagbed", "at": [GL.BED[0], GL.BED[1]], "r": 18, "stand": [GL.BED[0], GL.BED[1] + 20], "face": "up",
+             "text": "A bed of moss, pressed flat, and white hairs caught in the ferns. Something large sleeps here, and has for a long time."},
+            {"id": "seat", "at": [sx + 11, sb - 6], "r": 14, "stand": [sx + 11, sb + 12], "face": "up",
+             "text": "A flat stone seat. Someone has scratched an H and a little heart into it. Hazel sat here."},
+        ],
+        "butterflies": [],
+        "glimmer": [[0, 0, GL.W, GL.H, ["#fffbd0", "#d8ffa8"], 22]],
+        "exits": [{"box": [GL.PATH[0][0] - 10, GL.H - 6, GL.PATH[0][0] + 10, GL.H], "to": "whisperwood", "entry": "glade",
+                   "name": "Whisperwood"}],
+        "entries": {"south": {"witch": [GL.PATH[0][0], GL.H - 26], "pup": [GL.PATH[0][0] + 12, GL.H - 22], "dir": "up"},
+                    "start": {"witch": list(GL.STAND), "pup": [GL.STAND[0] + 14, GL.STAND[1] + 6], "dir": "up"}},
+    }
+    free = write(out, "moonglade", ground, sprites, zone)
+    for p in GL.STONES:
+        assert not free(p), f"stone {p} should block"
+    assert free(GL.STAND), "her place by the stones is blocked"
 
 
 def cove_ground(water, pier):
@@ -1023,6 +1080,7 @@ def main(out):
     ridge(out)
     cabin(out)
     intro(out)
+    moonglade(out)
 
 
 if __name__ == "__main__":
