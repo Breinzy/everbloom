@@ -164,12 +164,12 @@ function growTime(rule, t0, t1) {
   return sum;
 }
 const ruleOK = (rule, ms = clockNow()) => !rule || (rule === 'night') === night(ms);
-let growBoost = () => 1;                 // a friend's help can speed the garden up (gifts.js)
+let growBoost = crop => 1;               // a friend's help can speed the garden up, crop by crop (gifts.js, owl.js)
 function tickBed(b, now) {
   if (!b) return;
   if (b.wet && !b.ripe) {
     const c = CROPS[b.crop];
-    b.g = Math.min(b.wetTo, b.g + growTime(c.rule, b.last, now) / 1000 * growBoost());
+    b.g = Math.min(b.wetTo, b.g + growTime(c.rule, b.last, now) / 1000 * growBoost(b.crop));
     if (b.g >= b.wetTo - 1e-6) {
       b.wet = false;
       if (b.g >= c.grow - 1e-6) { b.g = c.grow; b.ripe = true; }
@@ -197,7 +197,7 @@ function growLine(b) {
   if (b.ripe) return `${c.name} · ready to pick!`;
   if (!b.wet) return `${c.name} · thirsty`;
   const when = c.rule && !ruleOK(c.rule) ? (c.rule === 'night' ? ' · sleeping until dark' : ' · sleeping until morning') : '';
-  return `${c.name} · ready in ${span(left / growBoost())}${more > 0 ? `, and ${more} more watering${more > 1 ? 's' : ''}` : ''}${when}`;
+  return `${c.name} · ready in ${span(left / growBoost(b.crop))}${more > 0 ? `, and ${more} more watering${more > 1 ? 's' : ''}` : ''}${when}`;
 }
 let tickAcc = 0;
 function farmTick(dt) {
@@ -618,7 +618,7 @@ function emptyBed() {
   });
   return best;
 }
-const brewable = () => LURES.some(l => lureReady(l) && save.met.includes(l.animal) && !save.rescued.includes(l.animal) && !has(l.id) &&
+const brewable = () => LURES.some(l => lureReady(l) && save.met.includes(l.animal) && !save.rescued.includes(l.animal) && !has(l.id) && !paid(l.animal) &&
                                        Object.entries(l.needs).every(([item, n]) => has(item, n)));
 const TIPS = [
   {key: 'walk', text: 'Tap anywhere to walk', at: () => [witch.x, witch.y - 58], when: () => idleFor(1.5), done: () => G.walked, secs: 9},

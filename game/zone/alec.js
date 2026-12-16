@@ -231,6 +231,7 @@ const ALEC_NEWS = {
   bunny: '“That bunny keeps doing little jumps in the air. Is that normal? It looks so happy.”',
   hedgehog: '“There’s a hedgehog snuffling about out there. I think it snores. I love it.”',
   fawn: '“I saw the fawn from the window, wobbling about on those long legs. I may have cried a bit.”',
+  owl: '“Something hooted at me from the nest box last night. I hooted back. We talked for ages. I think it was about you.”',
   redpanda: '“A red panda. A real red panda, in our tree. I keep going out to check it’s still real.”',
   goat: '“You got Nora’s goat kid down off a mountain? Of course you did.”',
   otter: '“There’s an otter in our pond, doing loops. Loops! I watched it for an hour.”',

@@ -45,6 +45,7 @@ function devKit() {
     for (const [item, n] of Object.entries(l.needs)) if (!has(item, n)) { gain(item, n - (save.bag[item] || 0)); got.push(ITEMS[item].plural.toLowerCase()); }
   }
   if (save.met.includes('goat') && !save.rescued.includes('goat') && !has('carrot', 3)) { gain('carrot', 3 - (save.bag.carrot || 0)); got.push('carrots'); }
+  if (save.met.includes('owl') && !save.rescued.includes('owl') && !hasSalve()) { owlS().salve = true; gain('salve', 1); got.push('Nora’s wing salve'); }
   return got;
 }
 function openDev() {

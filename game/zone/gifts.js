@@ -35,7 +35,7 @@ const helps = k => giftFriend(k) && friendHearts(k) >= 3;
 const awakeDay = () => new Date(clockNow()).getHours() >= 6;          // a new day's gifts appear at 6 am
 
 // the hedgehog's help: a fifth faster. Safe before the ranch's save is set up.
-growBoost = () => save && save.trust && save.rescued && save.rescued.includes('hedgehog') && heartsOfTrust((save.trust.hedgehog || {}).pts || 0) >= 3 ? 1.2 : 1;
+growBoost = crop => save && save.trust && save.rescued && save.rescued.includes('hedgehog') && heartsOfTrust((save.trust.hedgehog || {}).pts || 0) >= 3 ? 1.2 : 1;
 
 // what a new heart brings, said in the heart's toast
 perkLine = (k, n) => {

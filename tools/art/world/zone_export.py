@@ -1000,6 +1000,9 @@ def main(out):
     from world import brookfriends as BF
     for n, f in BF.ICONS.items():                                  # the otter pup's and the bridge pup's faces
         save_icon(n, f())
+    from world import owl as OW
+    for n, f in OW.ICONS.items():                                  # Nora's wing salve, for the owl
+        save_icon(n, f())
     for n, f in KS.ICONS.items():                                  # what the neighbours give when their favours are done
         save_icon(n, f())
     from world import sprites as SP

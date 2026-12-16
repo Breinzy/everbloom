@@ -3,8 +3,9 @@
 // Letters come in the morning: on a new game Nora's letter is waiting, with all
 // she knows about Hazel's animals and June's seeds to start the garden, and
 // later the neighbours write when news of a rescue reaches town: Nora for the
-// fox kit, Felix for the bunny, June for the hedgehog, Basil for the fawn, Ada
-// for the red panda, Rosie for the otter pup and Pearl for Dragon. (Nora's goat
+// fox kit, Felix for the bunny, June for the hedgehog, Basil for the fawn, Nora
+// again for the owl, Ada for the red panda, Rosie for the otter pup and Pearl for
+// Dragon. (Nora's goat
 // kid and the lost dogs get their thanks in person.) The flag is up while there's something in it; tap the
 // mailbox, read the letter, and whatever came with it goes into the bag.
 // Loaded after cabin.js, farm.js and upnext.js; shares the page's globals.
@@ -36,6 +37,11 @@ const MAIL = {
           'I painted it from memory, and a visitor bought it before it was dry. Half of that is yours, I think.',
     ps: 'P.S. I gave the fawn slightly bigger ears. Artistic licence.',
     gifts: {coins: 60}},
+  owl: {from: 'Nora', icon: 'seed_moonbloom', after: () => rescued('owl'),
+    text: 'Nora here. Felix says he saw an owl fly over the store last night, low and sure, heading for Everbloom Ranch. I knew it was yours.\n\n' +
+          'Keep what’s left of the salve: you’ll have other wings to mend. And here are some moonbloom seeds. They open at night, same as owls.',
+    ps: 'P.S. Three nights, and you never once fussed it. Hazel would have been proud. I am.',
+    gifts: {seed_moonbloom: 2}},
   redpanda: {from: 'Ada', icon: 'apple', after: () => rescued('redpanda'),
     text: 'Ada here, Theo’s mum. He came home with pine needles in his hair, talking about a red panda that came all the way down off Mistpine with you. He hasn’t stopped since.\n\n' +
           'Some apples for it, from the trees in town. Theo swears red pandas love fruit. He also swears they can fly, so.',

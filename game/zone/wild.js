@@ -257,6 +257,7 @@ function wildSniff() {
 }
 
 // ------------------------------------------------------------------ the journal's rescue page
+const RESCUE_LINE = {};           // a friend's own line while it's being won round (the owl's, owl.js)
 function friendsHtml() {
   const row = k => {
     const A = ANIMALS[k], done = rescued(k), met = save.met.includes(k);
@@ -265,6 +266,7 @@ function friendsHtml() {
     if (done) line = k === 'goat' ? "Home in Nora's paddock." : 'Home at the ranch.';
     else if (k === 'fox') line = rescueLine();
     else if (!met) line = `Someone in ${A.where}…`;
+    else if (RESCUE_LINE[k]) line = RESCUE_LINE[k]();
     else if (paid(k)) line = `Nearly there! Go back to ${A.where.split(',')[0]} and finish.`;
     else if (k === 'fawn') line = 'Hide-and-seek in the Misty Reeds. Watch for its ears!';
     else if (k === 'goat') line = has('carrot', 3) ? 'You have three carrots. Go and coax her down!' : 'Bring three carrots to Mistpine Ridge.';

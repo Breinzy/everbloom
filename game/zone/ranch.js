@@ -190,7 +190,7 @@ const friendName = k => (ANIMALS[k] || NC[k]).name;
 const friendIcon = k => ANIMALS[k] ? ANIMALS[k].icon : 'a_' + k;
 const ncHome = w => save.nc[w] && save.nc[w].stage === 'home';
 // who lives at the ranch: the woodland friends rescued, and newcomers won over
-const ranchFriends = () => ['fox', 'bunny', 'hedgehog', 'fawn', 'redpanda', 'otter'].filter(k => save.rescued.includes(k)).concat(save.ncOrder.filter(ncHome));
+const ranchFriends = () => ['fox', 'bunny', 'hedgehog', 'fawn', 'owl', 'redpanda', 'otter'].filter(k => save.rescued.includes(k)).concat(save.ncOrder.filter(ncHome));
 const trustOf = k => save.trust[k] || (save.trust[k] = {pts: 0});
 const heartsOfTrust = pts => TRUST.filter(t => pts >= t).length;
 const totalHearts = () => ranchFriends().reduce((a, k) => a + heartsOfTrust(trustOf(k).pts), 0);
