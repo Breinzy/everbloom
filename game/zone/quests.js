@@ -127,11 +127,14 @@ function questOf(k) {
   save.quests = save.quests || {};
   return save.quests[k] || (save.quests[k] = {i: 0, seen: false, day: ''});
 }
+// a favour waits until she could get what it needs: wood only comes from clearing the woods round the ranch
+const FAVOUR_WAITS = {wood: () => countOf('wood') > 0 || cleared() > 0};
 // the favour they have for her now, if any: asked or waiting to be
 function favour(k) {
   const st = questOf(k), q = (QUESTS[k] || [])[st.i], f = save.folk && save.folk[k];
   if (!q || !f || !f.met) return null;
   if (st.seen) return q;
+  if (Object.keys(q.need).some(i => FAVOUR_WAITS[i] && !FAVOUR_WAITS[i]())) return null;
   return heartsOf(f.pts) >= st.i + 1 && st.day !== dayKey() ? q : null;
 }
 const asked = k => !!favour(k) && questOf(k).seen;

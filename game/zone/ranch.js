@@ -646,7 +646,8 @@ friendsHtml = function () {
 const _lineFor = lineFor;
 lineFor = function (k, f) {
   const line = _lineFor(k, f);
-  if (!f.met || !save.rescued.length || (dayNum() + f.n) % 3 !== 2) return line;
+  // one chat in three, shuffled: on the same count as the everyday lines it would always cover up the same one
+  if (!f.met || !save.rescued.length || hashStr(`${k}:${dayNum()}:${f.n}`) % 3 !== 0) return line;
   const built = builtKinds(), kinds = HAB_KINDS.filter(kind => GOSSIP[kind] && !built.has(kind));
   return kinds.length ? GOSSIP[kinds[(dayNum() + hashStr(k)) % kinds.length]] : line;
 };

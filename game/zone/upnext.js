@@ -218,8 +218,14 @@ function newIdeas() {
   }
   if (save.met.includes('goat') && !rescued('goat')) add({key: 'goat', icon: 'a_goat', text: 'Coax the goat kid down', zone: 'ridge', at: zones.ridge.Z.rescues.goat.at,
     plain: countOf('carrot') >= 3 ? 'You have three carrots. Tap the goat kid on the rocks.' : 'Goats love carrots. Bring three, and tap the goat kid on the rocks.'});
-  const wx = weatherNow();
-  if (has('rod') && (wx === 'fog' || wx === 'snow') && vis.lake) add({key: 'rare', icon: 'rod', text: `Rare fish in the ${wx}`, zone: 'lake', at: null, plain: `Some fish only bite in ${wx}. Try the lake while it lasts!`});
+  // a fish she hasn't caught that only bites in this weather, at this time of day: a legend goes to the top
+  const rare = has('rod') && weatherFishNow().filter(id => !caught(id)).sort((a, b) => !!FISH[b].special - !!FISH[a].special)[0];
+  if (rare) {
+    const f = FISH[rare], zs = WATER_ZONES[f.water].filter(z => z === Z.id || (vis[z] && nxReach(z)));
+    const o = zs.length && {key: 'rare:' + rare, icon: 'rod', text: `${f.special ? 'Legend weather' : 'Rare fish'} ${WATER_AT[f.water]}`, zone: zs.includes(Z.id) ? Z.id : zs[0], at: null,
+      plain: f.special ? `${f.hint} The weather's just right, right now. Cast there while it lasts!` : `Something ${WATER_AT[f.water]} only bites in weather like this, at this time of day. Cast there while it lasts!`};
+    if (o && f.special) out.unshift(o); else add(o);
+  }
   return out;
 }
 // every idea, best first: the rescue, then one ready now, then one new; the rest after

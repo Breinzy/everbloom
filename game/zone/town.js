@@ -520,14 +520,35 @@ function drawFace(cv, k, mood) {
   c.drawImage(peopleImg, x, y, w, h, 0, 0, cv.width, cv.height);
 }
 const heartRow = pts => { const n = heartsOf(pts); return [0, 1, 2, 3, 4].map(i => img(i < n ? 'heart' : 'heart_empty', .5)).join(''); };
+// lines that only fit one stretch of the story: what they say instead, or null to leave it out for now
+// (the lost dogs, the otter and the bridge pup have their own, in lostdogs.js and brook.js)
+const LINE_NOW = {
+  "You took in a fox kit? Good for you. Keep it warm and keep it fed.": () => rescued('fox') ? null : 'skip',
+  'I built that paddock for a goat kid that was meant to come to me. She ran off into the hills.':
+    () => rescued('goat') && "My goat kid eats everything. Fences, roses, my notes. I've never been happier.",
+  "There's a goat kid up in the hills alone, bleating at night. She won't let me near.":
+    () => rescued('goat') && 'You brought my goat kid home. Some nights I go out to the paddock just to hear her snore.',
+  "I've pressed a flower for you in my best book. I'll give it to you one day.":
+    () => questOf('june').i >= 3 && "Do you still have the star lily I pressed? Keep it somewhere dry. And somewhere you'll see it.",
+  "I've started a scarf in your colours. No peeking.": () => questOf('pearl').i >= 3 ? 'skip' : null,
+  "Here, it's finished. Well, nearly. Scarves are never really finished, they just get warmer.":
+    () => questOf('pearl').i >= 3 ? "You're wearing it! Scarves are never really finished, you know. They just get warmer."
+                                  : "Your scarf's nearly done. Just the fringe. And a bit more fringe.",
+  "I finished it. You, the pups, the ranch at sunset. It's yours, if you'll have it.":
+    () => questOf('basil').i >= 3 ? "Every time I walk past the ranch I check the window for Queso. He's always there. Just like I painted him."
+                                  : "My big painting's nearly there. I just need the right yellow. And the right blue. And courage.",
+  "The wood from your clearing is lovely stuff. Straight grain. Hazel's trees always were.":
+    () => !cleared() && "Hazel's woods are full of good straight timber. If you ever clear a patch, save me some?",
+  "I've drawn up plans for a proper doghouse. Theo doesn't know. Yet.": () => questOf('ada').i >= 2 ? 'skip' : null,
+};
 function lineFor(k, f) {
   const F = FOLK[k], h = new Date(clockNow()).getHours(), lv = heartsOf(f.pts);
   if (!f.met) return F.lines[0][0];
-  if ((h >= 20 || h < 6) && f.n === 0) return F.night;
+  if ((h >= 20 || h < 6) && f.n === 0) return (G.plainLine = F.night);
   const tier = lv === 0 ? 0 : lv <= 2 ? 1 : lv <= 4 ? 2 : 3;
   // the worry they'd only tell a friend comes once they have a heart or two
-  const lines = F.lines[tier];
-  return lines[(dayNum() + f.n) % lines.length];
+  const lines = F.lines[tier].map(l => { const now = LINE_NOW[l] && LINE_NOW[l](); return now === 'skip' ? null : now || l; }).filter(Boolean);
+  return (G.plainLine = lines.length ? lines[(dayNum() + f.n) % lines.length] : F.lines[tier][0]);   // an everyday line (tales.js)
 }
 function openTalk(n, said, mood) {
   const k = n.key, F = FOLK[k], f = friend(k);
