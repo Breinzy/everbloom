@@ -20,7 +20,7 @@ const cv = $('#view'), ctx = cv.getContext('2d');
 const stage = $('#stage');
 let Z, D, P, ground, atlas, W, H;
 let PE, peopleImg;                         // the townsfolk: their frames and portraits (people/)
-const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat'];
+const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade'];
 const zones = {};                          // id -> everything loaded and set up for that zone
 // What the screen shows, in art pixels (2 CSS px each). The game was drawn for a
 // 390×844 phone (195×422); a wider or taller screen sees more of the world around

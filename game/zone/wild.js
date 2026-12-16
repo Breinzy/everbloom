@@ -258,12 +258,13 @@ function wildSniff() {
 
 // ------------------------------------------------------------------ the journal's rescue page
 const RESCUE_LINE = {};           // a friend's own line while it's being won round (the owl's, owl.js)
+const HOME_LINE = {goat: "Home in Nora's paddock."};   // where a friend lives, if not at the ranch (the stag's, stag.js)
 function friendsHtml() {
   const row = k => {
     const A = ANIMALS[k], done = rescued(k), met = save.met.includes(k);
     const lure = LURES.find(l => l.animal === k);
     let line;
-    if (done) line = k === 'goat' ? "Home in Nora's paddock." : 'Home at the ranch.';
+    if (done) line = HOME_LINE[k] || 'Home at the ranch.';
     else if (k === 'fox') line = rescueLine();
     else if (!met) line = `Someone in ${A.where}…`;
     else if (RESCUE_LINE[k]) line = RESCUE_LINE[k]();

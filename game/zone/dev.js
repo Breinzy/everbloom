@@ -56,6 +56,7 @@ function openDev() {
     `<h4>Time</h4><div class="devrow">${b('h1', '+1 hour')}${b('h6', '+6 hours')}${b('morning', 'Next morning')}${b('night', 'Tonight')}</div>` +
     `<h4>Farm and bag</h4><div class="devrow">${b('ripen', 'Ripen all beds')}${b('coins', '+250 coins')}${b('kit', 'Lure items')}</div>` +
     `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Finish clearing')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
+    `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
     `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}.${nextStep() ? ` Next clearing: ${nextStep()[0]} hearts and ${nextStep()[1]} coins.` : ''} Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
     `<h4>Pets</h4><div class="devrow">${b('zoomies', 'Yuuki’s zoomies')}${b('goof', 'Yuuki being silly')}${b('fit', 'Queso’s fit')}${b('bark', 'Pika barks at nothing')}${b('rub', 'Pika’s happy rub')}</div>` +
     `<h4>Start over</h4><div class="devrow">${b('new', 'New game')}</div>` +
@@ -109,6 +110,16 @@ function devDo(id, el) {
     const g = giftsOf(); g.got = {}; g.dug = null; g.bedDay = null; persist();
     const who = Object.keys(PERKS).filter(k => giftFriend(k) && friendHearts(k) >= 2).map(friendName);
     return done(who.length ? 'Gifts again' : 'No gifts yet', who.length ? `Today's gifts and help are back: ${who.join(', ')}.` : 'A rescued friend gives gifts at 2 hearts.', 'heart');
+  }
+  if (id === 'stag') {                         // everything for the white stag, and a clear night (stag.js)
+    if (!stagHere()) return done('Not yet', rescued('stag') ? 'The white stag is already home.' : 'Rescue the owl and the red panda first.', 'a_stag');
+    for (const k of stagFriends()) { const tr = trustOf(k); if (heartsOfTrust(tr.pts) < 3) tr.pts = TRUST[2]; }
+    stagS().legend = true; meet('stag');
+    if (!afford('stag')) gain('wreath', 1);
+    wxFixed = 'sunny';
+    if (!night()) devSkip(untilHour(21));
+    persist();
+    return done('The white stag', 'Every friend trusts you, the wreath is in your bag, and tonight is clear. Go to the star stones above the Old Oak.', 'a_stag');
   }
   if (id === 'dmswap') { const d = dmOf(); d.trade = null; persist(); return done('A new swap', `${dmName()} has something new to swap.`, 'dm_joy'); }
   if (id === 'visitor') { save.glimpseDay = null; G.visitor = null; persist(); return done('A visitor', 'Someone may be peeking out of the woods (7 am to 7 pm).', 'paw'); }

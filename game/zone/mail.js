@@ -4,10 +4,11 @@
 // she knows about Hazel's animals and June's seeds to start the garden, and
 // later the neighbours write when news of a rescue reaches town: Nora for the
 // fox kit, Felix for the bunny, June for the hedgehog, Basil for the fawn, Nora
-// again for the owl, Ada for the red panda, Rosie for the otter pup and Pearl for
-// Dragon. (Nora's goat
-// kid and the lost dogs get their thanks in person.) The flag is up while there's something in it; tap the
-// mailbox, read the letter, and whatever came with it goes into the bag.
+// again for the owl, Ada for the red panda, Rosie for the otter pup, Pearl for
+// Dragon, and Nora once more for the white stag (that letter is in stag.js). Nora's
+// goat kid and the lost dogs get their thanks in person. The flag is up while there's
+// something in it; tap the mailbox, read the letter, and whatever came with it goes
+// into the bag.
 // Loaded after cabin.js, farm.js and upnext.js; shares the page's globals.
 
 const MAIL = {
