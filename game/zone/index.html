@@ -14,8 +14,10 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #142119; overflow: hidden; touch-action: none; }
 body { display: flex; align-items: center; justify-content: center; font-family: Nunito, system-ui, sans-serif; color: var(--ink); }
-#stage { position: relative; width: 390px; height: 844px; flex: none; transform-origin: center; overflow: hidden; background: #1f3a2c; user-select: none; -webkit-user-select: none; }
-#view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
+#stage { position: relative; width: 390px; height: 844px; flex: none; transform-origin: center; overflow: hidden; background: #1f3a2c; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges;
+        filter: contrast(1.13) saturate(1.12) brightness(.97); }   /* a little more pop; ?pop=0 shows it without */
+#view.flat { filter: none; }
 img { image-rendering: pixelated; }
 .panel { background: var(--paper); border: 2px solid var(--line); border-radius: 18px; box-shadow: var(--lift); }
 .px { font-family: 'Pixelify Sans', sans-serif; }
@@ -113,6 +115,13 @@ img { image-rendering: pixelated; }
 #hintbar .pips { display: flex; justify-content: center; gap: 5px; margin-top: 5px; }
 #hintbar .pips i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 246, 232, .28); }
 #hintbar .pips i.on { background: #f7a8c4; box-shadow: 0 0 0 2px rgba(247, 168, 196, .35); }
+/* the joystick (stick.js): it sets down under her finger, and goes pink at a run */
+#stick { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; transition: opacity .14s ease-out; }
+#stick .ring { position: absolute; left: -48px; top: -48px; width: 96px; height: 96px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 246, 232, .12) 52%, rgba(255, 246, 232, .4)); border: 2px solid rgba(255, 246, 232, .92); box-shadow: 0 3px 0 rgba(73, 44, 65, .28), inset 0 2px 0 rgba(73, 44, 65, .12); }
+#stick .knob { position: absolute; left: -23px; top: -23px; width: 46px; height: 46px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--paper); border: 2px solid var(--line); box-shadow: inset 0 -4px #f5d9b6, var(--lift); }
+#stick.run .knob { background: #ffe3ec; box-shadow: inset 0 -4px #f7b8cc, var(--lift); }
+#stick.in .ring { animation: stick-in .16s ease-out; }
+@keyframes stick-in { from { transform: scale(.55); opacity: 0; } }
 #touch { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255, 255, 255, .45); border: 2px solid rgba(255, 255, 255, .9); pointer-events: none; }
 #sheet { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; max-height: 600px; display: flex; flex-direction: column; padding: 12px 12px 12px 14px; border-radius: 22px; box-shadow: var(--lift); }
 .sheet-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 2px dashed #e3cdbb; }
@@ -332,7 +341,7 @@ img { image-rendering: pixelated; }
 </head>
 <body>
 <div id="stage">
-  <canvas id="view" width="195" height="422" aria-label="The world. Tap anywhere to walk there; the view scrolls with her."></canvas>
+  <canvas id="view" width="195" height="422" aria-label="The world. Tap anywhere to walk there, or hold and drag to steer; the view scrolls with her."></canvas>
 
   <div id="hud">
     <div id="clock" class="panel"><img id="sky" src="icons/sun.png" alt="" width="22" height="22"><div><b id="time">--:--</b><span id="where">Whisperwood</span></div></div>
@@ -452,6 +461,7 @@ img { image-rendering: pixelated; }
     <button data-paw="sniff" role="menuitem"><span class="face"></span><span class="what"><b>Pika</b><small>Sniff</small></span></button>
   </div>
   <div id="touch" class="hide"></div>
+  <div id="stick" class="hide" aria-hidden="true"><i class="ring"></i><i class="knob"><svg viewBox="0 0 13 10" width="26" height="20" shape-rendering="crispEdges"><path fill="#f47494" d="M3 0h1v1H3zM9 0h1v1H9zM2 1h3v1H2zM8 1h3v1H8zM1 2h5v1H1zM7 2h5v1H7zM0 3h13v1H0zM1 4h11v1H1zM2 5h9v1H2zM3 6h7v1H3zM4 7h5v1H4zM5 8h3v1H5zM6 9h1v1H6z"/></svg></i></div>
   <div id="iteminfo" class="panel hide" role="status"></div>
 
   <div id="story" class="hide" aria-live="polite"><p id="story-text"></p><div class="foot"><span id="story-dots"></span><span class="on-tap">tap to go on</span></div></div>
@@ -494,6 +504,7 @@ img { image-rendering: pixelated; }
 <script src="pups.js"></script>
 <script src="lostdogs.js"></script>
 <script src="pack.js"></script>
+<script src="stick.js"></script>
 <script src="fawn.js"></script>
 <script src="forage.js"></script>
 <script src="bundles.js"></script>

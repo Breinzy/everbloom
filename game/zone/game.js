@@ -17,6 +17,7 @@ const $ = s => document.querySelector(s);
 const PARAMS = new URLSearchParams(location.search);
 const RECORD = PARAMS.has('record');
 const cv = $('#view'), ctx = cv.getContext('2d');
+if (PARAMS.get('pop') === '0') cv.classList.add('flat');      // the art without the contrast grade, to compare
 const stage = $('#stage');
 let Z, D, P, ground, atlas, W, H;
 let PE, peopleImg;                         // the townsfolk: their frames and portraits (people/)
@@ -292,7 +293,9 @@ function animate(a, anim, frames, msOf, dt) {
 function updateWitch(dt) {
   const was = witch.moving;
   if (!was && witch.path.length) startTrail();
-  witch.v = witch.path.length ? Math.min(witch.run ? RUN : SPEED, (witch.v || 0) + ACCEL * dt, Math.sqrt(2 * BRAKE * pathLeft(witch)) + 3) : 0;
+  // top: the joystick's pace (stick.js); steered: it keeps her going, so no easing to a stop
+  const top = witch.top || (witch.run ? RUN : SPEED);
+  witch.v = witch.path.length ? Math.min(top, (witch.v || 0) + ACCEL * dt, witch.steered ? top : Math.sqrt(2 * BRAKE * pathLeft(witch)) + 3) : 0;
   witch.moving = step(witch, dt, witch.v);
   if (!witch.path.length) witch.run = false;        // a run lasts till she gets there
   if (witch.path.length) {
@@ -752,16 +755,23 @@ function skyNow() {
 function drawSky() {
   if (Z.indoor) { indoorSky(); return; }           // the room's own light (cabin.js)
   const {n, warm} = skyNow(), wt = weatherTint();
-  // A little honey in sunlight, cool plum at the edges. Leave the source
-  // ground intact: forage.js samples grass and sand from it.
+  // A touch of honey in sunlight, and the edges darkened (multiplied, so they
+  // deepen rather than fog over). Leave the source ground intact: forage.js
+  // samples grass and sand from it. The rest of the pop is #view's CSS filter.
   const daylight = (1 - n) * wt[0] / 255;
   ctx.save();
   ctx.setTransform(cv.width, 0, 0, cv.height, 0, 0);
   const light = ctx.createRadialGradient(.38, .35, .06, .45, .46, .72);
-  light.addColorStop(0, `rgba(255,222,154,${.105 * daylight})`);
-  light.addColorStop(.58, `rgba(255,212,142,${.052 * daylight})`);
-  light.addColorStop(1, 'rgba(67,39,85,.17)');
+  light.addColorStop(0, `rgba(255,222,154,${.05 * daylight})`);
+  light.addColorStop(.58, `rgba(255,212,142,${.02 * daylight})`);
+  light.addColorStop(1, 'rgba(255,212,142,0)');
   ctx.fillStyle = light;
+  ctx.fillRect(0, 0, 1, 1);
+  const edge = ctx.createRadialGradient(.45, .46, .3, .45, .46, .75);
+  edge.addColorStop(0, '#fff');
+  edge.addColorStop(1, 'rgb(205,186,214)');
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.fillStyle = edge;
   ctx.fillRect(0, 0, 1, 1);
   ctx.restore();
   if (n <= 0 && warm <= 0 && wt[0] === 255) return;
@@ -1425,6 +1435,7 @@ stage.addEventListener('pointerdown', e => {
   if (G.card && e.target.closest('#card')) return;
   if (e.target.closest('#pawmenu') || e.target.closest('#iteminfo') || e.target.closest('#sheet') || e.target.closest('#gift') || e.target.closest('#talk') || e.target.closest('#catch') || e.target.closest('#loot')) return;
   const [x, y] = toWorld(e);
+  if (stickDown(e, x, y)) return;      // out roaming, a press waits: held, it's the joystick; let go quickly, a tap (stick.js)
   tapWorld(x, y);
 });
 $('#card-ok').addEventListener('click', closeClue);
