@@ -31,7 +31,7 @@ const ambRand = (a, b) => a + Math.random() * (b - a);
 function ambZone() {
   const S = SND, now = S.now();
   for (const b of Object.values(AMB.beds)) { S.glide(b.g.gain, 0, .2); AMB.gone.push([b, now + 1.2]); }
-  AMB.beds = {}; AMB.next = {}; AMB.crickets = []; AMB.birds = []; AMB.birdCount = 0; AMB.riverK = AMB.lakeK = AMB.fireK = 0;
+  AMB.beds = {}; AMB.next = {}; AMB.crickets = []; AMB.birds = []; AMB.birdCount = 0; AMB.riverK = AMB.lakeK = AMB.fireK = 0; AMB.cond = null;     // the calls wait for this place's own conditions
   AMB.zone = Z.id;
   const P = AMB_PLACES[Z.id] || {}, prop = n => (Z.props || []).filter(p => p.sprite === n);
   // the water on this map, by kind: a few points each, to find the nearest
@@ -186,7 +186,7 @@ function ambBirds(now, c) {
     const at = ambAround(60, 210);
     B.push({kind, x: at.x, y: at.y, songs: 3 + Math.floor(Math.random() * 7), next: now + ambRand(.2, 2.5), k: ambRand(.75, 1.05)});
   }
-  if (B.length > AMB.birdWant && B.length) B[0].songs = Math.min(B[0].songs, 1);
+  for (const b of B.slice(0, Math.max(0, B.length - AMB.birdWant))) b.songs = Math.min(b.songs, 1);   // too many: the first to come sing once more and go
   for (let i = B.length - 1; i >= 0; i--) {
     const b = B[i];
     if (now < b.next) continue;

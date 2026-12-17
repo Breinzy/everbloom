@@ -84,7 +84,7 @@ function whistle({t, pts, peak = .03, pan = 0, send = .2, a = .006, rel = .02, f
 // ------------------------------------------------------------------ her steps
 // One footfall on a kind of ground. run: a little louder and snappier.
 FX.step = (ground = 'grass', o = {}) => {
-  const LOUD = {grass: 4.2, dirt: 5.4, sand: 6.4, stone: 2.6, snow: 3.4, wood: 1.4, rug: 8};
+  const LOUD = {grass: 1.4, dirt: 1.5, sand: 2.8, stone: 1, snow: 1.8, wood: .6, rug: 2.7};
   const {pan, k: k0} = spotOf(o), t = o.t ?? SND.now(), k = k0 * (o.run ? 1.25 : 1) * rr(.8, 1) * (LOUD[ground] || 2);
   const s = rr(.88, 1.14);
   switch (ground) {
@@ -572,9 +572,12 @@ SND.tick(() => {
 
 // ------------------------------------------------------------------ the balance
 // Each sound was made on its own; heard together, some want a little more or
-// less. (Rendered, measured and set by ear-by-numbers: peak levels in dB.)
-const TRIM = {bag: 3.4, card: 2.3, page: 2.2, paper: 1.8, toast: 1.5, tick: 1.6, pat: 1.7, plant: 1.4, cast: 2,
-              arf: 1.6, bark: 1.4, yip: 1.3, hoot: .56, door: .5, meow: .72, bleat: .72};
+// less. (Each one rendered and measured, then set to a target peak for its kind: footsteps and taps soft, voices clear, rewards bright.)
+const TRIM = {
+  bag: 2, card: 2, page: 2.2, paper: 3.3, brew: .75, toast: 1, tick: 1.6, pat: 2.3, hearts: .65, sparkle: .85, plant: 1.4, water: 1.9, pop: .56, grow: .58,
+  cast: 2.6, plop: .63, reel: .83, splash: 1.2, arf: .88, yip: .86, whine: 1.5, sniff: 1.4, dig: .28, sneeze: 1.45, meow: 1, mrrp: 1.35,
+  purr: .74, bleat: 1.1, yap: 1.33, hoot: .65, squeak: 1.7, huff: 1.4, munch: 2.5, throw: 3.4, bounce: .39, door: .5,
+};
 for (const [k, v] of Object.entries(TRIM)) {
   const f = FX[k];
   if (typeof f === 'function') FX[k] = function (...a) { const was = SND.trim; SND.trim = was * v; try { return f.apply(this, a); } finally { SND.trim = was; } };
@@ -590,7 +593,7 @@ SND.tick(dt => {
   if (hearts.length < SEEN.hearts) SEEN.hearts = 0;
   if (hearts.length > SEEN.hearts) {
     const h = hearts[hearts.length - 1], purring = typeof mates !== 'undefined' && mates.some(m => m.purr > G.t);
-    if (!purring && G.t - SEEN.heartAt > 1.2) { SEEN.heartAt = G.t; at(h.t - G.t, () => FX.heart({x: h.x, y: h.y + 20, k: .7})); }
+    if (!purring && G.t - SEEN.heartAt > 3) { SEEN.heartAt = G.t; at(h.t - G.t, () => FX.heart({x: h.x, y: h.y + 20, k: .7})); }   // a stream of hearts (a happy roll) chimes once
     SEEN.hearts = hearts.length;
   }
   // ripples on the water: a plip (the rain makes its own, and fishing has its own sounds)
