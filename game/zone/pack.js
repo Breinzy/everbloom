@@ -112,7 +112,7 @@ function packTick(dt) {
 }
 function drawTag() {
   const fx = q(tag.x), fy = q(tag.y);
-  footShadow(fx + .5, fy + 1, 7);
+  footShadow(fx, fy + 1, 9.5, 3, .5);
   const A = P.pets[tag.key].anims[tag.anim];
   drawActor(tag, petFrame(tag.key, tag.anim, tag.fi % A.frames.length));
   drawBone(tag, fx, fy);                     // Yuuki's bone, if she's the one behind (pups.js)
@@ -132,10 +132,10 @@ pupTap = function (x, y) {
     patBounce(tag);
     hearts.push({x: tag.x, y: tag.y - 26, t: G.t});
     if (tag.key === 'blonde') {
-      bubble(oneOf(AWAKE), witch.x, witch.y - 60, 3);
+      bubble(oneOf(AWAKE), witch.x, witch.y - 60, 3, P.pets[tag.key].name);
       tag.act = Math.random() < .5 ? 'down_paw' : 'down_poise'; tag.actUntil = G.t + 2.2;
     } else {
-      bubble(oneOf(PATS), witch.x, witch.y - 60, 3.2);
+      bubble(oneOf(PATS), witch.x, witch.y - 60, 3.2, P.pets[tag.key].name);
       tag.happy = 1.4;
     }
   };

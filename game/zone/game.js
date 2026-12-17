@@ -821,14 +821,18 @@ function beam(x, y, k) {
 }
 
 // ------------------------------------------------------------------ drawing
-// Two nested ellipses keep the contact darker than its soft outer edge.
-// The scenery already has its own cast shadows baked into the ground.
-function footShadow(x, y, rx, ry = 2) {
-  for (const k of [1, .72]) {
-    ctx.fillStyle = k === 1 ? 'rgba(65,38,74,.13)' : 'rgba(65,38,74,.19)';
-    ctx.beginPath();
-    ctx.ellipse(q(x), q(y), rx * k, ry * k, 0, 0, Math.PI * 2);
-    ctx.fill();
+// One flat oval of translucent dark plum under each character, stepped row by
+// row on the art's own pixel grid so it reads as part of the pixel art. Each
+// row's edges are whole pixels from the anchor, so it lines up with the sprite;
+// mid: .5 for the pets, whose bodies centre between two pixels. Scenery passes a
+// fainter alpha: it already has its own cast shadows baked into the ground.
+function footShadow(x, y, rx, ry = 3, mid = 0, alpha = .35) {
+  const rows = Math.max(1, Math.round(ry * 2)), fx = q(x), top = q(y) - rows / 2;
+  ctx.fillStyle = `rgba(62,38,52,${alpha})`;
+  for (let j = 0; j < rows; j++) {
+    const dy = (j + .5) / rows * 2 - 1, hw = rx * Math.sqrt(1 - dy * dy);
+    const l = Math.round(mid - hw), r = Math.round(mid + hw);
+    if (r > l) ctx.fillRect(fx + l, top + j, r - l, 1);
   }
 }
 const roofs = new Set(['barn', 'house', 'bakery', 'clinic', 'glasshouse', 'cottage', 'mill', 'store', 'hut', 'beachhut', 'windmill', 'sails0']);
@@ -858,11 +862,11 @@ function drawActor(a, img, human = false) {
   ctx.restore();
 }
 function drawWitch() {
-  footShadow(witch.x, witch.y + .6, 7.5, 2.2);
+  footShadow(witch.x, witch.y + 1, 9);
   drawActor(witch, witchFrame(witch.anim, witch.fi % D.anims[witch.anim].frames.length), true);
 }
 function drawPup() {
-  if (!pup.inBed) footShadow(pup.x + .5, pup.y + 1, 7);
+  if (!pup.inBed) footShadow(pup.x, pup.y + 1, 9.5, 3, .5);
   const A = P.pets[pup.key].anims[pup.anim];
   drawActor(pup, petFrame(pup.key, pup.anim, pup.fi % A.frames.length));
   drawPupBall(q(pup.x), q(pup.y) - Math.round(pup.hy || 0));
@@ -950,7 +954,7 @@ function draw(t) {
       p.alpha += (want - p.alpha) * Math.min(1, G.dt * 8);
     }
     if (!Z.indoor && (p.fade || p.sprite === 'lantern' || p.sprite === 'lamp')) {
-      footShadow(p.x + w / 2, p.base, p.fade ? Math.min(9, w * .16) : 3, p.fade ? 1.8 : 1);
+      footShadow(p.x + w / 2, p.base, p.fade ? Math.min(9, w * .16) : 3, p.fade ? 1.8 : 1, 0, .2);
     }
     items.push([p.base, () => {
       let name = p.anim ? p.anim[Math.floor(t / p.period) % p.anim.length] : p.sprite;
@@ -1044,9 +1048,23 @@ function setHint(html, secs = 10) {
 }
 function hideHint() { if (uiOn('#hintbar')) G.hintOffAt = G.t; show('#hintbar', false); G.hintUntil = 0; }
 function hideToast() { show('#toast', false); G.toastAt = 0; G.toastKind = null; }
-function bubble(text, x, y, secs) {
-  const b = $('#bubble');
-  b.textContent = text;
+// who: the name over the line. Given where a call knows it (a pat, someone
+// talking where they stand); otherwise the pet or lost dog the line opens with
+// ("Pika offers you a paw…"), or her own name, from the Witch Maker, for her
+// own words. With no name the box shows just the line.
+function speakerOf(text, x, who) {
+  if (who !== undefined) return who || '';
+  const names = Object.values(P.pets).map(p => p.name).concat(typeof DOGS === 'object' ? Object.values(DOGS).map(d => d.name) : []);
+  const opens = text.replace(/^[“"*]+/, '');
+  const hit = names.find(n => opens.startsWith(n) && !/[A-Za-z]/.test(opens[n.length] || ''));
+  if (hit) return hit;
+  return x === witch.x && look && look.name ? look.name : '';
+}
+function bubble(text, x, y, secs, who) {
+  const b = $('#bubble'), name = speakerOf(text, x, who);
+  $('#bubble-who').textContent = name;
+  $('#bubble-text').textContent = text;
+  b.classList.toggle('named', !!name);
   G.bubbleAt = [x, y];
   G.bubbleUntil = secs ? G.t + secs : 0;
   show(b, true);
@@ -1056,9 +1074,9 @@ function bubble(text, x, y, secs) {
 // rub, a goof) is only put into words once she's been standing still a few
 // seconds with nothing open. On the move it's just clutter: she can see them do it.
 const ASIDE_AFTER = 4;
-function aside(text, x, y, secs) {
+function aside(text, x, y, secs, who) {
   if (witch.moving || witch.path.length || witch.still < ASIDE_AFTER || modal() || uiOn('#bubble')) return false;
-  bubble(text, x, y, secs);
+  bubble(text, x, y, secs, who);
   return true;
 }
 function placeBubble() {
@@ -1066,9 +1084,7 @@ function placeBubble() {
   const b = $('#bubble');
   if (b.classList.contains('hide')) return;
   const w = b.offsetWidth, h = b.offsetHeight;
-  const x = Math.max(8, Math.min(VW * 2 - 8 - w, (G.bubbleAt[0] - cam.x) * 2 - w / 2));
-  const tail = clamp((G.bubbleAt[0] - cam.x) * 2 - x, 22, w - 22);
-  b.style.setProperty('--tail', tail + 'px');
+  const x = Math.max(8, Math.min(VW * 2 - 11 - w, (G.bubbleAt[0] - cam.x) * 2 - w / 2));   // room for the drop shadow
   b.style.left = x + 'px';
   b.style.top = Math.max(74, (G.bubbleAt[1] - cam.y) * 2 - h - 5) + 'px';
 }

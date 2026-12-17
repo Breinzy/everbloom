@@ -100,5 +100,5 @@
       tone([74,76,78,81][text.charCodeAt(i) % 4], lastLine + i * .082, .023, .105);
     }
   });
-  for (const id of ['#story-text', '#talk-line', '#bubble']) voice.observe($(id), {childList: true});
+  for (const id of ['#story-text', '#talk-line', '#bubble-text']) voice.observe($(id), {childList: true});
 })();

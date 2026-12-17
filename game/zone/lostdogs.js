@@ -262,7 +262,7 @@ function dogTap(x, y) {
         faceToward(witch, p[0] - witch.x, p[1] - witch.y);
         hearts.push({x: p[0], y: p[1] - 22, t: G.t});
         DG.pat = {k: d, t: G.t};
-        bubble(dogStage(d) === 'found' ? `${DOGS[d].name} is home, and so happy to see you! Say hello to ${FOLK[DOGS[d].owner].name}.` : oneOf(DOGS[d].pat), witch.x, witch.y - 60, 3);
+        bubble(dogStage(d) === 'found' ? `${DOGS[d].name} is home, and so happy to see you! Say hello to ${FOLK[DOGS[d].owner].name}.` : oneOf(DOGS[d].pat), witch.x, witch.y - 60, 3, DOGS[d].name);
       });
       return true;
     }

@@ -125,7 +125,7 @@ function drawAlec() {
   const [sx, sy] = A.frames[alec.fi % A.frames.length], [cw, ch] = PE.cell, [ax, ay] = PE.feet;
   const fx = q(alec.x), fy = q(alec.y), side = alec.anim.startsWith('side');
   ctx.globalAlpha = alec.alpha;
-  if (!alecSeated()) { footShadow(fx, fy + .6, 7.5, 2.2); }
+  if (!alecSeated()) footShadow(fx, fy + 1, 9);
   ctx.save();
   if (side && alec.flip) { ctx.translate(fx * 2, 0); ctx.scale(-1, 1); }
   ctx.drawImage(peopleImg, sx, sy, cw, ch, fx - ax, fy - ay, cw, ch);
@@ -176,7 +176,7 @@ function alecHug() {
   alec.hug = G.t + 1.9; alec.look = G.t + 3.4;
   const mx = (witch.x + alec.x) / 2;
   for (let k = 0; k < 3; k++) hearts.push({x: mx + (k - 1) * 5, y: alec.y - 56 - k * 3, t: G.t + .25 + k * .35});
-  setTimeoutGame(() => { if (alec.zone === G.zone) bubble(alecLine(false), alec.x, alec.y - 58, 3.6); }, 1.6);
+  setTimeoutGame(() => { if (alec.zone === G.zone) bubble(alecLine(false), alec.x, alec.y - 58, 3.6, 'Alec'); }, 1.6);
   alecSaid();
 }
 // a word with him in his chair, or a kiss on the head if he's dozed off
@@ -184,7 +184,7 @@ function alecSit() {
   hearts.push({x: alec.x, y: alec.y - 44, t: G.t + .1});
   if (alec.pose !== 'doze') alec.grin = G.t + 2.4;          // he looks up and beams
   if (alec.pose === 'doze') setTimeoutGame(() => hearts.push({x: alec.x + 4, y: alec.y - 48, t: G.t}), .4);
-  bubble(alecLine(alec.pose === 'doze'), alec.x, alec.y - 46, 3.6);
+  bubble(alecLine(alec.pose === 'doze'), alec.x, alec.y - 46, 3.6, 'Alec');
   alec.look = G.t + 1;
   alecSaid();
 }

@@ -399,7 +399,7 @@ function drawFolk(n, t) {
   const fx = q(px), fy = q(py), A = (seat && PE.folk[n.key].anims[seat.anim]) || PE.folk[n.key].anims[n.anim] || PE.folk[n.key].anims.down_idle;
   const [sx, sy] = A.frames[(seat ? poseFrame(A, t + n.x * .37) : n.fi) % A.frames.length], [cw, ch] = PE.cell, [ax, ay] = PE.feet;
   ctx.globalAlpha = n.alpha;
-  footShadow(fx, fy + .6, 7.5, 2.2);
+  footShadow(fx, fy + 1, 9);
   ctx.save();
   if (!seat && n.dir === 'side' && n.flip) { ctx.translate(fx * 2, 0); ctx.scale(-1, 1); }
   ctx.drawImage(peopleImg, sx, sy, cw, ch, fx - ax, fy - ay, cw, ch);

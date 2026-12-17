@@ -156,7 +156,7 @@ function pat() {
   hearts.push({x: pup.x, y: pup.y - 26, t: G.t});
   const blep = G.t < GOOF.tongueUntil;
   const lines = blep ? ['Yuuki’s tongue is out. She has no idea.'] : PATS;
-  bubble(lines[Math.floor(Math.random() * lines.length)], witch.x, witch.y - 60, 3.2);
+  bubble(lines[Math.floor(Math.random() * lines.length)], witch.x, witch.y - 60, 3.2, P.pets[pup.key].name);
   if (ballOn()) return;
   pup.happy = 1.4;
   // wagging that hard, sometimes, she falls right over

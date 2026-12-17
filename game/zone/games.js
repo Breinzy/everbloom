@@ -339,7 +339,7 @@ function pandaGame() {
       const e = this.ex;
       if (e && !e.hushed && G.t > e.t0 + e.dur) {                     // too late: a yip, and it scrambles back up
         e.d.act = 'down_bark'; e.d.actUntil = G.t + .9; e.barked = true;
-        bubble(nameOf(e.d) === 'Yuuki' ? 'Yip yip!' : 'Yip!', e.d.x, e.d.y - 26, 1.2);
+        bubble(nameOf(e.d) === 'Yuuki' ? 'Yip yip!' : 'Yip!', e.d.x, e.d.y - 26, 1.2, nameOf(e.d));
         this.p = Math.max(0, this.p - .22); this.pause = G.t + 1.2; this.scare = G.t + 1.4; this.barks++;
         setTimeoutGame(() => { if (mgOn('redpanda')) mgSay(this.barks > 1 ? 'Watch for the one wiggling with a “!”.' : 'Oh! It scrambled back up. Tap a pup before it barks.', 2.8); }, 1);
         this.ex = null; this.next = G.t + 2.4 + this.barks * .4;

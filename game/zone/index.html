@@ -93,8 +93,14 @@ img { image-rendering: pixelated; }
 .chapter b { display: block; font: 400 16px/19px 'Pixelify Sans', sans-serif; color: var(--ink); }
 .chapter small { display: block; margin-top: 3px; font-size: 13px; line-height: 17px; font-weight: 700; color: var(--soft); }
 .hint { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; background: #ece6f6; border-radius: 12px; font-size: 14px; line-height: 19px; font-weight: 700; color: #3f2f63; }
-#bubble { position: absolute; width: max-content; max-width: 262px; padding: 9px 14px; background: var(--paper); border: 2px solid var(--line); border-radius: 19px; box-shadow: var(--lift); color: var(--ink); font: 800 15px/20px Nunito, system-ui, sans-serif; text-align: center; pointer-events: none; }
-#bubble::after { content: ''; position: absolute; bottom: -7px; left: var(--tail, 50%); width: 11px; height: 11px; background: var(--paper); border: solid var(--line); border-width: 0 2px 2px 0; transform: translateX(-50%) rotate(45deg); }
+/* The speech box: cream card, brown line, a hard dark drop shadow. The speaker's
+   name sits small in rose above the line, with a pixel heart opposite. */
+#bubble { position: absolute; width: 264px; padding: 9px 14px 11px; background: #f5efe2; border: 2px solid #876557; border-radius: 16px; box-shadow: 3px 4px 0 #27262d; color: #5e4344; font: 300 14px/19px Nunito, system-ui, sans-serif; text-align: left; pointer-events: none; }
+#bubble-who { display: none; margin: 0 22px 2px 0; font: 400 11.5px/16px Nunito, system-ui, sans-serif; color: #ba8591; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#bubble .heart { display: none; position: absolute; right: 15px; top: 13px; }
+#bubble.named #bubble-who { display: block; }
+#bubble.named .heart { display: block; }
+#bubble-text { margin: 0; }
 #area { position: absolute; left: 0; right: 0; top: 150px; text-align: center; pointer-events: none; color: var(--paper); text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
 #area small { display: block; font: 400 13px/16px 'Pixelify Sans', sans-serif; letter-spacing: .08em; opacity: .9; }
 #area b { display: block; font: 400 28px/32px 'Pixelify Sans', sans-serif; }
@@ -345,7 +351,7 @@ img { image-rendering: pixelated; }
 
   <div id="title" class="hide"></div>
 
-  <div id="bubble" class="hide"></div>
+  <div id="bubble" class="hide"><div id="bubble-who"></div><p id="bubble-text"></p><svg class="heart" viewBox="0 0 13 10" width="13" height="10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f47494" d="M3 0h1v1H3zM9 0h1v1H9zM2 1h3v1H2zM8 1h3v1H8zM1 2h5v1H1zM7 2h5v1H7zM0 3h13v1H0zM1 4h11v1H1zM2 5h9v1H2zM3 6h7v1H3zM4 7h5v1H4zM5 8h3v1H5zM6 9h1v1H6z"/></svg></div>
   <div id="tip" class="hide"><div class="in"><span id="tip-text"></span><i id="tip-arrow"></i></div></div>
   <div id="area" class="hide" aria-live="polite"><small id="area-zone">Whisperwood</small><b id="area-name"></b></div>
 

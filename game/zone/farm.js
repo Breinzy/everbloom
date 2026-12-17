@@ -395,7 +395,7 @@ function pupFarmHint() {
     const [x, y] = bedXY(i), d = Math.hypot(x - pup.x, y - pup.y);
     if (d < bd) { bd = d; best = i; }
   });
-  if (best < 0) { pup.happy = 1.2; hearts.push({x: pup.x, y: pup.y - 26, t: G.t}); bubble('Everything is tended!', pup.x, pup.y - 30, 2.2); return; }
+  if (best < 0) { pup.happy = 1.2; hearts.push({x: pup.x, y: pup.y - 26, t: G.t}); bubble('Everything is tended!', pup.x, pup.y - 30, 2.2, P.pets[pup.key].name); return; }
   const s = Z.farm.beds[best].stand, spot = nearestFree(s[0] + 9, s[1]), path = spot && findPath([pup.x, pup.y], spot);
   if (!path) return;
   pup.mode = 'hint'; pup.path = path;

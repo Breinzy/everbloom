@@ -107,7 +107,7 @@ function otterFeed(fish) {
   if (n === 1) {
     at(.2, () => say('Another fish. I’ll stay right here, very still…', 2.2));
     at(2.9, () => say('It’s eating! Right there on the stones…', 2.4));
-    at(5.2, () => { const m = bram(); if (m) bubble('Well, I never.', m.x, m.y - 52, 2); });
+    at(5.2, () => { const m = bram(); if (m) bubble('Well, I never.', m.x, m.y - 52, 2, FOLK.bram.name); });
     at(7.1, () => rings.push({x: OTR.edge[0], y: OTR.edge[1], t: G.t}));
     at(7.4, () => heartsAt(OTR.edge[0], OTR.edge[1] - 18, 2));
   }
@@ -269,7 +269,7 @@ function pupGame() {
       setTimeoutGame(() => { if (mgOn('dragon')) heartsAt(witch.x, witch.y - 58, 2); }, 1.4);
       const th = npc('theo');
       if (th && !th.inside && Math.hypot(th.x - BPUP.den[0], th.y - BPUP.den[1]) < 110)
-        setTimeoutGame(() => bubble('IT CAME OUT!!! I KNEW it was a puppy!', th.x, th.y - 52, 2.6), 3.2);
+        setTimeoutGame(() => bubble('IT CAME OUT!!! I KNEW it was a puppy!', th.x, th.y - 52, 2.6, FOLK.theo.name), 3.2);
     },
     items(items, t) {
       const k = G.t - this.ph0, [dx, dy] = BPUP.den, [rx, ry] = this.ring(), fb = this.feetBall();

@@ -259,7 +259,7 @@ pupTap = function (x, y) {
   faceToward(witch, pup.x - witch.x, pup.y - witch.y);
   patBounce(pup);
   hearts.push({x: pup.x, y: pup.y - 26, t: G.t});
-  bubble(oneOf(AWAKE), witch.x, witch.y - 60, 3);
+  bubble(oneOf(AWAKE), witch.x, witch.y - 60, 3, P.pets[pup.key].name);
   pup.dir = 'down'; pupLook(Math.random() < .5 ? 'down_paw' : 'down_poise');
   setTimeoutGame(() => { if (pup.act === 'down_paw' || pup.act === 'down_poise') pup.act = null; }, 2.2);
   return true;

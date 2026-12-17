@@ -286,7 +286,7 @@ const _homeLayersCar = homeLayers;
 homeLayers = function (zs) { _homeLayersCar(zs); parkCar(zs); };
 function drawMate(m) {
   const fx = q(m.x), fy = q(m.y);
-  if (!m.perch && !m.hop) footShadow(fx + .5, fy + 1, 7);
+  if (!m.perch && !m.hop) footShadow(fx, fy + 1, 9.5, 3, .5);
   const A = P.pets[m.key].anims[m.anim];
   drawActor(m, petFrame(m.key, m.anim, m.fi % A.frames.length));
   if (m.bang > G.t) drawBang(fx, fy - 32);
@@ -318,7 +318,7 @@ function visit(m) {
     const sleepy = asleep(m), H = m.habit && HABITS[m.key].includes(m.habit) ? m.habit : null;
     const line = sleepy ? oneOf((H && H.say) || ['Fast asleep.']) : m.key === 'cat' ? cuddle(m, H) : m.key === 'grey' ? goofy(m, H) : gracious(m, H);
     if (!sleepy) patBounce(m);
-    bubble(line, witch.x, witch.y - 60, 3.4);
+    bubble(line, witch.x, witch.y - 60, 3.4, P.pets[m.key].name);
     m.until = m.next === 'rub' ? G.t + 2.8 : Math.max(m.until, G.t + 6);
     hearts.push({x: m.x, y: m.y - 24, t: G.t + .1});
   });
