@@ -110,6 +110,9 @@ def game_prop(p, name):
     for k in ("wind", "fade", "petals"):
         if p.get(k):
             g[k] = p[k]
+    if name == "house":
+        g["night"] = "house_glow"
+        g["glow"] = [[x + OX, y, r, a] for x, y, r, a in HS.HOUSE_GLOW]
     return g
 
 

@@ -111,14 +111,10 @@ function packTick(dt) {
   animate(tag, anim, A.frames.length, i => (Array.isArray(A.ms) ? A.ms[i % A.ms.length] : A.ms) * pace, dt);
 }
 function drawTag() {
-  const fx = q(tag.x), fy = q(tag.y), [ax, ay] = P.feet;
-  ctx.fillStyle = 'rgba(30,60,20,.28)'; ctx.fillRect(fx - 5, fy + 1, 11, 1); ctx.fillRect(fx - 3, fy + 2, 7, 1);
+  const fx = q(tag.x), fy = q(tag.y);
+  footShadow(fx + .5, fy + 1, 7);
   const A = P.pets[tag.key].anims[tag.anim];
-  const img = petFrame(tag.key, tag.anim, tag.fi % A.frames.length);
-  ctx.save();
-  if (tag.anim.startsWith('side') && tag.flip) { ctx.translate(fx * 2 + 1, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(img, fx - ax, fy - ay);
-  ctx.restore();
+  drawActor(tag, petFrame(tag.key, tag.anim, tag.fi % A.frames.length));
   drawBone(tag, fx, fy);                     // Yuuki's bone, if she's the one behind (pups.js)
 }
 function packItems(items) {
@@ -133,6 +129,7 @@ pupTap = function (x, y) {
   if (Math.abs(x - tag.x) > 9 || y < tag.y - 21 || y > tag.y + 3) return false;
   const pat = () => {
     faceToward(witch, tag.x - witch.x, tag.y - witch.y);
+    patBounce(tag);
     hearts.push({x: tag.x, y: tag.y - 26, t: G.t});
     if (tag.key === 'blonde') {
       bubble(oneOf(AWAKE), witch.x, witch.y - 60, 3);

@@ -125,7 +125,7 @@ function drawAlec() {
   const [sx, sy] = A.frames[alec.fi % A.frames.length], [cw, ch] = PE.cell, [ax, ay] = PE.feet;
   const fx = q(alec.x), fy = q(alec.y), side = alec.anim.startsWith('side');
   ctx.globalAlpha = alec.alpha;
-  if (!alecSeated()) { ctx.fillStyle = 'rgba(30,60,20,.28)'; ctx.fillRect(fx - 6, fy, 12, 1); ctx.fillRect(fx - 4, fy + 1, 8, 1); }
+  if (!alecSeated()) { footShadow(fx, fy + .6, 7.5, 2.2); }
   ctx.save();
   if (side && alec.flip) { ctx.translate(fx * 2, 0); ctx.scale(-1, 1); }
   ctx.drawImage(peopleImg, sx, sy, cw, ch, fx - ax, fy - ay, cw, ch);

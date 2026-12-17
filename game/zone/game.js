@@ -287,6 +287,7 @@ function animate(a, anim, frames, msOf, dt) {
   if (a.anim !== anim) { a.anim = anim; a.fi = 0; a.ft = 0; }
   a.ft += dt * 1000;
   while (a.ft > msOf(a.fi)) { a.ft -= msOf(a.fi); a.fi = (a.fi + 1) % frames; }
+  a.phase = a.fi + a.ft / msOf(a.fi);
 }
 function updateWitch(dt) {
   const was = witch.moving;
@@ -648,22 +649,23 @@ function drawPetals() {
 // tiny lights that rise slowly and twinkle out: a little everywhere, more in the hollow and the meadow
 function updateGlimmers(dt) {
   const cx = cam.x + VW / 2, cy = cam.y + VH / 2;
-  let want = 5, cols = ['#fffbe8', '#ffe9a8'];
-  for (const [x0, y0, x1, y1, c, n] of Z.glimmer || []) if (cx > x0 && cx < x1 && cy > y0 && cy < y1) { want = n; cols = c; }
+  let want = 16, cols = ['#fffbe8', '#ffe9a8'];
+  for (const [x0, y0, x1, y1, c, n] of Z.glimmer || []) if (cx > x0 && cx < x1 && cy > y0 && cy < y1) { want = Math.max(want, n + 8); cols = c; }
   const dark = skyNow().n;
   if (Z.indoor) { want = 3; cols = ['#fff6e0', '#ffe8cc']; }                                // dust in the lamplight, indoors
-  else if (dark > .3) { want = Math.round(want + 14 * dark); cols = ['#fff7b0', '#d8ff9a']; }   // fireflies come out after dark
-  if (!Z.indoor) want = Math.round(want * VIEWK);                                               // as many to a screenful, on any screen
-  if (glimmers.length < want && rand() < dt * 6)
-    glimmers.push({x: cam.x + 8 + rand() * (VW - 16), y: cam.y + 70 + rand() * (VH - 150), t: 0, life: 3 + rand() * 3,
-                   vx: (rand() - .5) * 5, vy: -(2 + rand() * 3), ph: rand() * 6.28, c: cols[Math.floor(rand() * 2)]});
+  else if (dark > .3) { want = Math.round(want + 5 * dark); cols = ['#fff7b0', '#d8ff9a']; }   // fireflies come out after dark
+  if (!Z.indoor) want = Math.min(54, Math.round(want * VIEWK * (wetOut() ? .35 : 1)));
+  if (quietMotion.matches) want = Math.min(want, 4);
+  if (glimmers.length < want && rand() < dt * Math.max(7, want / 2))
+    glimmers.push({x: cam.x + 8 + rand() * (VW - 16), y: cam.y + 35 + rand() * (VH - 65), t: 0, life: 3 + rand() * 3,
+                   vx: (rand() - .5) * 5, vy: -(2 + rand() * 3), ph: rand() * 6.28, c: cols[Math.floor(rand() * cols.length)]});
   for (const g of glimmers) { g.t += dt; g.x += (g.vx + Math.sin(g.t * 1.3 + g.ph) * 3) * dt; g.y += g.vy * dt; }
   glimmers = glimmers.filter(g => g.t < g.life && inView(g.x, g.y, 20));
 }
 function drawGlimmers() {
   for (const g of glimmers) {
     const a = Math.sin(Math.PI * g.t / g.life), tw = .5 + .5 * Math.sin(g.t * 5 + g.ph);
-    ctx.globalAlpha = a * (.55 + .45 * tw);
+    ctx.globalAlpha = a * (.38 + .52 * tw);
     ctx.fillStyle = g.c;
     ctx.fillRect(q(g.x), q(g.y), 1, 1);
     if (tw > .75) {
@@ -709,9 +711,15 @@ const HEART = ['LR.RR', 'RRRRR', '.RRR.', '..R..'];
 function drawHearts(t) {
   for (const h of hearts) {
     const a = t - h.t, x = q(h.x) - 2, y = q(h.y - a * 12);
-    if (a > 1.2) continue;
+    if (a < 0 || a > 1.2) continue;
+    ctx.globalAlpha = Math.min(1, (1.2 - a) * 4);
+    if (a > .16 && a < .84) {
+      const dx = q(3 + 5 * a), dy = q(Math.sin((a - .16) * 4.6) * 3);
+      dot(x - dx, y + 2 - dy, '#fff3b0'); dot(x + 4 + dx, y + dy, '#fff5d6');
+    }
     HEART.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') dot(x + i, y + j, ch === 'L' ? '#ffd6e4' : '#f0709c'); }));
   }
+  ctx.globalAlpha = 1;
   hearts = hearts.filter(h => t - h.t < 1.3);
 }
 const BANG = ['.kkkkk.', 'kwwkwwk', 'kwwkwwk', 'kwwkwwk', 'kwwwwwk', 'kwwkwwk', '.kkkkk.', '...k...'];
@@ -744,9 +752,21 @@ function skyNow() {
 function drawSky() {
   if (Z.indoor) { indoorSky(); return; }           // the room's own light (cabin.js)
   const {n, warm} = skyNow(), wt = weatherTint();
+  // A little honey in sunlight, cool plum at the edges. Leave the source
+  // ground intact: forage.js samples grass and sand from it.
+  const daylight = (1 - n) * wt[0] / 255;
+  ctx.save();
+  ctx.setTransform(cv.width, 0, 0, cv.height, 0, 0);
+  const light = ctx.createRadialGradient(.38, .35, .06, .45, .46, .72);
+  light.addColorStop(0, `rgba(255,222,154,${.105 * daylight})`);
+  light.addColorStop(.58, `rgba(255,212,142,${.052 * daylight})`);
+  light.addColorStop(1, 'rgba(67,39,85,.17)');
+  ctx.fillStyle = light;
+  ctx.fillRect(0, 0, 1, 1);
+  ctx.restore();
   if (n <= 0 && warm <= 0 && wt[0] === 255) return;
   const mixc = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
-  let c = mixc([255, 255, 255], [70, 82, 168], n * .84);
+  let c = mixc([255, 255, 255], [92, 88, 163], n * .84);
   c = mixc(c, [255, 176, 160], warm * .32 * (1 - n * .5) * (wt[0] / 255));
   c = c.map((v, i) => Math.round(v * wt[i] / 255));
   ctx.globalCompositeOperation = 'multiply';
@@ -762,8 +782,13 @@ function drawSky() {
   if (n > .05) {
     const k = Math.min(1, n * 1.4);
     for (const p of props) {
-      if (p.sprite === 'lantern') glow(p.x + 6, p.y + 6, 18, .32 * k);
-      else if (p.glow) for (const [x, y, r, a] of p.glow) glow(x, y, r, (a || (p.sprite === 'lamp' ? .3 : .2)) * k);
+      const lamp = p.sprite === 'lantern' || p.sprite === 'lamp';
+      if (!lamp && !p.glow && p.sprite !== 'lighthouse' && p.sprite !== 'firepit') continue;
+      const flicker = .96 + .04 * Math.sin(G.t * 4 + p.x) + .025 * Math.sin(G.t * 7.3 + p.y);
+      if (p.glow) {
+        for (const [x, y, r, a] of p.glow) glow(x, y, r, (a || (lamp ? .35 : .25)) * k * flicker);
+      } else if (lamp) glow(p.x + 6, p.y + 6, 22, .4 * k * flicker);
+      else if (p.sprite === 'firepit') glow(p.x + 11, p.y + 5, 28, .44 * k * flicker, '255,157,76');
       else if (p.sprite === 'lighthouse') beam(p.x + 11, p.y + 9, k);
     }
     if (Z.cauldron) glow(Z.cauldron.bubble[0], Z.cauldron.bubble[1] + 10, 22, .2 * k, '230,150,255');
@@ -796,25 +821,51 @@ function beam(x, y, k) {
 }
 
 // ------------------------------------------------------------------ drawing
-function drawWitch() {
-  const fx = q(witch.x), fy = q(witch.y), [ax, ay] = D.feet;
-  ctx.fillStyle = 'rgba(30,60,20,.28)'; ctx.fillRect(fx - 6, fy, 12, 1); ctx.fillRect(fx - 4, fy + 1, 8, 1);
-  const img = witchFrame(witch.anim, witch.fi % D.anims[witch.anim].frames.length);
+// Two nested ellipses keep the contact darker than its soft outer edge.
+// The scenery already has its own cast shadows baked into the ground.
+function footShadow(x, y, rx, ry = 2) {
+  for (const k of [1, .72]) {
+    ctx.fillStyle = k === 1 ? 'rgba(65,38,74,.13)' : 'rgba(65,38,74,.19)';
+    ctx.beginPath();
+    ctx.ellipse(q(x), q(y), rx * k, ry * k, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+}
+const roofs = new Set(['barn', 'house', 'bakery', 'clinic', 'glasshouse', 'cottage', 'mill', 'store', 'hut', 'beachhut', 'windmill', 'sails0']);
+const quietMotion = matchMedia('(prefers-reduced-motion: reduce)');
+function patBounce(pet) {
+  pet.patAt = witch.patAt = G.t;
+}
+// Keep the anchor at the soles, including when the side view is mirrored.
+// Sample the walk cycle itself, so a run and a slow step land in sync.
+function drawActor(a, img, human = false) {
+  const [ax, ay] = human ? D.feet : P.feet;
+  const flip = a.flip && a.anim.startsWith('side');
+  const age = G.t - a.patAt;
+  let stretch = 0;
+  if (!quietMotion.matches) {
+    if (age >= 0 && age < .36) {
+      stretch = -(human ? .032 : .062) * Math.sin(age * 2 * Math.PI / .36) * (1 - age / .48);
+    } else if ((a.moving || a.path.length) && a.anim.endsWith('_walk') && !a.hold && !a.pose) {
+      const step = human ? 4 : 2;
+      stretch = -(human ? .014 : .027) * Math.cos(2 * Math.PI * (a.phase ?? a.fi) / step);
+    }
+  }
   ctx.save();
-  if (witch.dir === 'side' && witch.flip) { ctx.translate(fx * 2, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(img, fx - ax, fy - ay);
+  ctx.translate(q(a.x) + (flip && !human ? 1 : 0), q(a.y) - Math.round(a.hy || 0));
+  ctx.scale((flip ? -1 : 1) * (1 - stretch * .72), 1 + stretch);
+  ctx.drawImage(img, -ax, -ay);
   ctx.restore();
 }
+function drawWitch() {
+  footShadow(witch.x, witch.y + .6, 7.5, 2.2);
+  drawActor(witch, witchFrame(witch.anim, witch.fi % D.anims[witch.anim].frames.length), true);
+}
 function drawPup() {
-  const fx = q(pup.x), fy = q(pup.y), [ax, ay] = P.feet;
-  ctx.fillStyle = 'rgba(30,60,20,.28)'; ctx.fillRect(fx - 5, fy + 1, 11, 1); ctx.fillRect(fx - 3, fy + 2, 7, 1);
+  if (!pup.inBed) footShadow(pup.x + .5, pup.y + 1, 7);
   const A = P.pets[pup.key].anims[pup.anim];
-  const img = petFrame(pup.key, pup.anim, pup.fi % A.frames.length), hy = Math.round(pup.hy || 0);   // hy: up in the air (quirks.js)
-  ctx.save();
-  if (pup.anim.startsWith('side') && pup.flip) { ctx.translate(fx * 2 + 1, 0); ctx.scale(-1, 1); }
-  ctx.drawImage(img, fx - ax, fy - ay - hy);
-  ctx.restore();
-  drawPupBall(fx, fy - hy);                  // her pink ball, if it's in her mouth (ball.js)
+  drawActor(pup, petFrame(pup.key, pup.anim, pup.fi % A.frames.length));
+  drawPupBall(q(pup.x), q(pup.y) - Math.round(pup.hy || 0));
 }
 function behind(p, a, headroom) {
   const [, , w] = Z.sprites[p.sprite];
@@ -892,16 +943,21 @@ function draw(t) {
   for (const p of props) {
     const [, , w, h] = Z.sprites[p.sprite];
     if (p.x > cx + VW + 2 || p.x + w < cx - 2 || p.y > cy + VH + 2 || p.y + h < cy - 2) continue;
-    if (p.fade) {
+    // The overhangs sort at the building's foot like the canopies. Keep
+    // the player readable without treating roofs as leaf emitters.
+    if (p.fade || roofs.has(p.sprite)) {
       const want = behind(p, witch, 46) || behind(p, pup, 20) || (tag.on && behind(p, tag, 20)) ? .45 : 1;
       p.alpha += (want - p.alpha) * Math.min(1, G.dt * 8);
+    }
+    if (!Z.indoor && (p.fade || p.sprite === 'lantern' || p.sprite === 'lamp')) {
+      footShadow(p.x + w / 2, p.base, p.fade ? Math.min(9, w * .16) : 3, p.fade ? 1.8 : 1);
     }
     items.push([p.base, () => {
       let name = p.anim ? p.anim[Math.floor(t / p.period) % p.anim.length] : p.sprite;
       if (p.sprite === 'bramble_fur' && G.found.includes('fur')) name = 'bramble';
       if (p.bare) name = p.sprite + '_bare';
       if (p.night && night()) name = p.night;
-      if (p.wind) windy(p, name, t, p.alpha);
+      if (p.wind && !quietMotion.matches) windy(p, name, t, p.alpha);
       else sprite(name, p.x, p.y, p.alpha);
       if (p.sprite === 'tank_home') drawHomeTank(t);
       if (p.sprite === 'log' && G.eyes && (t % 2.7) > .14) for (const [x, y] of Z.eyes) { dot(x, y, '#ffecaa'); dot(x, y + 1, '#f6c460'); }
@@ -993,8 +1049,8 @@ function bubble(text, x, y, secs) {
   b.textContent = text;
   G.bubbleAt = [x, y];
   G.bubbleUntil = secs ? G.t + secs : 0;
-  placeBubble();
   show(b, true);
+  placeBubble();
 }
 // What the animals get up to by themselves (a bark at nothing, a fit, a happy
 // rub, a goof) is only put into words once she's been standing still a few
@@ -1007,9 +1063,14 @@ function aside(text, x, y, secs) {
 }
 function placeBubble() {
   if (!G.bubbleAt) return;
-  const b = $('#bubble'), w = b.offsetWidth;
+  const b = $('#bubble');
+  if (b.classList.contains('hide')) return;
+  const w = b.offsetWidth, h = b.offsetHeight;
   const x = Math.max(8, Math.min(VW * 2 - 8 - w, (G.bubbleAt[0] - cam.x) * 2 - w / 2));
-  b.style.left = x + 'px'; b.style.top = ((G.bubbleAt[1] - cam.y) * 2 - b.offsetHeight) + 'px';
+  const tail = clamp((G.bubbleAt[0] - cam.x) * 2 - x, 22, w - 22);
+  b.style.setProperty('--tail', tail + 'px');
+  b.style.left = x + 'px';
+  b.style.top = Math.max(74, (G.bubbleAt[1] - cam.y) * 2 - h - 5) + 'px';
 }
 function clueAt(x, y) {
   return (Z.clues || []).find(c => !G.found.includes(c.id) && Math.abs(x - c.spark[0]) < 13 && Math.abs(y - c.spark[1]) < 13);
@@ -1477,7 +1538,42 @@ function tipTick() {
   }
 }
 
-const loadImage = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+// The packed sheets come from several independent art generators. Apply
+// matching inks once on decode, never by reading back the viewport.
+function storySheet(img, habitat) {
+  const c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const g = c.getContext('2d');
+  g.drawImage(img, 0, 0);
+  const pixels = g.getImageData(0, 0, c.width, c.height), d = pixels.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if (!d[i + 3]) continue;
+    const r = d[i], green = d[i + 1], b = d[i + 2];
+    if (!(r || green || b)) {
+      d[i] = 68; d[i + 1] = 40; d[i + 2] = 61;
+      continue;
+    }
+    if (habitat) continue;  // habitats include ground overlays used by forage.js
+    if (green > r + 22 && green > b + 20) {
+      d[i] += Math.round((green - r) * .19);
+      d[i + 2] += 4;
+    } else if (Math.min(r, green, b) >= 244) {
+      d[i] += 5; d[i + 1] -= 3; d[i + 2] -= 14;
+    }
+  }
+  g.putImageData(pixels, 0, 0);
+  return c;
+}
+const loadImage = src => new Promise((ok, no) => {
+  const i = new Image();
+  i.onload = () => {
+    const habitat = src.includes('/hab_');
+    if (!habitat && !src.endsWith('/atlas.png') && !src.startsWith('wild/')) return ok(i);
+    try { ok(storySheet(i, habitat)); }
+    catch { ok(i); }  // the original art still works if pixel reads are unavailable
+  };
+  i.onerror = no; i.src = src;
+});
 Promise.all([
   fetch('../creator/witch.json').then(r => r.json()),
   fetch('../creator/pets.json').then(r => r.json()),

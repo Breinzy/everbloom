@@ -152,6 +152,7 @@ function pupTap(x, y) {
 }
 function pat() {
   faceToward(witch, pup.x - witch.x, pup.y - witch.y);
+  patBounce(pup);
   hearts.push({x: pup.x, y: pup.y - 26, t: G.t});
   const blep = G.t < GOOF.tongueUntil;
   const lines = blep ? ['Yuuki’s tongue is out. She has no idea.'] : PATS;

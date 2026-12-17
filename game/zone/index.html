@@ -10,30 +10,35 @@
 <style>
 @font-face { font-family: 'Pixelify Sans'; src: url(../fonts/pixelify-sans-latin.woff2) format('woff2'); font-weight: 400 700; font-display: block; }
 @font-face { font-family: 'Nunito'; src: url(../fonts/nunito-latin.woff2) format('woff2'); font-weight: 200 1000; font-display: block; }
-:root { --ink: #3b1d3a; --soft: #5a3a55; --muted: #6b4a66; --plum: #5b2657; --rose: #8a3a62; --paper: #fff6e8; }
+:root { --ink: #492c41; --line: #795048; --lift: 0 3px 0 #af785b, 0 6px 12px #371d4038; --soft: #5a3a55; --muted: #6b4a66; --plum: #5b2657; --rose: #8a3a62; --paper: #fff6e8; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #142119; overflow: hidden; touch-action: none; }
 body { display: flex; align-items: center; justify-content: center; font-family: Nunito, system-ui, sans-serif; color: var(--ink); }
 #stage { position: relative; width: 390px; height: 844px; flex: none; transform-origin: center; overflow: hidden; background: #1f3a2c; user-select: none; -webkit-user-select: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }
 img { image-rendering: pixelated; }
-.panel { background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 3px 0 var(--ink); }
+.panel { background: var(--paper); border: 2px solid var(--line); border-radius: 18px; box-shadow: var(--lift); }
 .px { font-family: 'Pixelify Sans', sans-serif; }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 18px; background: var(--plum); color: var(--paper); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 0 3px 0 var(--ink); font: 400 16px/20px 'Pixelify Sans', sans-serif; cursor: pointer; }
 .btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
-.round { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; padding: 0; background: var(--paper); border: 3px solid var(--ink); border-radius: 50%; box-shadow: 0 3px 0 var(--ink); cursor: pointer; position: relative; }
+.round { width: 60px; height: 60px; display: flex; align-items: center; justify-content: center; padding: 0; background: var(--paper); border: 2px solid var(--line); border-radius: 50%; box-shadow: inset 0 -4px #f5d9b6, var(--lift); cursor: pointer; position: relative; }
 .round:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
 .badge { position: absolute; right: -6px; top: -6px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: #c2477a; color: var(--paper); border: 2px solid var(--paper); font: 400 13px/20px 'Pixelify Sans', sans-serif; }
 .hide { opacity: 0; pointer-events: none; }
-#hud { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+#hud { position: absolute; top: 14px; left: 14px; right: 62px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
 #hud > * { pointer-events: auto; }
+#sound { position: absolute; right: 14px; top: 18px; width: 44px; height: 44px; color: var(--plum); }
+#sound[hidden], #sound[aria-pressed="true"] .off { display: none; }
+#sound[aria-pressed="false"] .waves { display: none; }
+#stage.intro #sound { left: 14px; right: auto; z-index: 2; }
+#stage.intro #hud > * { pointer-events: none; }
 #clock { display: flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; }
 #clock b { display: block; font: 400 17px/19px 'Pixelify Sans', sans-serif; }
 #clock span { display: block; font-size: 12px; line-height: 14px; font-weight: 800; color: var(--muted); }
 #toast { position: absolute; top: 84px; left: calc(50% - 155px); width: 310px; padding: 10px 14px 12px; }
 #toast b { display: flex; align-items: center; gap: 8px; font: 400 18px/22px 'Pixelify Sans', sans-serif; }
 #toast p { margin: 2px 0 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--muted); }
-#card, #reveal { position: absolute; left: calc(50% - 165px); width: 330px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#card, #reveal { position: absolute; left: calc(50% - 165px); width: 330px; padding: 16px 18px 18px; border-radius: 22px; box-shadow: var(--lift); }
 #card { top: 168px; }
 .head { display: flex; align-items: center; gap: 12px; }
 .tile { width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #fde3c8; border: 3px solid var(--ink); border-radius: 14px; }
@@ -69,7 +74,7 @@ img { image-rendering: pixelated; }
 .hours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .hours .btn.sm { min-height: 38px; padding: 4px 0; font-size: 14px; }
 .hours + .lede.small { margin-top: 12px; }
-#map { position: absolute; left: 0; right: 0; bottom: 92px; width: max-content; margin: 0 auto; padding: 10px 12px 12px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#map { position: absolute; left: 0; right: 0; bottom: 92px; width: max-content; margin: 0 auto; padding: 10px 12px 12px; border-radius: 22px; box-shadow: var(--lift); }
 #map-title { display: flex; align-items: center; gap: 8px; }
 #map-art { position: relative; margin: 8px auto 0; font-size: 12px; }
 #map-art .mapimg { display: block; width: 100%; height: 100%; }
@@ -88,7 +93,8 @@ img { image-rendering: pixelated; }
 .chapter b { display: block; font: 400 16px/19px 'Pixelify Sans', sans-serif; color: var(--ink); }
 .chapter small { display: block; margin-top: 3px; font-size: 13px; line-height: 17px; font-weight: 700; color: var(--soft); }
 .hint { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 10px 12px; background: #ece6f6; border-radius: 12px; font-size: 14px; line-height: 19px; font-weight: 700; color: #3f2f63; }
-#bubble { position: absolute; max-width: 250px; padding: 7px 11px; background: var(--ink); color: var(--paper); border-radius: 12px; font: 400 14px/18px 'Pixelify Sans', sans-serif; text-align: center; pointer-events: none; }
+#bubble { position: absolute; width: max-content; max-width: 262px; padding: 9px 14px; background: var(--paper); border: 2px solid var(--line); border-radius: 19px; box-shadow: var(--lift); color: var(--ink); font: 800 15px/20px Nunito, system-ui, sans-serif; text-align: center; pointer-events: none; }
+#bubble::after { content: ''; position: absolute; bottom: -7px; left: var(--tail, 50%); width: 11px; height: 11px; background: var(--paper); border: solid var(--line); border-width: 0 2px 2px 0; transform: translateX(-50%) rotate(45deg); }
 #area { position: absolute; left: 0; right: 0; top: 150px; text-align: center; pointer-events: none; color: var(--paper); text-shadow: 0 2px 0 var(--ink), 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 -2px 0 var(--ink); }
 #area small { display: block; font: 400 13px/16px 'Pixelify Sans', sans-serif; letter-spacing: .08em; opacity: .9; }
 #area b { display: block; font: 400 28px/32px 'Pixelify Sans', sans-serif; }
@@ -102,7 +108,7 @@ img { image-rendering: pixelated; }
 #hintbar .pips i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 246, 232, .28); }
 #hintbar .pips i.on { background: #f7a8c4; box-shadow: 0 0 0 2px rgba(247, 168, 196, .35); }
 #touch { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: rgba(255, 255, 255, .45); border: 2px solid rgba(255, 255, 255, .9); pointer-events: none; }
-#sheet { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; max-height: 600px; display: flex; flex-direction: column; padding: 12px 12px 12px 14px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#sheet { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; max-height: 600px; display: flex; flex-direction: column; padding: 12px 12px 12px 14px; border-radius: 22px; box-shadow: var(--lift); }
 .sheet-head { display: flex; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 2px dashed #e3cdbb; }
 .sheet-head b { flex: 1; display: flex; align-items: center; gap: 8px; font: 400 20px/24px 'Pixelify Sans', sans-serif; }
 .sheet-head small { font: 800 12px/16px Nunito, sans-serif; color: var(--muted); }
@@ -165,18 +171,18 @@ img { image-rendering: pixelated; }
 .btn:disabled { background: #b9a6b6; box-shadow: 0 3px 0 #8d7b8a; border-color: #8d7b8a; cursor: default; }
 .tag { font: 400 13px/16px 'Pixelify Sans', sans-serif; color: #2f5a2c; padding: 4px 8px; border-radius: 10px; background: #dff0d0; }
 .tag.lock { color: var(--muted); background: #ece4dc; }
-#gift { position: absolute; left: calc(50% - 165px); width: 330px; top: 150px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#gift { position: absolute; left: calc(50% - 165px); width: 330px; top: 150px; padding: 16px 18px 18px; border-radius: 22px; box-shadow: var(--lift); }
 #gift.low { top: auto; bottom: 88px; }                 /* the Everbloom's cards: low, so the tree shows above */
 .fly { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: center; }
 #bag { transform-origin: center; }
-#talk { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#talk { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 22px; box-shadow: var(--lift); }
 .tile.face { width: 96px; height: 90px; overflow: hidden; }
 .tile.face canvas { width: 90px; height: 84px; image-rendering: pixelated; }
 .tile.face.sm { width: 66px; height: 62px; border-radius: 12px; }
 .tile.face.sm canvas { width: 60px; height: 56px; }
 .hearts { display: flex; gap: 3px; margin-top: 5px; }
 #talk-line { margin-top: 12px; font-size: 16px; line-height: 22px; }
-#dm { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#dm { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 22px; box-shadow: var(--lift); }
 #dm .tile.face img { image-rendering: pixelated; margin-top: 10px; }
 #dm-line { margin-top: 12px; font-size: 16px; line-height: 22px; }
 #dm-line::before { content: '“'; } #dm-line::after { content: '”'; }
@@ -206,7 +212,7 @@ img { image-rendering: pixelated; }
 #purse { display: flex; align-items: center; gap: 6px; height: 40px; margin: 6px 8px 0 auto; padding: 4px 12px 4px 8px; font: 400 17px/20px 'Pixelify Sans', sans-serif; transform-origin: center; }
 #purse.gone, #talk-shop.gone { display: none; }
 #clock { cursor: pointer; }
-#catch { position: absolute; left: calc(50% - 165px); width: 330px; top: 150px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#catch { position: absolute; left: calc(50% - 165px); width: 330px; top: 150px; padding: 16px 18px 18px; border-radius: 22px; box-shadow: var(--lift); }
 #catch .tile { width: 112px; height: 84px; background: #dff2f8; }
 #catch-size { font: 400 15px/18px 'Pixelify Sans', sans-serif; color: var(--rose); margin-top: 2px; }
 .stars { color: #e0a020; letter-spacing: 1px; }
@@ -242,7 +248,7 @@ img { image-rendering: pixelated; }
 #iteminfo p { margin: 6px 0 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--soft); }
 .detail .where { margin-top: 6px; }
 .chip, .bslot .bi { cursor: pointer; }
-#loot { position: absolute; left: calc(50% - 165px); width: 330px; bottom: 100px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }
+#loot { position: absolute; left: calc(50% - 165px); width: 330px; bottom: 100px; padding: 14px 16px 16px; border-radius: 22px; box-shadow: var(--lift); }
 #loot .tile { position: relative; width: 76px; height: 70px; background: #eaf4dc; }
 #loot .tile img { image-rendering: pixelated; }
 #loot .tile .n { position: absolute; right: -8px; bottom: -8px; padding: 1px 7px; background: var(--paper); border: 2px solid var(--ink); border-radius: 999px; font: 400 14px/17px 'Pixelify Sans', sans-serif; color: var(--ink); }
@@ -303,7 +309,7 @@ img { image-rendering: pixelated; }
 #story-skip { position: absolute; top: 18px; right: 16px; min-height: 36px; padding: 4px 14px; font-size: 15px; }
 #story-text .who { display: block; margin-bottom: 2px; font: 400 16px/20px 'Pixelify Sans', sans-serif; letter-spacing: .06em; color: #f39abc; }
 #story-text.big { font: 400 34px/40px 'Pixelify Sans', sans-serif; text-align: center; }
-#iletter { position: absolute; left: max(22px, calc(50% - 173px)); right: max(22px, calc(50% - 173px)); top: 64px; padding: 14px 16px 12px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); pointer-events: none; }
+#iletter { position: absolute; left: max(22px, calc(50% - 173px)); right: max(22px, calc(50% - 173px)); top: 64px; padding: 14px 16px 12px; border-radius: 22px; box-shadow: var(--lift); pointer-events: none; }
 #iletter .letter { max-height: none; overflow: visible; font-size: 13.5px; line-height: 18px; }
 #iletter .ps { margin-top: 9px; font-style: italic; color: var(--rose); }
 #iletter .ps:empty { display: none; }
@@ -326,6 +332,14 @@ img { image-rendering: pixelated; }
     <div id="clock" class="panel"><img id="sky" src="icons/sun.png" alt="" width="22" height="22"><div><b id="time">--:--</b><span id="where">Whisperwood</span></div></div>
     <div id="purse" class="panel gone" aria-label="Coins"><img src="icons/coin.png" alt="" width="21" height="21"><b id="coin-n">0</b></div>
   </div>
+
+  <button id="sound" class="round" type="button" aria-label="Music and sounds" aria-pressed="true">
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor"/>
+      <path class="waves" d="M16 9q3 3 0 6m3-9q6 6 0 12"/>
+      <path class="off" d="M16 10l5 5m0-5-5 5"/>
+    </svg>
+  </button>
 
   <div id="toast" class="panel hide" role="status" aria-live="polite"><b id="toast-title"></b><p id="toast-text"></p></div>
 
@@ -455,6 +469,7 @@ img { image-rendering: pixelated; }
   </div>
 </div>
 <script src="game.js"></script>
+<script src="audio.js"></script>
 <script src="farm.js"></script>
 <script src="town.js"></script>
 <script src="weather.js"></script>

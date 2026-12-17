@@ -257,6 +257,7 @@ pupTap = function (x, y) {
   if (Math.abs(x - pup.x) > 9 || y < pup.y - 21 + (pup.napping ? 6 : 0) || y > pup.y + 3) return false;
   if (pup.napping) { bubble('Pika is asleep, paws neatly crossed.', witch.x, witch.y - 60, 2.6); return true; }
   faceToward(witch, pup.x - witch.x, pup.y - witch.y);
+  patBounce(pup);
   hearts.push({x: pup.x, y: pup.y - 26, t: G.t});
   bubble(oneOf(AWAKE), witch.x, witch.y - 60, 3);
   pup.dir = 'down'; pupLook(Math.random() < .5 ? 'down_paw' : 'down_poise');
