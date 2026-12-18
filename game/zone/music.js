@@ -6,26 +6,33 @@
 // world be heard on its own for a minute or so. Night has its own slow piece,
 // and the small hours have none.
 //
-//   home (by day)         Everbloom Waltz   (the music-box waltz from main, note for note,
-//                                            with a bass, strings and a celesta around it)
-//   Bramblebrook, meadow  Bramblebrook      (flute and clarinet over soft electric piano, brushes)
-//   woods, lake, ridge,   Whisperwood       (6/8: flute over a harp; a kalimba and a cello
-//     cove                                   in the middle, a frame drum)
-//   anywhere after dark,  Starlight         (a celesta with echoes over an electric piano)
-//     the moonlit glade
+//   home (by day)         Everbloom Waltz   (the music-box waltz from main, note for note; the
+//                                            second time a flute sings along, a bassoon bounces
+//                                            under it and a clarinet answers it)
+//   Bramblebrook, meadow  Bramblebrook      (flute and clarinet over soft electric piano, a bassoon,
+//                                            brushes)
+//   woods, lake, ridge,   Whisperwood       (6/8: flute over a rolling clarinet; an ocarina and a
+//     cove                                   cello in the middle, a frame drum)
+//   anywhere after dark,  Starlight         (a celesta with echoes over an electric piano, a
+//     the moonlit glade                      bowed glass, a bowed bass)
 //   the cabin             Hearth            (a music-box lullaby over a soft piano)
 //
-// Every note is played live on made-up instruments. The struck and plucked ones
-// (a felt piano, an electric piano, a celesta, a glockenspiel, the music box, a
-// kalimba, a harp, a nylon guitar, a plucked bass, soft drums) are worked out
-// sample by sample the first time a note is wanted, a few each frame, and kept
-// while their piece might play. The breathed and bowed ones (flute, clarinet,
-// strings, cello, a pad) are oscillators. Around the tune, the parts are worked
-// out from the chords: voicings that move as little as they can, a harmony a
-// third or sixth under the tune, a descant above that keeps out of its way, a
-// bass that walks into the next chord. Each part has its own place left to
-// right and its own share of a soft hall. It all goes to the music bus, so
-// "Sounds only" on the sound button leaves just the world.
+// Nothing is plucked. Every note is played live on made-up instruments. The struck
+// ones (a felt piano, an electric piano, a celesta, a glockenspiel, the music box,
+// a bowed glass, soft drums) are worked out sample by sample the first time a note
+// is wanted, a few each frame, and kept while their piece might play; the softer a
+// note is played, the darker it sounds. The breathed and bowed ones (flute,
+// clarinet, ocarina, bassoon, a bowed bass, strings, cello, a pad) are oscillators,
+// and the breathed ones play a whole phrase in one breath: the pitch slides from
+// note to note, long notes swell and grow a vibrato, and they breathe between
+// phrases. The tune leans into each phrase and eases off at its end, and the
+// clock does too, so nothing ticks along like a machine. Around the tune, the
+// parts are worked out from the chords: voicings that move as little as they can,
+// a harmony a third or sixth under the tune, a descant above that keeps out of
+// its way, a bass that walks into the next chord, little grace notes and turns,
+// and a second voice that answers the tune when it holds a note. Each part has
+// its own place left to right and its own share of a soft hall. It all goes to
+// the music bus, so "Sounds only" on the sound button leaves just the world.
 //
 // Loaded after sfx.js.
 
@@ -79,7 +86,7 @@ function musBelow(ch, n) {
   return null;
 }
 
-// ------------------------------------------------------------------ the struck and plucked instruments, worked out once
+// ------------------------------------------------------------------ the struck instruments, worked out once
 // Each note is a buffer at MUS_SR, its peak set to .9; MUS_GAIN sets how loud each instrument plays.
 function musBank(inst, n) {
   const key = inst + ':' + n;
@@ -120,28 +127,6 @@ function musThump(y, len, secs, lv, fc) {
   let z = 0;
   for (let i = 0; i < n; i++) { z = a * z + (1 - a) * (Math.random() * 2 - 1); y[i] += z * lv * Math.exp(-i / (n / 4)); }
 }
-// A plucked string (Karplus-Strong): bright is how sharp the pluck, pos where along the string it's plucked.
-function musString(y, len, f, bright, t60, pos = 0) {
-  const d = MUS_SR / f - .5, N = Math.floor(d), fr = d - N, loss = Math.pow(10, -3 / (t60 * f)), ex = new Float32Array(N + 2);
-  let lp = 0;
-  for (let i = 0; i < N + 2; i++) { lp += bright * ((Math.random() * 2 - 1) - lp); ex[i] = lp; }
-  if (pos) { const P = Math.max(1, Math.round(pos * N)); for (let i = N + 1; i >= P; i--) ex[i] -= ex[i - P]; }
-  for (let i = 0; i < Math.min(len, N + 2); i++) y[i] = ex[i];
-  let prev = 0;
-  for (let i = N + 2; i < len; i++) { const x = y[i - N] * (1 - fr) + y[i - N - 1] * fr; y[i] = loss * .5 * (x + prev); prev = x; }
-  const a = Math.floor(.0015 * MUS_SR);                // ease in, so the pluck has no click at its very start
-  for (let i = 0; i < a && i < len; i++) y[i] *= i / a;
-}
-// a guitar's wooden box: a few soft resonances [Hz, Q, level] added in
-function musBody(y, len, peaks) {
-  const out = new Float32Array(len);
-  for (const [f, q, g] of peaks) {
-    const w = 2 * Math.PI * f / MUS_SR, al = Math.sin(w) / (2 * q), a0 = 1 + al, a1 = -2 * Math.cos(w), a2 = 1 - al;
-    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
-    for (let i = 0; i < len; i++) { const x = y[i], o = (al * x - al * x2 - a1 * y1 - a2 * y2) / a0; x2 = x1; x1 = x; y2 = y1; y1 = o; out[i] += o * g; }
-  }
-  for (let i = 0; i < len; i++) y[i] += out[i];
-}
 const MUS_BAKE = {
   // a felt piano: struck near the end of the string, two strings a hair apart on the low partials, a soft top
   piano(n) {
@@ -149,49 +134,40 @@ const MUS_BAKE = {
     return musBuf(dur, (y, len) => {
       const B = .0003 * 2 ** ((n - 60) / 20), parts = [];
       for (let k = 1; k <= 9; k++) {
-        const r = k * Math.sqrt(1 + B * k * k), a = (Math.abs(Math.sin(Math.PI * k * .12)) + .05) / k ** 1.2;
+        const r = k * Math.sqrt(1 + B * k * k), a = (Math.abs(Math.sin(Math.PI * k * .12)) + .05) / k ** 1.3;
         const t1 = (.22 + 110 / f) / (1 + .5 * (k - 1)), t2 = dur * .5 / (1 + .25 * (k - 1));
         parts.push([r, a, t1, t2, .42]);
         if (k <= 3) parts.push([r, a * .8, t1, t2, .42, k === 2 ? -1.3 : 1.5]);
       }
-      musPartials(y, len, f, parts, .003);
-      musThump(y, len, .014, .05, 900);
-      musLP(y, len, Math.min(6000, 1300 + f * 3.5));
+      musPartials(y, len, f, parts, .006);
+      musThump(y, len, .014, .03, 700);
+      musLP(y, len, Math.min(4800, 1100 + f * 3));
     });
   },
-  // an electric piano: a tine by its pickup (a little FM, bright on the strike, round after)
+  // an electric piano: a tine by its pickup (a little FM, warm on the strike, round after)
   epiano(n) {
     const f = SND.midi(n), dur = musClamp(2.6 - (n - 50) * .03, 1.2, 2.6);
     return musBuf(dur, (y, len) => {
       const w = 2 * Math.PI * f / MUS_SR, t1 = .45 + 70 / f, t2 = dur * .45, bark = f * 14 < MUS_SR * .45;
       for (let i = 0; i < len; i++) {
-        const t = i / MUS_SR, I = .15 + 1.3 * Math.exp(-t / .22), env = .6 * Math.exp(-t / t1) + .4 * Math.exp(-t / t2);
-        y[i] = env * Math.sin(w * i + I * Math.sin(w * i)) + (bark && t < .08 ? .05 * Math.exp(-t / .012) * Math.sin(w * 14 * i) : 0);
+        const t = i / MUS_SR, I = .15 + 1 * Math.exp(-t / .2), env = .6 * Math.exp(-t / t1) + .4 * Math.exp(-t / t2);
+        y[i] = env * Math.sin(w * i + I * Math.sin(w * i)) + (bark && t < .08 ? .022 * Math.exp(-t / .012) * Math.sin(w * 14 * i) : 0);
       }
-      for (let i = 0; i < 48; i++) y[i] *= i / 48;
+      for (let i = 0; i < 120; i++) y[i] *= i / 120;
     });
   },
-  celesta: n => musBuf(2.2, (y, len) => { musPartials(y, len, SND.midi(n), [[1, 1, .35, 1.3, .5], [2.003, .16, .19], [4.01, .18, .08], [6.3, .05, .03]], .002); musThump(y, len, .004, .05, 4000); }),
-  glock: n => musBuf(2.2, (y, len) => { musPartials(y, len, SND.midi(n), [[1, 1, .6, 1.6, .5], [2.76, .4, .2], [5.4, .2, .06], [8.93, .08, .03]], .001); musThump(y, len, .003, .07, 5000); }),
-  // the music box, as the waltz on main has it: a sine with two faint bright partials, and the comb's tiny click
-  box: n => musBuf(2.2, (y, len) => { musPartials(y, len, SND.midi(n), [[1, 1, .36], [2.006, .17, .08], [3.97, .06, .026]], .012); musThump(y, len, .002, .03, 6000); }),
-  kalimba: n => musBuf(1.8, (y, len) => { musPartials(y, len, SND.midi(n), [[1, 1, .2, .9, .55], [5.95, .16, .03], [11.4, .05, .012]], .002); musThump(y, len, .006, .12, 1500); }),
-  harp(n) {
-    const f = SND.midi(n), t60 = musClamp(3.4 - (n - 45) * .07, 1.1, 3.4);
-    return musBuf(Math.min(t60, 3), (y, len) => { musString(y, len, f, .6, t60, .13); musLP(y, len, 4200); });
-  },
-  // a nylon-string guitar: a softer pluck, nearer the middle, and the box
-  guitar(n) {
-    const f = SND.midi(n), t60 = musClamp(2.6 - (n - 40) * .04, 1, 2.6);
-    return musBuf(Math.min(t60, 2.6), (y, len) => { musString(y, len, f, .42, t60, .2); musBody(y, len, [[110, 4, .25], [220, 5, .15], [400, 3, .08]]); musLP(y, len, 3200); });
-  },
-  // a plucked double bass: round, so the pluck's noise is filtered twice (once left a rasp on the low notes)
-  pizz: n => musBuf(1.6, (y, len) => { musString(y, len, SND.midi(n), .3, 1.4, .25); musLP(y, len, 900); musLP(y, len, 1100); musThump(y, len, .01, .08, 400); }),
+  // the bells: soft mallets, so the strike is a blush rather than a click
+  celesta: n => musBuf(2.2, (y, len) => { musPartials(y, len, SND.midi(n), [[1, 1, .35, 1.3, .5], [2.003, .15, .19], [4.01, .08, .06], [6.3, .02, .025]], .006); musThump(y, len, .004, .012, 2500); }),
+  glock: n => musBuf(2.2, (y, len) => { musPartials(y, len, SND.midi(n), [[1, 1, .6, 1.6, .5], [2.76, .2, .18], [5.4, .06, .05], [8.93, .015, .025]], .006); musThump(y, len, .003, .012, 3000); }),
+  // the music box, as the waltz on main has it: a sine with two faint bright partials, and the comb's touch, now very faint
+  box: n => musBuf(2.2, (y, len) => { musPartials(y, len, SND.midi(n), [[1, 1, .36], [2.006, .13, .08], [3.97, .03, .026]], .014); musThump(y, len, .002, .006, 3500); }),
+  // a bowed glass: it fades in rather than being struck, rings long, and two of it a few cents apart shimmer
+  glass: n => musBuf(3.2, (y, len) => musPartials(y, len, SND.midi(n), [[1, .6, 1.1], [1, .45, 1.3, 0, 0, 5], [2.002, .06, .6], [3.003, .02, .3]], .04)),
   // the drums, soft: n picks one of three takes of each
   kick: n => musBuf(.4, (y, len) => {
     let ph = 0;
-    for (let i = 0; i < len; i++) { const t = i / MUS_SR; ph += 2 * Math.PI * (50 + 60 * Math.exp(-t / .03) + n * 3) / MUS_SR; y[i] = Math.sin(ph) * Math.exp(-t / .12); }
-    musThump(y, len, .004, .15, 2500);
+    for (let i = 0; i < len; i++) { const t = i / MUS_SR; ph += 2 * Math.PI * (50 + 60 * Math.exp(-t / .03) + n * 3) / MUS_SR; y[i] = Math.sin(ph) * Math.exp(-t / .12) * Math.min(1, t / .003); }
+    musThump(y, len, .004, .05, 1200);
   }),
   brush: n => musBuf(.4, (y, len) => {
     const a = Math.exp(-2 * Math.PI * 4500 / MUS_SR);
@@ -202,19 +178,21 @@ const MUS_BAKE = {
     let z = 0;
     for (let i = 0; i < len; i++) { const t = i / MUS_SR, w = Math.random() * 2 - 1; z = .5 * z + .5 * w; y[i] = (w - z) * Math.min(1, t / (.006 + n * .003)) * Math.exp(-t / .028); }
   }),
-  rim: n => musBuf(.15, (y, len) => { musPartials(y, len, 1700 + n * 120, [[1, 1, .018], [1.6, .5, .01]], .0005); musThump(y, len, .003, .3, 5000); }),
+  rim: n => musBuf(.15, (y, len) => { musPartials(y, len, 1100 + n * 90, [[1, 1, .02], [1.6, .4, .012]], .002); musThump(y, len, .003, .08, 2500); }),     // a soft wooden tock
   drum: n => musBuf(.6, (y, len) => {                  // a frame drum's soft "doum"
     let ph = 0;
-    for (let i = 0; i < len; i++) { const t = i / MUS_SR; ph += 2 * Math.PI * (82 + 45 * Math.exp(-t / .04) + n * 6) / MUS_SR; y[i] = Math.sin(ph) * Math.exp(-t / .2); }
-    musThump(y, len, .02, .25, 700);
+    for (let i = 0; i < len; i++) { const t = i / MUS_SR; ph += 2 * Math.PI * (82 + 45 * Math.exp(-t / .04) + n * 6) / MUS_SR; y[i] = Math.sin(ph) * Math.exp(-t / .2) * Math.min(1, t / .004); }
+    musThump(y, len, .02, .15, 600);
   }),
 };
-const MUS_GAIN = {piano: .15, epiano: .12, celesta: .16, glock: .12, box: .144, kalimba: .11, harp: .28, guitar: .2, pizz: .2, kick: .13, brush: .045, shaker: .03, rim: .045, drum: .14};
-const MUS_DAMP = {piano: .35, epiano: .5, guitar: .6, pizz: .2};     // let go after the note's length, over this long
+const MUS_GAIN = {piano: .15, epiano: .12, celesta: .16, glock: .12, box: .144, glass: .075, kick: .13, brush: .045, shaker: .03, rim: .045, drum: .14};
+const MUS_DAMP = {piano: .35, epiano: .5, glass: .7};     // let go after the note's length, over this long
+const MUS_TONE = {piano: 4200, epiano: 4500, celesta: 5500, glock: 5500, box: 6000, glass: 4500};   // the brightest a note gets: softer ones are darker
 function musSample(dest, inst, n, t, len, v) {
-  const buf = musBank(inst, n), ctx = SND.ctx, s = ctx.createBufferSource(), g = ctx.createGain(), lv = v * (MUS_GAIN[inst] ?? .1), damp = MUS_DAMP[inst];
+  const buf = musBank(inst, n), ctx = SND.ctx, s = ctx.createBufferSource(), g = ctx.createGain(), lv = v * (MUS_GAIN[inst] ?? .1), damp = MUS_DAMP[inst], fc = MUS_TONE[inst];
   s.buffer = buf; g.gain.value = lv;
-  s.connect(g).connect(dest);
+  if (fc) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .4; lp.frequency.value = fc * (.35 + .8 * Math.min(1, v)); s.connect(lp).connect(g); } else s.connect(g);
+  g.connect(dest);
   let end = t + buf.duration;
   if (damp && len + damp < buf.duration) { g.gain.setValueAtTime(lv, t + len); g.gain.setTargetAtTime(0, t + len, damp / 3); end = t + len + damp; }
   musVoice(s, t, end);
@@ -239,40 +217,91 @@ function musVib(oscs, t, f, depth, hz, delay, end) {
   for (const o of oscs) lg.connect(o.frequency);
   l.start(t); l.stop(end);
 }
-// two tone colours, made once per context: a bowed string's, and a clarinet's (mostly odd partials)
+// three tone colours, made once per context: a bowed string's, a clarinet's (mostly odd partials), and a bassoon's double reed (its second partial the strongest)
 function musWaves() {
   if (MUS.wctx === SND.ctx) return MUS.waves;
   const mk = fn => { const re = new Float32Array(40), im = new Float32Array(40); for (let k = 1; k < 40; k++) im[k] = fn(k); return SND.ctx.createPeriodicWave(re, im); };
   MUS.wctx = SND.ctx;
-  return (MUS.waves = {bow: mk(k => .88 ** k / k), reed: mk(k => k % 2 ? 1 / k ** 1.15 : .05 / k)});
+  return (MUS.waves = {bow: mk(k => .88 ** k / k), reed: mk(k => k % 2 ? 1 / k ** 1.15 : .05 / k), dreed: mk(k => k === 1 ? .55 : k === 2 ? 1 : .75 * (3 / k) ** 1.25)});
 }
-const MUS_INST = {
-  // a wooden flute: soft attack, a breath at the start, a little scoop up to the note, vibrato that comes in late
-  flute(dest, n, t, len, v) {
-    const ctx = SND.ctx, f = SND.midi(n), end0 = t + len;
-    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g2 = ctx.createGain(), g = ctx.createGain(), lp = ctx.createBiquadFilter();
-    o.frequency.setValueAtTime(f * .985, t); o.frequency.linearRampToValueAtTime(f, t + .05);
-    o2.type = 'triangle'; o2.frequency.setValueAtTime(f * .985, t); o2.frequency.linearRampToValueAtTime(f, t + .05); g2.gain.value = .35;
-    lp.type = 'lowpass'; lp.frequency.value = 2800;
-    o.connect(g); o2.connect(g2).connect(g); g.connect(lp).connect(dest);
-    const end = musEnv(g, t, .06, .055 * v, Math.max(0, len - .12), .16, false);
-    musVib([o, o2], t, f, .007, 5.1, Math.min(.3, len * .4), end);
-    musVoice(o, t, end); o2.start(t); o2.stop(end);
-    const b = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), bg = ctx.createGain();     // the breath
-    b.buffer = SND.noise.white; bp.type = 'bandpass'; bp.frequency.value = Math.min(6000, f * 2.2); bp.Q.value = 1.4;
+// Set a parameter along [time, value] points, each a straight ramp from the last (never backwards in time).
+function musPts(param, pts) {
+  let last = -1;
+  for (const [t, v] of pts) { const x = Math.max(t, last + .002); if (last < 0) param.setValueAtTime(v, x); else param.linearRampToValueAtTime(v, x); last = x; }
+}
+// oscillators [wave, times the pitch, level] into g; each remembers its multiple as .k
+function musOscs(ctx, g, spec) {
+  return spec.map(([w, k, lv]) => {
+    const o = ctx.createOscillator();
+    if (typeof w === 'string') o.type = w; else o.setPeriodicWave(w);
+    o.k = k;
+    if (lv === 1) o.connect(g); else { const l = ctx.createGain(); l.gain.value = lv; o.connect(l).connect(g); }
+    return o;
+  });
+}
+// A breathed or bowed voice that plays a whole phrase in one breath (e.line: [{dt, n, len, v, tongue}], or
+// just the one note): the pitch slides from note to note, each new note leans in a little and a repeated
+// one is tongued, long notes swell and grow a vibrato, and it breathes out at the end. W: its colour and manner.
+function musWind(dest, n, t, len, v, e, W) {
+  const ctx = SND.ctx, line = e?.line || [{dt: 0, n, len, v: 1}], f0 = SND.midi(line[0].n), end = t + len, stop = end + W.rel + .05;
+  const g = ctx.createGain(), lp = ctx.createBiquadFilter();
+  lp.type = 'lowpass'; lp.Q.value = .5; lp.frequency.value = W.lp(f0);
+  g.connect(lp);
+  let out = lp;
+  for (const [f, q, db] of W.peaks || []) { const pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = f; pk.Q.value = q; pk.gain.value = db; out.connect(pk); out = pk; }
+  out.connect(dest);
+  const oscs = W.osc(ctx, g), lfo = ctx.createOscillator(), dep = ctx.createGain();
+  lfo.frequency.value = W.vib[1] * musRand(.93, 1.07); lfo.connect(dep);
+  for (const o of oscs) dep.connect(o.detune);
+  const sc = Math.min(.06, (line[1]?.dt ?? 1) * .6), peak = W.peak * v, V = W.vib[0] * musRand(.85, 1.15), gp = [[t, 0]], vp = [[t, 0]];
+  for (const o of oscs) { o.frequency.setValueAtTime(f0 * o.k * (1 - W.scoop), t); o.frequency.linearRampToValueAtTime(f0 * o.k, t + sc); }
+  let lv = peak * line[0].v;
+  gp.push([t + W.att, lv]);
+  line.forEach((L, i) => {
+    const a = t + L.dt + (i ? (Math.random() - .5) * .012 : 0), b = t + L.dt + L.len, f = SND.midi(L.n), lvN = peak * L.v, long = L.len > .45;
+    if (i) {
+      const dip = line[i - 1].n === L.n ? .3 : L.tongue ? .55 : .82;
+      gp.push([a - .015, lv * dip], [a + .035, lvN]);
+      for (const o of oscs) o.frequency.setTargetAtTime(f * o.k, a - .012, W.glide);
+      lp.frequency.setTargetAtTime(W.lp(f), a - .012, .03);
+    }
+    vp.push([a + .03, V * .12]);
+    if (long) { gp.push([a + L.len * .45, lvN * 1.1]); vp.push([a + musClamp(L.len * .55, .15, .7), V]); }
+    lv = lvN * (long ? .9 : .97);
+    gp.push([b - .04, lv]); vp.push([b - .02, long ? V : V * .12]);
+  });
+  gp.push([end + W.rel, 0]);
+  musPts(g.gain, gp); musPts(dep.gain, vp);
+  musVoice(oscs[0], t, stop);
+  for (const o of oscs.slice(1)) { o.start(t); o.stop(stop); }
+  lfo.start(t); lfo.stop(stop);
+  if (W.breath) {                                       // the breath: a puff at the start and at each tongued note, a little all through
+    const b = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), bg = ctx.createGain(), B = W.breath * v;
+    b.buffer = SND.noise.white; b.loop = true; bp.type = 'bandpass'; bp.frequency.value = Math.min(6000, f0 * 2.2); bp.Q.value = 1.4;
     b.connect(bp).connect(bg).connect(dest);
-    bg.gain.setValueAtTime(0, t); bg.gain.linearRampToValueAtTime(.022 * v, t + .02); bg.gain.exponentialRampToValueAtTime(.004 * v, t + .12);
-    bg.gain.setValueAtTime(.004 * v, end0); bg.gain.linearRampToValueAtTime(0, end0 + .1);
-    b.start(t, Math.random() * 3); b.stop(end0 + .12);
-  },
-  clarinet(dest, n, t, len, v) {
-    const ctx = SND.ctx, f = SND.midi(n), o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain();
-    o.setPeriodicWave(musWaves().reed); o.frequency.value = f;
-    lp.type = 'lowpass'; lp.frequency.value = Math.min(3200, f * 4.5); lp.Q.value = .5;
-    o.connect(lp).connect(g).connect(dest);
-    const end = musEnv(g, t, .045, .05 * v, Math.max(0, len - .1), .14, false);
-    musVib([o], t, f, .004, 4.8, .25, end); musVoice(o, t, end);
-  },
+    const bpts = [[t, 0], [t + .02, B], [t + .12, B * .2]];
+    line.forEach((L, i) => {
+      const a = t + L.dt;
+      if (i) bp.frequency.setTargetAtTime(Math.min(6000, SND.midi(L.n) * 2.2), a, .02);
+      if (i && (L.tongue || L.n === line[i - 1].n)) bpts.push([a - .005, B * .2], [a + .015, B * .6], [a + .08, B * .2]);
+    });
+    bpts.push([end, B * .2], [end + .1, 0]);
+    musPts(bg.gain, bpts); b.start(t, Math.random() * 3); b.stop(end + .12);
+  }
+}
+const MUS_WIND = {
+  // a wooden flute: a sine and a soft triangle, breathy, a little scoop up to its first note, a vibrato that comes in late
+  flute: {peak: .055, att: .06, rel: .16, scoop: .015, glide: .018, vib: [12, 5.1], breath: .022, lp: () => 2800, osc: (c, g) => musOscs(c, g, [['sine', 1, 1], ['triangle', 1, .35]])},
+  // a clarinet: mostly odd partials, hardly any vibrato
+  clarinet: {peak: .05, att: .045, rel: .14, scoop: .006, glide: .02, vib: [5, 4.8], lp: f => Math.min(3200, f * 4.5), osc: (c, g) => musOscs(c, g, [[musWaves().reed, 1, 1]])},
+  // an ocarina: round and hollow, nearly a sine, with more breath in it than the flute
+  ocarina: {peak: .06, att: .05, rel: .14, scoop: .02, glide: .016, vib: [11, 5.5], breath: .016, lp: () => 2400, osc: (c, g) => musOscs(c, g, [['sine', 1, 1], ['sine', 2, .07], ['sine', 3, .025]])},
+  // a bassoon: reedy and warm, its wood ringing around 500 Hz; it carries the bass even on a phone's speaker
+  bassoon: {peak: .06, att: .03, rel: .12, scoop: .01, glide: .025, vib: [6, 5], lp: f => Math.min(2000, f * 10), peaks: [[500, 1.2, 5]], osc: (c, g) => musOscs(c, g, [[musWaves().dreed, 1, 1]])},
+  // a bowed double bass: the bow's slow start, dark, a little vibrato late on long notes
+  arco: {peak: .045, att: .14, rel: .45, scoop: 0, glide: .03, vib: [7, 5], lp: f => Math.min(1000, f * 7), peaks: [[300, 1, 3]], osc: (c, g) => musOscs(c, g, [[musWaves().bow, 1, 1]])},
+};
+const MUS_INST = {
   // strings: two bowed voices a few cents apart, one each side, slow in and slow out
   strings(dest, n, t, len, v) {
     const ctx = SND.ctx, f = SND.midi(n), lp = ctx.createBiquadFilter(), g = ctx.createGain(), os = [];
@@ -316,23 +345,28 @@ const MUS_INST = {
   },
 };
 for (const k of Object.keys(MUS_BAKE)) MUS_INST[k] = (dest, n, t, len, v) => musSample(dest, k, n, t, len, v);
+for (const k of Object.keys(MUS_WIND)) MUS_INST[k] = (dest, n, t, len, v, e) => musWind(dest, n, t, len, v, e, MUS_WIND[k]);
 
 // ------------------------------------------------------------------ the pieces
 // rate: steps a minute; bar: steps a bar; meter: how the bar is felt ('44', '34', '68').
 // A and B: one chord string per bar (two chords split it) and one tune string per bar
 // (NOTE:steps, or -:steps for a rest). intro and end: their chords. desc: the
-// descant's range. form: [section, bars, what plays], where what plays names
-// an instrument for each part:
-//   lead     the tune          harm    a third or sixth under it   descant  long notes above it
-//   echo     the tune again, an octave up, a moment late            double   the tune an octave up
-//   travis   a picked guitar   arp     an arpeggio (arpUp: octaves)  comp     a piano's left hand and chords
+// descant's range. rub: how much the clock breathes with the phrases. form: [section,
+// bars, what plays], where what plays names an instrument for each part:
+//   lead     the tune (orn: how often it gets a grace note or a turn)
+//   harm     a third or sixth under it     descant  long notes above it
+//   echo     the tune again, an octave up, a moment late
+//   double   the tune with it (dshift: semitones away, an octave up if not given)
+//   answer   a little figure when the tune holds a note at a bar's end
+//   arp      broken chords (arpUp: octaves)  comp  a piano's left hand and chords
 //   block    held chords       hold    a pad or strings             cello    a slow line under it all
-//   bass     a plucked bass (walk: into the next chord)              kit      brush, full, shaker, six
+//   bass     a bassoon, or a bowed bass (walk: into the next chord)  kit  brush, full, shaker, six
 //   sparkle  a little run up at a section's end      roll, bell   the ending's spread chord and its bell
-// shift moves the tune by semitones for that section; mix turns a part up or down for the piece.
+// shift moves the tune by semitones for that section; dyn sets how loud a section plays;
+// mix turns a part up or down for the piece.
 const MUS_PIECES = {
   waltz: {
-    vol: 1, mix: {hold: .6}, rate: 152, bar: 6, meter: '34', wet: .9, desc: [81, 90], end: ['D', 'D'],
+    vol: 1, mix: {hold: .6, double: .8, answer: .9}, rate: 152, bar: 6, meter: '34', wet: 1, rub: .8, desc: [81, 90], end: ['D', 'D'],
     A: {
       chords: ['D', 'Bm', 'G', 'A', 'D', 'F#m', 'G', 'Asus', 'Bm', 'F#m', 'G', 'D', 'Em', 'A', 'D', 'D'],
       // main's waltz, note for note: its chord tones on the beats, its tune on the music box
@@ -344,13 +378,13 @@ const MUS_PIECES = {
               [67, 0, 71, 0, 76, 0], [73, 0, 0, 69, 71, 73], [74, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]],
     },
     form: [
-      ['A', 16, {lead: 'box', tones: 'sine', bass: 'pizz', hold: 'pad'}],
-      ['A', 16, {lead: 'box', double: 'celesta', tones: 'sine', bass: 'pizz', hold: 'strings', sparkle: 'celesta'}],
-      ['end', 2, {roll: 'harp', bell: 'box', hold: 'strings', bass: 'pizz'}],
+      ['A', 16, {lead: 'box', tones: 'sine', hold: 'pad'}],
+      ['A', 16, {lead: 'box', double: 'flute', dshift: 0, tones: 'sine', bass: 'bassoon', walk: true, hold: 'strings', answer: 'clarinet', sparkle: 'celesta'}],
+      ['end', 2, {roll: 'strings', bell: 'box', hold: 'pad', bass: 'arco'}],
     ],
   },
   bramble: {
-    vol: .8, rate: 192, bar: 8, meter: '44', swing: .57, wet: 1, desc: [79, 91], intro: ['G', 'Cadd9'], end: ['G', 'G'],
+    vol: .8, mix: {answer: .9}, rate: 192, bar: 8, meter: '44', swing: .57, wet: 1.05, rub: .45, desc: [79, 91], intro: ['G', 'Cadd9'], end: ['G', 'G'],
     A: {
       chords: ['G', 'Cadd9', 'D', 'G', 'G', 'Em7', 'Am7 D', 'G', 'Cmaj7', 'G/B', 'Am7', 'D', 'G', 'C', 'Am7 D7', 'G'],
       tune: [
@@ -368,15 +402,15 @@ const MUS_PIECES = {
       ],
     },
     form: [
-      ['intro', 2, {block: 'epiano', hold: 'pad', bass: 'pizz', kit: 'shaker'}],
-      ['A', 16, {lead: 'flute', block: 'epiano', hold: 'pad', bass: 'pizz', kit: 'brush'}],
-      ['B', 8, {lead: 'clarinet', comp: 'piano', hold: 'strings', bass: 'pizz', kit: 'brush', sparkle: 'glock'}],
-      ['A', 16, {lead: 'flute', harm: 'clarinet', descant: 'glock', block: 'epiano', hold: 'strings', bass: 'pizz', walk: true, kit: 'full', sparkle: 'glock'}],
-      ['end', 2, {roll: 'epiano', hold: 'strings', bass: 'pizz', bell: 'glock'}],
+      ['intro', 2, {block: 'epiano', hold: 'pad', bass: 'bassoon', kit: 'shaker'}],
+      ['A', 16, {lead: 'flute', orn: .25, block: 'epiano', hold: 'pad', bass: 'bassoon', kit: 'brush', answer: 'clarinet'}],
+      ['B', 8, {lead: 'clarinet', orn: .3, comp: 'piano', hold: 'strings', bass: 'arco', kit: 'brush', sparkle: 'glock', answer: 'flute'}],
+      ['A', 16, {lead: 'flute', orn: .45, harm: 'clarinet', descant: 'glock', block: 'epiano', hold: 'strings', bass: 'bassoon', walk: true, kit: 'full', sparkle: 'glock'}],
+      ['end', 2, {roll: 'epiano', hold: 'strings', bass: 'arco', bell: 'glock'}],
     ],
   },
   wood: {
-    vol: .75, rate: 162, bar: 6, meter: '68', wet: 1.2, desc: [76, 88], intro: ['Em', 'Cmaj7'], end: ['Em', 'Em'],
+    vol: .75, mix: {arp: .9, harm: .7}, rate: 162, bar: 6, meter: '68', wet: 1.2, rub: 1, desc: [76, 88], intro: ['Em', 'Cmaj7'], end: ['Em', 'Em'],
     A: {
       chords: ['Em', 'Dsus D', 'Cmaj7', 'D', 'Em', 'A7', 'C6', 'B7', 'C', 'G', 'Am7', 'Em', 'Cmaj7', 'D', 'Em', 'Em'],
       tune: [
@@ -391,15 +425,15 @@ const MUS_PIECES = {
       tune: ['G5:3 E5:2 C5:1', 'D5:3 B4:3', 'C5:2 E5:1 A5:3', 'G5:4 F#5:1 E5:1', 'E5:3 G5:2 E5:1', 'F#5:3 A5:2 F#5:1', 'E5:4 F#5:2', 'D#5:6'],
     },
     form: [
-      ['intro', 2, {arp: 'harp', hold: 'pad'}],
-      ['A', 16, {lead: 'flute', arp: 'harp', hold: 'pad', bass: 'pizz'}],
-      ['B', 8, {lead: 'kalimba', cello: 'cello', hold: 'strings', bass: 'pizz', kit: 'six'}],
-      ['A', 16, {lead: 'flute', harm: 'clarinet', descant: 'celesta', arp: 'harp', hold: 'strings', bass: 'pizz', kit: 'six', sparkle: 'celesta'}],
-      ['end', 2, {roll: 'harp', hold: 'strings', bass: 'pizz', bell: 'celesta'}],
+      ['intro', 2, {arp: 'clarinet', hold: 'pad'}],
+      ['A', 16, {lead: 'flute', orn: .25, arp: 'clarinet', hold: 'pad', bass: 'arco'}],
+      ['B', 8, {lead: 'ocarina', orn: .35, cello: 'cello', hold: 'strings', kit: 'six', answer: 'clarinet'}],
+      ['A', 16, {lead: 'flute', orn: .45, harm: 'ocarina', descant: 'celesta', arp: 'clarinet', hold: 'strings', bass: 'arco', kit: 'six', sparkle: 'celesta'}],
+      ['end', 2, {roll: 'strings', hold: 'pad', bass: 'arco', bell: 'celesta'}],
     ],
   },
   starlight: {
-    vol: .95, mix: {hold: .7}, rate: 112, bar: 6, meter: '34', wet: 1.3, desc: [79, 91], intro: ['Fmaj7', 'Bbmaj7'], end: ['Fmaj7', 'Fmaj7'],
+    vol: .95, mix: {hold: .7, double: .7}, rate: 112, bar: 6, meter: '34', wet: 1.3, rub: 1.2, desc: [79, 91], intro: ['Fmaj7', 'Bbmaj7'], end: ['Fmaj7', 'Fmaj7'],
     A: {
       chords: ['Fmaj7', 'Am7', 'Bbmaj7', 'F', 'Dm7', 'Bbadd9', 'C7sus', 'C7', 'Fmaj7', 'Am7', 'Bbmaj7', 'Gm7', 'F', 'C', 'Fmaj7', 'F'],
       tune: [
@@ -415,14 +449,14 @@ const MUS_PIECES = {
     },
     form: [
       ['intro', 2, {block: 'epiano', hold: 'pad'}],
-      ['A', 16, {lead: 'celesta', echo: 'celesta', block: 'epiano', hold: 'pad', bass: 'pizz'}],
-      ['B', 8, {lead: 'epiano', shift: -12, descant: 'celesta', arp: 'harp', hold: 'strings', bass: 'pizz'}],
-      ['A', 16, {lead: 'celesta', echo: 'celesta', arp: 'harp', hold: 'strings', bass: 'pizz', sparkle: 'celesta'}],
-      ['end', 2, {roll: 'harp', hold: 'strings', bell: 'celesta', bass: 'pizz'}],
+      ['A', 16, {lead: 'celesta', echo: 'celesta', block: 'epiano', hold: 'pad', bass: 'arco'}],
+      ['B', 8, {lead: 'epiano', shift: -12, orn: .2, descant: 'celesta', arp: 'glass', hold: 'strings', bass: 'arco'}],
+      ['A', 16, {lead: 'celesta', orn: .2, echo: 'celesta', double: 'flute', dshift: -12, arp: 'glass', hold: 'strings', bass: 'arco', sparkle: 'celesta'}],
+      ['end', 2, {roll: 'glass', hold: 'strings', bell: 'celesta', bass: 'arco'}],
     ],
   },
   hearth: {
-    vol: 1, mix: {hold: .75, harm: .55, descant: .6, arp: .7}, rate: 144, bar: 6, meter: '34', wet: 1, desc: [82, 93], intro: ['Bb', 'Eb6'], end: ['Bb', 'Bb'],
+    vol: 1, mix: {hold: .75, descant: .6, arp: .7, double: .75, answer: .85}, rate: 144, bar: 6, meter: '34', wet: 1.1, rub: 1, desc: [82, 93], intro: ['Bb', 'Eb6'], end: ['Bb', 'Bb'],
     A: {
       chords: ['Bb', 'F', 'Gm', 'Eb6', 'Bb', 'F', 'Eb F', 'Bb', 'Eb', 'Bb/D', 'Cm7', 'F7', 'Bb', 'Gm7', 'Eb F7', 'Bb'],
       tune: [
@@ -437,40 +471,63 @@ const MUS_PIECES = {
       tune: ['D5:2 G5:2 Bb5:2', 'G5:4 Eb5:2', 'F5:2 D5:2 Bb4:2', 'C5:6', 'D5:2 G5:2 Bb5:2', 'Eb6:4 D6:2', 'C6:2 Bb5:2 G5:2', 'A5:3 F5:1 Eb5:2'],
     },
     form: [
-      ['intro', 2, {arp: 'box', arpUp: 12, comp: 'piano'}],
-      ['A', 16, {lead: 'box', comp: 'piano', bass: 'pizz', hold: 'pad'}],
-      ['B', 8, {lead: 'piano', descant: 'celesta', arp: 'harp', hold: 'strings', bass: 'pizz'}],
-      ['A', 16, {lead: 'box', harm: 'celesta', comp: 'piano', hold: 'strings', bass: 'pizz', sparkle: 'celesta'}],
-      ['end', 2, {roll: 'piano', hold: 'strings', bell: 'box', bass: 'pizz'}],
+      ['intro', 2, {arp: 'glass', arpUp: 12, comp: 'piano'}],
+      ['A', 16, {lead: 'box', comp: 'piano', hold: 'pad'}],
+      ['B', 8, {lead: 'piano', orn: .2, descant: 'celesta', arp: 'clarinet', hold: 'strings', bass: 'arco'}],
+      ['A', 16, {lead: 'box', double: 'flute', dshift: -12, comp: 'piano', hold: 'strings', bass: 'arco', sparkle: 'celesta', answer: 'clarinet'}],
+      ['end', 2, {roll: 'piano', hold: 'strings', bell: 'box', bass: 'arco'}],
     ],
   },
 };
 // where each part sits: [pan, its share of the hall, how loose its timing is (secs)]
 const MUS_LAYER = {
-  lead: [.06, .3, .012], harm: [-.22, .32, .012], echo: [.4, .7, 0], descant: [.34, .5, .006], cello: [-.25, .35, .01],
-  travis: [-.32, .22, .006], arp: [-.28, .32, .005], comp: [-.1, .26, .007], block: [-.14, .36, .004],
-  hold: [0, .45, 0], bass: [0, .08, .004], kit: [.12, .14, .003], tones: [0, .3, 0], sparkle: [.3, .55, .004], roll: [-.12, .4, 0], bell: [.22, .6, .004],
+  lead: [.06, .34, .012], harm: [-.22, .34, .012], echo: [.4, .7, 0], double: [-.16, .4, .01], descant: [.34, .5, .006], answer: [-.3, .42, .01],
+  cello: [-.25, .35, .01], arp: [-.28, .34, .006], comp: [-.1, .28, .008], block: [-.14, .38, .005],
+  hold: [0, .45, 0], bass: [0, .12, .006], kit: [.12, .14, .004], tones: [0, .3, 0], sparkle: [.3, .55, .006], roll: [-.12, .42, 0], bell: [.22, .6, .004],
 };
 
 // ------------------------------------------------------------------ a piece's notes, worked out once
 function musScore(name) {
   if (MUS.scores[name]) return MUS.scores[name];
-  const P = MUS_PIECES[name], B = P.bar, sd = 60 / P.rate, ev = [];
+  const P = MUS_PIECES[name], B = P.bar, sd = 60 / P.rate, M = P.meter, ev = [];
   const bars = [];
-  for (const [sec, n, play] of P.form) for (let i = 0; i < n; i++) {
-    const src = sec === 'intro' ? {chords: P.intro} : sec === 'end' ? {chords: P.end} : P[sec];
-    bars.push({sec, i, play, chord: src.chords[i], tune: src.tune?.[i], notes: src.notes?.[i], tones: src.tones?.[i], last: i === n - 1});
+  let seenA = 0;
+  for (const [sec, n, play] of P.form) {
+    const dyn = play.dyn ?? (sec === 'intro' ? .85 : sec === 'end' ? .95 : sec === 'B' ? .97 : seenA++ ? 1.06 : .92);   // the tune comes back fuller
+    for (let i = 0; i < n; i++) {
+      const src = sec === 'intro' ? {chords: P.intro} : sec === 'end' ? {chords: P.end} : P[sec];
+      bars.push({sec, i, play, dyn, chord: src.chords[i], tune: src.tune?.[i], notes: src.notes?.[i], tones: src.tones?.[i], last: i === n - 1});
+    }
   }
-  // the clock: steady (with a little swing if the piece has it), then easing off through the ending
-  const total = bars.length * B, endFrom = total - P.form[P.form.length - 1][1] * B, at = [0];
-  for (let s = 0; s < total + 24; s++) { const x = Math.max(0, (s - endFrom) / (total - endFrom)); at.push(at[s] + sd * (1 + .55 * x * x)); }
+  // where a step falls in its four-bar phrase, 0 to 1
+  const phr = s => { const b = Math.min(bars.length - 1, Math.max(0, Math.floor(s / B))); return ((bars[b].i % 4) * B + s - b * B) / (4 * B); };
+  // the clock: it presses on a hair through each phrase and breathes at its end, a little more at a
+  // section's end (rub says how much), swings if the piece does, and eases off through the ending
+  const total = bars.length * B, endFrom = total - P.form[P.form.length - 1][1] * B, at = [0], rub = P.rub ?? 1;
+  for (let s = 0; s < total + 24; s++) {
+    const x = Math.max(0, (s - endFrom) / (total - endFrom)), q = s < total ? phr(s) : 1, bar = bars[Math.floor(s / B)];
+    let k = -.018 * Math.sin(Math.PI * q);
+    if (q > .88) k += .09 * ((q - .88) / .12) ** 2;
+    if (bar?.last && bar.sec !== 'end' && s % B >= B - 2) k += .05;
+    at.push(at[s] + sd * (1 + k * rub) * (1 + .55 * x * x));
+  }
   const T = s => {
     const i = Math.floor(s), f = s - i;
     let t = at[i] + f * (at[i + 1] - at[i]);
     if (P.swing && f === 0 && i % 2 && i < endFrom) t += (P.swing - .5) * 2 * sd;
     return t;
   };
-  const add = (s, layer, inst, n, len, v) => { if (inst && n != null) ev.push({t: T(s), layer, inst, n, len: Math.max(.06, T(s + len) - T(s)), v}); };
+  // how loud: the section's level, a swell through each phrase that settles at its end, and for the
+  // accompaniment a lean on the downbeat and lighter offbeats
+  const dyn = (s, layer) => {
+    const bar = bars[Math.min(bars.length - 1, Math.max(0, Math.floor(s / B)))];
+    let k = bar.dyn * (.9 + .18 * Math.sin(Math.PI * Math.min(1, phr(s) / .8)));
+    if (!['lead', 'kit', 'answer', 'double'].includes(layer)) k *= s % B === 0 ? 1.06 : s % 2 === 1 ? .93 : 1;
+    return k;
+  };
+  const addAt = (t, s, layer, inst, n, len, v) => { if (inst && n != null) ev.push({t, s, layer, inst, n, len: Math.max(.06, len), v: v * dyn(s, layer)}); };
+  const add = (s, layer, inst, n, len, v) => addAt(T(s), s, layer, inst, n, T(s + len) - T(s), v);
+  const hash = (a, b = 0) => { const x = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return x - Math.floor(x); };
 
   // the chords, a segment each, and the tune
   const segs = [], mel = [], melAt = [];
@@ -485,56 +542,87 @@ function musScore(name) {
   });
   for (const m of mel) for (let k = 0; k < m.len; k++) melAt[m.s + k] = m.n + (m.bar.play.shift || 0);
   const chordAt = s => { for (let j = segs.length - 1; j >= 0; j--) if (segs[j].s0 <= s) return segs[j].ch; return segs[0].ch; };
+  // the piece's scale, near enough (the seven notes its chords sound most), for grace notes and turns
+  const pcN = new Array(12).fill(0);
+  for (const g of segs) for (const pc of g.ch.pcs) pcN[pc] += g.each;
+  const scale = new Set(pcN.map((c, pc) => [c, pc]).sort((x, y) => y[0] - x[0]).slice(0, 7).map(x => x[1]));
+  const nbr = (n, dir) => { for (let k = 1; k <= 2; k++) if (scale.has(((n + dir * k) % 12 + 12) % 12)) return n + dir * k; return n + dir; };
+  const mid = mel.reduce((a, m) => a + m.n, 0) / (mel.length || 1);
 
-  // the tune, and what goes with it note for note
-  for (const m of mel) {
-    const L = m.bar.play, n = m.n + (L.shift || 0);
-    add(m.s, 'lead', L.lead, n, m.len, m.s % B === 0 ? 1 : .88);
-    if (L.double) add(m.s, 'echo', L.double, n + 12, m.len, .2);
+  // the tune, and what goes with it note for note. A tune that may be ornamented (orn) now and then
+  // gets a grace note from just below on a note it leaps to, or, sung, a quick turn on a long note.
+  mel.forEach((m, j) => {
+    const L = m.bar.play, n = m.n + (L.shift || 0), prev = mel[j - 1], h = hash(m.s, n), orn = L.orn || 0;
+    const v = (m.s % B === 0 ? 1 : .88) * (1 + (m.n - mid) * .005);
+    const leap = !prev || prev.s + prev.len < m.s || Math.abs(prev.n - m.n) >= 3;
+    if (orn && m.len >= 2 && leap && m.s % 2 === 0 && h < orn) {
+      addAt(T(m.s) - .075, m.s - .25, 'lead', L.lead, nbr(n, -1), .075, v * .55);
+      add(m.s, 'lead', L.lead, n, m.len, v);
+    } else if (orn && MUS_WIND[L.lead] && m.len >= 3 && h > 1 - orn * .6) {
+      const t0 = T(m.s);
+      addAt(t0, m.s, 'lead', L.lead, n, .08, v);
+      addAt(t0 + .08, m.s + .1, 'lead', L.lead, nbr(n, 1), .08, v * .8);
+      addAt(t0 + .16, m.s + .2, 'lead', L.lead, n, T(m.s + m.len) - t0 - .16, v * .95);
+    } else add(m.s, 'lead', L.lead, n, m.len, v);
+    if (L.double) add(m.s, 'double', L.double, n + (L.dshift ?? 12), m.len, L.dshift == null ? .2 : .5);
     if (L.echo) add(m.s + 1.5, 'echo', L.echo, n + 12, m.len, .2);
     if (L.harm && m.len >= 2) add(m.s, 'harm', L.harm, musBelow(chordAt(m.s), n), m.len, .5);
-  }
+  });
+
+  // the answer: where the tune holds or rests through a bar's end, a second voice answers with a
+  // little figure of the chord's notes, never a step from what the tune is holding
+  const ANS = {clarinet: [57, 72], flute: [72, 86], ocarina: [67, 81]};
+  bars.forEach((bar, b) => {
+    const inst = bar.play.answer, s0 = b * B, k = B === 8 ? 4 : 3;
+    if (!inst || bar.sec === 'end') return;
+    let last = s0 - 2;
+    for (const m of mel) if (m.s >= s0 && m.s < s0 + B) last = m.s;
+    if (s0 + B - (last + 2) < k) return;
+    const st = s0 + B - k, [lo, hi] = ANS[inst] || [60, 76], ch = chordAt(st), held = melAt[st], nextN = melAt[s0 + B];
+    const ok = (n, m) => m == null || (n !== m && ![1, 2, 11].includes(Math.abs(n - m) % 12) && Math.abs(n - m) !== 13 && Math.abs(n - m) !== 14);
+    const pool = [];
+    for (let n = lo; n <= hi; n++) if (ch.pcs.includes(n % 12) && ok(n, held)) pool.push(n);
+    const pats = k === 4 ? [[0, 1, 2, 1], [2, 1, 0, 1], [0, 1, 2, 3], [1, 2, 3, 2]] : [[0, 1, 2], [2, 1, 0], [0, 2, 1], [1, 2, 0]];
+    const pat = pats[Math.floor(hash(b, 7) * pats.length)], need = Math.max(...pat) + 1;
+    if (pool.length < need) return;
+    const i0 = musClamp(Math.round(pool.length / 2 - need / 2 + (hash(b, 3) - .5) * 2), 0, pool.length - need);
+    pat.forEach((p, j) => { const n = pool[i0 + p]; if (j < k - 1 || ok(n, nextN)) add(st + j, 'answer', inst, n, j === k - 1 ? 1.2 : 1, .36 + j * .03); });
+  });
 
   // and what goes with each chord
   const mem = {};
   segs.forEach((g, j) => {
-    const L = g.bar.play, s0 = g.s0, each = g.each, nx = segs[j + 1]?.ch, M = P.meter, sec = g.bar.sec, held = new Set();
+    const L = g.bar.play, s0 = g.s0, each = g.each, nx = segs[j + 1]?.ch, sec = g.bar.sec, held = new Set();
     for (const m of mel) if (m.len >= 2 && m.s < s0 + each && m.s + m.len > s0) held.add((m.n + (m.bar.play.shift || 0)) % 12);
     const ch = musAvoid(g.ch, held);
     const root = musNear(ch.bass, 43), fifth = musNear((ch.root + 7) % 12, root + 4);
     if (L.bass) {
-      if (M === '44') { add(s0, 'bass', L.bass, root, Math.min(each, 3.5), .85); if (each >= 8) add(s0 + 4, 'bass', L.bass, fifth, L.walk ? 2.8 : 3.5, .6); }
-      else if (M === '68') { add(s0, 'bass', L.bass, root, 2.5, .85); if (each >= 6) add(s0 + 3, 'bass', L.bass, fifth, 2.5, .5); }
-      else add(s0, 'bass', L.bass, root, Math.min(each, 4), .85);
-      if (L.walk && nx && g.lastInBar && each >= 6) {             // a step into the next chord, one that doesn't rub on the tune
+      const bowed = L.bass === 'arco';
+      if (bowed) add(s0, 'bass', L.bass, root, each - .2, .7);                                   // one long bow a chord
+      else if (M === '44') { add(s0, 'bass', L.bass, root, 1.6, .8); if (each >= 8) add(s0 + 4, 'bass', L.bass, fifth, 1.6, .6); }
+      else if (M === '68') { add(s0, 'bass', L.bass, root, 2, .8); if (each >= 6) add(s0 + 3, 'bass', L.bass, fifth, 2, .5); }
+      else add(s0, 'bass', L.bass, root, 2, .8);                                                  // in 3/4 the "oom"; the rest of the band says "pah-pah"
+      if (!bowed && L.walk && nx && g.lastInBar && each >= 6 && (M === '44' || g.bar.i % 2)) {   // a step into the next chord, one that doesn't rub on the tune
         const to = musNear(nx.bass, 43), m = melAt[s0 + each - 1], ok = n => m == null || ![1, 11].includes(Math.abs(n - m) % 12);
         const step = [to + (to > root ? -1 : 1), to + (to > root ? -2 : 2), to - 5].find(ok);
-        if (to !== root && step != null) add(s0 + each - 1, 'bass', L.bass, step, 1, .5);
+        if (to !== root && step != null) add(s0 + each - 1, 'bass', L.bass, step, .9, .5);
       }
-    }
-    if (L.travis) {
-      const vc = mem.travis = musVoicing(ch, 55, 71, mem.travis, 3), lo = musNear(ch.bass, 47), a = musNear((ch.root + 7) % 12, lo - 2), alt = a < 40 ? a + 12 : a;
-      if (M === '44') for (let i = 0; i < each; i++) {
-        if (i % 2 === 0) add(s0 + i, 'travis', L.travis, i % 4 === 0 ? lo : alt, 2, i === 0 ? .75 : .6);
-        else add(s0 + i, 'travis', L.travis, vc[i % 4 === 1 ? 2 : 1], 1, .45);
-        if (i === 0) add(s0, 'travis', L.travis, vc[2], 2, .4);
-      }
-      else { add(s0, 'travis', L.travis, lo, 2, .7); for (const i of [2, 4]) if (i < each) { add(s0 + i, 'travis', L.travis, vc[1], 1.5, .4); add(s0 + i, 'travis', L.travis, vc[2], 1.5, .4); } }
     }
     if (L.arp) {
       const up8 = L.arpUp || 0, base = musNear(ch.bass, 48) + up8, vc = mem.arp = musVoicing(ch, 55 + up8, 70 + up8, mem.arp, 3);
       const notes = [base, ...vc, vc[0] + 12, vc[1] + 12], pat = {'68': [0, 1, 2, 3, 2, 1], '34': [0, 2, 3, 4, 3, 2], '44': [0, 1, 2, 3, 4, 3, 2, 1]}[M];
-      for (let i = 0; i < each; i++) add(s0 + i, 'arp', L.arp, notes[pat[i % pat.length]], 2, i ? .45 : .62);
+      for (let i = 0; i < each; i++) add(s0 + i, 'arp', L.arp, notes[pat[i % pat.length]], Math.min(2, each - i + .15), i ? .42 + .06 * (pat[i % pat.length] === 3) : .6);
     }
-    if (L.comp) {
+    if (L.comp) {                                       // a hand's chords are never quite together: lowest first, the top a touch louder
       const vc = mem.comp = musVoicing(ch, 57, 72, mem.comp, 3), lh = musNear(ch.bass, 48);
-      if (M === '44') { add(s0, 'comp', L.comp, lh, 4, .55); if (each >= 8) add(s0 + 4, 'comp', L.comp, lh, 4, .45); for (const i of [2, 6]) if (i < each) for (const n of vc) add(s0 + i, 'comp', L.comp, n, Math.min(1.6, each - i - .3), .32); }
-      else if (M === '34') { add(s0, 'comp', L.comp, lh, 2, .55); for (const i of [2, 4]) if (i < each) for (const n of vc) add(s0 + i, 'comp', L.comp, n, Math.min(1.6, each - i - .3), .28); }
+      const chord = (i, v) => vc.forEach((n, k) => add(s0 + i + k * .05, 'comp', L.comp, n, Math.min(1.6, each - i - .3), v * (k === vc.length - 1 ? 1.12 : .95)));
+      if (M === '44') { add(s0, 'comp', L.comp, lh, 4, .55); if (each >= 8) add(s0 + 4, 'comp', L.comp, lh, 4, .45); for (const i of [2, 6]) if (i < each) chord(i, i === 2 ? .32 : .28); }
+      else if (M === '34') { add(s0, 'comp', L.comp, lh, 2, .55); for (const i of [2, 4]) if (i < each) chord(i, i === 2 ? .3 : .24); }
       else { add(s0, 'comp', L.comp, lh, each, .5); if (each >= 6) vc.forEach((n, k) => add(s0 + 2 + k, 'comp', L.comp, n, 3 - k, .3)); }
     }
     if (L.block) {
       const vc = mem.block = musVoicing(ch, 53, 71, mem.block, 4);
-      vc.forEach((n, k) => add(s0 + k * .12, 'block', L.block, n, each, .42));
+      vc.forEach((n, k) => add(s0 + k * .12, 'block', L.block, n, each, k === vc.length - 1 ? .47 : .4));
       if (each >= 6) vc.slice(-2).forEach((n, k) => add(s0 + each / 2 + k * .1, 'block', L.block, n, each / 2, .22));
     }
     if (L.hold) {                                       // held: one chord tied over into the next bar if it's the same
@@ -574,30 +662,53 @@ function musScore(name) {
     if (L.sparkle && g.bar.last && g.lastInBar && sec !== 'end') {
       const tones = [];
       for (let n = P.desc[0]; tones.length < 3; n++) if (ch.pcs.includes(n % 12)) tones.push(n);
-      tones.forEach((n, k) => add(s0 + each - 3 + k, 'sparkle', L.sparkle, n, 2, .32 + k * .06));
+      tones.forEach((n, k) => add(s0 + each - 3 + k * .95, 'sparkle', L.sparkle, n, 2, .3 + k * .06));
     }
     if (sec === 'end' && g.bar.i === 0 && g.first) {
-      if (L.roll) { const lo = musNear(ch.root, 43); [lo, lo + 7, ...musVoicing(ch, 55, 76, null, 4)].forEach((n, k) => add(s0 + k * .35, 'roll', L.roll, n, B * 2, .5)); }
-      if (L.bell) { const top = musNear(ch.root, P.desc[1] - 4); add(s0 + B / 2 + 1, 'bell', L.bell, top, B, .55); add(s0 + B * 1.25, 'bell', L.bell, musNear(ch.pcs[2] ?? ch.root, top - 3), B, .35); }
+      if (L.roll) { const lo = musNear(ch.root, 43); [lo, lo + 7, ...musVoicing(ch, 55, 76, null, 4)].forEach((n, k) => add(s0 + k * .35, 'roll', L.roll, n, B * 2, .5 - k * .02)); }
+      if (L.bell) { const top = musNear(ch.root, P.desc[1] - 4); add(s0 + B / 2 + 1, 'bell', L.bell, top, B, .5); add(s0 + B * 1.25, 'bell', L.bell, musNear(ch.pcs[2] ?? ch.root, top - 3), B, .32); }
     }
     if (L.tones && g.first && g.bar.tones) g.bar.tones.forEach((n, k) => add(s0 + k * 2, 'tones', L.tones, n, 4, k ? .63 : 1));
     if (L.kit && g.first) {
       const K = L.kit;
       if (K === 'brush' || K === 'full') {
-        if (K === 'full') { add(s0, 'kit', 'kick', 0, 2, .8); add(s0 + 4, 'kit', 'kick', 1, 2, .55); }
-        add(s0 + 2, 'kit', 'brush', 0, 2, .7); add(s0 + 6, 'kit', 'brush', 1, 2, .7);
-        for (let i = 0; i < B; i++) add(s0 + i, 'kit', 'shaker', i % 3, 1, i % 2 ? .55 : .3);
-        if (g.bar.last) add(s0 + 7, 'kit', 'rim', 0, 1, .5);
+        if (K === 'full') { add(s0, 'kit', 'kick', 0, 2, .75); add(s0 + 4, 'kit', 'kick', 1, 2, .5); }
+        add(s0 + 2, 'kit', 'brush', 0, 2, .7); add(s0 + 6, 'kit', 'brush', 1, 2, .66);
+        for (let i = 0; i < B; i++) add(s0 + i, 'kit', 'shaker', i % 3, 1, (i % 2 ? .52 : .28) * (i === 6 || i === 2 ? 1.12 : 1));
+        if (g.bar.last) add(s0 + 7, 'kit', 'rim', 0, 1, .45);
       } else if (K === 'shaker') for (let i = 0; i < B; i++) add(s0 + i, 'kit', 'shaker', i % 3, 1, i % 2 ? .4 : .22);
       else if (K === 'six') {
-        add(s0, 'kit', 'drum', 0, 3, .75); add(s0 + 3, 'kit', 'drum', 1, 3, .4);
-        for (const i of [1, 2, 4, 5]) add(s0 + i, 'kit', 'shaker', i % 3, 1, .25);
-        if (g.bar.last) add(s0 + 5, 'kit', 'rim', 1, 1, .35);
+        add(s0, 'kit', 'drum', 0, 3, .72); add(s0 + 3, 'kit', 'drum', 1, 3, .38);
+        for (const i of [1, 2, 4, 5]) add(s0 + i, 'kit', 'shaker', i % 3, 1, i === 2 || i === 5 ? .28 : .2);
+        if (g.bar.last) add(s0 + 5, 'kit', 'rim', 1, 1, .3);
       }
     }
   });
   ev.sort((a, b) => a.t - b.t);
-  return (MUS.scores[name] = {events: ev, dur: T(total) + 4});
+  return (MUS.scores[name] = {events: musSlurs(ev, sd, B), dur: T(total) + 4});
+}
+// The breathed parts' notes that run into one another become one breath each, a phrase of a few
+// seconds at most: a breath is taken where a long note ends on a beat, and the note before it is
+// let go a moment early so there's room to take it. Now and then a note on a beat is tongued.
+const MUS_SLUR = new Set(['lead', 'double', 'harm', 'answer', 'arp', 'roll']);
+function musSlurs(ev, sd, B) {
+  const out = [], open = {};
+  for (const e of ev) {
+    if (!MUS_SLUR.has(e.layer) || !MUS_WIND[e.inst] || e.inst === 'arco') { out.push(e); continue; }
+    const key = e.layer + ':' + e.inst, g = open[key], last = g?.line[g.line.length - 1];
+    const touches = g && e.t <= g.t + last.dt + last.len + .03;
+    const breathe = touches && (e.t - g.t > 6.5 || (e.t - g.t > 3 && last.len >= 1.9 * sd && e.s % (B / 2) === 0));
+    if (touches && !breathe) {
+      last.len = Math.max(.06, e.t - g.t - last.dt);
+      const x = Math.sin(e.s * 91.7 + e.n) * 43758.5453;
+      g.line.push({dt: e.t - g.t, n: e.n, len: e.len, v: e.v / g.v, tongue: e.s % 2 === 0 && x - Math.floor(x) < .35});
+      continue;
+    }
+    if (breathe) last.len = Math.max(.06, last.len - Math.min(.12, last.len * .25));
+    out.push(open[key] = {...e, line: [{dt: 0, n: e.n, len: e.len, v: 1}]});
+  }
+  for (const e of out) if (e.line) { const L = e.line[e.line.length - 1]; e.len = L.dt + L.len; }
+  return out;
 }
 
 // ------------------------------------------------------------------ getting a piece's instruments ready
@@ -645,7 +756,7 @@ function musRun(p, until) {
     if (t > until) return true;
     if (t > SND.now() - .03 && (MUS.voices < 72 || p.all) && (!p.only || p.only.includes(e.layer))) {
       const loose = (MUS_LAYER[e.layer]?.[2] || 0) * (Math.random() * 2 - 1);
-      MUS_INST[e.inst](musLayer(p, e.layer), e.n, Math.max(SND.now(), t + loose), e.len, e.v * musRand(.9, 1.05));
+      MUS_INST[e.inst](musLayer(p, e.layer), e.n, Math.max(SND.now(), t + loose), e.len, e.v * musRand(.92, 1.04), e);
     }
     p.i++;
   }
