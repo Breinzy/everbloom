@@ -129,6 +129,8 @@ function musString(y, len, f, bright, t60, pos = 0) {
   for (let i = 0; i < Math.min(len, N + 2); i++) y[i] = ex[i];
   let prev = 0;
   for (let i = N + 2; i < len; i++) { const x = y[i - N] * (1 - fr) + y[i - N - 1] * fr; y[i] = loss * .5 * (x + prev); prev = x; }
+  const a = Math.floor(.0015 * MUS_SR);                // ease in, so the pluck has no click at its very start
+  for (let i = 0; i < a && i < len; i++) y[i] *= i / a;
 }
 // a guitar's wooden box: a few soft resonances [Hz, Q, level] added in
 function musBody(y, len, peaks) {
@@ -183,8 +185,8 @@ const MUS_BAKE = {
     const f = SND.midi(n), t60 = musClamp(2.6 - (n - 40) * .04, 1, 2.6);
     return musBuf(Math.min(t60, 2.6), (y, len) => { musString(y, len, f, .42, t60, .2); musBody(y, len, [[110, 4, .25], [220, 5, .15], [400, 3, .08]]); musLP(y, len, 3200); });
   },
-  // a plucked double bass
-  pizz: n => musBuf(1.6, (y, len) => { musString(y, len, SND.midi(n), .3, 1.4, .25); musLP(y, len, 900); musThump(y, len, .01, .08, 400); }),
+  // a plucked double bass: round, so the pluck's noise is filtered twice (once left a rasp on the low notes)
+  pizz: n => musBuf(1.6, (y, len) => { musString(y, len, SND.midi(n), .3, 1.4, .25); musLP(y, len, 900); musLP(y, len, 1100); musThump(y, len, .01, .08, 400); }),
   // the drums, soft: n picks one of three takes of each
   kick: n => musBuf(.4, (y, len) => {
     let ph = 0;

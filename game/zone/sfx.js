@@ -88,8 +88,8 @@ FX.step = (ground = 'grass', o = {}) => {
   const {pan, k: k0} = spotOf(o), t = o.t ?? SND.now(), k = k0 * (o.run ? 1.25 : 1) * rr(.8, 1) * (LOUD[ground] || 2);
   const s = rr(.88, 1.14);
   switch (ground) {
-    case 'grass':
-      SND.hiss({t, f: 3000 * s, q: .9, d: .07, peak: .045 * k, pan});
+    case 'grass':          // a soft brush through the blades (eased in, so it never ticks or scratches)
+      SND.hiss({kind: 'pink', t, f: 1700 * s, f2: 1000 * s, q: .8, a: .01, d: .07, peak: .06 * k, pan});
       SND.hiss({kind: 'pink', t, type: 'lowpass', f: 420, d: .05, peak: .05 * k, pan});
       break;
     case 'dirt':

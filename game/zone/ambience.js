@@ -69,18 +69,25 @@ const AMB_MAKE = {
       ambBubble(y, N, sr, Math.floor(Math.random() * N), f0, (.003 + Math.random() * .008) * Math.sqrt(1000 / f0) * sr, .1 + Math.random() * .5, .02 + Math.random() ** 3 * .3);
     }
   },
-  // leaves: dry ticks and scrapes in clusters, as one branch brushes the next
+  // leaves: a soft rush of many leaves at once, never one on its own. It flutters
+  // (leaves flapping, ten-odd times a second) and swells (a branch turning), and is
+  // papery: a dense fall of tiny, even grains in with the hush, none loud enough to tick.
   leaves(y, N, sr) {
-    const secs = N / sr, grain = (i0, amp) => ambTick(y, N, i0, Math.floor((.001 + Math.random() * .005) * sr), amp);
-    for (let c = 0; c < secs * 7; c++) {
-      const at = Math.random() * N, span = (.1 + Math.random() * .45) * sr, loud = .3 + Math.random() * .7;
-      for (let j = 0, n = 10 + Math.floor(Math.random() * 50); j < n; j++) {
-        const u = (Math.random() + Math.random() + Math.random()) / 3;
-        grain(Math.floor(at + (u - .5) * span + N) % N, loud * (.05 + Math.random() ** 2 * .5));
-      }
-    }
-    for (let j = 0; j < secs * 40; j++) grain(Math.floor(Math.random() * N), .03 + Math.random() ** 3 * .2);
-    ambHP(y, N, 1500, sr); ambLP(y, N, 6500, sr);
+    const wobble = (hz, depth) => {                    // a smooth random curve, round the loop
+      const e = new Float32Array(N);
+      for (let i = 0; i < N; i++) e[i] = Math.random() * 2 - 1;
+      ambLP(e, N, hz, sr); ambLP(e, N, hz, sr);
+      let s = 0; for (let i = 0; i < N; i++) s += e[i] * e[i];
+      const k = depth / Math.sqrt(s / N || 1);
+      for (let i = 0; i < N; i++) e[i] = Math.exp(e[i] * k);
+      return e;
+    };
+    const flutter = wobble(9, .4), swell = wobble(.9, .35);
+    for (let i = 0; i < N; i++) y[i] = (Math.random() * 2 - 1) * .6;
+    for (let j = 0, n = Math.floor(N / sr * 1800); j < n; j++) ambTick(y, N, Math.floor(Math.random() * N), Math.floor((.0003 + Math.random() * .0007) * sr), .25 + Math.random() * .2);
+    for (let i = 0; i < N; i++) y[i] *= flutter[i] * swell[i];
+    ambHP(y, N, 800, sr); ambHP(y, N, 800, sr);
+    ambLP(y, N, 5000, sr); ambLP(y, N, 5000, sr);
   },
   // rain: a soft wash, and drops, each a tick, some with a little ring (a leaf, a puddle)
   rain(y, N, sr) {
@@ -212,7 +219,7 @@ SND.tick(dt => {
   const wind = (P.wind ?? .4) * (G.wind || 1) * AMB.gust * (snow ? .6 : fog ? .5 : 1) * (indoor ? .7 : 1);
   ambSet('wind', .12 * wind, Math.sin(now * .07) * .4, 260 + 240 * AMB.gust);
   const bare = {winter: .35, autumn: 1.15}[season] ?? 1;       // dry autumn leaves rattle; winter branches are bare
-  ambSet('leaves', .34 * (P.leaves ?? .3) * bare * Math.max(0, AMB.gust - .45) ** 1.2 * (G.wind || 1) * (snow ? .3 : 1), Math.sin(now * .11 + 1) * .5);
+  ambSet('leaves', .12 * (P.leaves ?? .3) * bare * Math.max(0, AMB.gust - .45) ** 1.2 * (G.wind || 1) * (snow ? .3 : 1), Math.sin(now * .11 + 1) * .5);
   ambSet('rain', .13 * rain, 0);
   ambSet('rainBody', .018 * rain, 0);
   ambSet('city', .12, 0);
