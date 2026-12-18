@@ -67,14 +67,33 @@ Object.assign(ITEMS, {
   fireopal: {name: 'Fire opal', plural: 'Fire opals', kind: 'mine', icon: 'm_fireopal', note: 'From the Ember Deep. It flickers like a hearth.'},
   frostpearl: {name: 'Frost pearl', plural: 'Frost pearls', kind: 'mine', icon: 'm_frostpearl', note: 'From the Frost Vaults. Always cold, never melts.'},
   starshard: {name: 'Star shard', plural: 'Star shards', kind: 'mine', icon: 'm_starshard', note: 'Only found in the Deep. Nobody knows how it got down there.'},
+  // what plain rocks give up
+  stone: {name: 'Stone', plural: 'Stone', kind: 'mine', icon: 'm_stone', note: 'Good solid stone. Every builder in the valley wants more of it.'},
+  coal: {name: 'Coal', plural: 'Coal', kind: 'mine', icon: 'm_coal', note: 'A black, dusty lump. Rook\'s forge will burn it, one day.'},
+  glowcap: {name: 'Glowcap', plural: 'Glowcaps', kind: 'mine', icon: 'm_glowcap', note: 'A pale mushroom that glows softly in the dark. It grows at the foot of cave rocks.'},
+  geode: {name: 'Geode', plural: 'Geodes', kind: 'mine', icon: 'm_geode', note: 'A round, heavy rock that rattles when you shake it. Crack it open to see what\'s inside.'},
+  fernfossil: {name: 'Fern fossil', plural: 'Fern fossils', kind: 'mine', icon: 'm_fernfossil', note: 'A fern pressed into stone, older than anything in the valley.'},
+  shellfossil: {name: 'Spiral shell', plural: 'Spiral shells', kind: 'mine', icon: 'm_shellfossil', note: 'A shell turned to stone. All of this was under the sea, once.'},
+  fishfossil: {name: 'Fish fossil', plural: 'Fish fossils', kind: 'mine', icon: 'm_fishfossil', note: 'A little fish in stone, every bone still in place.'},
 });
 // where each comes from, for its card in the bag
+const MN_WHERE = {
+  stone: 'Plain rocks anywhere in the mine, under Mistpine Ridge. The bigger the rock, the more.',
+  coal: 'Plain rocks, most of all in the Old Workings and the Ember Deep.',
+  glowcap: 'At the foot of rocks in the Mossy Hollows and the Crystal Caves. Break the rock and it\'s yours.',
+  geode: 'Plain rocks on any floor. What\'s inside depends on how deep you\'ve been.',
+  fernfossil: 'Now and then in plain rocks in the Mossy Hollows.',
+  shellfossil: 'Now and then in plain rocks in the Old Workings and the Crystal Caves.',
+  fishfossil: 'Now and then in plain rocks in the Ember Deep and the Frost Vaults.',
+};
 function mnWhere(item) {
-  if (item === 'starshard') return 'Gem rocks in the Deep, below floor 50.';
+  if (MN_WHERE[item]) return MN_WHERE[item];
+  if (item === 'starshard') return 'Gem rocks in the Deep, below floor 50, and once in a long while a geode.';
   const d = MN_DEPTHS.findIndex(D => D.ore === item || D.gem === item);
   return `${d >= 0 && MN_DEPTHS[d].gem === item ? 'Gem' : 'Sparkly'} rocks in ${d >= 0 ? MN_DEPTHS[d].name.replace(/^The /, 'the ') : 'the mine'}, floors ${d * 10 || 1} to ${d * 10 + 9}, under Mistpine Ridge.`;
 }
-Object.assign(SELL, {copper: 5, iron: 10, silver: 18, gold: 30, moonsteel: 50, quartz: 12, amber: 25, amethyst: 40, fireopal: 70, frostpearl: 90, starshard: 150});
+Object.assign(SELL, {copper: 5, iron: 10, silver: 18, gold: 30, moonsteel: 50, quartz: 12, amber: 25, amethyst: 40, fireopal: 70, frostpearl: 90, starshard: 150,
+  stone: 1, coal: 4, glowcap: 8, geode: 10, fernfossil: 40, shellfossil: 55, fishfossil: 75});
 KINDS.splice(KINDS.findIndex(k => k[0] === 'keep'), 0, ['mine', 'From the mine']);
 
 const mineS = () => save.mine || (save.mine = {pick: 0, deepest: 0, landings: [], seen: {}});
@@ -190,10 +209,28 @@ function mnBuild(n, seed) {
   let TW, TH, tiles, rope, ladderAt = -1, things = [];
   const rocks = new Map();
   const hpOf = extra => Math.max(1, Math.min(5, 2 + Math.floor(depth / 2) + Math.min(round, 2) - pick + extra));
+  // which shape: by the depth's odds, from those that suit
+  const odds = MN_SHAPE_ODDS[depth];
+  const pickShape = names => {
+    let t = R() * names.reduce((a, n) => a + odds[MN_SHAPE_NAMES.indexOf(n)], 0);
+    for (const n of names) if ((t -= odds[MN_SHAPE_NAMES.indexOf(n)]) < 0) return n;
+    return names[0];
+  };
+  // which stone: it changes in patches across a floor, the first kind most of all
+  const s5 = seed % 99991;
+  const patch = (tx, ty) => {
+    const X = tx / 4, Y = ty / 4, x0 = Math.floor(X), y0 = Math.floor(Y), fx = X - x0, fy = Y - y0, h = (a, b) => mnHash(a, b, s5);
+    const v = h(x0, y0) * (1 - fx) * (1 - fy) + h(x0 + 1, y0) * fx * (1 - fy) + h(x0, y0 + 1) * (1 - fx) * fy + h(x0 + 1, y0 + 1) * fx * fy;
+    return v < .45 ? 0 : v < .68 ? 1 : 2;
+  };
   const rock = (i, kind, item) => {
-    const tier = kind === 'ore' ? depth : 0;
-    const hp = hpOf(kind === 'stone' ? 0 : kind === 'ore' ? 1 : 2);
-    rocks.set(i, {i, tx: i % TW, ty: Math.floor(i / TW), kind, item, tier, hp, max: hp, v: Math.floor(R() * 3), shake: -9, ladder: false});
+    const tx = i % TW, ty = Math.floor(i / TW), tier = kind === 'ore' ? depth : 0;
+    const shape = pickShape(kind === 'gem' ? MN_WIDE : kind === 'ore' ? MN_SHAPE_NAMES.filter(n => MN_SHAPES[n].size) : MN_SHAPE_NAMES);
+    const stone = patch(tx, ty), S = MN_STONES[depth][stone], size = MN_SHAPES[shape].size;
+    const look = {shape, stone, cap: !!S[5] && R() < S[6], mush: 0, seed: Math.floor(R() * 4)};
+    if (kind === 'stone' && (depth === 0 || depth === 2) && R() < (depth ? .05 : .1)) look.mush = R() < .5 ? 1 : 2;
+    const hp = hpOf(kind === 'stone' ? size - 1 : kind === 'ore' ? 1 : 2);
+    rocks.set(i, {i, tx, ty, kind, item, tier, hp, max: hp, look, size, shake: -9, ladder: false});
   };
   if (landing) {
     TW = MN_LANDING[0].length; TH = MN_LANDING.length;
@@ -275,114 +312,229 @@ function mnBuild(n, seed) {
           hint: landing, open: landing, sniffed: false};
 }
 
-// ------------------------------------------------------------------ the placeholder art
-// Small grids, one letter a colour, like the rest of the game's pixel art.
-const MN_ROCKS = [
-  ['....kkkkk.....',
-   '..kkLLLBBkk...',
-   '.kLLBBBBBBBk..',
-   '.kLBBBBBBBBbk.',
-   'kLBBBBBBBBBbbk',
-   'kBBBBBBBBBBbbk',
-   'kBBBBBBBBBbbbk',
-   'kbBBBBBBBbbbdk',
-   '.kbBBBBBbbbbk.',
-   '.kdbbbbbbbbdk.',
-   '..kkdddddddk..',
-   '....kkkkkkk...'],
-  ['..............',
-   '...kkkkkkk....',
-   '..kLLLBBBBkk..',
-   '.kLBBBBBBBBbk.',
-   'kLBBBBBBBBBbbk',
-   'kBBBBBBBBBBbbk',
-   'kbBBBBBBBBbbbk',
-   'kbbBBBBBBbbbdk',
-   '.kdbbbbbbbbdk.',
-   '..kkdddddddk..',
-   '....kkkkkkk...',
-   '..............'],
-  ['.....kkkk.....',
-   '...kkLLBBkk...',
-   '..kLLBBBBBbk..',
-   '.kLBBBBBBBbbk.',
-   '.kLBBkBBBBbbk.',
-   'kLBBBBkBBBbbbk',
-   'kBBBBBkBBBbbbk',
-   'kbBBBBBkBbbbdk',
-   'kbbBBBBkbbbbdk',
-   '.kdbbbbbbbbdk.',
-   '..kkdddddddk..',
-   '....kkkkkkk...'],
+// ------------------------------------------------------------------ the rocks
+// Eight shapes (k outline, L light, B stone, b shade, d shadow; lit from the top
+// left), each drawn in one of three kinds of stone a depth, with a few specks so no
+// two look the same. Small ones break quicker, big ones take longer and give more.
+const MN_SHAPES = {
+  round: {size: 1, rows: [
+    '....kkkkk.....',
+    '..kkLLLBBkk...',
+    '.kLLBBBBBBBk..',
+    '.kLBBBBBBBBbk.',
+    'kLBBBBBBBBBbbk',
+    'kBBBBBBBBBBbbk',
+    'kBBBBBBBBBbbbk',
+    'kbBBBBBBBbbbdk',
+    '.kbBBBBBbbbbk.',
+    '.kdbbbbbbbbdk.',
+    '..kkdddddddk..',
+    '....kkkkkkk...']},
+  low: {size: 1, rows: [
+    '...kkkkkkk....',
+    '..kLLLBBBBkk..',
+    '.kLBBBBBBBBbk.',
+    'kLBBBBBBBBBbbk',
+    'kBBBBBBBBBBbbk',
+    'kbBBBBBBBBbbbk',
+    'kbbBBBBBBbbbdk',
+    '.kdbbbbbbbbdk.',
+    '..kkdddddddk..',
+    '....kkkkkkk...']},
+  cracked: {size: 1, rows: [
+    '.....kkkk.....',
+    '...kkLLBBkk...',
+    '..kLLBBBBBbk..',
+    '.kLBBBBBBBbbk.',
+    '.kLBBkBBBBbbk.',
+    'kLBBBBkBBBbbbk',
+    'kBBBBBkBBBbbbk',
+    'kbBBBBBkBbbbdk',
+    'kbbBBBBkbbbbdk',
+    '.kdbbbbbbbbdk.',
+    '..kkdddddddk..',
+    '....kkkkkkk...']},
+  layered: {size: 1, rows: [
+    '...kkkkkkkk...',
+    '..kLLLBBBBBkk.',
+    '.kLBBBBBBBBbbk',
+    '.kbbbbbbbbbbdk',
+    'kLBBBBBBBBBbbk',
+    'kBBBBBBBBBbbdk',
+    'kbbbbbbbbbbbdk',
+    'kBBBBBBBBBbbdk',
+    'kdbbbbbbbbbddk',
+    '.kkkkkkkkkkkk.']},
+  tall: {size: 2, rows: [
+    '.....kkk....',
+    '....kLBbk...',
+    '....kLBbk...',
+    '...kLBBbk...',
+    '...kLBBbbk..',
+    '..kLBBBBbk..',
+    '..kLBBBBbbk.',
+    '..kLBBBBbbk.',
+    '.kLBBBBBBbk.',
+    '.kLBBBBBBbbk',
+    'kLBBBBBBBbbk',
+    'kBBBBBBBBbbk',
+    'kbBBBBBBbbdk',
+    '.kdbbbbbbddk',
+    '..kkkkkkkkk.']},
+  pair: {size: 2, rows: [
+    '..kkkkk.......',
+    '.kLLBBBkk.....',
+    'kLBBBBBBbk....',
+    'kLBBBBBBbbk...',
+    'kBBBBBBBbbk...',
+    'kBBBBBBbbbdk..',
+    'kbBBBBBbkkkkk.',
+    'kbBBBBbkLLBBbk',
+    'kdbBBbkLBBBBbk',
+    '.kdbbbkBBBBbbk',
+    '..kkddkbbbbddk',
+    '....kkkkkkkkk.']},
+  pebbles: {size: 0, rows: [
+    '...kkkk.......',
+    '..kLLBbk......',
+    '.kLBBBbbk.kkk.',
+    '.kBBBBbbkkLBbk',
+    '.kbBBbbdkLBBbk',
+    'kkkdddkkBBBbdk',
+    'kLBbk.kdbbbddk',
+    'kbbdk..kkkkkk.',
+    '.kkk..........']},
+  small: {size: 0, rows: [
+    '...kkkk...',
+    '.kkLLBBkk.',
+    'kLLBBBBbbk',
+    'kLBBBBBbbk',
+    'kBBBBBbbdk',
+    'kbBBBbbbdk',
+    '.kddddddk.',
+    '..kkkkkk..']},
+};
+const MN_SHAPE_NAMES = Object.keys(MN_SHAPES);
+const MN_WIDE = ['round', 'low', 'cracked', 'layered', 'pair'];     // wide enough on top for a gem's crystals
+// three kinds of stone in each depth: outline, light, stone, shade, shadow, and what settles on top
+const MN_STONES = [
+  [['#33282f', '#c3bcb0', '#9d968c', '#7c756d', '#625c56', 'moss', .3],
+   ['#2e2a2c', '#b4b9a0', '#8e947d', '#727863', '#5a5f4f', 'moss', 1],
+   ['#3a2e2c', '#d6ccb6', '#b3a78f', '#938873', '#776d5c']],
+  [['#33272a', '#c5b7a1', '#a0927f', '#807463', '#665c4f'],
+   ['#33231f', '#c8957a', '#a3705a', '#845a4a', '#68463b'],
+   ['#26232a', '#95919a', '#75717a', '#5d5a63', '#48464e']],
+  [['#2b2238', '#cdbde6', '#a593c4', '#8371a3', '#675785'],
+   ['#1c2a2c', '#b0d6cf', '#84b3ab', '#66928b', '#4f746f'],
+   ['#2f2a38', '#f4f2f7', '#d6d1df', '#b3adc0', '#938ca3']],
+  [['#30201f', '#c5a79d', '#a08680', '#80665f', '#664f4a'],
+   ['#1f1718', '#857472', '#625554', '#4e4344', '#3d3435'],
+   ['#33241a', '#d4ae7e', '#b08b5e', '#8f6f4a', '#73583a']],
+  [['#262c38', '#d3dde7', '#a6b2be', '#86929f', '#6b7682', 'snow', .3],
+   ['#15181f', '#7d879b', '#596276', '#474e60', '#373d4c'],
+   ['#2a3240', '#f4f8fc', '#dbe4ee', '#bcc8d6', '#9aa8b8', 'snow', 1]],
 ];
-// where the ore shows in a rock (o: dark, O: bright), and a gem's crystal
-const MN_FLECKS = [
-  '..............',
-  '..............',
-  '.....O........',
-  '....oO.....O..',
-  '...........o..',
-  '..O...........',
-  '..o.....Oo....',
-  '........o.....',
-  '....O.........',
-  '....o.........',
-  '..............',
-  '..............',
+// how often each shape turns up, depth by depth (round, low, cracked, layered, tall, pair, pebbles, small)
+const MN_SHAPE_ODDS = [
+  [18, 14, 8, 8, 8, 12, 16, 16],
+  [12, 12, 10, 22, 8, 12, 12, 12],
+  [14, 10, 8, 8, 22, 12, 12, 14],
+  [16, 12, 16, 10, 10, 12, 12, 12],
+  [20, 16, 8, 10, 10, 12, 12, 12],
 ];
-const MN_CRYSTAL = [
-  '.......k......',
-  '......kOk.....',
-  '.....kOOok....',
-  '....kOOOok....',
-  '....kOOoo.....',
-  '..............',
-];
-const MN_MOSS = [
-  '....MMM.......',
-  '..MMMMMMM.....',
-  '.MM.M..M......',
-  '.M............',
+const MN_CAPS = {moss: ['#87a168', '#6a8650'], snow: ['#f6faff', '#dbe6f2']};
+// a glowcap growing at the foot of a rock: break it and the glowcap's yours
+const MN_MUSH = ['.kkk.', 'kRrrk', '.kSk.', '..k..'];
+const MN_MUSH_PAL = {k: '#33402e', R: '#e2fbd2', r: '#9fd48a', S: '#efe8d8'};
+// the ore showing in a rock: one big chunk, a smaller one and a glint, never side by side
+const MN_NUGGET = {copper: ['#ffc896', '#e0864a', '#9e4e28'], iron: ['#eef0f4', '#b8704f', '#74402e'], silver: ['#ffffff', '#d6dee9', '#8a97ad'],
+  gold: ['#fff4a8', '#f0be3c', '#a2721a'], moonsteel: ['#f2f6ff', '#93b2ff', '#4860bc']};
+const MN_GLYPH = {big: ['.kkk.', 'kOOok', 'koqqk', '.kkk.'], tall: ['.k.', 'kOk', 'kqk', '.k.'], dot: ['Ok']};
+// a fire opal doesn't grow crystals: it shows as a glossy oval in the stone, flecked like its bag icon
+const MN_OPAL = ['.kkkkk.', 'kWOOOok', 'kOOyOok', 'kOoOrok', '.kkkkk.'];
+const MN_OPAL_PAL = {W: '#fff0dc', O: '#ff8056', o: '#ce4e38', y: '#ff5c8c', r: '#ffd678'};
+// a gem's crystals, standing up out of the top of the rock
+const MN_CLUSTER = [
+  '....k......',
+  '...kOk.....',
+  '...kOqk....',
+  '.k.kOoqk...',
+  'kOkkOoqk.k.',
+  'kOqkOoqkkOk',
+  'kOqkOoqkOqk',
 ];
 
 const mnRGB = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mnHex = (h, k) => '#' + mnRGB(h).map(v => Math.max(0, Math.min(255, Math.round(v * k))).toString(16).padStart(2, '0')).join('');
 function mnGrid(rows, pal, w, h, ox = 0, oy = 0, g = null) {
   const c = g ? null : document.createElement('canvas');
   if (c) { c.width = w; c.height = h; g = c.getContext('2d'); }
   rows.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.' && pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(ox + x, oy + y, 1, 1); } }));
   return c;
 }
-const MN_ART = {};
-// the rocks for a depth, each kind and each look; a rock in the Deep is a shade darker
-function mnArt(depth, round) {
-  const key = depth + ':' + Math.min(round, 2);
-  if (MN_ART[key]) return MN_ART[key];
-  const D = MN_DEPTHS[depth], k = 1 - Math.min(round, 2) * .1;
-  const shade = h => '#' + mnRGB(h).map(v => Math.round(v * k).toString(16).padStart(2, '0')).join('');
-  const pal = Object.fromEntries(Object.entries(D.rock).map(([c, h]) => [c, c === 'M' ? h : shade(h)]));
-  const art = {rocks: [], hole: null, rope: null};
-  for (const rows of MN_ROCKS) {
-    const c = mnGrid(rows, pal, 14, 12);
-    if (depth === 0 || depth === 4) mnGrid(MN_MOSS, {M: pal.M}, 14, 4, 0, rows[0][5] === 'k' ? 1 : 2, c.getContext('2d'));   // moss, or snow, on top
-    art.rocks.push(c);
+// the colours of a rock's stone (a shade darker in the Deep)
+function mnStone(depth, round, stone) {
+  const s = MN_STONES[depth][stone], k = 1 - Math.min(round, 2) * .1;
+  return {k: mnHex(s[0], k), L: mnHex(s[1], k), B: mnHex(s[2], k), b: mnHex(s[3], k), d: mnHex(s[4], k), cap: s[5], capOdds: s[6] || 0};
+}
+// a rock's picture, made once and kept: its shape and stone, specks, moss or snow,
+// a glowcap, and the ore or crystals that say there's something in it
+const MN_ROCK_ART = new Map();
+function mnRockArt(depth, round, r) {
+  const L = r.look, key = [depth, Math.min(round, 2), L.shape, L.stone, L.cap ? 1 : 0, L.mush, L.seed, r.kind, r.item || ''].join(':');
+  let c = MN_ROCK_ART.get(key);
+  if (c) return c;
+  const rows = MN_SHAPES[L.shape].rows, w = rows[0].length, h = rows.length, P = mnStone(depth, round, L.stone);
+  const g = rows.map(row => [...row].map(ch => ch === '.' ? null : P[ch]));
+  const body = (x, y) => y >= 0 && y < h && x >= 0 && x < w && 'LBbd'.includes(rows[y][x]);
+  const inside = (x, y) => body(x, y) && body(x + 1, y) && body(x - 1, y) && body(x, y + 1) && body(x, y - 1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {             // specks
+    if (rows[y][x] !== 'B' || !inside(x, y)) continue;
+    const v = mnHash(x, y, L.seed * 31 + 7);
+    if (v < .07) g[y][x] = P.b; else if (v < .1) g[y][x] = P.L;
   }
-  art.ore = {}; art.gem = {};
-  for (const item of [D.ore, D.gem, 'starshard']) {
-    const [o, O] = MN_ORE[item];
-    art.ore[item] = art.rocks.map((r, v) => {
-      const c = document.createElement('canvas'); c.width = 14; c.height = 12;
-      const g = c.getContext('2d'); g.drawImage(r, 0, 0);
-      mnGrid(MN_FLECKS.map(row => v === 1 ? row.slice(1) + '.' : row), {o, O}, 14, 12, 0, v === 1 ? 1 : 0, g);
-      return c;
-    });
-    art.gem[item] = art.rocks.map(r => {
-      const c = document.createElement('canvas'); c.width = 14; c.height = 16;
-      const g = c.getContext('2d'); g.drawImage(r, 0, 4);
-      mnGrid(MN_CRYSTAL, {k: pal.k, o, O}, 14, 6, 0, 0, g);
-      return c;
-    });
+  if (L.cap) {                                                           // moss or snow along the top
+    const [c1, c2] = MN_CAPS[P.cap];
+    for (let x = 0; x < w; x++) {
+      let top = 0;
+      while (top < h && rows[top][x] === '.') top++;
+      if (top >= h || top > h * .45) continue;
+      const deep = 1 + (mnHash(x, 3, L.seed) < .55) + (P.cap === 'snow' && mnHash(x, 5, L.seed) < .3);
+      for (let y = top + 1; y < Math.min(h, top + 1 + deep); y++) if (body(x, y)) g[y][x] = y === top + 1 ? c1 : c2;
+    }
   }
-  return (MN_ART[key] = art);
+  if (r.kind === 'ore') {                                                // chunks of ore
+    const [O, o, q] = MN_NUGGET[r.item] || MN_NUGGET.copper, pal = {k: P.k, O, o, q}, got = [];
+    const fits = (gl, x, y) => gl.every((row, dy) => [...row].every((ch, dx) => ch === '.' ||
+      (body(x + dx, y + dy) && ('Ooq'.includes(ch) ? inside(x + dx, y + dy) : true))));
+    for (const name of MN_SHAPES[L.shape].size === 2 || L.shape === 'round' || L.shape === 'cracked' ? ['big', 'tall', 'dot'] : ['big', 'dot']) {
+      const gl = MN_GLYPH[name], gw = gl[0].length, gh = gl.length, spots = [];
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (fits(gl, x, y)) spots.push([x, y, mnHash(x, y, L.seed * 13 + got.length)]);
+      spots.sort((a, b) => a[2] - b[2]);
+      for (const [x, y] of spots) {
+        const cx = x + gw / 2, cy = y + gh / 2;
+        if (!got.every(([a, b]) => Math.abs(cy - b) >= 2.5 && (Math.abs(cx - a) >= 3.5 || Math.abs(cy - b) >= 3.5))) continue;
+        got.push([cx, cy]);
+        gl.forEach((row, dy) => [...row].forEach((ch, dx) => { if (ch !== '.') g[y + dy][x + dx] = pal[ch]; }));
+        break;
+      }
+    }
+  }
+  if (L.mush) {                                                          // a glowcap at its foot
+    const ox = L.mush === 1 ? 0 : w - 5, oy = h - 4;
+    MN_MUSH.forEach((row, dy) => [...row].forEach((ch, dx) => { if (ch !== '.') g[oy + dy][ox + dx] = MN_MUSH_PAL[ch]; }));
+  }
+  const opal = r.item === 'fireopal', gem = r.kind === 'gem' && !opal, top = gem ? 4 : 0;
+  c = document.createElement('canvas'); c.width = w; c.height = h + top;
+  const x2 = c.getContext('2d');
+  g.forEach((row, y) => row.forEach((col, x) => { if (col) { x2.fillStyle = col; x2.fillRect(x, y + top, 1, 1); } }));
+  if (gem) {                                                             // crystals standing up out of it
+    const [o, O] = MN_ORE[r.item];
+    mnGrid(MN_CLUSTER, {k: P.k, O, o, q: mnHex(o, .62)}, w, h + top, Math.floor((w - 11) / 2), 1, x2);
+  }
+  if (opal) mnGrid(MN_OPAL, {k: P.k, ...MN_OPAL_PAL}, w, h, Math.floor((w - 7) / 2), Math.max(1, Math.floor(h / 2) - 3), x2);   // opal sits in a seam, polished
+  MN_ROCK_ART.set(key, c);
+  return c;
 }
 // the props at a landing, and the rope (the same in every depth)
 const MN_PROPS = (() => {
@@ -766,7 +918,7 @@ function mnBreak(m, r) {
   const R = Math.random;
   if (r.kind === 'ore') { const n = 1 + (R() < .5) + (R() < .15); mnFind(r.item, n, cx, cy); }
   else if (r.kind === 'gem') mnFind(r.item, 1, cx, cy);
-  else if (!r.ladder && R() < .07 && (mineS().pick || 0) >= m.depth) mnFind(MN_DEPTHS[m.depth].ore, 1, cx, cy);    // now and then a bit of ore in plain stone
+  else mnLoot(m, r, cx, cy);
   if (r.ladder) {
     m.open = true;
     mnPaintHole(m, m.ground.getContext('2d'));
@@ -787,18 +939,76 @@ function mnReveal(m) {
   const [x, y] = mnCentre(m, m.ladderAt);
   if (inView(x, y, -10)) mnFX('twinkle', {x, y});
 }
+// What a plain rock gives: a little stone (more from a big one), its glowcap if one
+// grows there, and now and then one thing more, from its depth's table. Ore only
+// comes out once her pickaxe is good enough for that depth.
+const MN_LOOT = [
+  {glowcap: 4, coal: 6, geode: 4, fernfossil: 1, ore: 5, gem: 1},           // the Mossy Hollows
+  {coal: 14, coins: 8, geode: 5, shellfossil: 1, ore: 5, gem: 1},           // the Old Workings: old miners dropped things
+  {geode: 9, glowcap: 2, coal: 6, shellfossil: 1, ore: 5, gem: 1},          // the Crystal Caves
+  {coal: 16, geode: 6, coins: 4, fishfossil: 1, ore: 5, gem: .8},           // the Ember Deep
+  {geode: 8, coal: 6, fishfossil: 1, ore: 5, gem: .8, glowcap: 3},          // the Frost Vaults
+];
+function mnRoll(T, R = Math.random) {
+  let k = R() * Object.values(T).reduce((a, b) => a + b, 0);
+  for (const [w, v] of Object.entries(T)) if ((k -= v) < 0) return w;
+  return Object.keys(T)[0];
+}
+function mnLoot(m, r, cx, cy, R = Math.random) {
+  const got = [], stone = r.size === 2 ? 1 + (R() < .4) : R() < (r.size ? .5 : .3) ? 1 : 0;
+  if (stone) got.push(['stone', stone]);
+  if (r.look.mush) got.push(['glowcap', 1]);
+  const T = {none: m.round ? 42 : 60, ...MN_LOOT[m.depth]};
+  if (m.round) T.starshard = .4;
+  if ((mineS().pick || 0) < m.depth) delete T.ore;
+  const w = mnRoll(T, R);
+  if (w === 'coins') { const n = 2 + Math.floor(R() * 5) + m.depth * 2; coins(n, cx, cy - 6); mnFX('coins', {x: cx, y: cy}); got.push(['coins', n]); }
+  else if (w !== 'none') got.push([w === 'ore' ? MN_DEPTHS[m.depth].ore : w === 'gem' ? MN_DEPTHS[m.depth].gem : w, 1]);
+  got.forEach(([item, n], j) => item !== 'coins' && mnFind(item, n, cx + (j % 2 ? 4 : -2) * Math.min(j, 1), cy - j * 3));
+  return got;
+}
 function mnFind(item, n, x, y) {
   gain(item, n, x, y - 6);
   const S = mineS();
   if (!S.seen[item]) { S.seen[item] = 1; persist(); setTimeoutGame(() => toast(`New: ${ITEMS[item].name.toLowerCase()}`, ITEMS[item].note, ITEMS[item].icon), .9); }
 }
 function mnChips(m, r, n, sparks) {
-  const D = MN_DEPTHS[m.depth], cols = sparks ? ['#fff4c8', '#ffd98a'] : [D.rock.L, D.rock.B, D.rock.b, D.rock.d];
+  const P = mnStone(m.depth, m.round, r.look.stone), cols = sparks ? ['#fff4c8', '#ffd98a'] : [P.L, P.B, P.b, P.d];
   if (r.kind !== 'stone' && !sparks) cols.push(...MN_ORE[r.item]);
   const cx = r.tx * MN_T + 8, cy = r.ty * MN_T + 8;
   for (let k = 0; k < n; k++) MN.chips.push({x: cx + (Math.random() - .5) * 8, y: cy + (Math.random() - .5) * 6, vx: (Math.random() - .5) * 60, vy: -20 - Math.random() * 40,
     floor: cy + 4 + Math.random() * 6, t: 0, life: .5 + Math.random() * .5, c: cols[k % cols.length]});
 }
+
+// ------------------------------------------------------------------ cracking a geode, from the bag
+// What's inside depends on the deepest floor she's reached: quartz and copper from the
+// start, then each depth's gem as she gets there, and a star shard once in a long while.
+const MN_GEODE = [['quartz', 30, 0], ['copper', 15, 0], ['amber', 20, 10], ['amethyst', 15, 20], ['fireopal', 8, 30], ['frostpearl', 6, 40], ['starshard', 1, 50]];
+function mnOpenGeode() {
+  if (!has('geode')) return;
+  take('geode', 1);
+  const S = mineS(), T = Object.fromEntries(MN_GEODE.filter(g => (S.deepest || 0) >= g[2]).map(g => [g[0], g[1]]));
+  const item = mnRoll(T), I = ITEMS[item], fresh = !S.seen[item];
+  S.seen[item] = 1;
+  gain(item, 1, witch.x, witch.y - 26);
+  mnFX('crumble', {x: witch.x, y: witch.y});
+  setTimeoutGame(() => mnFX('sparkle', {x: witch.x, y: witch.y}), .25);
+  hearts.push({x: witch.x, y: witch.y - 34, t: G.t});
+  openBag(has('geode') ? 'geode' : item);
+  toast(fresh ? `New: ${I.name.toLowerCase()}` : `Inside: ${I.name.toLowerCase()}`, fresh ? I.note : 'It cracked clean in two, and there it was.', I.icon);
+  return item;
+}
+const _itemDetailMine = itemDetail;
+itemDetail = function (item) {
+  const html = _itemDetailMine(item);
+  return item === 'geode' && has('geode') ? html.replace(/<\/div><\/div>$/, '<p class="acts"><button class="btn sm" data-crack="1">Crack one open</button></p></div></div>') : html;
+};
+const _openBagMine = openBag;
+openBag = function (sel) {
+  _openBagMine(sel);
+  const b = $('#sheet-body') && $('#sheet-body').querySelector('[data-crack]');
+  if (b) b.addEventListener('click', e => { e.stopPropagation(); mnOpenGeode(); });
+};
 
 // ------------------------------------------------------------------ the pups
 // Pika noses her way to the ladder's rock and gives a little "!"; Yuuki finds no soft earth (yet)
@@ -855,17 +1065,17 @@ function mineTick(dt) {
 function mineItems(items, t) {
   const m = mm();
   if (!m) return;
-  const A = mnArt(m.depth, m.round), cx = cam.x, cy = cam.y;
+  const cx = cam.x, cy = cam.y;
   for (const r of m.rocks.values()) {
     const x = r.tx * MN_T, y = r.ty * MN_T;
     if (x > cx + VW + 4 || x + 16 < cx - 4 || y > cy + VH + 20 || y + 16 < cy - 20) continue;
     items.push([y + 14, () => {
       const age = G.t - r.shake, sh = age < .14 ? Math.round(Math.sin(age * 90) * (r.hp > 0 ? 1 : 0)) : 0;
-      const img = r.kind === 'ore' ? A.ore[r.item][r.v] : r.kind === 'gem' ? A.gem[r.item][r.v] : A.rocks[r.v];
-      footShadow(x + 8, y + 14, 6, 1.6, 0, .22);
-      ctx.drawImage(img, q(x + 1 + sh), q(y + 16 - img.height - 1));
+      const img = mnRockArt(m.depth, m.round, r);
+      footShadow(x + 8, y + 14, Math.min(7, img.width / 2 - 1), 1.6, 0, .22);
+      ctx.drawImage(img, q(x + 8 - Math.floor(img.width / 2) + sh), q(y + 16 - img.height - 1));
       if (r.kind !== 'stone' && ((t + r.i * .37) % 2.6) < .5) drawSparkle(x + 4 + (r.i * 5) % 7, y + 6 + (r.kind === 'gem' ? -3 : (r.i * 3) % 4), t * .9);
-      if (r.ladder && m.hint) mnCrack(x, y, t);
+      if (r.ladder && m.hint) mnCrack(x, y, t, r);
       if (r.hp < r.max) mnCracks(x, y, r);
     }]);
   }
@@ -885,26 +1095,32 @@ function mineItems(items, t) {
   if (MN.swing) items.push([witch.y + (MN.swing.dir === 'up' ? -.1 : .1), () => mnPick(MN.swing, t)]);
 }
 // the crack of light on the ladder's rock: a thin bright seam, breathing
-function mnCrack(x, y, t) {
-  const a = .72 + .28 * Math.sin(t * 3.2);
-  const seam = [[8, 4], [8, 5], [7, 6], [7, 7], [8, 8], [9, 9], [9, 10], [8, 11], [8, 12]];
+function mnCrack(x, y, t, r) {
+  const rows = MN_SHAPES[r.look.shape].rows, w = rows[0].length, h = rows.length, ox = x + 8 - Math.floor(w / 2), oy = y + 15 - h;
+  const a = .72 + .28 * Math.sin(t * 3.2), mid = Math.floor(w / 2), jog = [0, 0, -1, -1, 0, 1, 1, 0, 0, -1, 0, 1];
+  const seam = [];
+  for (let yy = 2; yy < h - 2; yy++) { const xx = mid + jog[yy % jog.length]; if ('LBbd'.includes(rows[yy][xx])) seam.push([xx, yy]); }
   ctx.globalAlpha = .7 * a; ctx.fillStyle = '#ffb44a';                          // warm light either side
-  for (const [dx, dy] of seam) { ctx.fillRect(q(x + dx - 1), q(y + dy), 1, 1); ctx.fillRect(q(x + dx + 1), q(y + dy), 1, 1); }
+  for (const [dx, dy] of seam) { ctx.fillRect(q(ox + dx - 1), q(oy + dy), 1, 1); ctx.fillRect(q(ox + dx + 1), q(oy + dy), 1, 1); }
   ctx.globalAlpha = a; ctx.fillStyle = '#fffbe6';                               // and a white-hot core
-  for (const [dx, dy] of seam) ctx.fillRect(q(x + dx), q(y + dy), 1, 1);
+  for (const [dx, dy] of seam) ctx.fillRect(q(ox + dx), q(oy + dy), 1, 1);
   for (let k = 0; k < 3; k++) {                                                 // flecks of light drifting up out of it
     const u = (t * .55 + k / 3) % 1;
     ctx.globalAlpha = (1 - u) * .9; ctx.fillStyle = k ? '#ffe2a0' : '#fffbe6';
-    ctx.fillRect(q(x + 8 + Math.sin(u * 6 + k * 2) * 2.5), q(y + 4 - u * 12), 1, 1);
+    ctx.fillRect(q(ox + mid + Math.sin(u * 6 + k * 2) * 2.5), q(oy + 1 - u * 12), 1, 1);
   }
   ctx.globalAlpha = 1;
 }
-// a broken-in look as it takes hits
+// a broken-in look as it takes hits, only ever on the stone itself
 function mnCracks(x, y, r) {
+  const rows = MN_SHAPES[r.look.shape].rows, w = rows[0].length, h = rows.length, ox = x + 8 - Math.floor(w / 2), oy = y + 15 - h;
   const k = 1 - r.hp / r.max;
   ctx.fillStyle = 'rgba(40,28,36,.75)';
-  const pts = [[5, 5], [6, 6], [6, 7], [7, 8], [9, 4], [10, 5], [4, 9], [3, 10], [8, 9], [9, 10]];
-  for (let i = 0; i < Math.round(pts.length * k); i++) ctx.fillRect(q(x + 1 + pts[i][0]), q(y + 4 + pts[i][1]), 1, 1);
+  const pts = [[5, 4], [6, 5], [6, 6], [7, 7], [9, 3], [10, 4], [4, 8], [3, 9], [8, 8], [9, 9]];
+  for (let i = 0; i < Math.round(pts.length * k); i++) {
+    const px = Math.round(pts[i][0] * (w - 1) / 13), py = Math.round(pts[i][1] * (h - 1) / 11);
+    if (rows[py] && 'LBbd'.includes(rows[py][px])) ctx.fillRect(q(ox + px), q(oy + py), 1, 1);
+  }
 }
 // The pickaxe in her hands, mid-swing: a handle and a head, plotted pixel by pixel
 // along the angle of the swing, so it stays crisp at any angle.
@@ -959,6 +1175,16 @@ function caveSky() {
   const [rx, ry] = mnCentre(m, m.rope);
   glow(rx, ry - 6, 30, .26, '226,238,255');                                       // the daylight down the shaft
   for (const th of m.things) if (th.id === 'lantern') glow(th.x, th.base - 16, 54, .42 * flick, '255,188,104');
+  const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
+  for (const r of m.rocks.values()) {                                             // what's in a rock shows as a little light
+    if (r.kind === 'stone' && !r.look.mush) continue;
+    const rows = MN_SHAPES[r.look.shape].rows, w = rows[0].length, h = rows.length, x = r.tx * MN_T + 8, y = r.ty * MN_T;
+    if (!inView(x, y, 20)) continue;
+    const pulse = Math.sin(G.t * 2.1 + r.i);
+    if (r.kind === 'gem') glow(x, r.item === 'fireopal' ? y + 15 - h / 2 : y + 17 - h, 17, .2 + .06 * pulse, rgb(MN_ORE[r.item][1]));
+    else if (r.kind === 'ore') glow(x, y + 15 - h / 2, 12, .13 + .03 * pulse, rgb(MN_ORE[r.item][1]));
+    else glow(x - Math.floor(w / 2) + (r.look.mush === 1 ? 2 : w - 3), y + 13, 8, .16 + .04 * pulse, '190,250,170');
+  }
   if (m.hint && m.rocks.has(m.ladderAt)) { const [x, y] = mnCentre(m, m.ladderAt); glow(x, y + 2, 22, .34 + .14 * Math.sin(G.t * 3.2), '255,228,170'); }
   if (m.open) { const [x, y] = mnCentre(m, m.ladderAt); glow(x, y + 4, 14, .1, '160,170,220'); }
   ctx.restore();
