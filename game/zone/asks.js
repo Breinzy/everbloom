@@ -97,6 +97,7 @@ function ready(key) {
 function yuukiAsk() {
   if (G.zone === 'cabin') { pawSay('Nothing to dig up in here. (Please don’t dig the rug.)'); return; }
   if (!ready('grey')) return;
+  if (mineDig()) return;                                               // down the mine (mine.js)
   if (lostNeeding('grey') && dogPaw()) return;                         // a neighbour's dog, stuck fast (lostdogs.js)
   if (buriedToday() && yuukiDig()) return;
   if (lostOther('grey')) { pawSay(DOGS[lostOther('grey')].wrong, 4.2); return; }
@@ -106,6 +107,7 @@ function yuukiAsk() {
 function pikaAsk() {
   if (G.zone === 'cabin') { callPika(); return; }
   if (!ready('blonde')) return;
+  if (mineSniff()) return;                                             // the way down (mine.js)
   if ((Z.clues || []).some(c => !G.found.includes(c.id))) {             // the fox kit's clues, first time out
     const before = pup.mode;
     _pawSniff();

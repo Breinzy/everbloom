@@ -30,6 +30,7 @@ const AMB_PLACES = {
   moonglade:   {wind: .25, leaves: .4, birds: ['warbler'], crickets: .5, twinkle: true, owl: .4},
   cabin:       {indoor: true, fire: [165, 86]},
   flat:        {indoor: true, city: true},
+  mine:        {indoor: true, cave: true},           // under the ridge: no weather, drips and a deep hush (mine.js)
 };
 const AMB = {zone: null, beds: {}, gone: [], next: {}, gust: 1, gustTo: 1, gustAt: 0, wet: null, cool: 0, crickets: [], birds: [], birdWant: 0, birdCount: 0, lastFlash: -1};
 const ambRand = (a, b) => a + Math.random() * (b - a);
@@ -210,7 +211,7 @@ SND.tick(dt => {
   if (AMB.cool > 0) { ambCalls(now); return; }
   AMB.cool = .12;                                       // the beds are steered a few times a second
 
-  const P = AMB_PLACES[Z.id] || {}, indoor = !!Z.indoor, w = weatherNow(), sky = skyNow(), dark = sky.n;
+  const P = AMB_PLACES[Z.id] || {}, indoor = !!Z.indoor || !!Z.cave, w = P.cave ? 'sunny' : weatherNow(), sky = skyNow(), dark = sky.n;
   const d = new Date(clockNow()), hour = d.getHours() + d.getMinutes() / 60, season = seasonOf(d.getMonth());
   const rain = w === 'rain' ? 1 : w === 'storm' ? 1.7 : 0, snow = w === 'snow', fog = w === 'fog';
   ambWalls(indoor);
@@ -387,6 +388,8 @@ function ambLives(now, c) {
     // the cabin: the aquarium's bubbler, the old house settling at night
     for (const [x, y] of S.tank) if (ambDue('fizz', now, .6, 1.6)) FX.fizz({x, y, reach: 110, k: .8});
     if (Z.id === 'cabin' && dark > .5 && ambDue('settle', now, 40, 90)) FX.creak({pan: ambRand(-.5, .5), k: .45});
+    // the mine: drips near and far, each with its echo
+    if (P.cave && ambDue('drip', now, .5, 2.2)) FX.drip({pan: ambRand(-.7, .7), k: ambRand(.35, 1)});
   }
 }
 window.EB.amb = () => ({zone: AMB.zone, birds: AMB.birds.map(b => b.kind).join(" "), beds: Object.fromEntries(Object.entries(AMB.beds).map(([k, b]) => [k, +b.g.gain.value.toFixed(3)])), cond: AMB.cond && {w: AMB.cond.w, dark: AMB.cond.dark, hour: +AMB.cond.hour.toFixed(2), season: AMB.cond.season}});

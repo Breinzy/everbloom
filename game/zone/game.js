@@ -655,9 +655,10 @@ function updateGlimmers(dt) {
   let want = 16, cols = ['#fffbe8', '#ffe9a8'];
   for (const [x0, y0, x1, y1, c, n] of Z.glimmer || []) if (cx > x0 && cx < x1 && cy > y0 && cy < y1) { want = Math.max(want, n + 8); cols = c; }
   const dark = skyNow().n;
-  if (Z.indoor) { want = 3; cols = ['#fff6e0', '#ffe8cc']; }                                // dust in the lamplight, indoors
+  if (Z.cave) { want = 6; cols = Z.motes; }                                                // motes drifting in the cave's own colours (mine.js)
+  else if (Z.indoor) { want = 3; cols = ['#fff6e0', '#ffe8cc']; }                           // dust in the lamplight, indoors
   else if (dark > .3) { want = Math.round(want + 5 * dark); cols = ['#fff7b0', '#d8ff9a']; }   // fireflies come out after dark
-  if (!Z.indoor) want = Math.min(54, Math.round(want * VIEWK * (wetOut() ? .35 : 1)));
+  if (!Z.indoor && !Z.cave) want = Math.min(54, Math.round(want * VIEWK * (wetOut() ? .35 : 1)));
   if (quietMotion.matches) want = Math.min(want, 4);
   if (glimmers.length < want && rand() < dt * Math.max(7, want / 2))
     glimmers.push({x: cam.x + 8 + rand() * (VW - 16), y: cam.y + 35 + rand() * (VH - 65), t: 0, life: 3 + rand() * 3,
@@ -754,6 +755,7 @@ function skyNow() {
 }
 function drawSky() {
   if (Z.indoor) { indoorSky(); return; }           // the room's own light (cabin.js)
+  if (Z.cave) { caveSky(); return; }              // the mine's own dark (mine.js)
   const {n, warm} = skyNow(), wt = weatherTint();
   // A touch of honey in sunlight, and the edges darkened (multiplied, so they
   // deepen rather than fog over). Leave the source ground intact: forage.js
@@ -934,7 +936,7 @@ function draw(t) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   const edge = cx < 0 || cy < 0 || cx + VW > W || cy + VH > H;
   if (edge) {                                  // and the rest of the screen is a soft dark, with nothing drawn on it
-    ctx.fillStyle = Z.indoor ? '#1e1620' : '#15261c'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.fillStyle = Z.edge || (Z.indoor ? '#1e1620' : '#15261c'); ctx.fillRect(0, 0, cv.width, cv.height);
     clipMap(ox, oy);
   }
   const gx = Math.max(0, Math.floor(cx)), gy = Math.max(0, Math.floor(cy));
@@ -954,6 +956,7 @@ function draw(t) {
   cabinItems(items, t);
   introItems(items, t);
   ballItems(items, t);
+  mineItems(items, t);
   for (const p of props) {
     const [, , w, h] = Z.sprites[p.sprite];
     if (p.x > cx + VW + 2 || p.x + w < cx - 2 || p.y > cy + VH + 2 || p.y + h < cy - 2) continue;
@@ -987,6 +990,7 @@ function draw(t) {
   drawFarmFx(t);
   drawSteam(t);
   drawWildFx(t);
+  drawMineFx(t);
   drawBallFx(t);
   for (const c of Z.clues || []) if (!G.found.includes(c.id)) drawSparkle(c.spark[0], c.spark[1], t + c.spark[0] * .01);
   if (G.logSpark && Z.log) drawSparkle(Z.log[0] + 6, Z.log[1] - 3, t, true);
@@ -996,13 +1000,13 @@ function draw(t) {
   if (!wetOut()) drawButterflies(t);
   drawLine(t);
   drawPaneFx(t);
-  if (!Z.indoor) { drawWeather(t); drawMist(t); }
+  if (!Z.indoor && !Z.cave) { drawWeather(t); drawMist(t); }
   if (edge) {                                  // the sky's light (night, the lamps) falls on the dark around it too
-    if (!Z.indoor) drawMapEdge(ox, oy);
+    if (!Z.indoor && !Z.cave) drawMapEdge(ox, oy);
     ctx.restore(); ctx.setTransform(S, 0, 0, S, -ox, -oy);
   }
   drawSky();
-  if (!Z.indoor) drawWeatherOver(t);
+  if (!Z.indoor && !Z.cave) drawWeatherOver(t);
   if (edge) { clipMap(ox, oy); ctx.setTransform(S, 0, 0, S, -ox, -oy); }
   drawGlimmers();
   drawHearts(t);
@@ -1207,6 +1211,11 @@ function lookAt(s) {
   if (s.friend && ranchFriends().includes(s.friend)) { openCare(s.friend); return; }      // a pet and a meal (ranch.js)
   if (s.friend && save.rescued.includes(s.friend)) { say(s.home); hearts.push({x: witch.x, y: witch.y - 58, t: G.t}); return; }
   if (s.id === 'sanct_sign') { say(signLine()); return; }
+  if (s.id === 'cave' && Z.id === 'ridge') {                                 // the way into the mine (mine.js)
+    if (caveMouth()) return;
+    say((s.night && night() ? s.night : s.text) + ' Deeper in, a ladder goes down into the dark, roped off: “Back soon. R.”');
+    return;
+  }
   say(spotDone(s) && s.after ? s.after : s.id === 'pond' && Z.pond.frog ? 'Just ripples now. The frog will be back.' : s.night && night() ? s.night : s.text);
 }
 
@@ -1223,6 +1232,7 @@ function tapWorld(x, y) {
   taps.push({x, y, t: G.t});
   releaseFolk();
   if (ballTap(x, y)) return;
+  if (mineTap(x, y)) return;          // rocks, the ladder, the rope (mine.js)
   // things come first: a pup standing in front of a bush, a bed or a door never steals the tap
   if (townTap(x, y)) return;
   if (farmTap(x, y)) return;
@@ -1371,6 +1381,7 @@ function update(dt) {
   ranchTick(dt);
   cabinTick(dt);
   ballTick(dt);
+  mineTick(dt);
   quirkTick(dt);
   mgTick(dt);
   introTick(dt);
@@ -1624,9 +1635,11 @@ Promise.all([
   if (!intro) delete save.introPending;
   let start = ZONE_IDS.includes(PARAMS.get('zone')) ? PARAMS.get('zone') : save.zone || 'home';
   if (start === 'flat') start = 'cabin';
+  let entry = 'start';
+  if (save.zone === 'mine' && !PARAMS.get('zone')) { start = 'ridge'; entry = 'cave'; }   // a floor isn't kept: back at the cave mouth
   if (intro) { G.intro = {step: -1, at: 0}; G.sky = SKIES.night; G.night = true; G.veil = {a: 1, to: 1}; start = 'flat'; }
   else if (G.fresh) G.tipsFrom = 3.4;
-  enterZone(start, 'start');
+  enterZone(start, entry);
   frame(0);
   loaded(intro);
   window.EB.ready = true;

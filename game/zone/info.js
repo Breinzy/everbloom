@@ -25,6 +25,7 @@ function whereFound(item) {
   if (I.kind === 'dish') return 'Cook it in the kitchen at the cauldron, at home.';
   if (I.kind === 'fish' && FISH[item]) { const [w, t, sky] = whenLine(FISH[item]).split(' · '); return `Fish for it in ${w.toLowerCase()}: ${t}, ${sky}.`; }
   if (I.kind === 'keep') return I.note || 'A keepsake.';
+  if (I.kind === 'mine') return mnWhere(item);                       // mine.js
   const out = [];
   if (item === 'wood') out.push('Clearing the woods round the ranch');
   if (I.kind === 'harvest') out.push(`Grow it at home from ${CROPS[item] ? CROPS[item].name.toLowerCase() : I.name.toLowerCase()} seeds`);

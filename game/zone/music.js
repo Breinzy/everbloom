@@ -772,7 +772,7 @@ function musicWanted() {
   if (typeof Z === 'undefined' || !Z || G.sleeping) return null;
   const id = Z.id;
   if (G.intro) return id === 'cabin' ? 'hearth' : null;
-  if (id === 'flat') return null;
+  if (id === 'flat' || id === 'mine') return null;          // the mine: just the drips, for now
   if (id === 'cabin') return 'hearth';
   if (weatherNow() === 'storm') return null;
   const d = new Date(clockNow()), hour = d.getHours() + d.getMinutes() / 60;

@@ -682,7 +682,7 @@ SND.tick(() => {
   const half = Math.floor((witch.phase ?? witch.fi) / 4) % 2;           // the walk lands at frames 0 and 4
   if (half !== stepHalf && stepHalf !== -1 && G.t - stepAt > .12) {
     stepAt = G.t;
-    FX.step(groundUnder(witch.x, witch.y), {k: .9, pan: rr(-.06, .06), run: witch.v > 70, wet: !Z.indoor && raining()});
+    FX.step(groundUnder(witch.x, witch.y), {k: .9, pan: rr(-.06, .06), run: witch.v > 70, wet: !Z.indoor && !Z.cave && raining()});
   }
   stepHalf = half;
 });

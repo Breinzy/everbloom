@@ -910,6 +910,8 @@ def ridge(out):
     }
     zone["entries"]["west"]["flip"] = True
     zone["entries"]["start"]["flip"] = True
+    cave = next(s for s in zone["spots"] if s["id"] == "cave")            # out of the mine, at the cave mouth (game/zone/mine.js)
+    zone["entries"]["cave"] = {"witch": [cave["stand"][0], cave["stand"][1] + 5], "pup": [cave["stand"][0] - 12, cave["stand"][1] + 9], "dir": "down"}
     free = write(out, "ridge", ground, sprites, zone)
     for k, r in zone["rescues"].items():
         assert free(r["stand"]), f"ridge: {k} stand {r['stand']} is blocked"
@@ -1064,6 +1066,9 @@ def main(out):
         save_icon(n, f())
     from world import sprites as SP
     save_icon('bundle', SP.ICONS['bundle']())                     # the Everbloom's bundles (the sprites in that file aren't in the game)
+    from world import mine as MI
+    for n, f in MI.ICONS.items():                                  # ore and gems from the mine
+        save_icon(n, f())
     from world import families as FM
     FM.export(out, save_icon)                                      # coats, the little ones, straw and the nest
     # the fish at 1x too, for the aquarium and the catch, drawn in the canvas

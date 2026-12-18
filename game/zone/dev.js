@@ -57,6 +57,7 @@ function openDev() {
     `<h4>Farm and bag</h4><div class="devrow">${b('ripen', 'Ripen all beds')}${b('coins', '+250 coins')}${b('kit', 'Lure items')}</div>` +
     `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Finish clearing')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
+    `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}</div>` +
     `<h4>Families</h4><div class="devrow">${b('famready', 'Ready for families')}${b('famvisit', 'Next visitor')}${b('famsettle', 'Partners settled')}${b('fambirth', 'Babies now')}${b('famgrow', 'Little ones grow a day')}</div>` +
     `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}.${nextStep() ? ` Next clearing: ${nextStep()[0]} hearts and ${nextStep()[1]} coins.` : ''} Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
     `<h4>Pets</h4><div class="devrow">${b('zoomies', 'Yuuki’s zoomies')}${b('goof', 'Yuuki being silly')}${b('fit', 'Queso’s fit')}${b('bark', 'Pika barks at nothing')}${b('rub', 'Pika’s happy rub')}</div>` +
@@ -73,6 +74,14 @@ function devDo(id, el) {
   if (id === 'ripen') { const n = devRipen(); return done(n ? 'All ripe!' : 'Nothing growing', n ? `${n} bed${n > 1 ? 's are' : ' is'} ready to pick.` : 'Plant something first.'); }
   if (id === 'coins') { coins(250); return done('+250 coins', 'Spend them at Felix\'s.', 'coin'); }
   if (id === 'kit') { const got = devKit(); return done(got.length ? 'Lure items' : 'Nothing needed', got.length ? `Added ${got.join(', ')}.` : 'Meet a friend first, or you already have everything.', 'pot'); }
+  if (id === 'mineopen') { mineS().open = 1; persist(); return done('The mine is open', 'Tap the mossy cave on Mistpine Ridge, bottom left.', 'm_copper'); }
+  if (id === 'minelift') {
+    const S = mineS(); S.open = 1;
+    for (let n = 5; n <= 55; n += 5) if (!S.landings.includes(n)) S.landings.push(n);
+    S.deepest = Math.max(S.deepest, 55); persist();
+    return done('Every landing', 'The lift goes to floors 5 to 55 now.', 'm_copper');
+  }
+  if (id === 'minego') { mineS().open = 1; persist(); closeSheet(); travel({to: 'ridge', entry: 'cave'}); return; }
   if (id === 'famready') {
     const ks = FAM_KINDS.filter(rescued);
     for (const k of ks) trustOf(k).pts = Math.max(trustOf(k).pts, TRUST[4]);
