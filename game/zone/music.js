@@ -8,7 +8,7 @@
 //
 //   home (by day)         Everbloom Waltz   (the music-box waltz from main, note for note,
 //                                            with a bass, strings and a celesta around it)
-//   Bramblebrook, meadow  Bramblebrook      (flute and clarinet over a picked guitar, brushes)
+//   Bramblebrook, meadow  Bramblebrook      (flute and clarinet over soft electric piano, brushes)
 //   woods, lake, ridge,   Whisperwood       (6/8: flute over a harp; a kalimba and a cello
 //     cove                                   in the middle, a frame drum)
 //   anywhere after dark,  Starlight         (a celesta with echoes over an electric piano)
@@ -368,11 +368,11 @@ const MUS_PIECES = {
       ],
     },
     form: [
-      ['intro', 2, {travis: 'guitar', bass: 'pizz', kit: 'shaker'}],
-      ['A', 16, {lead: 'flute', travis: 'guitar', bass: 'pizz', kit: 'brush'}],
+      ['intro', 2, {block: 'epiano', hold: 'pad', bass: 'pizz', kit: 'shaker'}],
+      ['A', 16, {lead: 'flute', block: 'epiano', hold: 'pad', bass: 'pizz', kit: 'brush'}],
       ['B', 8, {lead: 'clarinet', comp: 'piano', hold: 'strings', bass: 'pizz', kit: 'brush', sparkle: 'glock'}],
-      ['A', 16, {lead: 'flute', harm: 'clarinet', descant: 'glock', travis: 'guitar', hold: 'strings', bass: 'pizz', walk: true, kit: 'full', sparkle: 'glock'}],
-      ['end', 2, {roll: 'guitar', hold: 'strings', bass: 'pizz', bell: 'glock'}],
+      ['A', 16, {lead: 'flute', harm: 'clarinet', descant: 'glock', block: 'epiano', hold: 'strings', bass: 'pizz', walk: true, kit: 'full', sparkle: 'glock'}],
+      ['end', 2, {roll: 'epiano', hold: 'strings', bass: 'pizz', bell: 'glock'}],
     ],
   },
   wood: {
