@@ -358,8 +358,8 @@ function ambLives(now, c) {
     if (P.crows && day && (season === 'autumn' || season === 'winter') && !(rain > 1) && ambDue('crow', now, 30, 75)) far(() => FX.bird.crow({pan: ambRand(-.9, .9), k: .7}));
     // summer: grasshoppers in the grass, a cicada in a far tree, a bee going by
     const warm = season === 'summer' || (season === 'spring' && hour > 11) || (season === 'autumn' && hour < 15);
-    if (P.hoppers && warm && day && dry && hour > 9.5 && hour < 18.5 && ambDue('hopper', now, 2.5, 7)) FX.grasshopper({...ambAround(40, 170), reach: 220, k: P.hoppers});
-    if (P.cicadas && season === 'summer' && dry && hour > 12.5 && hour < 18 && ambDue('cicada', now, 25, 60)) FX.cicada({pan: ambRand(-.7, .7), k: .6 * P.cicadas});
+    if (P.hoppers && warm && day && dry && hour > 9.5 && hour < 18.5 && ambDue('hopper', now, 2.5, 7)) FX.grasshopper({...ambAround(40, 170), reach: 220, k: 1.5 * P.hoppers});
+    if (P.cicadas && season === 'summer' && dry && hour > 12.5 && hour < 18 && ambDue('cicada', now, 25, 60)) FX.cicada({pan: ambRand(-.7, .7), k: 1.2 * P.cicadas});
     if (P.bees && (season === 'spring' || season === 'summer') && dry && day && hour > 9 && hour < 17.5 && ambDue('beeBy', now, 18, 45)) FX.beeBy({k: .8});
     // the wind chime on the porch: a gust sets it going, and now and then a breath of air
     for (const [x, y] of S.chimes) if ((AMB.gust > 1 && ambDue('chimes', now, .7, 2.5) && Math.random() < AMB.gust - .85) || ambDue('chimeSoft', now, 12, 30)) FX.chimes({x, y, reach: 240, k: Math.min(1, AMB.gust)});

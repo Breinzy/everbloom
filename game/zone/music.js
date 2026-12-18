@@ -207,7 +207,7 @@ const MUS_BAKE = {
     musThump(y, len, .02, .25, 700);
   }),
 };
-const MUS_GAIN = {piano: .15, epiano: .12, celesta: .09, glock: .055, box: .072, kalimba: .11, harp: .11, guitar: .12, pizz: .2, kick: .16, brush: .045, shaker: .03, rim: .045, drum: .14};
+const MUS_GAIN = {piano: .15, epiano: .12, celesta: .16, glock: .12, box: .144, kalimba: .11, harp: .28, guitar: .2, pizz: .2, kick: .13, brush: .045, shaker: .03, rim: .045, drum: .14};
 const MUS_DAMP = {piano: .35, epiano: .5, guitar: .6, pizz: .2};     // let go after the note's length, over this long
 function musSample(dest, inst, n, t, len, v) {
   const buf = musBank(inst, n), ctx = SND.ctx, s = ctx.createBufferSource(), g = ctx.createGain(), lv = v * (MUS_GAIN[inst] ?? .1), damp = MUS_DAMP[inst];
@@ -276,7 +276,7 @@ const MUS_INST = {
     const ctx = SND.ctx, f = SND.midi(n), lp = ctx.createBiquadFilter(), g = ctx.createGain(), os = [];
     lp.type = 'lowpass'; lp.frequency.value = Math.min(2600, 700 + f * 1.4); lp.Q.value = .4;
     lp.connect(g).connect(dest);
-    const a = Math.min(.8, len * .35), end = musEnv(g, t, a, .03 * v, Math.max(0, len - a), 1.1, false);
+    const a = Math.min(.8, len * .35), end = musEnv(g, t, a, .014 * v, Math.max(0, len - a), 1.1, false);
     for (const [det, pan] of [[-7, -.55], [6, .55]]) {
       const o = ctx.createOscillator();
       o.setPeriodicWave(musWaves().bow); o.frequency.value = f; o.detune.value = det;
@@ -300,7 +300,7 @@ const MUS_INST = {
   pad(dest, n, t, len, v) {
     const ctx = SND.ctx, f = SND.midi(n), g = ctx.createGain(), lp = ctx.createBiquadFilter();
     lp.type = 'lowpass'; lp.frequency.value = 1000; g.connect(lp).connect(dest);
-    const end = musEnv(g, t, Math.min(.9, len * .4), .016 * v, Math.max(0, len - .9), 1.4, false);
+    const end = musEnv(g, t, Math.min(.9, len * .4), .009 * v, Math.max(0, len - .9), 1.4, false);
     for (const [type, k, det] of [['triangle', 1, -7], ['triangle', 1, 7], ['sine', 2, 0]]) {
       const o = ctx.createOscillator(); o.type = type; o.frequency.value = f * k; o.detune.value = det; o.connect(g);
       if (k === 1 && det < 0) musVoice(o, t, end); else { o.start(t); o.stop(end); }
@@ -310,7 +310,7 @@ const MUS_INST = {
   sine(dest, n, t, len, v) {
     const o = SND.ctx.createOscillator(), g = SND.ctx.createGain();
     o.frequency.value = SND.midi(n); o.connect(g).connect(dest);
-    musVoice(o, t, musEnv(g, t, .012, .06 * v, 0, 2.6));
+    musVoice(o, t, musEnv(g, t, .012, .12 * v, 0, 2.6));
   },
 };
 for (const k of Object.keys(MUS_BAKE)) MUS_INST[k] = (dest, n, t, len, v) => musSample(dest, k, n, t, len, v);
@@ -327,10 +327,10 @@ for (const k of Object.keys(MUS_BAKE)) MUS_INST[k] = (dest, n, t, len, v) => mus
 //   block    held chords       hold    a pad or strings             cello    a slow line under it all
 //   bass     a plucked bass (walk: into the next chord)              kit      brush, full, shaker, six
 //   sparkle  a little run up at a section's end      roll, bell   the ending's spread chord and its bell
-// shift moves the tune by semitones for that section.
+// shift moves the tune by semitones for that section; mix turns a part up or down for the piece.
 const MUS_PIECES = {
   waltz: {
-    vol: 2, rate: 152, bar: 6, meter: '34', wet: .9, desc: [81, 90], end: ['D', 'D'],
+    vol: 1, mix: {hold: .6}, rate: 152, bar: 6, meter: '34', wet: .9, desc: [81, 90], end: ['D', 'D'],
     A: {
       chords: ['D', 'Bm', 'G', 'A', 'D', 'F#m', 'G', 'Asus', 'Bm', 'F#m', 'G', 'D', 'Em', 'A', 'D', 'D'],
       // main's waltz, note for note: its chord tones on the beats, its tune on the music box
@@ -397,7 +397,7 @@ const MUS_PIECES = {
     ],
   },
   starlight: {
-    vol: .95, rate: 112, bar: 6, meter: '34', wet: 1.3, desc: [79, 91], intro: ['Fmaj7', 'Bbmaj7'], end: ['Fmaj7', 'Fmaj7'],
+    vol: .95, mix: {hold: .7}, rate: 112, bar: 6, meter: '34', wet: 1.3, desc: [79, 91], intro: ['Fmaj7', 'Bbmaj7'], end: ['Fmaj7', 'Fmaj7'],
     A: {
       chords: ['Fmaj7', 'Am7', 'Bbmaj7', 'F', 'Dm7', 'Bbadd9', 'C7sus', 'C7', 'Fmaj7', 'Am7', 'Bbmaj7', 'Gm7', 'F', 'C', 'Fmaj7', 'F'],
       tune: [
@@ -420,7 +420,7 @@ const MUS_PIECES = {
     ],
   },
   hearth: {
-    vol: 1.5, rate: 144, bar: 6, meter: '34', wet: 1, desc: [82, 93], intro: ['Bb', 'Eb6'], end: ['Bb', 'Bb'],
+    vol: 1, mix: {hold: .75, harm: .55, descant: .6, arp: .7}, rate: 144, bar: 6, meter: '34', wet: 1, desc: [82, 93], intro: ['Bb', 'Eb6'], end: ['Bb', 'Bb'],
     A: {
       chords: ['Bb', 'F', 'Gm', 'Eb6', 'Bb', 'F', 'Eb F', 'Bb', 'Eb', 'Bb/D', 'Cm7', 'F7', 'Bb', 'Gm7', 'Eb F7', 'Bb'],
       tune: [
@@ -488,7 +488,7 @@ function musScore(name) {
   for (const m of mel) {
     const L = m.bar.play, n = m.n + (L.shift || 0);
     add(m.s, 'lead', L.lead, n, m.len, m.s % B === 0 ? 1 : .88);
-    if (L.double) add(m.s, 'echo', L.double, n + 12, m.len, .3);
+    if (L.double) add(m.s, 'echo', L.double, n + 12, m.len, .2);
     if (L.echo) add(m.s + 1.5, 'echo', L.echo, n + 12, m.len, .2);
     if (L.harm && m.len >= 2) add(m.s, 'harm', L.harm, musBelow(chordAt(m.s), n), m.len, .5);
   }
@@ -526,8 +526,8 @@ function musScore(name) {
     }
     if (L.comp) {
       const vc = mem.comp = musVoicing(ch, 57, 72, mem.comp, 3), lh = musNear(ch.bass, 48);
-      if (M === '44') { add(s0, 'comp', L.comp, lh, 4, .55); if (each >= 8) add(s0 + 4, 'comp', L.comp, lh, 4, .45); for (const i of [2, 6]) if (i < each) for (const n of vc) add(s0 + i, 'comp', L.comp, n, 1.6, .32); }
-      else if (M === '34') { add(s0, 'comp', L.comp, lh, 2, .55); for (const i of [2, 4]) if (i < each) for (const n of vc) add(s0 + i, 'comp', L.comp, n, 1.6, .28); }
+      if (M === '44') { add(s0, 'comp', L.comp, lh, 4, .55); if (each >= 8) add(s0 + 4, 'comp', L.comp, lh, 4, .45); for (const i of [2, 6]) if (i < each) for (const n of vc) add(s0 + i, 'comp', L.comp, n, Math.min(1.6, each - i - .3), .32); }
+      else if (M === '34') { add(s0, 'comp', L.comp, lh, 2, .55); for (const i of [2, 4]) if (i < each) for (const n of vc) add(s0 + i, 'comp', L.comp, n, Math.min(1.6, each - i - .3), .28); }
       else { add(s0, 'comp', L.comp, lh, each, .5); if (each >= 6) vc.forEach((n, k) => add(s0 + 2 + k, 'comp', L.comp, n, 3 - k, .3)); }
     }
     if (L.block) {
@@ -566,7 +566,7 @@ function musScore(name) {
           const c = Math.abs(n - (mem.desc ?? (lo + hi) / 2)) + (n % 12 === ch.root ? 1.5 : 0) + (n === mem.desc ? 1 : 0);
           if (c < bc) { bc = c; best = n; }
         }
-        if (best != null) { add(s, 'descant', L.descant, best, len, .5); mem.desc = best; }
+        if (best != null) { add(s, 'descant', L.descant, best, len, .34); mem.desc = best; }
       }
     }
     if (L.sparkle && g.bar.last && g.lastInBar && sec !== 'end') {
@@ -626,6 +626,7 @@ function musStart(name, t0) {
 function musLayer(p, name) {
   if (p.layers[name]) return p.layers[name];
   const ctx = SND.ctx, [pan, send] = MUS_LAYER[name] || [0, .3], g = ctx.createGain();
+  g.gain.value = p.P.mix?.[name] ?? 1;
   let out = g;
   if (pan && ctx.createStereoPanner) { const pn = ctx.createStereoPanner(); pn.pan.value = pan; g.connect(pn); out = pn; }
   out.connect(p.g);
