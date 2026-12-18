@@ -1620,7 +1620,7 @@ Promise.all([
   loadImage('people/people.png').then(i => { peopleImg = i; }),
   ...ZONE_IDS.map(id => Promise.all([fetch(`zones/${id}/zone.json`).then(r => r.json()), loadImage(`zones/${id}/ground.png`), loadImage(`zones/${id}/atlas.png`)])
     .then(([z, g, a]) => prepZone(id, z, g, a))),
-  document.fonts.load("17px 'Pixelify Sans'").then(() => document.fonts.load("700 15px Nunito")),
+  document.fonts.load("17px 'Pixelify Sans'", 'Aa5').then(() => document.fonts.load("700 15px Nunito")),
   // every script on the page has run (the art can come back before the last of them, on a quick load)
   new Promise(ok => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', ok, {once: true}) : ok()),
 ].map(track)).then(([witchData, petData]) => {
