@@ -89,15 +89,20 @@ const AMB_MAKE = {
     ambHP(y, N, 800, sr); ambHP(y, N, 800, sr);
     ambLP(y, N, 5000, sr); ambLP(y, N, 5000, sr);
   },
-  // rain: a soft wash, and drops, each a tick, some with a little ring (a leaf, a puddle)
+  // rain: rain heard from under the porch roof. A low, soft wash, and drops that patter
+  // rather than tick: each is dulled before it goes in, so hundreds a second add up to a
+  // patter and not a hiss. A few ring a little (a leaf, a puddle).
   rain(y, N, sr) {
-    ambNoiseBed(y, N, sr, 2500, .25);
-    for (let d = 0, n = Math.floor(N / sr * 320); d < n; d++) {
-      const i0 = Math.floor(Math.random() * N), amp = .04 + Math.random() ** 3 * .5;
-      ambTick(y, N, i0, Math.floor((.0006 + Math.random() * .002) * sr), amp);
-      if (Math.random() < .2) ambBubble(y, N, sr, i0, 1800 + Math.random() * 3200, (.002 + Math.random() * .004) * sr, .3, amp * .5);
+    ambNoiseBed(y, N, sr, 650, .3);
+    const d = new Float32Array(N);
+    for (let j = 0, n = Math.floor(N / sr * 320); j < n; j++) {
+      const i0 = Math.floor(Math.random() * N), amp = .05 + Math.random() ** 3 * .5;
+      ambTick(d, N, i0, Math.floor((.001 + Math.random() * .003) * sr), amp);
+      if (Math.random() < .2) ambBubble(y, N, sr, i0, 1100 + Math.random() * 1600, (.002 + Math.random() * .004) * sr, .3, amp * .4);
     }
-    ambHP(y, N, 400, sr); ambLP(y, N, 7000, sr);
+    ambLP(d, N, 2400, sr); ambLP(d, N, 3000, sr);
+    for (let i = 0; i < N; i++) y[i] += d[i] * 1.6;
+    ambHP(y, N, 250, sr); ambLP(y, N, 5000, sr);
   },
 };
 
@@ -136,20 +141,20 @@ function ambZone() {
   };
   const bed = (k, o) => { AMB.beds[k] = S.bed(o); };
   if (!P.indoor || P.city) {
-    bed('wind', {kind: 'pink', f: 380, q: .5, bus: 'out'});
-    bed('leaves', {buf: ambTexture('leaves'), type: 'lowpass', f: 7000, q: .3, bus: 'out'});
+    bed('wind', {kind: 'pink', f: 380, q: .7, lp: 1100, bus: 'out'});        // a whoosh, never a hiss: its top falls away fast
+    bed('leaves', {buf: ambTexture('leaves'), type: 'lowpass', f: 2400, q: .3, lp: 3400, bus: 'out'});   // a soft rustle, dark on top
   }
-  bed('rain', {buf: ambTexture('rain'), type: 'lowpass', f: 6500, q: .3, bus: 'out'});
+  bed('rain', {buf: ambTexture('rain'), type: 'lowpass', f: 3200, q: .3, lp: 4500, bus: 'out'});
   bed('rainBody', {kind: 'pink', type: 'lowpass', f: 900, bus: 'out'});
-  if (AMB.water.river) bed('river', {buf: ambTexture('brook'), type: 'lowpass', f: 5000, q: .3, bus: 'out'});
+  if (AMB.water.river) bed('river', {buf: ambTexture('brook'), type: 'lowpass', f: 3800, q: .3, lp: 6000, bus: 'out'});
   if (AMB.water.lake) bed('lake', {kind: 'brown', type: 'lowpass', f: 520, bus: 'out'});
   if (AMB.water.sea) {
     bed('sea', {kind: 'brown', type: 'lowpass', f: 420, bus: 'out'});
-    bed('wash', {kind: 'pink', f: 900, q: .4, bus: 'out'});
-    bed('foam', {buf: ambTexture('rain'), type: 'highpass', f: 1800, q: .4, rate: .8, bus: 'out'});
+    bed('wash', {kind: 'pink', f: 700, q: .6, lp: 1600, bus: 'out'});
+    bed('foam', {buf: ambTexture('rain'), type: 'highpass', f: 1200, q: .4, lp: 3800, rate: .8, bus: 'out'});
   }
   if (AMB.spots.falls.length) { bed('falls', {buf: ambTexture('brook'), type: 'lowpass', f: 3500, q: .3, rate: .7, bus: 'out'}); bed('fallsLow', {kind: 'brown', type: 'lowpass', f: 380, bus: 'out'}); }
-  if (AMB.spots.fountain.length) bed('fountain', {buf: ambTexture('brook'), type: 'highpass', f: 600, q: .4, rate: 1.5, bus: 'out'});
+  if (AMB.spots.fountain.length) bed('fountain', {buf: ambTexture('brook'), type: 'highpass', f: 500, q: .4, lp: 3200, rate: 1.3, bus: 'out'});
   if (AMB.spots.fire.length) bed('fire', {kind: 'brown', type: 'lowpass', f: 240, bus: P.indoor ? 'amb' : 'out'});
   if (P.city) bed('city', {kind: 'brown', type: 'lowpass', f: 150, bus: 'out'});
   if (AMB.spots.hive.length) AMB.beds.bees = ambBuzz();
@@ -217,10 +222,10 @@ SND.tick(dt => {
   }
   AMB.gust += (AMB.gustTo - AMB.gust) * .05;
   const wind = (P.wind ?? .4) * (G.wind || 1) * AMB.gust * (snow ? .6 : fog ? .5 : 1) * (indoor ? .7 : 1);
-  ambSet('wind', .12 * wind, Math.sin(now * .07) * .4, 260 + 240 * AMB.gust);
+  ambSet('wind', .12 * wind, Math.sin(now * .07) * .4, 240 + 200 * AMB.gust);
   const bare = {winter: .35, autumn: 1.15}[season] ?? 1;       // dry autumn leaves rattle; winter branches are bare
-  ambSet('leaves', .12 * (P.leaves ?? .3) * bare * Math.max(0, AMB.gust - .45) ** 1.2 * (G.wind || 1) * (snow ? .3 : 1), Math.sin(now * .11 + 1) * .5);
-  ambSet('rain', .13 * rain, 0);
+  ambSet('leaves', .1 * (P.leaves ?? .3) * bare * Math.max(0, AMB.gust - .55) ** 1.2 * (G.wind || 1) * (snow ? .3 : 1), Math.sin(now * .11 + 1) * .5);
+  ambSet('rain', .12 * rain, 0);
   ambSet('rainBody', .018 * rain, 0);
   ambSet('city', .12, 0);
   // water, from the nearest of each kind

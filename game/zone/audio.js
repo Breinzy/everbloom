@@ -148,12 +148,14 @@ const SND = (() => {
   };
   // A looping bed of filtered noise with its own gain, for the ambience to steer.
   // buf: a texture of its own (ambience.js makes brooks, leaves and rain that way) in place of plain noise.
-  S.bed = ({kind = 'pink', buf, type = 'bandpass', f = 800, q = .7, bus = 'amb', rate = 1, pan = true}) => {
+  // lp: a second, gentle lowpass on top, so a bed's top end falls away instead of hissing.
+  S.bed = ({kind = 'pink', buf, type = 'bandpass', f = 800, q = .7, lp, bus = 'amb', rate = 1, pan = true}) => {
     const src = S.ctx.createBufferSource(), fl = S.ctx.createBiquadFilter(), g = S.ctx.createGain();
     src.buffer = buf || S.noise[kind]; src.loop = true; src.playbackRate.value = rate;
     fl.type = type; fl.frequency.value = f; fl.Q.value = q;
     g.gain.value = 0;
-    src.connect(fl).connect(g);
+    if (lp) { const l = S.ctx.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = lp; l.Q.value = .5; src.connect(fl).connect(l).connect(g); }
+    else src.connect(fl).connect(g);
     let p = null;
     if (pan && S.ctx.createStereoPanner) { p = S.ctx.createStereoPanner(); g.connect(p).connect(S.bus[bus]); } else g.connect(S.bus[bus]);
     src.start(S.now(), Math.random() * (src.buffer.duration - .5));
