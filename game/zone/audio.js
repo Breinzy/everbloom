@@ -22,7 +22,7 @@ const SND = (() => {
   if (!Ctx) { button.hidden = true; S.mode = 'off'; }
 
   // ------------------------------------------------------------------ the mixer
-  const LEVEL = {music: 1.3, amb: 2, sfx: 1.9};      // loud enough for a phone's speaker; the limiter keeps the top
+  const LEVEL = {music: 1.3, amb: 1.25, sfx: 1.9};   // loud enough for a phone's speaker; the limiter keeps the top. The world sits well under the music
   function build(ctx) {
     const master = ctx.createGain(), limit = ctx.createDynamicsCompressor();
     limit.threshold.value = -9; limit.knee.value = 8; limit.ratio.value = 10;
@@ -35,16 +35,24 @@ const SND = (() => {
     bus.out = ctx.createGain(); bus.walls = ctx.createBiquadFilter();
     bus.walls.type = 'lowpass'; bus.walls.frequency.value = 18000; bus.walls.Q.value = .5;
     bus.out.connect(bus.walls).connect(bus.amb);
+    // far off: duller, and more of it is the room (a bird across the valley)
+    bus.far = ctx.createBiquadFilter(); bus.far.type = 'lowpass'; bus.far.frequency.value = 2400; bus.far.Q.value = .4;
+    bus.far.connect(bus.out);
     // the room: a convolver on a soft, darkening tail, fed by sends
     const verb = ctx.createConvolver(), wet = ctx.createGain();
     verb.buffer = room(ctx, 2.6, .42);
     wet.gain.value = .55;
     verb.connect(wet).connect(master);
-    return {bus, verb, noise: {white: noiseBuf(ctx, 'white'), pink: noiseBuf(ctx, 'pink'), brown: noiseBuf(ctx, 'brown')}};
+    // the music has a bigger, softer hall of its own (on the music bus, so "Sounds only" takes its tail too)
+    const verbM = ctx.createConvolver(), wetM = ctx.createGain();
+    verbM.buffer = room(ctx, 3.8, .7, .028);
+    wetM.gain.value = .5;
+    verbM.connect(wetM).connect(bus.music);
+    return {bus, verb, verbM, noise: {white: noiseBuf(ctx, 'white'), pink: noiseBuf(ctx, 'pink'), brown: noiseBuf(ctx, 'brown')}};
   }
   // An impulse response: stereo noise dying away, losing its top as it goes.
-  function room(ctx, secs, tau) {
-    const n = Math.floor(ctx.sampleRate * secs), buf = ctx.createBuffer(2, n, ctx.sampleRate), pre = Math.floor(ctx.sampleRate * .018);
+  function room(ctx, secs, tau, preSecs = .018) {
+    const n = Math.floor(ctx.sampleRate * secs), buf = ctx.createBuffer(2, n, ctx.sampleRate), pre = Math.floor(ctx.sampleRate * preSecs);
     for (let c = 0; c < 2; c++) {
       const d = buf.getChannelData(c);
       let lp = 0;
@@ -76,7 +84,7 @@ const SND = (() => {
   }
   function use(ctx) {
     const m = build(ctx);
-    S.ctx = ctx; S.bus = m.bus; S.verb = m.verb; S.noise = m.noise;
+    S.ctx = ctx; S.bus = m.bus; S.verb = m.verb; S.verbM = m.verbM; S.noise = m.noise;
   }
 
   // ------------------------------------------------------------------ building blocks
@@ -87,7 +95,9 @@ const SND = (() => {
     return {pan: clamp((x - lx) / 110, -1, 1) * .75, vol: clamp(1 - (d - 24) / reach, 0, 1) ** 1.6};
   };
   // the end of a voice's chain: its pan, its bus, and a little of it to the room
+  S.dist = null;                                        // 'far' while a far-off call is being made (ambience.js)
   S.out = (node, {bus = 'sfx', pan = 0, send = 0} = {}) => {
+    if (S.dist && bus === 'out') { bus = S.dist; send = Math.max(send, .5); }
     let last = node;
     if (pan && S.ctx.createStereoPanner) { const p = S.ctx.createStereoPanner(); p.pan.value = clamp(pan, -1, 1); last.connect(p); last = p; }
     last.connect(S.bus[bus]);
@@ -137,15 +147,16 @@ const SND = (() => {
     return src;
   };
   // A looping bed of filtered noise with its own gain, for the ambience to steer.
-  S.bed = ({kind = 'pink', type = 'bandpass', f = 800, q = .7, bus = 'amb', rate = 1, pan = true}) => {
+  // buf: a texture of its own (ambience.js makes brooks, leaves and rain that way) in place of plain noise.
+  S.bed = ({kind = 'pink', buf, type = 'bandpass', f = 800, q = .7, bus = 'amb', rate = 1, pan = true}) => {
     const src = S.ctx.createBufferSource(), fl = S.ctx.createBiquadFilter(), g = S.ctx.createGain();
-    src.buffer = S.noise[kind]; src.loop = true; src.playbackRate.value = rate;
+    src.buffer = buf || S.noise[kind]; src.loop = true; src.playbackRate.value = rate;
     fl.type = type; fl.frequency.value = f; fl.Q.value = q;
     g.gain.value = 0;
     src.connect(fl).connect(g);
     let p = null;
     if (pan && S.ctx.createStereoPanner) { p = S.ctx.createStereoPanner(); g.connect(p).connect(S.bus[bus]); } else g.connect(S.bus[bus]);
-    src.start(S.now(), Math.random() * 3.5);
+    src.start(S.now(), Math.random() * (src.buffer.duration - .5));
     return {src, fl, g, p, stop() { try { src.stop(); } catch {} g.disconnect(); }};
   };
   // steer an AudioParam smoothly toward v
@@ -223,7 +234,7 @@ const SND = (() => {
 
   // For the checks: render fn into a buffer offline, through the same code.
   S.render = async (secs, fn) => {
-    const keep = {ctx: S.ctx, bus: S.bus, verb: S.verb, noise: S.noise, live: S.live, voices: S.voices};
+    const keep = {ctx: S.ctx, bus: S.bus, verb: S.verb, verbM: S.verbM, noise: S.noise, live: S.live, voices: S.voices};
     const off = new OfflineAudioContext(2, Math.ceil(44100 * secs), 44100);
     use(off); S.bus.master.gain.value = 1; S.live = true; S.voices = 0;
     try { await fn(); } finally { Object.assign(S, keep); }

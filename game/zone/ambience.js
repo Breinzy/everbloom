@@ -1,31 +1,98 @@
 'use strict';
-// The world around her, by ear. Each place has its own air: the wind (it
-// gusts, and the leaves answer), birds by kind and by hour (a dawn chorus,
-// quieter at midday, none at night), crickets and frogs and an owl after
-// dark, rain on the leaves or on the roof, thunder after the lightning.
+// The world around her, by ear. Each place has its own air: the wind (mostly
+// calm, now and then a gust, and the leaves answer it), birds by kind and by
+// hour (a dawn chorus, quieter at midday, a blackbird at dusk, none at night)
+// with more of them far off across the valley, crickets and frogs and an owl
+// after dark, rain on the leaves or on the roof, thunder after the lightning.
 // Water sounds come from the map's own water: the brook babbles, the lake
 // laps, the sea swells and breaks in time with the foam drawn on the sand.
-// Fire, the mill wheel, the fountain, the falls and the bees are where
-// they're drawn, louder as she nears them and on their side of her.
+// Fire, the mill wheel, the fountain, the falls and the bees are where they're
+// drawn, louder as she nears them and on their side of her, and so are the
+// little lives about the valley: the wind chime on the porch, Theo's hens,
+// someone at the workbench, cups at the café, washing on the line, the rowboat
+// at its dock, drips in the cave, the windmill's sails, the aquarium's bubbler.
+// Summer brings grasshoppers, cicadas and a bee going by; autumn and winter, crows.
 // Indoors the outside goes on, through the walls.
 //
-// All of it is made in audio.js's terms: beds of looping noise steered every
-// few frames, and short calls scheduled at random. Loaded after sfx.js.
+// The brook, the leaves and the rain are textures: seconds of thousands of tiny
+// sounds (bubbles, ticks, drops), worked out once and looped, which sound like
+// the real thing where filtered noise only hisses. All of it sits well under
+// the music. Loaded after sfx.js.
 
 const AMB_PLACES = {
-  home:        {wind: .5, leaves: .6, birds: ['warbler', 'teacher', 'chips', 'dove', 'warbler'], spring: 'cuckoo', owl: .5, crickets: 1, frogs: .5},
-  whisperwood: {wind: .45, leaves: 1, birds: ['warbler', 'warbler', 'teacher', 'dove', 'woodpecker'], spring: 'cuckoo', owl: 1, crickets: .8, frogs: .6},
-  town:        {wind: .35, leaves: .3, birds: ['chips', 'chips', 'dove', 'warbler'], crickets: .6, frogs: .5},
-  meadow:      {wind: .7, leaves: .3, birds: ['lark', 'lark', 'chips', 'dove'], crickets: 1.2, frogs: .7},
-  lake:        {wind: .55, leaves: .5, birds: ['warbler', 'dove', 'chips', 'teacher'], crickets: .8, frogs: 1, owl: .3},
-  cove:        {wind: .8, leaves: .1, birds: ['gull', 'gull', 'gull', 'chips'], crickets: .3, foghorn: true},
-  ridge:       {wind: 1, leaves: .5, birds: ['chips', 'lark', 'chips'], crickets: .4, frogs: .3},
+  home:        {wind: .5, leaves: .6, birds: ['warbler', 'teacher', 'chips', 'dove', 'warbler'], spring: 'cuckoo', owl: .5, crickets: 1, frogs: .5, dusk: true, hoppers: .7, bees: true, cicadas: .8, crows: true},
+  whisperwood: {wind: .45, leaves: 1, birds: ['warbler', 'warbler', 'teacher', 'dove', 'woodpecker'], spring: 'cuckoo', owl: 1, crickets: .8, frogs: .6, dusk: true, bees: true, crows: true},
+  town:        {wind: .35, leaves: .3, birds: ['chips', 'chips', 'dove', 'warbler'], crickets: .6, frogs: .5, dusk: true, hoppers: .3, bees: true, cicadas: 1, crows: true},
+  meadow:      {wind: .7, leaves: .3, birds: ['lark', 'lark', 'chips', 'dove'], crickets: 1.2, frogs: .7, dusk: true, hoppers: 1.2, bees: true, cicadas: .7, crows: true},
+  lake:        {wind: .55, leaves: .5, birds: ['warbler', 'dove', 'chips', 'teacher'], crickets: .8, frogs: 1, owl: .3, dusk: true, hoppers: .5, bees: true, cicadas: .5},
+  cove:        {wind: .8, leaves: .15, birds: ['gull', 'gull', 'gull', 'chips'], crickets: .3, foghorn: true, hoppers: .3},
+  ridge:       {wind: 1, leaves: .5, birds: ['chips', 'lark', 'chips'], crickets: .4, frogs: .3, hoppers: .4, crows: true},
   moonglade:   {wind: .25, leaves: .4, birds: ['warbler'], crickets: .5, twinkle: true, owl: .4},
   cabin:       {indoor: true, fire: [165, 86]},
   flat:        {indoor: true, city: true},
 };
 const AMB = {zone: null, beds: {}, gone: [], next: {}, gust: 1, gustTo: 1, gustAt: 0, wet: null, cool: 0, crickets: [], birds: [], birdWant: 0, birdCount: 0, lastFlash: -1};
 const ambRand = (a, b) => a + Math.random() * (b - a);
+const ambPick = a => a[Math.floor(Math.random() * a.length)];
+
+// ------------------------------------------------------------------ textures
+// Seven seconds of stereo, each made of many tiny sounds placed round a
+// circle (an index past the end wraps to the start), so the loop has no seam.
+// Each is levelled to the same loudness, so the beds' numbers compare.
+const AMB_TEX = {};
+function ambTexture(kind) {
+  if (AMB_TEX[kind]) return AMB_TEX[kind];
+  const sr = 32000, N = sr * 7, buf = SND.ctx.createBuffer(2, N, sr);
+  let e = 0;
+  for (let c = 0; c < 2; c++) { const y = buf.getChannelData(c); AMB_MAKE[kind](y, N, sr); for (let i = 0; i < N; i++) e += y[i] * y[i]; }
+  const k = .1 / Math.sqrt(e / (2 * N) || 1);
+  for (let c = 0; c < 2; c++) { const y = buf.getChannelData(c); for (let i = 0; i < N; i++) y[i] *= k; }
+  return (AMB_TEX[kind] = buf);
+}
+// one-pole filters that go round the circle twice, so they start settled
+function ambLP(y, N, fc, sr) { const a = Math.exp(-2 * Math.PI * fc / sr); let z = 0; for (let lap = 0; lap < 2; lap++) for (let i = 0; i < N; i++) { z = a * z + (1 - a) * y[i]; if (lap) y[i] = z; } }
+function ambHP(y, N, fc, sr) { const a = Math.exp(-2 * Math.PI * fc / sr); let z = 0; for (let lap = 0; lap < 2; lap++) for (let i = 0; i < N; i++) { z = a * z + (1 - a) * y[i]; if (lap) y[i] -= z; } }
+function ambNoiseBed(y, N, sr, fc, lv) { const a = Math.exp(-2 * Math.PI * fc / sr); let z = 0; for (let lap = 0; lap < 2; lap++) for (let i = 0; i < N; i++) { z = a * z + (1 - a) * (Math.random() * 2 - 1); if (lap) y[i] += z * lv; } }
+// a tick of noise, dying away over its length
+function ambTick(y, N, i0, L, amp) { const tau = L / 3; for (let k = 0; k < L; k++) y[(i0 + k) % N] += amp * Math.exp(-k / tau) * (Math.random() * 2 - 1); }
+// a bubble: a sine that rises a little as it rings away
+function ambBubble(y, N, sr, i0, f0, tau, rise, amp) {
+  const L = Math.floor(tau * 5); let ph = 0;
+  for (let k = 0; k < L; k++) { ph += 2 * Math.PI * f0 * (1 + rise * k / L) / sr; y[(i0 + k) % N] += amp * (k < 16 ? k / 16 : 1) * Math.exp(-k / tau) * Math.sin(ph); }
+}
+const AMB_MAKE = {
+  // a brook: a soft rush under a babble of bubbles, many small and a few big
+  brook(y, N, sr) {
+    ambNoiseBed(y, N, sr, 380, .5);
+    for (let b = 0, n = Math.floor(N / sr * 80); b < n; b++) {
+      const f0 = 420 * 4.4 ** Math.random();
+      ambBubble(y, N, sr, Math.floor(Math.random() * N), f0, (.003 + Math.random() * .008) * Math.sqrt(1000 / f0) * sr, .1 + Math.random() * .5, .02 + Math.random() ** 3 * .3);
+    }
+  },
+  // leaves: dry ticks and scrapes in clusters, as one branch brushes the next
+  leaves(y, N, sr) {
+    const secs = N / sr, grain = (i0, amp) => ambTick(y, N, i0, Math.floor((.001 + Math.random() * .005) * sr), amp);
+    for (let c = 0; c < secs * 7; c++) {
+      const at = Math.random() * N, span = (.1 + Math.random() * .45) * sr, loud = .3 + Math.random() * .7;
+      for (let j = 0, n = 10 + Math.floor(Math.random() * 50); j < n; j++) {
+        const u = (Math.random() + Math.random() + Math.random()) / 3;
+        grain(Math.floor(at + (u - .5) * span + N) % N, loud * (.05 + Math.random() ** 2 * .5));
+      }
+    }
+    for (let j = 0; j < secs * 40; j++) grain(Math.floor(Math.random() * N), .03 + Math.random() ** 3 * .2);
+    ambHP(y, N, 1500, sr); ambLP(y, N, 6500, sr);
+  },
+  // rain: a soft wash, and drops, each a tick, some with a little ring (a leaf, a puddle)
+  rain(y, N, sr) {
+    ambNoiseBed(y, N, sr, 2500, .25);
+    for (let d = 0, n = Math.floor(N / sr * 320); d < n; d++) {
+      const i0 = Math.floor(Math.random() * N), amp = .04 + Math.random() ** 3 * .5;
+      ambTick(y, N, i0, Math.floor((.0006 + Math.random() * .002) * sr), amp);
+      if (Math.random() < .2) ambBubble(y, N, sr, i0, 1800 + Math.random() * 3200, (.002 + Math.random() * .004) * sr, .3, amp * .5);
+    }
+    ambHP(y, N, 400, sr); ambLP(y, N, 7000, sr);
+  },
+};
 
 // ------------------------------------------------------------------ a new place
 function ambZone() {
@@ -51,23 +118,31 @@ function ambZone() {
     springs: Z.id === 'ridge' && Z.steam ? Z.steam : [],
     hive: Z.hive ? [Z.hive] : [],
     falls: Z.falls ? [[(Z.falls[0] + Z.falls[1]) / 2, (Z.falls[2] + Z.falls[3]) / 2]] : [],
+    chimes: prop('house').map(p => [p.x + 72, p.base - 10]),
+    hens: prop('henw00').map(p => [p.x + 10, p.base]),
+    bench: prop('workbench').map(p => [p.x + 14, p.base]),
+    cafe: prop('cafe').slice(0, 1).map(p => [p.x + 20, p.base]),
+    washing: prop('washing').map(p => [p.x + 14, p.base]),
+    boat: prop('rowboat').map(p => [p.x + 16, p.base - 4]),
+    cave: prop('cave').map(p => [p.x + 44, p.base - 8]),
+    tank: prop('tank_home').map(p => [p.x + 12, p.base - 12]),
   };
   const bed = (k, o) => { AMB.beds[k] = S.bed(o); };
   if (!P.indoor || P.city) {
-    bed('wind', {kind: 'pink', f: 420, q: .55, bus: 'out'});
-    bed('leaves', {kind: 'white', type: 'highpass', f: 2600, q: .4, bus: 'out'});
+    bed('wind', {kind: 'pink', f: 380, q: .5, bus: 'out'});
+    bed('leaves', {buf: ambTexture('leaves'), type: 'lowpass', f: 7000, q: .3, bus: 'out'});
   }
-  bed('rain', {kind: 'white', f: 2800, q: .35, bus: 'out'});
-  bed('rainBody', {kind: 'pink', type: 'lowpass', f: 1100, bus: 'out'});
-  if (AMB.water.river) bed('river', {kind: 'pink', f: 1300, q: .55, bus: 'out'});
+  bed('rain', {buf: ambTexture('rain'), type: 'lowpass', f: 6500, q: .3, bus: 'out'});
+  bed('rainBody', {kind: 'pink', type: 'lowpass', f: 900, bus: 'out'});
+  if (AMB.water.river) bed('river', {buf: ambTexture('brook'), type: 'lowpass', f: 5000, q: .3, bus: 'out'});
   if (AMB.water.lake) bed('lake', {kind: 'brown', type: 'lowpass', f: 520, bus: 'out'});
   if (AMB.water.sea) {
     bed('sea', {kind: 'brown', type: 'lowpass', f: 420, bus: 'out'});
-    bed('wash', {kind: 'pink', f: 950, q: .4, bus: 'out'});
-    bed('foam', {kind: 'white', type: 'highpass', f: 3200, q: .4, bus: 'out'});
+    bed('wash', {kind: 'pink', f: 900, q: .4, bus: 'out'});
+    bed('foam', {buf: ambTexture('rain'), type: 'highpass', f: 1800, q: .4, rate: .8, bus: 'out'});
   }
-  if (AMB.spots.falls.length) { bed('falls', {kind: 'white', type: 'lowpass', f: 2600, bus: 'out'}); bed('fallsLow', {kind: 'brown', type: 'lowpass', f: 380, bus: 'out'}); }
-  if (AMB.spots.fountain.length) bed('fountain', {kind: 'white', f: 3300, q: .8, bus: 'out'});
+  if (AMB.spots.falls.length) { bed('falls', {buf: ambTexture('brook'), type: 'lowpass', f: 3500, q: .3, rate: .7, bus: 'out'}); bed('fallsLow', {kind: 'brown', type: 'lowpass', f: 380, bus: 'out'}); }
+  if (AMB.spots.fountain.length) bed('fountain', {buf: ambTexture('brook'), type: 'highpass', f: 600, q: .4, rate: 1.5, bus: 'out'});
   if (AMB.spots.fire.length) bed('fire', {kind: 'brown', type: 'lowpass', f: 240, bus: P.indoor ? 'amb' : 'out'});
   if (P.city) bed('city', {kind: 'brown', type: 'lowpass', f: 150, bus: 'out'});
   if (AMB.spots.hive.length) AMB.beds.bees = ambBuzz();
@@ -127,29 +202,34 @@ SND.tick(dt => {
   const d = new Date(clockNow()), hour = d.getHours() + d.getMinutes() / 60, season = seasonOf(d.getMonth());
   const rain = w === 'rain' ? 1 : w === 'storm' ? 1.7 : 0, snow = w === 'snow', fog = w === 'fog';
   ambWalls(indoor);
-  // the wind gusts: a slow wander toward a new strength every few seconds
-  if (now > AMB.gustAt) { AMB.gustTo = ambRand(.45, 1.6); AMB.gustAt = now + ambRand(2, 6); }
-  AMB.gust += (AMB.gustTo - AMB.gust) * .07;
+  // the wind: mostly calm, and now and then a gust comes through and goes
+  if (now > AMB.gustAt) {
+    const gusty = Math.random() < .3;
+    AMB.gustTo = gusty ? ambRand(1.05, 1.6) : ambRand(.3, .75);
+    AMB.gustAt = now + (gusty ? ambRand(2, 4.5) : ambRand(4, 10));
+  }
+  AMB.gust += (AMB.gustTo - AMB.gust) * .05;
   const wind = (P.wind ?? .4) * (G.wind || 1) * AMB.gust * (snow ? .6 : fog ? .5 : 1) * (indoor ? .7 : 1);
-  ambSet('wind', .2 * wind, Math.sin(now * .07) * .4, 300 + 260 * AMB.gust);
-  ambSet('leaves', .05 * (P.leaves ?? .3) * Math.max(0, AMB.gust - .55) ** 1.4 * (G.wind || 1) * (snow ? .3 : 1), Math.sin(now * .11 + 1) * .5);
-  ambSet('rain', .085 * rain, 0);
-  ambSet('rainBody', .065 * rain, 0);
-  ambSet('city', .2, 0);
+  ambSet('wind', .12 * wind, Math.sin(now * .07) * .4, 260 + 240 * AMB.gust);
+  const bare = {winter: .35, autumn: 1.15}[season] ?? 1;       // dry autumn leaves rattle; winter branches are bare
+  ambSet('leaves', .34 * (P.leaves ?? .3) * bare * Math.max(0, AMB.gust - .45) ** 1.2 * (G.wind || 1) * (snow ? .3 : 1), Math.sin(now * .11 + 1) * .5);
+  ambSet('rain', .13 * rain, 0);
+  ambSet('rainBody', .018 * rain, 0);
+  ambSet('city', .12, 0);
   // water, from the nearest of each kind
   const wx = witch.x, wy = witch.y - 6, pan = x => Math.max(-.8, Math.min(.8, (x - wx) / 110));
-  if (AMB.beds.river) { const n = ambNear(AMB.water.river, wx, wy), k = ambCarry(n.d, 140); ambSet('river', .22 * k, pan(n.x), 1100 + 500 * Math.sin(now * .6) ** 2); AMB.riverK = k; AMB.riverAt = n; }
-  if (AMB.beds.lake) { const n = ambNear(AMB.water.lake, wx, wy), k = ambCarry(n.d, 160), lap = .5 + .5 * Math.sin(now * 1.3) * Math.sin(now * .37 + 2); ambSet('lake', .19 * k * (.35 + .65 * lap), pan(n.x)); AMB.lakeAt = n; AMB.lakeK = k; }
+  if (AMB.beds.river) { const n = ambNear(AMB.water.river, wx, wy), k = ambCarry(n.d, 140); ambSet('river', .4 * k, pan(n.x)); AMB.riverK = k; AMB.riverAt = n; }
+  if (AMB.beds.lake) { const n = ambNear(AMB.water.lake, wx, wy), k = ambCarry(n.d, 160), lap = .5 + .5 * Math.sin(now * 1.3) * Math.sin(now * .37 + 2); ambSet('lake', .11 * k * (.35 + .65 * lap), pan(n.x)); AMB.lakeAt = n; AMB.lakeK = k; }
   if (AMB.beds.sea) {
     const n = ambNear(AMB.water.sea, wx, wy), k = ambCarry(n.d, 300) * .7 + .3;
     const ph = G.t * 1.1 - wx * .021, wash = Math.sin(ph) * .5 + .5, falling = Math.max(0, -Math.cos(ph));
-    ambSet('sea', .2 * k, pan(n.x) * .5);
-    ambSet('wash', .13 * k * (.25 + .75 * wash * wash), pan(n.x));
-    ambSet('foam', .045 * k * falling * wash, pan(n.x));
+    ambSet('sea', .12 * k, pan(n.x) * .5);
+    ambSet('wash', .075 * k * (.2 + .8 * wash * wash), pan(n.x));
+    ambSet('foam', .3 * k * falling * wash, pan(n.x));
   }
-  if (AMB.beds.falls) { const n = ambNear(AMB.spots.falls, wx, wy), k = ambCarry(n.d, 260); ambSet('falls', .2 * k, pan(n.x)); ambSet('fallsLow', .3 * k, pan(n.x)); }
-  if (AMB.beds.fountain) { const n = ambNear(AMB.spots.fountain, wx, wy), k = ambCarry(n.d, 110); ambSet('fountain', .09 * k, pan(n.x)); }
-  if (AMB.beds.fire) { const n = ambNear(AMB.spots.fire, wx, wy), k = indoor ? .6 + .4 * ambCarry(n.d, 120) : ambCarry(n.d, 90); ambSet('fire', .22 * k, pan(n.x)); AMB.fireAt = n; AMB.fireK = k; }
+  if (AMB.beds.falls) { const n = ambNear(AMB.spots.falls, wx, wy), k = ambCarry(n.d, 260); ambSet('falls', .45 * k, pan(n.x)); ambSet('fallsLow', .18 * k, pan(n.x)); }
+  if (AMB.beds.fountain) { const n = ambNear(AMB.spots.fountain, wx, wy), k = ambCarry(n.d, 110); ambSet('fountain', .065 * k, pan(n.x)); }
+  if (AMB.beds.fire) { const n = ambNear(AMB.spots.fire, wx, wy), k = indoor ? .6 + .4 * ambCarry(n.d, 120) : ambCarry(n.d, 90); ambSet('fire', .16 * k, pan(n.x)); AMB.fireAt = n; AMB.fireK = k; }
   if (AMB.beds.bees) {
     const n = ambNear(AMB.spots.hive, wx, wy), out = dark < .5 && !rain && !snow && season !== 'winter';
     const k = out ? ambCarry(n.d, 75) : 0;
@@ -161,7 +241,7 @@ SND.tick(dt => {
 });
 
 // ------------------------------------------------------------------ the birds
-const BIRD_GAP = {warbler: [2.5, 6], teacher: [3.5, 7.5], chips: [1.6, 4.5], dove: [5, 11], lark: [2, 4.5], cuckoo: [3.5, 7], woodpecker: [6, 14], gull: [2.5, 8]};
+const BIRD_GAP = {warbler: [2.5, 6], teacher: [3.5, 7.5], chips: [1.6, 4.5], dove: [5, 11], lark: [2, 4.5], cuckoo: [3.5, 7], woodpecker: [6, 14], gull: [2.5, 8], blackbird: [4, 9]};
 const BIRD_WINTER = {whisperwood: ['chips', 'chips', 'woodpecker', 'dove'], cove: ['gull', 'gull', 'chips'], moonglade: ['chips']};
 function birdsWanted(c) {
   const {P, rain, snow, fog, dark, hour, season} = c;
@@ -175,7 +255,7 @@ function birdsWanted(c) {
 function ambBirds(now, c) {
   const B = AMB.birds;
   if (now > (AMB.birdCount || 0)) {                     // how many there should be, now and then (not every frame)
-    const n = birdsWanted(c);
+    const n = AMB.birdN = birdsWanted(c);
     AMB.birdWant = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0);
     AMB.birdCount = now + ambRand(4, 9);
   }
@@ -183,6 +263,7 @@ function ambBirds(now, c) {
     const winter = c.season === 'winter', list = winter ? BIRD_WINTER[Z.id] || ['chips', 'chips', 'dove'] : c.P.birds;
     let kind = list[Math.floor(Math.random() * list.length)];
     if (c.P.spring && (c.season === 'spring' || c.season === 'summer') && c.hour < 11 && !B.some(b => b.kind === c.P.spring) && Math.random() < .2) kind = c.P.spring;
+    if (c.P.dusk && !winter && (c.hour > 16.5 || c.hour < 7) && !B.some(b => b.kind === 'blackbird') && Math.random() < .45) kind = 'blackbird';   // the blackbird sings the day in and out
     const at = ambAround(60, 210);
     B.push({kind, x: at.x, y: at.y, songs: 3 + Math.floor(Math.random() * 7), next: now + ambRand(.2, 2.5), k: ambRand(.75, 1.05)});
   }
@@ -241,22 +322,59 @@ function ambCalls(now) {
     }
   }
   // rain on the leaves: a patter of single drops on top of the hiss
-  if (rain && ambDue('drops', now, .05, .16)) SND.hiss({type: 'bandpass', f: ambRand(2500, 5500), q: 2, d: .012, peak: ambRand(.01, .03) * rain, pan: ambRand(-.9, .9), bus: 'out'});
-  // the brook's bubbles, the fire's crackle, the mill, the windmill, the cauldron, the springs, the moon pool
-  if (AMB.riverK > .05 && ambDue('burble', now, .08, .35)) {
-    const f = ambRand(500, 1300); SND.tone({f, f2: f * ambRand(1.3, 2), glide: .03, d: .04, peak: .02 * AMB.riverK, pan: Math.max(-.8, Math.min(.8, (AMB.riverAt.x - witch.x) / 110)), bus: 'out'});
-  }
-  if (AMB.lakeK > .1 && ambDue('lap', now, 1.2, 3.5)) FX.plip({x: AMB.lakeAt.x, y: AMB.lakeAt.y, k: .35 * AMB.lakeK, bus: 'out'});
+  if (rain && ambDue('drops', now, .05, .16)) SND.hiss({type: 'bandpass', f: ambRand(2500, 5500), q: 2, d: .012, peak: ambRand(.005, .016) * rain, pan: ambRand(-.9, .9), bus: 'out'});
+  // the fire's crackle, the lake's laps, the mill, the windmill, the cauldron, the springs, the moon pool
+  if (AMB.lakeK > .1 && ambDue('lap', now, 1.2, 3.5)) FX.plip({x: AMB.lakeAt.x, y: AMB.lakeAt.y, k: .25 * AMB.lakeK, bus: 'out'});
   if (AMB.fireK > .05 && ambDue('crackle', now, .04, .45)) FX.crackle({pan: Math.max(-.8, Math.min(.8, (AMB.fireAt.x - witch.x) / 110)), k: AMB.fireK * (indoor ? 1 : .8)});
   for (const [x, y] of AMB.spots.wheel) {
-    if (ambDue('wheel', now, .9, 1.3)) FX.splosh({x, y, reach: 130, k: .8});
+    if (ambDue('wheel', now, .9, 1.3)) FX.splosh({x, y, reach: 130, k: .3});
     if (ambDue('wheelCreak', now, 4, 8)) FX.creak({x, y, reach: 130});
   }
-  for (const [x, y] of AMB.spots.windmill) if (!indoor && ambDue('windmill', now, 5, 10)) FX.creak({x, y, reach: 170, k: .8 * (G.wind || 1)});
+  for (const [x, y] of AMB.spots.windmill) {
+    if (!indoor && ambDue('windmill', now, 5, 10)) FX.creak({x, y, reach: 170, k: .8 * (G.wind || 1)});
+    if (!indoor && ambDue('sails', now, 1.9 / (G.wind || 1), 2.3 / (G.wind || 1))) FX.swish({x, y: y + 20, reach: 200, k: .8});
+  }
   for (const [x, y] of AMB.spots.cauldron) if (ambDue('cauldron', now, .5, 2)) FX.bubble({x, y, reach: 60, k: .7});
   for (const [x, y] of AMB.spots.springs) if (ambDue('springs' + x, now, .3, 1.4)) FX.bubble({x, y, reach: 70, k: .8});
   if (P.twinkle && ambDue('twinkle', now, .7, 2.2)) FX.twinkle({...ambAround(20, 120), k: 1.4 + dark});
   if (P.foghorn && fog && ambDue('foghorn', now, 50, 90)) FX.foghorn({t: now});
   if (P.city && ambDue('car', now, 6, 16)) SND.hiss({kind: 'pink', f: 500, f2: 1400, q: .7, a: 1.4, d: 1.8, peak: .05, pan: ambRand(-.7, .7), bus: 'out'});
+  ambLives(now, c);
+}
+
+// ------------------------------------------------------------------ the little lives
+// Things going on about the valley, each in its place and its hour, none of
+// them often: what makes a place sound lived in rather than looped.
+function ambLives(now, c) {
+  const {P, indoor, rain, snow, fog, dark, hour, season} = c, S = AMB.spots, day = dark < .45, dry = !rain && !snow;
+  const far = fn => { SND.dist = 'far'; try { fn(); } finally { SND.dist = null; } };
+  if (!indoor) {
+    // birds far off across the valley, behind the ones near her
+    if (AMB.birdN > .6 && ambDue('farbird', now, 5, 14)) {
+      const list = season === 'winter' ? BIRD_WINTER[Z.id] || ['chips', 'chips', 'dove'] : P.birds;
+      far(() => FX.bird[ambPick(list)]?.({pan: ambRand(-.9, .9), k: ambRand(.4, .7)}));
+    }
+    // crows on a grey autumn or winter day
+    if (P.crows && day && (season === 'autumn' || season === 'winter') && !(rain > 1) && ambDue('crow', now, 30, 75)) far(() => FX.bird.crow({pan: ambRand(-.9, .9), k: .7}));
+    // summer: grasshoppers in the grass, a cicada in a far tree, a bee going by
+    const warm = season === 'summer' || (season === 'spring' && hour > 11) || (season === 'autumn' && hour < 15);
+    if (P.hoppers && warm && day && dry && hour > 9.5 && hour < 18.5 && ambDue('hopper', now, 2.5, 7)) FX.grasshopper({...ambAround(40, 170), reach: 220, k: P.hoppers});
+    if (P.cicadas && season === 'summer' && dry && hour > 12.5 && hour < 18 && ambDue('cicada', now, 25, 60)) FX.cicada({pan: ambRand(-.7, .7), k: .6 * P.cicadas});
+    if (P.bees && (season === 'spring' || season === 'summer') && dry && day && hour > 9 && hour < 17.5 && ambDue('beeBy', now, 18, 45)) FX.beeBy({k: .8});
+    // the wind chime on the porch: a gust sets it going, and now and then a breath of air
+    for (const [x, y] of S.chimes) if ((AMB.gust > 1 && ambDue('chimes', now, .7, 2.5) && Math.random() < AMB.gust - .85) || ambDue('chimeSoft', now, 12, 30)) FX.chimes({x, y, reach: 240, k: Math.min(1, AMB.gust)});
+    // town: Theo's hens, someone at the workbench, cups at the café, the washing in a gust
+    for (const [x, y] of S.hens) if (day && !(rain > 1) && ambDue('hens', now, 5, 14)) FX.hens({x, y, reach: 220});
+    for (const [x, y] of S.bench) if (dry && hour > 8 && hour < 17 && ambDue('carpentry', now, 30, 70)) (Math.random() < .5 ? FX.hammer : FX.saw)({x, y, reach: 300});
+    for (const [x, y] of S.cafe) if (dry && hour > 8 && hour < 18.5 && ambDue('clink', now, 6, 18)) FX.clink({x, y, reach: 170});
+    for (const [x, y] of S.washing) if (AMB.gust > 1.1 && ambDue('flap', now, 1.5, 4)) FX.flap({x, y, reach: 180});
+    // the rowboat at the dock, the drips in the cave
+    for (const [x, y] of S.boat) if (ambDue('knock', now, 3, 8)) FX.knock({x, y, reach: 170});
+    for (const [x, y] of S.cave) if (ambDue('drip', now, .9, 3)) FX.drip({x, y, reach: 170});
+  } else {
+    // the cabin: the aquarium's bubbler, the old house settling at night
+    for (const [x, y] of S.tank) if (ambDue('fizz', now, .6, 1.6)) FX.fizz({x, y, reach: 110, k: .8});
+    if (Z.id === 'cabin' && dark > .5 && ambDue('settle', now, 40, 90)) FX.creak({pan: ambRand(-.5, .5), k: .45});
+  }
 }
 window.EB.amb = () => ({zone: AMB.zone, birds: AMB.birds.map(b => b.kind).join(" "), beds: Object.fromEntries(Object.entries(AMB.beds).map(([k, b]) => [k, +b.g.gain.value.toFixed(3)])), cond: AMB.cond && {w: AMB.cond.w, dark: AMB.cond.dark, hour: +AMB.cond.hour.toFixed(2), season: AMB.cond.season}});

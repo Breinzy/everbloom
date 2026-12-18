@@ -481,6 +481,25 @@ FX.bird = {
       t += rr(.35, .5);
     }
   },
+  // a blackbird at dusk: a slow, fluty phrase, then a little twitter
+  blackbird(o = {}) {
+    const {pan, k} = spotOf(o); let t = o.t ?? SND.now(); const base = rr(1500, 2100), n = 4 + Math.floor(Math.random() * 4);
+    for (let i = 0; i < n; i++) {
+      const f = base * pickOne([1, 1.12, 1.26, 1.33, 1.5, .89]), len = rr(.09, .2), to = f * rr(.85, 1.2);
+      whistle({t, pts: [[0, f * .94], [len * .25, f], [len, to]], peak: .022 * k, pan, harm: .08, a: .012, rel: .04, send: .32});
+      t += len + rr(.02, .06);
+    }
+    for (let i = 0, m = 2 + Math.floor(Math.random() * 3); i < m; i++) { const f = rr(4200, 5600); whistle({t, pts: [[0, f], [.03, f * .8]], peak: .009 * k, pan, send: .3}); t += .045; }
+  },
+  // a crow, far off on a grey day: two or three caws
+  crow(o = {}) {
+    const {pan, k} = spotOf(o); let t = o.t ?? SND.now();
+    for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) {
+      const f = rr(520, 640);
+      voiced({t, pts: [[0, f * .9], [.05, f], [.28, f * .7]], formants: [[1100, 2.5, 1], [2100, 3, .6], [3200, 4, .25]], a: .015, d: .2, hold: .06, peak: .045 * k, pan, breath: .7, bus: 'out', send: .3});
+      t += rr(.38, .55);
+    }
+  },
   // ducks on the pond
   quack(o = {}) {
     const {pan, k} = spotOf(o); let t = o.t ?? SND.now();
@@ -525,6 +544,104 @@ FX.foghorn = (o = {}) => {
   const t = o.t ?? SND.now();
   SND.tone({t, f: 98, type: 'sawtooth', a: .4, hold: 1.4, d: 1.2, peak: .025, lp: 300, send: .5, bus: 'out'});
   SND.tone({t, f: 147, type: 'sawtooth', a: .4, hold: 1.4, d: 1.2, peak: .012, lp: 300, send: .5, bus: 'out'});
+};
+
+// the little lives about the valley (ambience.js says when and where)
+FX.chimes = (o = {}) => {             // the wind chime on the farmhouse porch, touched by a gust
+  const {pan, k} = spotOf(o); let t = o.t ?? SND.now();
+  for (let i = 0, n = 1 + Math.floor(Math.random() * 4); i < n; i++) {
+    const f = SND.midi(pickOne([84, 86, 88, 91, 93])), pk = rr(.006, .013) * k;
+    SND.tone({t, f, d: rr(1.6, 2.6), peak: pk, pan, send: .45, bus: 'out'});
+    SND.tone({t, f: f * 2.76, d: .5, peak: pk * .3, pan, send: .45, bus: 'out'});
+    t += rr(.08, .35);
+  }
+};
+FX.hens = (o = {}) => {               // the hens in Theo's run: contented clucks, now and then a "buk-AWK"
+  const {pan, k} = spotOf(o); let t = o.t ?? SND.now(); const f0 = rr(330, 420);
+  for (let i = 0, n = 2 + Math.floor(Math.random() * 4); i < n; i++) {
+    voiced({t, pts: [[0, f0], [.05, f0 * .85]], formants: [[750, 4, 1], [1700, 5, .5]], a: .006, d: .05, peak: .06 * k, pan, bus: 'out', send: .1, breath: .3});
+    t += rr(.12, .22);
+  }
+  if (Math.random() < .3) voiced({t: t + .05, pts: [[0, f0 * 1.5], [.08, f0 * 2], [.3, f0 * 1.3]], formants: [[900, 3, 1], [2000, 4, .6]], a: .01, d: .2, hold: .05, peak: .05 * k, pan, bus: 'out', send: .1, breath: .4});
+};
+FX.hammer = (o = {}) => {             // someone at the workbench: a few taps
+  const {pan, k} = spotOf(o); let t = o.t ?? SND.now(); const f = rr(380, 520);
+  for (let i = 0, n = 3 + Math.floor(Math.random() * 4); i < n; i++) {
+    SND.tone({t, f, f2: f * .8, glide: .04, type: 'triangle', d: .06, peak: .04 * k, pan, bus: 'out', send: .25});
+    SND.hiss({t, f: 2400, q: 1.5, d: .02, peak: .05 * k, pan, bus: 'out', send: .25});
+    t += rr(.32, .45);
+  }
+};
+FX.saw = (o = {}) => {                // a few strokes of a hand saw
+  const {pan, k} = spotOf(o); let t = o.t ?? SND.now();
+  for (let i = 0, n = 4 + Math.floor(Math.random() * 4); i < n; i++) {
+    const up = i % 2, len = rr(.28, .36);
+    SND.hiss({t, f: up ? 2600 : 2000, f2: up ? 3000 : 1700, q: 2.2, a: .08, hold: len * .4, d: len * .4, peak: .03 * k, pan, bus: 'out', send: .15});
+    t += len + .04;
+  }
+};
+FX.clink = (o = {}) => {              // cups at the café
+  const {pan, k} = spotOf(o); const t = o.t ?? SND.now();
+  for (let i = 0, n = 1 + Math.floor(Math.random() * 2); i < n; i++) {
+    const f = rr(2600, 3400), at = t + i * rr(.15, .4);
+    SND.tone({t: at, f, d: .16, peak: .012 * k, pan, bus: 'out', send: .2});
+    SND.tone({t: at, f: f * 2.3, d: .06, peak: .005 * k, pan, bus: 'out'});
+  }
+};
+FX.flap = (o = {}) => {               // washing on the line, lifted by a gust
+  const {pan, k} = spotOf(o); let t = o.t ?? SND.now();
+  for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) { SND.hiss({kind: 'pink', t, f: rr(700, 1200), q: .9, a: .01, d: .07, peak: .04 * k, pan, bus: 'out'}); t += rr(.09, .16); }
+};
+FX.knock = (o = {}) => {              // the rowboat nudging the dock
+  const {pan, k} = spotOf(o); let t = o.t ?? SND.now();
+  for (let i = 0, n = Math.random() < .4 ? 2 : 1; i < n; i++) {
+    const f = rr(170, 230);
+    SND.tone({t, f, f2: f * .85, glide: .05, d: .09, peak: .05 * k, pan, bus: 'out', send: .2});
+    SND.hiss({t, f: 900, q: 2, d: .03, peak: .02 * k, pan, bus: 'out'});
+    t += rr(.18, .3);
+  }
+};
+FX.drip = (o = {}) => {               // a drip in the mouth of the cave, and its echo
+  const {pan, k} = spotOf(o); const t = o.t ?? SND.now(), f = rr(1300, 2200);
+  SND.tone({t, f, f2: f * 1.6, glide: .015, d: .05, peak: .03 * k, pan, bus: 'out', send: .9});
+  SND.tone({t: t + .19, f, f2: f * 1.6, glide: .015, d: .05, peak: .008 * k, pan: -pan, bus: 'out', send: .9});
+};
+FX.grasshopper = (o = {}) => {        // a summer grasshopper: a dry chirr of quick ticks
+  const {pan, k} = spotOf(o); let t = o.t ?? SND.now(); const rate = rr(16, 24), n = 8 + Math.floor(Math.random() * 14), f = rr(5500, 7500);
+  for (let i = 0; i < n; i++) { SND.hiss({t, f, q: 3, a: .002, d: .012, peak: .02 * k * (i < 2 ? .6 : 1), pan, bus: 'out'}); t += 1 / rate; }
+};
+FX.beeBy = (o = {}) => {              // a bee going past, one side to the other
+  const S = SND, ctx = S.ctx;
+  if (!S.live || S.voices > 44) return;
+  const t = o.t ?? S.now(), len = rr(1.4, 2.4), from = Math.random() < .5 ? -.9 : .9, f = rr(200, 240), k = o.k ?? 1;
+  const a = ctx.createOscillator(), w = ctx.createOscillator(), wg = ctx.createGain(), lp = ctx.createBiquadFilter(), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  a.type = 'sawtooth'; a.frequency.setValueAtTime(f * 1.03, t); a.frequency.linearRampToValueAtTime(f * .96, t + len);
+  w.frequency.value = rr(7, 11); wg.gain.value = 6; w.connect(wg).connect(a.frequency);
+  lp.type = 'lowpass'; lp.frequency.value = 1400; lp.Q.value = 1.5;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.012 * k * S.trim, t + len * .5); g.gain.linearRampToValueAtTime(0, t + len);
+  a.connect(lp).connect(g);
+  if (p) { p.pan.setValueAtTime(from, t); p.pan.linearRampToValueAtTime(-from, t + len); g.connect(p); S.out(p, {bus: 'out'}); } else S.out(g, {bus: 'out'});
+  a.start(t); w.start(t); S.voices++; a.onended = () => S.voices--; a.stop(t + len + .05); w.stop(t + len + .05);
+};
+FX.cicada = (o = {}) => {             // a cicada in a far tree on a hot afternoon: it swells, then fades
+  const S = SND, ctx = S.ctx;
+  if (!S.live || S.voices > 44) return;
+  const t = o.t ?? S.now(), len = rr(3.5, 6), k = (o.k ?? 1) * S.trim;
+  const src = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), am = ctx.createGain(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
+  src.buffer = S.noise.white; src.loop = true; bp.type = 'bandpass'; bp.frequency.value = rr(4200, 5200); bp.Q.value = 5;
+  am.gain.value = .5; lfo.frequency.value = rr(110, 160); lg.gain.value = .5; lfo.connect(lg).connect(am.gain);
+  src.connect(bp).connect(am).connect(g);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.03 * k, t + len * .45); g.gain.setValueAtTime(.03 * k, t + len * .6); g.gain.linearRampToValueAtTime(0, t + len);
+  S.out(g, {pan: o.pan || 0, bus: 'out', send: .2});
+  src.start(t, Math.random() * 3); lfo.start(t); S.voices++; src.onended = () => S.voices--; src.stop(t + len + .05); lfo.stop(t + len + .05);
+};
+FX.swish = (o = {}) => {              // a windmill sail sweeping round
+  const {pan, k} = spotOf(o); const t = o.t ?? SND.now();
+  SND.hiss({kind: 'pink', t, f: 520, f2: 380, q: .8, a: .35, d: .5, peak: .05 * k, pan, bus: 'out'});
+};
+FX.fizz = (o = {}) => {               // the aquarium's bubbler: a little stream of bubbles
+  const {pan, k} = spotOf(o); let t = o.t ?? SND.now();
+  for (let i = 0, n = 2 + Math.floor(Math.random() * 4); i < n; i++) { const f = rr(900, 1700); SND.tone({t, f, f2: f * 1.5, glide: .02, d: .03, peak: .012 * k, pan, bus: 'amb'}); t += rr(.03, .09); }
 };
 
 // ------------------------------------------------------------------ the shop bell, the munch, a shush
