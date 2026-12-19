@@ -57,7 +57,7 @@ function openDev() {
     `<h4>Farm and bag</h4><div class="devrow">${b('ripen', 'Ripen all beds')}${b('coins', '+250 coins')}${b('kit', 'Lure items')}</div>` +
     `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Finish clearing')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
-    `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}</div>` +
+    `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('minehurt', 'Down to 1 heart')}</div>` +
     `<h4>Families</h4><div class="devrow">${b('famready', 'Ready for families')}${b('famvisit', 'Next visitor')}${b('famsettle', 'Partners settled')}${b('fambirth', 'Babies now')}${b('famgrow', 'Little ones grow a day')}</div>` +
     `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}.${nextStep() ? ` Next clearing: ${nextStep()[0]} hearts and ${nextStep()[1]} coins.` : ''} Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
     `<h4>Pets</h4><div class="devrow">${b('zoomies', 'Yuuki’s zoomies')}${b('goof', 'Yuuki being silly')}${b('fit', 'Queso’s fit')}${b('bark', 'Pika barks at nothing')}${b('rub', 'Pika’s happy rub')}</div>` +
@@ -82,6 +82,10 @@ function devDo(id, el) {
     return done('Every landing', 'The lift goes to floors 5 to 55 now.', 'm_copper');
   }
   if (id === 'minegeode') { save.bag.geode = (save.bag.geode || 0) + 5; persist(); return done('Five geodes', 'In your bag: tap one to crack it open.', 'm_geode'); }
+  if (id === 'minehurt') {
+    if (!mm()) return done('Down the mine first', 'Hearts only count down the mine.', 'heart_spent');
+    mineS().hp = 2; persist(); return done('One heart left', 'Two bumps and she faints. Tap the hearts for a snack.', 'heart_half');
+  }
   if (id === 'minego') { mineS().open = 1; persist(); closeSheet(); travel({to: 'ridge', entry: 'cave'}); return; }
   if (id === 'famready') {
     const ks = FAM_KINDS.filter(rescued);

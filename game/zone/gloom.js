@@ -1,0 +1,781 @@
+'use strict';
+// Gloom and the broom. The cave critters are gentle, but since Hazel stopped
+// sweeping, a purple gloom has crept up from the deep and made them grumpy.
+// Tap one and she steps into reach and swings Hazel's broom: each sweep knocks
+// some gloom off and pushes it back a step, and holding a finger on it keeps her
+// sweeping. When the last of it goes, the gloom pops off in a puff; the critter,
+// bright again, blinks at her and scurries home, sometimes leaving a find.
+// Every critter warns before it moves: a moss mite squashes down before it hops
+// at her, a puffcap wobbles before it puffs out spores. A bump costs half a heart
+// and she blinks safe for a moment after. She has five hearts; anything she eats
+// mends some (cooked dishes more), Hazel's bench at a landing mends them all, and
+// if they run out she wakes at the cave mouth with the pups, keeping everything.
+// Only the Mossy Hollows have their critters yet (moss mites and puffcaps); the
+// other depths get theirs with their art. Loaded after mine.js; shares its globals.
+
+const GL = {
+  REACH: 17,                    // art px from her feet to a critter that the broom reaches
+  SWING: .36, HIT: .15,         // a sweep, and when in it the bristles land
+  fx: [],
+  foe: null, want: 0, hold: null, sweep: null, chaseAt: 0,
+  safeUntil: 0, calmUntil: 0, knock: null, faint: null, lastZone: null, hpShown: '', saidLow: false,
+};
+// half hearts: five hearts to start (heart crystals add one each, one day)
+const glMax = () => 10;
+const glCrits = () => { const m = mm(); return (m && m.crits) || []; };
+const glHp = () => { const S = mineS(); return S.hp === undefined ? glMax() : S.hp; };
+
+// ------------------------------------------------------------------ the critters
+// Each has one simple move. gloom: sweeps to brighten one (more on deeper floors);
+// sense: how near she has to be before it notices; warn: how long it warns for.
+const GL_KINDS = {
+  mite: {name: 'moss mite', gloom: 2, speed: 12, sense: 50, warn: .55, rest: [.9, 1.5], reach: 28,
+         finds: {glowcap: 3, quartz: 2, geode: 2, coal: 2}, odds: .4},
+  puff: {name: 'puffcap', gloom: 3, speed: 5, sense: 34, warn: .8, rest: [1.4, 2.2], cloud: 18,
+         finds: {glowcap: 5, geode: 2, quartz: 1}, odds: .45},
+};
+// Their pictures, gloomy and bright: [ground row, middle column, rows]. Drawn as
+// grids so they stay crisp; a gloomy puffcap wears its cap pulled down low.
+const GL_FRAMES = {
+  mite_g: {
+    idle0: [14, 7, ["....v...V.....", "....vv.V......", "....k.q..k....", "..kktkqkkMkk..", "..tLLLLLMMMM..", ".kLtLLtMMtMMk.", "kLtMMtMMMMMMMk", "kMMbMMMMMMbMmk", "kMMbbMMMMbbmmk", "kMMeebMmbeemmk", ".kMMmmmmmmddk.", "..kddddddddk..", "...kklkkkkkl..", "..l.....l....."]],
+    idle1: [14, 7, ["....v..V......", "....vv.V......", "......q.......", "..k.kkqkkk.k..", "..tktLLLLMkM..", ".kLtLLtMMtMMk.", "kLtLMtMMMMMMMk", "kLMbMMMMMMbMMk", "kMMbbMMMMbbmmk", "kMMeebMmbeemmk", ".kMMMmmmmmmdk.", "..kddddddddk..", "...kklkkkkkl..", "..l.....l....."]],
+    walk0: [14, 7, ["....v...V.....", "....vv.V......", "....k.q..k....", "..kktkqkkMkk..", "..tLLLLLMMMM..", ".kLtLLtMMtMMk.", "kLtMMtMMMMMMMk", "kMMbMMMMMMbMmk", "kMMbbMMMMbbmmk", "kMMeebMmbeemmk", ".kMMmmmmmmddk.", "..kddddddddk..", "...kklkkkkkl..", "..l.....l....."]],
+    walk1: [14, 7, ["......v..V....", "......v.V.....", "....k..q.k....", "..k.tkkqkM.k..", "..tkLLLLLMkM..", ".kLtLLtMMtMMk.", ".ktLMtMMMMMMk.", "kMMbMMMMMMbMmk", "kMMbbMMMMbbmmk", "kMMeebMmbeemmk", ".kMMmmmmmmddk.", "..kddddddddk..", "..lkkkkklkk...", ".....l.....l.."]],
+    squash: [12, 8, [".....v..V.......", ".....vv.V.......", "...k.k.q..k.k...", "...tktkqkkMkM...", "..kLLLLLLMMMMk..", ".kLLtMMtMMtMMtk.", "kMMtbMtMMMMbMMmk", "kMMMbbMMMMbbmmmk", ".kMMeebmmbeemdk.", "..kddddddddddk..", "...kkkkkkkkkk...", "..l..l....l..l.."]],
+    hop: [18, 6, [".....v.V....", "......q.....", "...k.kq.k...", "...tkLLkM...", "..kLLtLMtk..", ".kLLtMMMMMk.", "kLLMMMMMMMMk", "kMbMMMMMMbMk", "kMbbMMMMbbmk", "kMeebMMbeemk", "kMMMMmmmmmdk", ".kMmmmmmddk.", "..kddddddk..", "...kkkkkk..."]],
+    blink: [14, 7, ["....v...V.....", "....vv.V......", "....k.q..k....", "..kktkqkkMkk..", "..tLLLLLMMMM..", ".kLtLLtMMtMMk.", "kLtMMtMMMMMMMk", "kMMMMMMMMMMMmk", "kMMMMMMMMmmmmk", "kMMppMMmmppmmk", ".kMMmmmmmmddk.", "..kddddddddk..", "...kklkkkkkl..", "..l.....l....."]],
+    happy: [15, 7, ["....v...V.....", "....vv.V......", "......q.......", "....kkqkkk....", "...ktLLLLMk...", "..ktLLtMMtMk..", ".ktLLtMMMMMMk.", "kLLMMMMMMMMMMk", "kMMMMMMMMMMmmk", "kMMMpMMMMpmmmk", "kMMpMpmmpmpmdk", ".kcMmmmmmmdck.", "..kddddddddk..", "...kklkkkkkl..", "..l.....l....."]],
+    dizzy: [13, 8, [".....v...V......", ".....vv.V.......", ".....k.q..k.....", "...kktkqkkMkk...", "..ktLLLLLLMMMk..", ".kLLtLMtMMtMMtk.", ".kLtMMtMMMMMMMk.", "kMMMpMMMMMpMmmmk", ".kMMhpMMMmhpmmk.", ".kMMMMmmmmmmddk.", "..kkddddddddkk..", "....kkkkkkkk....", "..l..l....l..l.."]],
+  },
+  mite_b: {
+    idle0: [14, 7, ["....v...V.....", "....vv.V......", "....k.q..k....", "..kktkqkkMkk..", "..tLLLLLMMMM..", ".kLtLLtMMtMMk.", "kLtMMtMMMMMMMk", "kMMMMMMMMMMMmk", "kMMhpMMMMhpmmk", "kMMppMMmmppmmk", ".kcMmmmmmmdck.", "..kddddddddk..", "...kklkkkkkl..", "..l.....l....."]],
+    idle1: [14, 7, ["....v..V......", "....vv.V......", "......q.......", "..k.kkqkkk.k..", "..tktLLLLMkM..", ".kLtLLtMMtMMk.", "kLtLMtMMMMMMMk", "kLMMMMMMMMMMMk", "kMMhpMMMMhpmmk", "kMMppMMmmppmmk", ".kcMMmmmmmmck.", "..kddddddddk..", "...kklkkkkkl..", "..l.....l....."]],
+    walk0: [14, 7, ["....v...V.....", "....vv.V......", "....k.q..k....", "..kktkqkkMkk..", "..tLLLLLMMMM..", ".kLtLLtMMtMMk.", "kLtMMtMMMMMMMk", "kMMMMMMMMMMMmk", "kMMhpMMMMhpmmk", "kMMppMMmmppmmk", ".kcMmmmmmmdck.", "..kddddddddk..", "...kklkkkkkl..", "..l.....l....."]],
+    walk1: [14, 7, ["......v..V....", "......v.V.....", "....k..q.k....", "..k.tkkqkM.k..", "..tkLLLLLMkM..", ".kLtLLtMMtMMk.", ".ktLMtMMMMMMk.", "kMMMMMMMMMMMmk", "kMMhpMMMMhpmmk", "kMMppMMmmppmmk", ".kcMmmmmmmdck.", "..kddddddddk..", "..lkkkkklkk...", ".....l.....l.."]],
+    squash: [12, 8, [".....v..V.......", ".....vv.V.......", "...k.k.q..k.k...", "...tktkqkkMkM...", "..kLLLLLLMMMMk..", ".kLLtMMtMMtMMtk.", "kMMtMMtMMMMMMMmk", "kMMMhpMMMMhpmmmk", ".kMMppmmmmppmdk.", "..kcddddddddck..", "...kkkkkkkkkk...", "..l..l....l..l.."]],
+    hop: [18, 6, [".....v.V....", "......q.....", "...k.kq.k...", "...tkLLkM...", "..kLLtLMtk..", ".kLLtMMMMMk.", "kLLMMMMMMMMk", "kMMMMMMMMMMk", "kMhpMMMMhpmk", "kMppMMMmppmk", "kcMMMmmmmmck", ".kMmmmmmddk.", "..kddddddk..", "...kkkkkk..."]],
+    blink: [14, 7, ["....v...V.....", "....vv.V......", "....k.q..k....", "..kktkqkkMkk..", "..tLLLLLMMMM..", ".kLtLLtMMtMMk.", "kLtMMtMMMMMMMk", "kMMMMMMMMMMMmk", "kMMMMMMMMmmmmk", "kMMppMMmmppmmk", ".kMMmmmmmmddk.", "..kddddddddk..", "...kklkkkkkl..", "..l.....l....."]],
+    happy: [15, 7, ["....v...V.....", "....vv.V......", "......q.......", "....kkqkkk....", "...ktLLLLMk...", "..ktLLtMMtMk..", ".ktLLtMMMMMMk.", "kLLMMMMMMMMMMk", "kMMMMMMMMMMmmk", "kMMMpMMMMpmmmk", "kMMpMpmmpmpmdk", ".kcMmmmmmmdck.", "..kddddddddk..", "...kklkkkkkl..", "..l.....l....."]],
+    dizzy: [13, 8, [".....v...V......", ".....vv.V.......", ".....k.q..k.....", "...kktkqkkMkk...", "..ktLLLLLLMMMk..", ".kLLtLMtMMtMMtk.", ".kLtMMtMMMMMMMk.", "kMMMpMMMMMpMmmmk", ".kMMhpMMMmhpmmk.", ".kMMMMmmmmmmddk.", "..kkddddddddkk..", "....kkkkkkkk....", "..l..l....l..l.."]],
+  },
+  puff_g: {
+    idle0: [10, 7, ["......kk......", "...kkkRRkkk...", "..kSSRRRRRRk..", ".kRRRRRRRRrrk.", "kRRRRSRRrSrSrk", "kRRRRrrrrrrrrk", ".kggggggggggk.", "..kkbebbebkk..", "...kWWWWWwk...", "...kwwwwwwk...", "....kfkkfk...."]],
+    idle1: [9, 7, ["...kkkkkkkk...", "..kSSRRRRRRk..", ".kRRRRRRRRrrk.", "kRRRRSRRrSrSrk", "kRRRRrrrrrrrrk", ".kggggggggggk.", "..kkbebbebkk..", "...kWWWWWwk...", "...kwwwwwwk...", "....kfkkfk...."]],
+    walk0: [10, 7, ["......kk......", "...kkkRRkkk...", "..kSSRRRRRRk..", ".kRRRRRRRRrrk.", "kRRRRSRRrSrSrk", "kRRRRrrrrrrrrk", ".kggggggggggk.", "..kkbebbebkk..", "...kWWWWWwk...", "...kwwwwfwk...", "....kfkkkk...."]],
+    walk1: [10, 7, ["......kk......", "...kkkRRkkk...", "..kSSRRRRRRk..", ".kRRRRRRRRrrk.", "kRRRRSRRrSrSrk", "kRRRRrrrrrrrrk", ".kggggggggggk.", "..kkbebbebkk..", "...kWWWWWwk...", "...kwfwwwwk...", "....kkkkfk...."]],
+    wobL: [10, 8, [".....kk.......", "..kkkRRkkk....", "..kSSRRRRRRk..", ".kRRRRRRRRrrk.", "kRRRRSRRrSrSrk", "kRRRRrrrrrrrrk", "..kggggggggggk", "...kkbebbebkk.", "....kWWWWWwk..", "....kwwwwwwk..", ".....kfkkfk..."]],
+    wobR: [10, 6, [".......kk.....", "....kkkRRkkk..", "..kSSRRRRRRk..", ".kRRRRRRRRrrk.", "kRRRRSRRrSrSrk", "kRRRRrrrrrrrrk", "kggggggggggk..", ".kkbebbebkk...", "..kWWWWWwk....", "..kwwwwwwk....", "...kfkkfk....."]],
+    puff: [8, 8, ["...kkkkkkkkkk...", "..kRSSRRRRRRRk..", ".kRRRRRRRRSrrrk.", "kRRRRRSrrrrrSrrk", "kRRRrrrrrrrrrrrk", ".kggggggggggggk.", "..kkkbebbebkkk..", "....kwwwwwwk....", ".....kfkkfk....."]],
+    blink: [11, 7, ["......kk......", "...kkkRRkkk...", "..kRRRRRRRRk..", ".kRSSRRRRSrrk.", "kRRRRRRRrrrrrk", "kRRRRSrrrrrSrk", ".kggggggggggk.", "..kkWWWWWwkk..", "...kWWWWWwk...", "...kWpWWpwk...", "...kwwwwwwk...", "....kfkkfk...."]],
+    happy: [11, 7, ["......kk......", "...kkkRRkkk...", "..kRRRRRRRRk..", ".kRSSRRRRSrrk.", "kRRRRRRRrrrrrk", "kRRRRSrrrrrSrk", ".kggggggggggk.", "..kkWWWWWwkk..", "...kWhWWhwk...", "...kcpWWpck...", "...kwwwwwwk...", "....kfkkfk...."]],
+    dizzy: [8, 8, ["...kkkkkkkkkk...", "..kRSSRRRRRRRk..", ".kRRRRRRRRSrrrk.", "kRRRRRSrrrrrSrrk", "kRRRrrrrrrrrrrrk", ".kggggggggggggk.", "..kkkWpWWWwkkk..", "....kwwwwpwk....", ".....kfkkfk....."]],
+  },
+  puff_b: {
+    idle0: [11, 7, ["......kk......", "...kkkRRkkk...", "..kRRRRRRRRk..", ".kRSSRRRRSrrk.", "kRRRRRRRrrrrrk", "kRRRRSrrrrrSrk", ".kggggggggggk.", "..kkWWWWWwkk..", "...kWpWWpwk...", "...kcpWWpck...", "...kwwwwwwk...", "....kfkkfk...."]],
+    idle1: [10, 7, ["...kkkkkkkk...", "..kRRRRRRRRk..", ".kRSSRRRRSrrk.", "kRRRRRRRrrrrrk", "kRRRRSrrrrrSrk", ".kggggggggggk.", "..kkWWWWWwkk..", "...kWpWWpwk...", "...kcpWWpck...", "...kwwwwwwk...", "....kfkkfk...."]],
+    walk0: [11, 7, ["......kk......", "...kkkRRkkk...", "..kRRRRRRRRk..", ".kRSSRRRRSrrk.", "kRRRRRRRrrrrrk", "kRRRRSrrrrrSrk", ".kggggggggggk.", "..kkWWWWWwkk..", "...kWpWWpwk...", "...kcpWWpck...", "...kwwwwfwk...", "....kfkkkk...."]],
+    walk1: [11, 7, ["......kk......", "...kkkRRkkk...", "..kRRRRRRRRk..", ".kRSSRRRRSrrk.", "kRRRRRRRrrrrrk", "kRRRRSrrrrrSrk", ".kggggggggggk.", "..kkWWWWWwkk..", "...kWpWWpwk...", "...kcpWWpck...", "...kwfwwwwk...", "....kkkkfk...."]],
+    wobL: [11, 8, [".....kk.......", "..kkkRRkkk....", "..kRRRRRRRRk..", ".kRSSRRRRSrrk.", "kRRRRRRRrrrrrk", "kRRRRSrrrrrSrk", "..kggggggggggk", "...kkWWWWWwkk.", "....kWpWWpwk..", "....kcpWWpck..", "....kwwwwwwk..", ".....kfkkfk..."]],
+    wobR: [11, 6, [".......kk.....", "....kkkRRkkk..", "..kRRRRRRRRk..", ".kRSSRRRRSrrk.", "kRRRRRRRrrrrrk", "kRRRRSrrrrrSrk", "kggggggggggk..", ".kkWWWWWwkk...", "..kWpWWpwk....", "..kcpWWpck....", "..kwwwwwwk....", "...kfkkfk....."]],
+    puff: [9, 8, ["...kkkkkkkkkk...", "..kRSSRRRRRRRk..", ".kRRRRRRRRSrrrk.", "kRRRRRSrrrrrSrrk", "kRRRrrrrrrrrrrrk", ".kggggggggggggk.", "..kkkWpWWpwkkk..", "....kcWWWWck....", "....kwwwwwwk....", ".....kfkkfk....."]],
+    blink: [11, 7, ["......kk......", "...kkkRRkkk...", "..kRRRRRRRRk..", ".kRSSRRRRSrrk.", "kRRRRRRRrrrrrk", "kRRRRSrrrrrSrk", ".kggggggggggk.", "..kkWWWWWwkk..", "...kWWWWWwk...", "...kWpWWpwk...", "...kwwwwwwk...", "....kfkkfk...."]],
+    happy: [11, 7, ["......kk......", "...kkkRRkkk...", "..kRRRRRRRRk..", ".kRSSRRRRSrrk.", "kRRRRRRRrrrrrk", "kRRRRSrrrrrSrk", ".kggggggggggk.", "..kkWWWWWwkk..", "...kWhWWhwk...", "...kcpWWpck...", "...kwwwwwwk...", "....kfkkfk...."]],
+    dizzy: [8, 8, ["...kkkkkkkkkk...", "..kRSSRRRRRRRk..", ".kRRRRRRRRSrrrk.", "kRRRRRSrrrrrSrrk", "kRRRrrrrrrrrrrrk", ".kggggggggggggk.", "..kkkWpWWWwkkk..", "....kwwwwpwk....", ".....kfkkfk....."]],
+  },
+};
+const GL_PAL = {
+  mite_g: {k: '#1d1726', L: '#9e94b6', M: '#756b93', m: '#564d73', d: '#3b3454', t: '#b6acd0', q: '#3b3454', v: '#8d7fae', V: '#6c5f8c', l: '#1d1726', h: '#e7dcf2', p: '#1a1222', b: '#1d1726', c: '#9e94b6', e: '#f3e2ff'},
+  mite_b: {k: '#2a3322', L: '#c4e092', M: '#8bb860', m: '#628d45', d: '#3f5e2f', t: '#dff2ae', q: '#3f5e2f', v: '#9fe07a', V: '#6cbf4e', l: '#2a3322', h: '#ffffff', p: '#1e1f26', b: '#2a3322', c: '#f2a08a'},
+  puff_g: {k: '#1d1726', L: '#b39cc9', R: '#8268a0', r: '#5c4878', S: '#cdbfe0', g: '#3b3050', W: '#c0b4cf', w: '#9689aa', p: '#1a1222', h: '#e7dcf2', b: '#3b3050', c: '#8268a0', f: '#1d1726', e: '#f3e2ff'},
+  puff_b: {k: '#3a2228', L: '#ffc2b0', R: '#e8877c', r: '#b95f62', S: '#fff3df', g: '#c49a8a', W: '#f6e8cf', w: '#d9c2a4', p: '#2a1c22', h: '#ffffff', b: '#3a2228', c: '#f4a0a0', f: '#3a2228'},
+};
+const GL_IMG = new Map();
+function glImg(set, f, white) {
+  const key = set + ':' + f + (white ? ':w' : '');
+  let c = GL_IMG.get(key);
+  if (!c) {
+    const [foot, mid, rows] = GL_FRAMES[set][f];
+    const pal = white ? Object.fromEntries(Object.keys(GL_PAL[set]).map(k => [k, '#fff8ff'])) : GL_PAL[set];
+    c = mnGrid(rows, pal, rows[0].length, rows.length);
+    c.foot = foot; c.mid = mid;
+    GL_IMG.set(key, c);
+  }
+  return c;
+}
+const GL_GLOOM = ['#3b2a52', '#55397a', '#6e4a9c', '#2c2040'];      // the gloom itself: smoky purples
+const GL_SPORE = ['#b08ad8', '#8d66bb', '#d6b8f2', '#6e4a9c'];
+
+// A new floor: three to six critters in the Mossy Hollows, spread out, well away
+// from the rope. Some wait in pockets the rocks close off, to be dug out to.
+function glSpawn(m) {
+  m.crits = []; GL.fx = []; GL.foe = null; GL.want = 0; GL.sweep = null; GL.knock = null;
+  if (m.landing || m.depth !== 0) return;
+  const R = mnRandom((m.seed ^ 0x5eed) >>> 0), {TW, tiles, rocks} = m;
+  const dist = mnSteps(tiles, TW, m.rope + TW), things = new Set(m.things.flatMap(t => t.tiles));
+  const open = [];
+  for (let i = 0; i < tiles.length; i++) if (tiles[i] === MN_FLOOR && !rocks.has(i) && !things.has(i) && dist[i] >= 7 && tiles[i + TW] === MN_FLOOR) open.push(i);
+  const want = 3 + Math.floor(R() * 4) + Math.min(2, m.round), taken = [];
+  for (const i of open.sort(() => R() - .5)) {
+    if (taken.length >= want) break;
+    if (taken.some(j => Math.abs(j % TW - i % TW) + Math.abs(Math.floor(j / TW) - Math.floor(i / TW)) < 4)) continue;
+    taken.push(i);
+  }
+  const extra = Math.floor((m.n % 50) / 4) + Math.min(m.round, 2) * 2;         // sturdier further down
+  for (const i of taken) {
+    const kind = R() < .58 ? 'mite' : 'puff', [x, y] = mnCentre(m, i), max = GL_KINDS[kind].gloom + extra;
+    m.crits.push({kind, x: x + Math.round((R() - .5) * 6), y: y + 4, gloom: max, max, state: 'wander', at: G.t, seed: R() * 10,
+                   goal: null, wait: R() * 2, hop: null, push: null, lift: 0, fade: 1, hurtAt: -9, moving: false, wisp: 0});
+  }
+}
+const glGloomy = c => c.gloom > 0 && c.state !== 'pop' && c.state !== 'home' && c.state !== 'gone';
+function glState(c, s) { c.state = s; c.at = G.t; }
+// is the way from one spot to another open floor all along?
+function glClear(x0, y0, x1, y1) {
+  const d = Math.hypot(x1 - x0, y1 - y0), n = Math.ceil(d / 3);
+  for (let k = 1; k <= n; k++) if (!free(x0 + (x1 - x0) * k / n, y0 + (y1 - y0) * k / n)) return false;
+  return true;
+}
+function glWanderGoal(c) {
+  for (let k = 0; k < 6; k++) {
+    const a = Math.random() * Math.PI * 2, r = 8 + Math.random() * 18, x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r * .8;
+    if (free(x, y) && glClear(c.x, c.y, x, y)) return [x, y];
+  }
+  return null;
+}
+// the way home: away from her, or any way that's open
+function glHomeWay(c) {
+  const dx = c.x - witch.x, dy = c.y - witch.y, d = Math.hypot(dx, dy) || 1, a0 = Math.atan2(dy / d, dx / d);
+  for (const da of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+    const a = a0 + da;
+    if (free(c.x + Math.cos(a) * 8, c.y + Math.sin(a) * 8)) return [Math.cos(a), Math.sin(a)];
+  }
+  return [0, 0];
+}
+
+// ------------------------------------------------------------------ what they do, every frame
+function glCrit(c, dt) {
+  const K = GL_KINDS[c.kind], age = G.t - c.at, dx = witch.x - c.x, dy = witch.y - c.y, d = Math.hypot(dx, dy);
+  if (c.push) {                                     // knocked back a step by the broom
+    const k = Math.min(1, (G.t - c.push.t) / .16), e = 1 - (1 - k) * (1 - k);
+    const x = c.push.x0 + c.push.dx * e, y = c.push.y0 + c.push.dy * e;
+    if (free(x, y)) { c.x = x; c.y = y; } else c.push = null;
+    if (k >= 1) c.push = null;
+  }
+  // gloom drifts up off a gloomy critter, thinner as it's swept away
+  if (glGloomy(c) && inView(c.x, c.y, 20)) {
+    c.wisp -= dt * (2 + 6 * c.gloom / c.max);
+    if (c.wisp <= 0) {
+      c.wisp = 1;
+      GL.fx.push({kind: 'wisp', x: c.x + (Math.random() - .5) * 9, y: c.y - 6 - Math.random() * 5 - c.lift, vx: (Math.random() - .5) * 4, vy: -7 - Math.random() * 6,
+                  t: 0, life: .9 + Math.random() * .6, c: GL_GLOOM[Math.floor(Math.random() * 3)]});
+    }
+  }
+  switch (c.state) {
+    case 'wander': {
+      // close enough, and nothing between them: it notices her, and warns
+      if (d < K.sense && age > .3 && G.t > GL.calmUntil && !GL.faint && glClear(c.x, c.y, witch.x, witch.y)) {
+        glState(c, 'warn'); c.moving = false;
+        mnFX(c.kind === 'mite' ? 'squish' : 'wobble', {x: c.x, y: c.y});
+        break;
+      }
+      if (c.wait > 0) { c.wait -= dt; c.moving = false; break; }
+      if (!c.goal) c.goal = glWanderGoal(c);
+      if (!c.goal) { c.wait = .8; break; }
+      const gx = c.goal[0] - c.x, gy = c.goal[1] - c.y, gd = Math.hypot(gx, gy), sp = K.speed * dt;
+      if (gd <= sp) { [c.x, c.y] = c.goal; c.goal = null; c.wait = .6 + Math.random() * 1.4; c.moving = false; break; }
+      const nx = c.x + gx / gd * sp, ny = c.y + gy / gd * sp;
+      if (!free(nx, ny)) { c.goal = null; c.wait = .4; c.moving = false; break; }
+      c.x = nx; c.y = ny; c.moving = true;
+      break;
+    }
+    case 'warn':
+      if (age >= K.warn) { if (c.kind === 'mite') glHop(c); else glPuff(c); }
+      break;
+    case 'hop': {                                   // a moss mite's hop, at where she stood
+      const h = c.hop, k = Math.min(1, age / h.T);
+      c.x = h.x0 + (h.x1 - h.x0) * k; c.y = h.y0 + (h.y1 - h.y0) * k; c.lift = Math.sin(k * Math.PI) * 7;
+      if (k > .4 && !h.hit && Math.hypot(witch.x - c.x, witch.y - c.y) < 8) { h.hit = true; glBump(c.x, c.y); }
+      if (k >= 1) { c.lift = 0; c.hop = null; glState(c, 'rest'); c.wait = K.rest[0] + Math.random() * (K.rest[1] - K.rest[0]); mnFX('land', {x: c.x, y: c.y}); }
+      break;
+    }
+    case 'puff':                                    // a puffcap's spores: a ring that spreads and settles
+      if (age > .04 && age < .5 && !c.hit && Math.hypot(witch.x - c.x, (witch.y - c.y) * 1.25) < K.cloud * Math.min(1, age / .22)) { c.hit = true; glBump(c.x, c.y - 3); }
+      if (age >= .6) { glState(c, 'rest'); c.wait = K.rest[0] + Math.random() * (K.rest[1] - K.rest[0]); }
+      break;
+    case 'rest':
+      if (age >= c.wait) { glState(c, 'wander'); c.wait = .2; }
+      break;
+    case 'stun':                                    // swept: dizzy for a moment
+      if (age >= .5) { glState(c, 'rest'); c.wait = .45; }
+      break;
+    case 'pop':                                     // bright again: it blinks at her, and gives a happy hop
+      c.lift = age > .45 && age < .75 ? Math.sin((age - .45) / .3 * Math.PI) * 4 : 0;
+      if (age >= 1.15) { glState(c, 'home'); c.home = glHomeWay(c); }
+      break;
+    case 'home': {                                  // and scurries off home
+      const sp = 42 * dt, nx = c.x + c.home[0] * sp, ny = c.y + c.home[1] * sp;
+      c.moving = true;
+      if (free(nx, ny)) { c.x = nx; c.y = ny; } else c.home = glHomeWay(c);
+      c.fade = Math.max(0, 1 - Math.max(0, age - .45) / .6);
+      if (c.fade <= 0) c.state = 'gone';
+      break;
+    }
+  }
+}
+// a moss mite hops at the spot she's standing on, as far as it can reach
+function glHop(c) {
+  const dx = witch.x - c.x, dy = witch.y - c.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  let len = Math.min(GL_KINDS.mite.reach, d + 3);
+  while (len > 4 && !(free(c.x + ux * len, c.y + uy * len) && glClear(c.x, c.y, c.x + ux * len, c.y + uy * len))) len -= 3;
+  c.hop = {x0: c.x, y0: c.y, x1: c.x + ux * Math.max(0, len), y1: c.y + uy * Math.max(0, len), T: .42, hit: false};
+  glState(c, 'hop');
+  mnFX('hop', {x: c.x, y: c.y});
+}
+function glPuff(c) {
+  glState(c, 'puff'); c.hit = false;
+  mnFX('spores', {x: c.x, y: c.y});
+  for (let k = 0; k < 20; k++) {
+    const a = k / 20 * Math.PI * 2 + Math.random() * .3, v = 24 + Math.random() * 16;
+    GL.fx.push({kind: 'spore', x: c.x, y: c.y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .75, t: 0, life: .65 + Math.random() * .4, c: GL_SPORE[k % 4]});
+  }
+  GL.fx.push({kind: 'cloud', x: c.x, y: c.y - 3, t: 0, life: .62, r: GL_KINDS.puff.cloud});
+}
+
+// ------------------------------------------------------------------ the broom
+const glCritAt = (x, y) => {
+  let best = null, bd = 13;
+  for (const c of glCrits()) {
+    if (!glGloomy(c)) continue;
+    const d = Math.hypot(x - c.x, y - (c.y - 6 - c.lift));
+    if (d < bd) { bd = d; best = c; }
+  }
+  return best;
+};
+function glTarget(c, n) {
+  if (GL.foe !== c) { GL.foe = c; GL.want = 0; GL.chaseAt = 0; }
+  GL.chaseFrom = G.t;                                 // each tap keeps her after it
+  GL.want = Math.min(2, GL.want + n);
+  MN.queue = null;
+  if (!mineS().seenGloom) {
+    mineS().seenGloom = 1; persist();
+    setTimeoutGame(() => toast('Hazel’s broom', `Tap a gloomy critter to sweep the gloom off it. Hold your finger on it to keep sweeping. Watch for its warning: a ${c.kind === 'mite' ? 'moss mite squashes down before it hops' : 'puffcap wobbles before it puffs spores'}.`, 'heart'), .2);
+  }
+}
+// Every frame: the swing in hand, then the one she's after: in reach, a sweep;
+// out of reach, she heads for a spot beside it (and keeps heading as it moves).
+function glSweepTick() {
+  const s = GL.sweep;
+  if (s) {
+    const k = G.t - s.t;
+    if (!s.hit && k >= GL.HIT) { s.hit = true; glSweepHit(s); }
+    if (k >= GL.SWING) GL.sweep = null;
+  }
+  const c = GL.foe;
+  if (!c) return;
+  if (!glGloomy(c) || witch.steered || (STICK.p && STICK.p.live)) { GL.foe = null; GL.want = 0; return; }
+  const holding = GL.hold && GL.hold.c === c;
+  if (!holding && GL.want <= 0) { GL.foe = null; return; }
+  if (GL.sweep || MN.swing || GL.knock) return;
+  const d = Math.hypot(c.x - witch.x, c.y - witch.y);
+  if (d <= GL.REACH) {
+    witch.path = []; witch.arrive = null;
+    faceToward(witch, c.x - witch.x, c.y - witch.y);
+    witch.anim = `${witch.dir}_idle`;
+    GL.sweep = {c, t: G.t, hit: false, dir: witch.dir, flip: witch.flip};
+    GL.want = Math.max(0, GL.want - 1); GL.chaseFrom = G.t;
+    mnFX('sweep', {x: witch.x, y: witch.y});
+    return;
+  }
+  if (G.t < GL.chaseAt) return;
+  if (G.t - GL.chaseFrom > 5 && !holding) { GL.foe = null; GL.want = 0; witch.path = []; return; }    // it keeps slipping away: let it be
+  GL.chaseAt = G.t + .22;
+  const ux = (witch.x - c.x) / d, uy = (witch.y - c.y) / d;
+  if (walkTo(c.x + ux * 11, c.y + uy * 8) || walkTo(c.x, c.y)) { witch.arrive = null; return; }
+  GL.foe = null; GL.want = 0;
+  bubble('Can’t get to that one from here.', witch.x, witch.y - 60, 2);
+}
+// the bristles land: every gloomy critter in reach, in front of her
+function glSweepHit(s) {
+  const f = s.dir === 'side' ? [s.flip ? 1 : -1, 0] : s.dir === 'down' ? [0, 1] : [0, -1];
+  let any = false;
+  for (const c of glCrits()) {
+    if (!glGloomy(c)) continue;
+    const dx = c.x - witch.x, dy = c.y - witch.y, d = Math.hypot(dx, dy);
+    if (d > GL.REACH + 4 || (d > 6 && (dx * f[0] + dy * f[1]) / d < -.1 && c !== s.c)) continue;
+    glStrike(c); any = true;
+  }
+  const [bx, by] = glBristles(s, 1);
+  for (let k = 0; k < (any ? 4 : 6); k++) GL.fx.push({kind: 'dust', x: bx + (Math.random() - .5) * 6, y: by - Math.random() * 2, vx: (Math.random() - .5) * 30 + f[0] * 20, vy: -10 - Math.random() * 14,
+    t: 0, life: .35 + Math.random() * .25, c: ['#d8c8a8', '#b8a888', '#f0e4c8'][k % 3]});
+}
+function glStrike(c) {
+  const power = 1 + (mineS().broom || 0);
+  c.gloom = Math.max(0, c.gloom - power);
+  c.hurtAt = G.t; c.hop = null; c.lift = 0; c.goal = null;
+  const dx = c.x - witch.x, dy = c.y - witch.y, d = Math.hypot(dx, dy) || 1;
+  c.push = {x0: c.x, y0: c.y, dx: dx / d * 9, dy: dy / d * 9, t: G.t};
+  for (let k = 0; k < 7; k++) {                    // a sweep's worth of gloom knocked off
+    const a = Math.atan2(dy, dx) + (Math.random() - .5) * 1.6, v = 18 + Math.random() * 22;
+    GL.fx.push({kind: 'wisp', x: c.x, y: c.y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 10, t: 0, life: .5 + Math.random() * .4, c: GL_GLOOM[k % 4]});
+  }
+  mnFX('swat', {x: c.x, y: c.y, last: c.gloom <= 0});
+  if (c.gloom <= 0) glBrighten(c); else glState(c, 'stun');
+}
+// the last of the gloom pops off in a puff, and it's itself again
+function glBrighten(c) {
+  glState(c, 'pop');
+  c.push = null;
+  mnFX('gloompop', {x: c.x, y: c.y});
+  for (let k = 0; k < 14; k++) {
+    const a = k / 14 * Math.PI * 2, v = 26 + Math.random() * 20;          // it bursts off from the rim, clear of its face
+    GL.fx.push({kind: 'puff', x: c.x + Math.cos(a) * 6, y: c.y - 6 + Math.sin(a) * 5, vx: Math.cos(a) * v, vy: Math.sin(a) * v * .7 - 8, t: 0, life: .45 + Math.random() * .3, c: GL_SPORE[k % 4], r: 1 + Math.random() * 1.5});
+  }
+  for (let k = 0; k < 5; k++) GL.fx.push({kind: 'spark', x: c.x + (Math.random() - .5) * 14, y: c.y - 8 - Math.random() * 10, vx: 0, vy: -6, t: -k * .07, life: .7});
+  setTimeoutGame(() => hearts.push({x: c.x, y: c.y - 18, t: G.t}), .4);
+  const K = GL_KINDS[c.kind];
+  if (Math.random() < K.odds) setTimeoutGame(() => mnFind(mnRoll(K.finds), 1, c.x, c.y - 2), .5);
+  if (GL.foe === c) { GL.foe = null; GL.want = 0; }
+  const S = mineS();
+  S.swept = (S.swept || 0) + 1;
+  if (S.swept === 1) setTimeoutGame(() => toast('Bright again!', `The gloom puffed away, and the ${K.name} is just a ${K.name} again. It’s off home.`, 'heart'), .9);
+  persist();
+  if (!glCrits().some(glGloomy)) setTimeoutGame(() => bubble('Not a speck of gloom left on this floor.', witch.x, witch.y - 60, 2.6), 1.3);
+}
+
+// The broom in her hands, mid-sweep: a handle, a red binding and a fan of straw,
+// plotted pixel by pixel along the line of the sweep, low across the ground.
+function glArc(s) {
+  const p = Math.min(1, (G.t - s.t) / GL.SWING);
+  // a little wind-up, a quick sweep across, and it rests at the end
+  return p < .2 ? -.15 * (p / .2) : p < .5 ? -.15 + 1.15 * (1 - (1 - (p - .2) / .3) ** 2) : 1;
+}
+function glHands(s) {
+  const fx = s.dir === 'side' ? (s.flip ? 1 : -1) : 1;
+  if (s.dir === 'side') return [witch.x + fx * 2, witch.y - 15];
+  if (s.dir === 'down') return [witch.x + 4, witch.y - 14];
+  return [witch.x - 3, witch.y - 16];
+}
+// where the bristles' tips are, k along the sweep (0 at the start, 1 at the end)
+function glBristles(s, k) {
+  const fx = s.flip ? 1 : -1, sn = Math.sin(Math.max(0, Math.min(1, k)) * Math.PI);
+  if (s.dir === 'side') return [witch.x + fx * (-8 + 26 * k), witch.y - 1 + sn * 2];
+  if (s.dir === 'down') return [witch.x - 13 + 26 * k, witch.y + 2 + sn * 4];
+  return [witch.x + 13 - 26 * k, witch.y - 8 - sn * 3];
+}
+function glBroom(s) {
+  const k = glArc(s), [hx, hy] = glHands(s), [tx, ty] = glBristles(s, k);
+  const L = Math.hypot(tx - hx, ty - hy) || 1, ux = (tx - hx) / L, uy = (ty - hy) / L, nx = -uy, ny = ux;
+  const dot = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); };
+  const at = (i, j, c) => dot(hx + ux * i + nx * j, hy + uy * i + ny * j, c);
+  const p = (G.t - s.t) / GL.SWING;
+  if (p > .2 && p < .75) {                          // the swoosh: a pale arc behind the bristles
+    for (let j = 1; j <= 8; j++) {
+      const [ax, ay] = glBristles(s, k - j * .065);
+      ctx.globalAlpha = (1 - j / 9) * .6 * Math.min(1, (.75 - p) * 6);
+      dot(ax, ay - 1, '#fff6dc'); dot(ax, ay, '#fff6dc'); if (j < 5) dot(ax, ay + 1, '#f3e6ff');
+    }
+    ctx.globalAlpha = 1;
+  }
+  const head = Math.max(6, Math.min(8, L * .4)), stick = L - head;
+  for (let i = -1; i <= stick; i += .5) {           // the handle: two pixels thick, shaded on one side
+    at(i, 0, i < 1.5 ? '#5a3a28' : '#b07a45');
+    at(i, 1, i < 1.5 ? '#46301f' : '#7e5434');
+  }
+  for (let j = -2; j <= 3; j += .5) at(stick + .5, j, Math.abs(j - .5) < 1.6 ? '#d2624f' : '#a8443c');   // the red binding
+  for (let i = stick + 1; i <= L + .5; i += .5) {   // the straw, fanning out
+    const u = (i - stick - 1) / (head - .5), w = 2.2 + u * 2.6;
+    for (let j = -w; j <= w + 1; j += .5) {
+      const edge = j < -w + .8 || j > w + .2, tip = i > L - .6;
+      at(i, j, tip ? '#f6e2a0' : edge ? '#a87e36' : (Math.round(j * 2) + Math.round(i)) % 3 === 0 ? '#c99f4f' : '#e6c26a');
+    }
+  }
+}
+
+// ------------------------------------------------------------------ bumps, hearts, waking up
+function glBump(x, y) {
+  if (G.t < GL.safeUntil || GL.faint || !mm()) return;
+  const S = mineS();
+  S.hp = Math.max(0, glHp() - 1); persist();
+  GL.safeUntil = G.t + 1.4; GL.calmUntil = G.t + 1; GL.hurtAt = G.t;
+  const dx = witch.x - x, dy = witch.y - y, d = Math.hypot(dx, dy) || 1;
+  GL.knock = {x0: witch.x, y0: witch.y, dx: dx / d * 7, dy: dy / d * 7, t: G.t};
+  witch.path = []; witch.arrive = null; witch.steered = false;
+  MN.swing = MN.queue = null; GL.sweep = null;
+  mnFX('bump', {x: witch.x, y: witch.y});
+  const el = $('#hearts');
+  el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit');
+  if (S.hp <= 0) { glFaint(); return; }
+  if (!S.bumped) {
+    S.bumped = 1; persist();
+    setTimeoutGame(() => toast('Bumped!', 'That cost half a heart. Tap your hearts for a snack from your bag to mend them, or sit on Hazel’s bench at a landing.', 'heart_half'), .4);
+  } else if (S.hp <= 3 && !GL.saidLow) {
+    GL.saidLow = true;
+    setTimeoutGame(() => bubble('Running low. A snack would help: tap your hearts.', witch.x, witch.y - 60, 3), .5);
+  }
+}
+function glKnockTick() {
+  const n = GL.knock;
+  if (!n) return;
+  const k = Math.min(1, (G.t - n.t) / .14), e = 1 - (1 - k) * (1 - k), x = n.x0 + n.dx * e, y = n.y0 + n.dy * e;
+  if (free(x, y)) { witch.x = x; witch.y = y; }
+  if (k >= 1 || !free(x, y)) GL.knock = null;
+}
+// half hearts in words, for the snack list
+const glHalves = v => v === 1 ? 'half a heart' : v % 2 ? `${(v - 1) / 2}½ hearts` : v === 2 ? '1 heart' : `${v / 2} hearts`;
+// what mends how much: anything she'd eat from the bag, cooked dishes most of all
+const GL_EAT = {berries: 1, mint: 1, glowcap: 1, strawberry: 1, honey: 2, apple: 2, pear: 2, plum: 2, peach: 2, porcini: 2, mushroom: 2,
+                radish: 2, carrot: 2, dewberry: 2, truffle: 4, pumpkin: 4, honeymelon: 6,
+                skewer: 6, glazed: 6, chowder: 8, trout_herb: 8, stew: 10, fishpie: 12};
+const glEats = item => GL_EAT[item] || (ITEMS[item] && ITEMS[item].kind === 'dish' ? 6 : 0);
+function glSnack() {
+  const hp = glHp(), max = glMax();
+  const foods = Object.keys(save.bag).filter(k => save.bag[k] > 0 && ITEMS[k] && glEats(k)).sort((a, b) => glEats(a) - glEats(b));
+  const rows = foods.map(k => `<button class="pick" data-eat="${k}">${img(ITEMS[k].icon, Math.min(.6, 40 / iconSize(ITEMS[k].icon)[0]))}` +
+    `<div><b>${ITEMS[k].name} <span class="have">×${save.bag[k]}</span></b><small>Mends ${glHalves(glEats(k))}</small></div></button>`).join('');
+  const lede = hp >= max ? 'Your hearts are all full.' : `You have ${glHalves(hp)} of ${max / 2}.`;
+  openSheet('snack', 'A snack', hp >= max ? 'heart' : 'heart_half',
+    `<p class="lede">${lede} Anything you eat mends a little; cooked dishes mend the most. Hazel’s bench at a landing mends them all.</p>` +
+    (rows ? `<div class="picks">${rows}</div>` : '<p class="lede">Nothing to eat in your bag. Berries, fruit, crops and cooked dishes all mend hearts.</p>'));
+  $('#sheet-body').querySelectorAll('[data-eat]').forEach(el => el.addEventListener('click', e => { e.stopPropagation(); glEat(el.dataset.eat, true); }));
+}
+function glEat(item, fromSnack) {
+  const v = glEats(item), max = glMax();
+  if (!v || !has(item)) return;
+  if (glHp() >= max) { toast('Not hungry', 'Your hearts are all full.', 'heart'); return; }
+  take(item, 1);
+  const S = mineS();
+  S.hp = Math.min(max, glHp() + v); persist();
+  mnFX('munch', {x: witch.x, y: witch.y});
+  setTimeoutGame(() => mnFX('mend', {}), .45);
+  hearts.push({x: witch.x, y: witch.y - 50, t: G.t});
+  if (fromSnack) glSnack(); else openBag(has(item) ? item : undefined);
+}
+// her hearts, up by the clock, down the mine only
+function glHud() {
+  const el = $('#hearts');
+  if (!el) return;
+  const on = !!mm() && !G.intro;
+  el.classList.toggle('gone', !on);
+  document.body.classList.toggle('hearts-on', on);         // toasts sit below the hearts
+  if (!on) return;
+  const hp = glHp(), max = glMax(), key = hp + '/' + max;
+  if (key === GL.hpShown) return;
+  const was = GL.hpShown ? +GL.hpShown.split('/')[0] : hp;
+  GL.hpShown = key;
+  let html = '';
+  for (let i = 0; i < max / 2; i++) {
+    const v = hp - i * 2, name = v >= 2 ? 'heart' : v === 1 ? 'heart_half' : 'heart_spent';
+    const fresh = hp > was && i * 2 < hp && i * 2 + 2 > was;           // just mended: a little pop
+    html += `<img src="icons/${name}.png" alt="" width="18" height="16"${fresh ? ' class="pop"' : ''}>`;
+  }
+  el.innerHTML = html;
+  el.classList.toggle('low', hp <= 3);
+  el.setAttribute('aria-label', `${glHalves(hp)} left. Tap for a snack.`);
+}
+// out of hearts: she sits down hard, everything goes soft and dark, and she
+// wakes at the cave mouth with the pups licking her face. She keeps everything.
+// how far over she's toppled (0 upright … 1 flat on her side): a wobble first, then down she goes
+const glToppled = () => { const u = GL.faint ? Math.max(0, Math.min(1, (G.t - GL.faint.t - .7) / .25)) : 0; return u * u; };
+function glFaint() {
+  GL.faint = {t: G.t, side: free(witch.x - 30, witch.y - 2) ? -1 : 1};    // she topples toward open floor
+  witch.dir = 'down'; witch.anim = 'down_idle'; witch.flip = false;
+  G.busy = true;
+  witch.path = []; witch.arrive = null; GL.foe = null; GL.sweep = null; GL.hold = null; GL.want = 0;
+  mnFX('faint', {});
+  setTimeoutGame(() => { G.veil = {a: 0, to: 1, rate: .8, then: glWake}; }, 1.3);
+}
+function glWake() {
+  GL.faint = null;
+  MN.up = false; MN.swing = MN.queue = null;
+  const S = mineS();
+  S.hp = glMax(); S.fainted = (S.fainted || 0) + 1; persist();
+  if (!G.titled.includes('ridge')) G.titled.push('ridge');   // she wakes there: no grand title over it
+  enterZone('ridge', 'cave');
+  // the pups right up close, pleased as anything
+  const side = free(witch.x + 13, witch.y + 2) ? 1 : -1;
+  [pup.x, pup.y] = [witch.x + side * 13, witch.y + 2]; pup.dir = 'down'; pupLook('down_love'); pup.happy = 3;
+  if (tag.on) { [tag.x, tag.y] = [witch.x - side * 12, witch.y + 3]; tag.path = []; tag.act = 'down_happy'; tag.actUntil = G.t + 4; tag.happy = 3; }
+  witch.dir = 'down'; witch.anim = 'down_idle';
+  GL.dazed = G.t;
+  const names = tag.on ? 'Yuuki and Pika' : pup.key === 'grey' ? 'Yuuki' : 'Pika';
+  G.veil = {a: 1, to: 0, rate: .55, then: () => {
+    G.busy = false;
+    pupLook(null);
+    hearts.push({x: pup.x, y: pup.y - 26, t: G.t});
+    if (tag.on) setTimeoutGame(() => hearts.push({x: tag.x, y: tag.y - 26, t: G.t}), .3);
+    mnFX('yip', {x: pup.x, y: pup.y});
+    bubble(`Wet noses and warm licks. ${names} must have run for help: someone carried you up to the cave mouth and left a note: “Mind the gloom. R.”`, witch.x, witch.y - 60, 5.5);
+    if (S.fainted === 1) setTimeoutGame(() => toast('Back at the cave mouth', 'When your hearts run out down there, you wake up here, hearts mended, with everything you found.', 'heart'), 5.8);
+  }};
+}
+
+// ------------------------------------------------------------------ drawing
+function glDrawCrit(c) {
+  const bright = c.state === 'pop' || c.state === 'home', set = c.kind + (bright ? '_b' : '_g'), age = G.t - c.at, s = c.seed;
+  let f;
+  switch (c.state) {
+    case 'warn': f = c.kind === 'mite' ? 'squash' : Math.floor(age * 14) % 2 ? 'wobL' : 'wobR'; break;
+    case 'hop': f = 'hop'; break;
+    case 'puff': f = 'puff'; break;
+    case 'stun': f = 'dizzy'; break;
+    case 'pop': f = age < .4 ? 'blink' : 'happy'; break;
+    case 'home': f = Math.floor(G.t * 12) % 2 ? 'walk0' : 'walk1'; break;
+    default: f = c.moving ? (Math.floor((G.t + s) * 7) % 2 ? 'walk0' : 'walk1') : Math.floor((G.t + s) * 1.7) % 2 ? 'idle0' : 'idle1';
+  }
+  const white = G.t - c.hurtAt < .07, im = glImg(set, f, white);
+  const jit = c.state === 'warn' && c.kind === 'mite' ? (Math.floor(age * 30) % 2 ? 1 : 0) : 0;
+  footShadow(c.x, c.y, c.kind === 'mite' ? 6 : 5, 1.5, 0, .28 * c.fade * (1 - Math.min(.6, c.lift / 10)));
+  ctx.globalAlpha = c.fade;
+  ctx.drawImage(im, q(c.x - im.mid + jit), q(c.y - im.foot - 1 - Math.round(c.lift)));
+  ctx.globalAlpha = 1;
+}
+function glFx(dt) {
+  for (const p of GL.fx) {
+    p.t += dt;
+    if (p.t < 0) continue;
+    if (p.kind === 'dust') { p.vy += 120 * dt; p.vx *= .9; }
+    else if (p.kind === 'spore') { p.vx *= .9; p.vy = p.vy * .9 - 6 * dt; }
+    else if (p.kind === 'puff') { p.vx *= .9; p.vy = p.vy * .9 - 10 * dt; }
+    else if (p.kind === 'wisp') { p.vx *= .97; p.vy *= .96; p.x += Math.sin((p.t + p.y) * 5) * .12; }
+    p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt;
+  }
+  GL.fx = GL.fx.filter(p => p.t < p.life);
+}
+function glDrawFx() {
+  for (const p of GL.fx) {
+    if (p.t < 0) continue;
+    const u = p.t / p.life;
+    if (p.kind === 'cloud') {                       // the spores' reach: a soft ring, spreading
+      const r = p.r * Math.min(1, p.t / .22);
+      ctx.globalAlpha = .28 * (1 - u);
+      ctx.fillStyle = '#8d66bb';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * .8, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = .55 * (1 - u); ctx.strokeStyle = '#d6b8f2'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y, r, r * .8, 0, 0, Math.PI * 2); ctx.stroke();
+    } else if (p.kind === 'spark') {
+      ctx.globalAlpha = 1;
+      drawSparkle(p.x, p.y - p.t * 6, p.t * 1.4 + .2);
+    } else if (p.kind === 'puff') {
+      ctx.globalAlpha = .6 * (1 - u);
+      ctx.fillStyle = p.c;
+      const r = Math.round(p.r + u * 2);
+      ctx.fillRect(q(p.x - r / 2), q(p.y - r / 2), r, r);
+    } else {
+      ctx.globalAlpha = (p.kind === 'wisp' ? .75 : .9) * Math.min(1, (1 - u) * 2.5);
+      ctx.fillStyle = p.c;
+      ctx.fillRect(q(p.x), q(p.y), 1, 1);
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (GL.faint || (GL.dazed && G.t - GL.dazed < 4.5 && G.zone === 'ridge')) {     // little stars round her head
+    const t = G.t * 2.4, e = glToppled() * Math.PI / 2, side = GL.faint ? GL.faint.side : 0;
+    const hx = witch.x + side * Math.sin(e) * 40, hy = witch.y - Math.cos(e) * 40 - 4;     // round her head, wherever it's got to
+    for (let k = 0; k < 3; k++) {
+      const a = t + k * 2.094, x = hx + Math.cos(a) * 7, y = hy + Math.sin(a) * 2.2;
+      ctx.fillStyle = Math.sin(a) > 0 ? '#fff4b0' : '#e8c860';
+      ctx.fillRect(q(x), q(y), 1, 1); ctx.fillRect(q(x - 1), q(y), 1, 1); ctx.fillRect(q(x + 1), q(y), 1, 1); ctx.fillRect(q(x), q(y - 1), 1, 1); ctx.fillRect(q(x), q(y + 1), 1, 1);
+    }
+  }
+}
+
+// ------------------------------------------------------------------ the sounds of it
+// All soft: a bump is an "oof", not a hurt, and the gloom leaving is the bright part.
+// a moss mite notices her: a small cross squeak
+FX.squish = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now(), f = rr(560, 640);
+  SND.tone({t, f, f2: f * 1.5, glide: .07, type: 'triangle', d: .08, peak: .05 * k, pan, lp: 2600});
+  SND.tone({t: t + .1, f: f * 1.3, f2: f * 1.05, glide: .06, type: 'triangle', d: .07, peak: .035 * k, pan, lp: 2600});
+};
+// a puffcap swells up: a slow wobbly "bwom"
+FX.wobble = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.tone({t, f: 190, f2: 260, glide: .5, a: .06, hold: .2, d: .25, peak: .042 * k, pan, lp: 900, vib: .06, vibHz: 7});
+};
+// a mite springs: a little boing
+FX.hop = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.tone({t, f: 300, f2: 760, glide: .11, d: .1, peak: .06 * k, pan, lp: 2200});
+  SND.hiss({kind: 'pink', t, type: 'bandpass', f: 1800, q: .8, d: .05, peak: .02 * k, pan});
+};
+// and lands: a soft pat on the moss
+FX.land = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.tone({t, f: 170, f2: 90, glide: .07, d: .08, peak: .07 * k, pan});
+  SND.hiss({kind: 'pink', t, type: 'lowpass', f: 900, d: .07, peak: .04 * k, pan});
+};
+// a puffcap lets go: "pfff", a puff of dust with a glitter in it
+FX.spores = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.hiss({kind: 'pink', t, type: 'bandpass', f: 1100, f2: 380, q: 1, a: .02, d: .4, peak: .1 * k, pan, send: .35});
+  for (let i = 0; i < 4; i++) SND.tone({t: t + .08 + i * rr(.05, .09), f: rr(1800, 2600), d: .05, peak: .008 * k, pan: pan + rr(-.3, .3), send: .5});
+};
+// the broom: a swish of straw
+FX.sweep = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.hiss({kind: 'pink', t, type: 'bandpass', f: rr(620, 760), f2: rr(1700, 2000), q: 1.3, a: .05, d: .13, peak: .13 * k, pan, send: .2});
+  SND.hiss({kind: 'pink', t: t + .04, type: 'bandpass', f: 2400, q: 2, a: .02, d: .06, peak: .025 * k, pan});
+};
+// straw meets critter: a soft "boff" (o.last: the last of the gloom, a touch brighter)
+FX.swat = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now(), up = o.last ? 1.25 : 1;
+  SND.tone({t, f: 280 * up, f2: 170 * up, glide: .06, d: .08, peak: .07 * k, pan, lp: 1400});
+  SND.hiss({kind: 'pink', t, type: 'lowpass', f: 1800, d: .06, peak: .05 * k, pan});
+};
+// the gloom lifts off: a pop, a rising breath, little bells
+FX.gloompop = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.tone({t, f: 300, f2: 900, glide: .05, d: .08, peak: .07 * k, pan});
+  SND.hiss({t, type: 'bandpass', f: 600, f2: 3200, q: 1, a: .05, d: .3, peak: .035 * k, pan, send: .4});
+  [84, 88, 91, 96].forEach((n, i) => bell(n, t + .1 + i * .07, .03 * k, 1.1, {pan, send: .5}));
+};
+// she's bumped: an "oof" and a little falling two-note sigh, never a buzzer
+FX.bump = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.tone({t, f: 150, f2: 80, glide: .08, d: .1, peak: .08 * k, pan});
+  SND.hiss({kind: 'pink', t, type: 'lowpass', f: 700, d: .08, peak: .05 * k, pan});
+  SND.tone({t: t + .05, f: 520, f2: 500, glide: .05, type: 'triangle', d: .1, peak: .025 * k, pan, lp: 1800});
+  SND.tone({t: t + .16, f: 410, f2: 390, glide: .05, type: 'triangle', d: .16, peak: .022 * k, pan, lp: 1800});
+};
+// hearts mend: a warm rising chime
+FX.mend = () => {
+  const t = SND.now();
+  [72, 76, 79, 84].forEach((n, i) => bell(n, t + i * .09, .035, 1.4, {send: .45}));
+  SND.tone({t, f: 262, d: .6, a: .08, peak: .02, lp: 1200, send: .3});
+};
+// she faints: a slow sinking wobble, a soft sit-down, and birdie stars
+FX.faint = () => {
+  const t = SND.now();
+  SND.tone({t, f: 520, f2: 190, glide: .9, a: .04, hold: .5, d: .4, type: 'triangle', peak: .04, lp: 1600, vib: .03, vibHz: 6});
+  SND.tone({t: t + .95, f: 130, f2: 70, glide: .08, d: .12, peak: .07});
+  SND.hiss({kind: 'pink', t: t + .95, type: 'lowpass', f: 700, d: .1, peak: .04});
+  [91, 95, 91, 95].forEach((n, i) => bell(n, t + 1.15 + i * .14, .016, .7, {send: .5}));
+};
+
+// ------------------------------------------------------------------ hooking in
+const _mnPrepGL = mnPrep;
+mnPrep = function (n, seed) { const z = _mnPrepGL(n, seed); glSpawn(z.mine); return z; };
+const _mineTapGL = mineTap;
+mineTap = function (x, y) {
+  if (!mm()) return _mineTapGL(x, y);
+  if (GL.faint) return true;
+  const c = glCritAt(x, y);
+  if (c) { glTarget(c, 1); return true; }
+  GL.foe = null; GL.want = 0;
+  return _mineTapGL(x, y);
+};
+const _mineTickGL = mineTick;
+mineTick = function (dt) {
+  _mineTickGL(dt);
+  glFx(dt);
+  glHud();
+  if (!mm() || GL.faint || modal()) return;
+  glKnockTick();
+  const m = mm();
+  for (const c of m.crits || []) glCrit(c, dt);
+  if (m.crits) m.crits = m.crits.filter(c => c.state !== 'gone');
+  glSweepTick();
+};
+const _mineItemsGL = mineItems;
+mineItems = function (items, t) {
+  _mineItemsGL(items, t);
+  if (!mm()) return;
+  for (const c of glCrits()) if (inView(c.x, c.y, 24)) items.push([c.y, () => glDrawCrit(c)]);
+  if (GL.sweep) items.push([witch.y + (GL.sweep.dir === 'up' ? -.1 : .1), () => glBroom(GL.sweep)]);
+};
+const _drawMineFxGL = drawMineFx;
+drawMineFx = function (t) { _drawMineFxGL(t); if (mm() || GL.dazed) glDrawFx(); };
+// in the dark, a gloomy critter's eyes glow a faint lilac, so she can see where they are
+const _caveSkyGL = caveSky;
+caveSky = function () {
+  _caveSkyGL();
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const c of glCrits()) {
+    if (!glGloomy(c) || !inView(c.x, c.y, 16)) continue;
+    const y = c.y - 7 - c.lift, warn = c.state === 'warn' ? .1 : 0, g = ctx.createRadialGradient(c.x, y, 0, c.x, y, 12);
+    g.addColorStop(0, `rgba(176,130,255,${.16 + warn})`); g.addColorStop(1, 'rgba(176,130,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(c.x - 12, y - 12, 24, 24);
+  }
+  ctx.restore();
+};
+// she blinks for a moment after a bump
+const _drawWitchGL = drawWitch;
+drawWitch = function () {
+  const blink = mm() && !GL.faint && G.t < GL.safeUntil && Math.floor((GL.safeUntil - G.t) * 12) % 2;
+  if (blink) ctx.globalAlpha = .35;
+  if (GL.faint) {                                     // she wobbles, then topples over onto her side (a square quarter turn: crisp pixels)
+    const k = Math.min(1, (G.t - GL.faint.t) / .25), e = glToppled();
+    ctx.save(); ctx.translate(q(witch.x), q(witch.y));
+    if (e > 0) ctx.rotate(GL.faint.side * Math.PI / 2 * e);
+    else { ctx.scale(1 + .06 * k, 1 - .1 * k); ctx.rotate(Math.sin((G.t - GL.faint.t) * 7) * .07 * k); }
+    ctx.translate(-q(witch.x), -q(witch.y));
+    _drawWitchGL(); ctx.restore();
+  } else _drawWitchGL();
+  ctx.globalAlpha = 1;
+};
+// when she faints, the pups hurry round to her feet, out from under where she's toppling
+function glFaintSpot(n) {
+  const s = GL.faint.side;
+  for (const [ox, oy] of n ? [[-12, 18], [-32, 8], [-6, 26]] : [[-21, 3], [-16, 11], [-28, 0]]) {
+    const x = witch.x + ox * s, y = witch.y + oy;
+    if (free(x, y) && free(x - 5, y) && free(x + 5, y)) return [x, y];
+  }
+  return null;
+}
+const _pupGoalGL = pupGoal;
+pupGoal = function () { return (GL.faint && mm() && glFaintSpot(0)) || _pupGoalGL(); };
+const _tagGoalGL = tagGoal;
+tagGoal = function () { return (GL.faint && mm() && glFaintSpot(1)) || _tagGoalGL(); };
+// a press that starts on a gloomy critter is a sweep, and holding it keeps her sweeping
+const _stickDownGL = stickDown;
+stickDown = function (e, wx, wy) {
+  const c = mm() && roamFree() && !GL.faint ? glCritAt(wx, wy) : null;
+  if (c) { GL.hold = {id: e.pointerId, c}; glTarget(c, 1); return true; }
+  return _stickDownGL(e, wx, wy);
+};
+const glLetGo = e => { if (GL.hold && GL.hold.id === e.pointerId) GL.hold = null; };
+stage.addEventListener('pointerup', glLetGo);
+stage.addEventListener('pointercancel', glLetGo);
+// Hazel's bench mends every heart
+const _mnThingGL = mnThing;
+mnThing = function (t) {
+  _mnThingGL(t);
+  if (t.id !== 'bench') return;
+  const f = witch.arrive;
+  witch.arrive = () => {
+    if (f) f();
+    if (glHp() < glMax()) {
+      mineS().hp = glMax(); persist();
+      setTimeoutGame(() => { mnFX('mend', {}); bubble('A sit on Hazel’s bench. Down here it’s quiet as snow, and your hearts are all mended.', witch.x, witch.y - 60, 3.4); }, .3);
+    }
+  };
+};
+// hearts full each time she climbs down from the cave mouth
+const _zoneEnteredGL = zoneEntered;
+zoneEntered = function (id) {
+  if (id === 'mine' && GL.lastZone !== 'mine') { mineS().hp = glMax(); GL.saidLow = false; persist(); }
+  if (id === 'mine') {                                // a critter that sat on the walk grid's edge moves onto open floor
+    for (const c of glCrits()) if (!free(c.x, c.y)) { const p = nearestFree(c.x, c.y); if (p) [c.x, c.y] = p; }
+  } else GL.fx = [];
+  GL.lastZone = id;
+  _zoneEnteredGL(id);
+};
+// eating from the bag, down the mine
+const _itemDetailGL = itemDetail;
+itemDetail = function (item) {
+  const html = _itemDetailGL(item);
+  if (!mm() || !glEats(item) || !has(item)) return html;
+  const btn = `<button class="btn sm" data-eat="${item}">Eat one · mends ${glHalves(glEats(item))}</button>`;
+  return /<p class="acts">/.test(html) ? html.replace('<p class="acts">', `<p class="acts">${btn} `) : html.replace(/<\/div><\/div>$/, `<p class="acts">${btn}</p></div></div>`);
+};
+const _openBagGL = openBag;
+openBag = function (sel) {
+  _openBagGL(sel);
+  const b = $('#sheet-body') && $('#sheet-body').querySelector('.detail [data-eat]');
+  if (b) b.addEventListener('click', e => { e.stopPropagation(); glEat(b.dataset.eat, false); });
+};
+$('#hearts').addEventListener('click', e => { e.stopPropagation(); if (GL.faint || G.busy) return; sheetOpen() === 'snack' ? closeSheet() : glSnack(); });
+window.EB = window.EB || {};
+window.EB.gloom = {GL, crits: glCrits, hp: glHp, bump: glBump, eat: glEat, snack: glSnack, faint: glFaint,
+                   tap: c => glTarget(c, 1), strike: glStrike};

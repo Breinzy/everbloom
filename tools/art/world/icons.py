@@ -61,6 +61,27 @@ ICONS = {
         "...kPk...",
         "....k....",
     ], "heart_empty"), {"k": (150, 120, 140), "P": (246, 226, 236)}),
+    # her hearts down the mine: a full heart, half of one, and one spent (dark, so it reads as gone)
+    "heart_half": (check([
+        ".kk...kk.",
+        "kRRk.kPPk",
+        "kRwRkPPPk",
+        "kRRRkPPPk",
+        ".kRRkPPk.",
+        "..kRkPk..",
+        "...kkk...",
+        "....k....",
+    ], "heart_half"), {"k": K, "R": (240, 96, 140), "w": (255, 210, 226), "P": (126, 98, 118)}),
+    "heart_spent": (check([
+        ".kk...kk.",
+        "kPPk.kPPk",
+        "kPpPkPPPk",
+        "kPPPPPPPk",
+        ".kPPPPPk.",
+        "..kPPPk..",
+        "...kPk...",
+        "....k....",
+    ], "heart_spent"), {"k": K, "P": (126, 98, 118), "p": (156, 128, 148)}),
     "sun": (check([
         ".....y.....",
         ".y...y...y.",
