@@ -16,7 +16,8 @@ What plain rocks give up, now and then:
   glowcap    the pale mint mushroom that grows at the foot of a rock
   geode      a round rock with a violet crack: crack it open from the bag
   fossils    a fern frond and a little fish pressed into slabs, and a spiral shell
-The rocks themselves are drawn in code (game/zone/mine.js).
+The rocks themselves are drawn in code (game/zone/mine.js), and the cave walls,
+floors, landing props and her pickaxe in game/zone/mineart.js.
 """
 import math
 from pixel import check, render

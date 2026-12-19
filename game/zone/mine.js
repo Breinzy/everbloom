@@ -1,6 +1,6 @@
 'use strict';
-// The mine under Mistpine Ridge, built as a greybox: plain placeholder tiles
-// drawn here in code, so the floors can be played and tuned before the art.
+// The mine under Mistpine Ridge: how its floors are made, mined and lit. The
+// walls, floors and her pickaxe are drawn in mineart.js.
 //
 // In through the mossy cave on the ridge (once three friends are home). Every
 // floor is made fresh each time she climbs down: a cave of rock walls, rocks to
@@ -14,8 +14,8 @@
 // A floor is a zone like the hand-drawn ones (a walk grid, a ground picture,
 // entries), so walking, the camera, the joystick and the pups all just work.
 // Its id is always 'mine'; going down a floor makes a new one in its place.
-// Not here yet (the plan's next steps): the gloomy critters and the broom,
-// hearts, Rook and the forge, tool upgrades, special floors, the mine friends.
+// The gloomy critters, her broom and hearts are in gloom.js. Not here yet (the
+// plan's next steps): Rook and the forge, tool upgrades, special floors, the mine friends.
 // Loaded after music.js; shares the page's globals.
 
 const MN_T = 16;                                  // a tile, in art pixels
@@ -98,7 +98,7 @@ KINDS.splice(KINDS.findIndex(k => k[0] === 'keep'), 0, ['mine', 'From the mine']
 
 const mineS = () => save.mine || (save.mine = {pick: 0, deepest: 0, landings: [], seen: {}});
 const mineOpen = () => !!(save && (save.mine && save.mine.open || save.rescued.length >= 3));
-const MN = {swing: null, queue: null, chips: [], said: {}, up: false};
+const MN = {swing: null, queue: null, chips: [], said: {}, up: false, next: 0};
 const mm = () => Z && Z.cave ? Z.mine : null;
 const mnDepth = n => Math.floor(n / 10) % 5;
 const mnRound = n => Math.floor(n / 50);       // 1 and on: the Deep
@@ -623,78 +623,7 @@ const MN_PROPS = (() => {
   return {lantern, bench, lift, rope, hole};
 })();
 
-// The ground: every tile painted once into a picture the size of the floor.
-function mnGround(m) {
-  const {TW, TH, tiles} = m, W = TW * MN_T, H = TH * MN_T, D = MN_DEPTHS[m.depth];
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d'), img = g.createImageData(W, H), px = img.data;
-  const k = 1 - Math.min(m.round, 2) * .1;
-  const col = h => mnRGB(h).map(v => v * k);
-  const F = D.floor.map(col), PB = D.pebble.map(col), AC = D.accent.map(mnRGB), WL = Object.fromEntries(Object.entries(D.wall).map(([n, h]) => [n, col(h)]));
-  const at = (tx, ty) => tx < 0 || ty < 0 || tx >= TW || ty >= TH ? MN_WALL : tiles[ty * TW + tx];
-  const put = (x, y, rgb, mul = 1) => { const i = (y * W + x) * 4; px[i] = rgb[0] * mul; px[i + 1] = rgb[1] * mul; px[i + 2] = rgb[2] * mul; px[i + 3] = 255; };
-  const s = m.seed;
-  for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
-    const wall = at(tx, ty) === MN_WALL;
-    const up = at(tx, ty - 1), down = at(tx, ty + 1), left = at(tx - 1, ty), right = at(tx + 1, ty);
-    for (let y = 0; y < MN_T; y++) for (let x = 0; x < MN_T; x++) {
-      const X = tx * MN_T + x, Y = ty * MN_T + y;
-      if (wall) {
-        if (down !== MN_WALL) {                                  // the rock face, seen from the front
-          const face = y >= 4;
-          let c = y < 3 ? (mnHash(X >> 1, Y >> 1, s) < .5 ? WL.top : WL.alt) : y === 3 ? WL.rim : WL.face;
-          if (face) {
-            const band = (Y + (mnHash(tx, ty, s + 3) * 4 | 0)) % 5 === 0 && mnHash(X >> 2, Y, s + 5) < .7;
-            if (band) c = WL.dark;
-            else if ((Y % 5 === 1) && mnHash(X >> 1, Y, s + 6) < .4) c = WL.lite;
-            if (mnHash(X, Y >> 2, s + 7) < .04) c = WL.dark;     // little cracks down the face
-            if (y === MN_T - 1) c = WL.dark;
-            if ((x === 0 && left === MN_WALL && at(tx - 1, ty + 1) === MN_WALL) || (x === MN_T - 1 && right === MN_WALL && at(tx + 1, ty + 1) === MN_WALL)) c = WL.dark;
-          }
-          put(X, Y, c);
-        } else {                                                 // the top of the rock, in the dark
-          let c = mnHash(X >> 1, Y >> 1, s) < .5 ? WL.top : WL.alt;
-          if ((up !== MN_WALL && y === 0) || (left !== MN_WALL && x === 0) || (right !== MN_WALL && x === MN_T - 1)) c = WL.rim;
-          put(X, Y, c);
-        }
-        continue;
-      }
-      // the floor: two tones in soft patches, a speck here and there
-      const n = mnHash(X >> 2, Y >> 2, s + 11) * .6 + mnHash(X >> 1, Y >> 1, s + 12) * .4;
-      let c = n < .55 ? F[0] : F[1];
-      if (mnHash(X, Y, s + 13) < .035) c = F[2];
-      let mul = 1;
-      if (up === MN_WALL && y < 4) mul *= [.66, .76, .86, .94][y];              // shade under the wall
-      if (left === MN_WALL && x < 2) mul *= [.82, .92][x];
-      if (right === MN_WALL && x > MN_T - 3) mul *= [.92, .82][x - MN_T + 2];
-      put(X, Y, c, mul);
-    }
-    if (wall) continue;
-    // a pebble or two, and the depth's own touch: moss, sawdust, crystal chips, embers, frost
-    const h = mnHash(tx, ty, s + 21);
-    if (h < .3) {
-      const x = tx * MN_T + 2 + Math.floor(mnHash(tx, ty, s + 22) * 11), y = ty * MN_T + 5 + Math.floor(mnHash(tx, ty, s + 23) * 9);
-      put(x, y, PB[0]); put(x + 1, y, PB[0]); put(x, y + 1, PB[1]); put(x + 1, y + 1, PB[1]);
-      if (h < .1) { put(x + 2, y + 1, PB[0]); put(x + 2, y + 2, PB[1]); put(x + 3, y + 2, PB[1]); }
-    }
-    const nearWall = up === MN_WALL || left === MN_WALL || right === MN_WALL || down === MN_WALL;
-    if (mnHash(tx, ty, s + 31) < (nearWall ? .55 : .12)) {
-      const n = 3 + Math.floor(mnHash(tx, ty, s + 32) * 5);
-      for (let j = 0; j < n; j++) {
-        const x = tx * MN_T + Math.floor(mnHash(tx * 7 + j, ty, s + 33) * 15), y = ty * MN_T + (up === MN_WALL ? 1 : 3) + Math.floor(mnHash(tx, ty * 7 + j, s + 34) * 12);
-        put(x, y, AC[j % 3 === 0 ? 1 : 0]);
-        if (m.depth === 0 || m.depth === 4) { put(Math.min(x + 1, tx * MN_T + 15), y, AC[0]); }   // moss and frost come in little tufts
-      }
-    }
-  }
-  g.putImageData(img, 0, 0);
-  if (m.open && m.ladderAt >= 0) mnPaintHole(m, g);
-  return c;
-}
-function mnPaintHole(m, g) {
-  const tx = m.ladderAt % m.TW, ty = Math.floor(m.ladderAt / m.TW);
-  g.drawImage(MN_PROPS.hole, tx * MN_T, ty * MN_T + 2);
-}
+// The ground, the ladder hole and her pickaxe swing are drawn in mineart.js.
 
 // ------------------------------------------------------------------ a floor as a zone
 function mnZone(m) {
@@ -739,8 +668,11 @@ function mnPrep(n, seed = (Math.random() * 2 ** 31) | 0) {
 const mnFX = (name, o) => { if (sfxOn() && FX[name]) try { FX[name](o); } catch (e) { console.error(e); } };
 
 // ------------------------------------------------------------------ going down, coming up
+// Down to floor n (or there by the lift). The floor is made and painted while the
+// screen is dark between floors (in enterZone, below), so the painting never shows as a pause.
 function mineGo(n, entry = 'start') {
-  mnPrep(n);
+  if (G.fade) return;
+  MN.next = n;
   MN.swing = MN.queue = null; MN.chips = [];
   travel({to: 'mine', entry});
 }
@@ -1086,13 +1018,12 @@ function mineItems(items, t) {
     items.push([th.base, () => {
       footShadow(th.x, th.base, th.id === 'lantern' ? 4 : 13, 2, 0, .25);
       ctx.drawImage(img, q(th.x - img.width / 2), q(th.base + 1 - img.height));
-      if (th.id === 'lift') {                                    // its bucket sways a little on the rope
-        const sway = Math.round(Math.sin(t * 1.3) * .6);
-        if (sway) { ctx.fillStyle = '#33262c'; ctx.fillRect(q(th.x - 6 + sway), q(th.base - 13), 1, 1); }
-      }
     }]);
   }
-  if (MN.swing) items.push([witch.y + (MN.swing.dir === 'up' ? -.1 : .1), () => mnPick(MN.swing, t)]);
+  if (MN.swing) {                                   // behind her while it's raised over her head, in front as it comes down
+    const s = MN.swing, raised = s.dir === 'down' && G.t - s.t < MN_HIT * .55;
+    items.push([witch.y + (s.dir === 'up' || raised ? -.1 : .1), () => mnPick(s, t)]);
+  }
 }
 // the crack of light on the ladder's rock: a thin bright seam, breathing
 function mnCrack(x, y, t, r) {
@@ -1120,26 +1051,6 @@ function mnCracks(x, y, r) {
   for (let i = 0; i < Math.round(pts.length * k); i++) {
     const px = Math.round(pts[i][0] * (w - 1) / 13), py = Math.round(pts[i][1] * (h - 1) / 11);
     if (rows[py] && 'LBbd'.includes(rows[py][px])) ctx.fillRect(q(ox + px), q(oy + py), 1, 1);
-  }
-}
-// The pickaxe in her hands, mid-swing: a handle and a head, plotted pixel by pixel
-// along the angle of the swing, so it stays crisp at any angle.
-function mnPick(s, t) {
-  const k = Math.min(1, (G.t - s.t) / MN_HIT), back = Math.min(1, Math.max(0, (G.t - s.t - MN_HIT) / (MN_SWING - MN_HIT)));
-  const ease = k * k;                                         // up, then down hard
-  let a0, a1, px, py, fx = 1;
-  if (s.dir === 'side') { fx = s.flip ? 1 : -1; px = witch.x + fx * 3; py = witch.y - 16; a0 = 115; a1 = -25; }
-  else if (s.dir === 'down') { px = witch.x + 6; py = witch.y - 15; a0 = 100; a1 = -80; }
-  else { px = witch.x + 6; py = witch.y - 17; a0 = -40; a1 = 95; }
-  const ang = (a0 + (a1 - a0) * ease - back * 18 * Math.sign(a1 - a0)) * Math.PI / 180;
-  const dx = Math.cos(ang) * fx, dy = -Math.sin(ang);
-  const dot2 = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), 1, 1); };
-  for (let i = 0; i <= 10; i++) dot2(px + dx * i, py + dy * i, i < 2 ? '#5a3a28' : '#9a6a40');
-  const hx = px + dx * 10, hy = py + dy * 10, nx = -dy, ny = dx;        // the head, across the end of the handle
-  for (let j = -5; j <= 5; j++) {                                      // a crescent: its points curve back toward her
-    const a = Math.abs(j), bend = a * a / 12, x = hx + nx * j * fx - dx * bend, y = hy + ny * j * fx - dy * bend;
-    if (a <= 3) dot2(x + dx, y + dy, '#4a505c');                          // thick in the middle, a dark back edge
-    dot2(x, y, a === 5 ? '#f4f7fb' : a === 0 ? '#6d7480' : a >= 3 ? '#d4dae2' : '#a8b0bc');
   }
 }
 function drawMineFx(t) {
@@ -1217,6 +1128,11 @@ FX.ladder = () => {
 
 // ------------------------------------------------------------------ hooking in
 G.titled.push('mine');                                  // each floor shows its own name (mineEntered)
+const _enterZoneMN = enterZone;
+enterZone = function (id, entry) {
+  if (id === 'mine' && MN.next) { const n = MN.next; MN.next = 0; mnPrep(n); }
+  return _enterZoneMN(id, entry);
+};
 const _zoneEnteredMN = zoneEntered;
 zoneEntered = function (id) { _zoneEnteredMN(id); mineEntered(id); };
 window.EB = window.EB || {};
