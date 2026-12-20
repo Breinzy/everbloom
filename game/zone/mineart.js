@@ -23,7 +23,12 @@
 // split plates and cracks that glow; obsidian chips; steam vents, cones of crusty
 // rock that puff now and then (and when she taps them); and hot springs in cream
 // terraces, steaming, where a soak mends one of her hearts once a floor.
-// The Frost Vaults use the same shapes in their greybox colours until they're drawn.
+// The Frost Vaults (the fifth) are cold and still: walls of blue-grey stone under a
+// lip of snow, hung with icicles and furred with rime; snow banked against the walls
+// and drifting over the floor, with patches of old blue ice between; frozen falls
+// pouring stiff from under the snow, some holding a frost pearl she can chip out; and
+// cracks in the roof where snow sifts down in a shaft of pale light onto a little heap
+// (pat it, and she builds a snow pup with floppy ears and a pink bow).
 // Also here: her pickaxe swing, and the ladder hole once it's open.
 // Loaded after gloom.js; shares the page's globals.
 
@@ -139,6 +144,18 @@ const MA_ART = [
     grass: ['#8a8058', '#a89c6a', '#c6b884'],
     ember: true,
   },
+  { // the Frost Vaults: cold blue stone with snow along every lip and icicles under it, drifts banked against
+    // the walls, frozen puddles, waterfalls frozen mid-tumble, and snow sifting down through cracks
+    floor: ['#2c3448', '#37415a', '#434f6a', '#53607c', '#677591'],
+    top: ['#5b6a8e', '#2e374c', '#252c3e', '#1d2232', '#151a26'],
+    face: ['#d8e3f3', '#b1c1db', '#91a2c2', '#7787a9', '#636f93', '#454f72', '#333a58'],
+    snow: ['#7584a8', '#97a7c8', '#b7c5e0', '#d6e1f2', '#eef4fc'],          // in shadow, to lit
+    ice: ['#1f3a62', '#2e5a8c', '#4580b4', '#77aed6', '#b4dcf0', '#effbff'],  // a frozen fall: deep, to a glint
+    floe: ['#24364f', '#304a6a', '#3d5d80', '#577a9e', '#86a8c4', '#cfe3f0'], // a frozen puddle, duller
+    pearl: ['#b8c8e6', '#e6eeff', '#ffffff'],
+    grass: ['#8a9cb4', '#a6b8cc', '#c4d4e4'],
+    frost: true,
+  },
 ];
 function maArt(depth) {
   if (MA_ART[depth]) return MA_ART[depth];
@@ -193,6 +210,10 @@ const MA_BITS = {
   // the Ember Deep: chips of black glass, and a steam vent
   glass: ['.k..', 'kaGk', 'kGgk', '.kk.'],
   glass2: ['..k.', '.kak', 'kGgk', 'kggk', '.kk.'],
+  // the Frost Vaults: spikes of ice growing up from the floor at the foot of a wall, and a clump of snow
+  shard: ['..a....', '..a....', '.aG..a.', '.aG..a.', '.aGgaGg', 'aGgdaGg', 'dddd.dd'],
+  shard2: ['...a..', '.a.a..', '.aaGa.', 'aGaGg.', 'aGgGgd', 'ddddd.'],
+  clump: ['.aaa.', 'aaGaa', 'GGggd', '.ddd.'],
 };
 
 // ------------------------------------------------------------------ crystals
@@ -258,6 +279,12 @@ function mnGround(m) {
   const CX = A.crystal ? {ame: A.ame.map(C), ice: A.ice.map(C), rose: A.rose.map(C)} : null;
   const EM = A.ember ? {red: A.red.map(C), ochre: A.ochre.map(C), basalt: A.basalt.map(C), seam: A.seam.map(C), clay: A.clay.map(C), crust: A.crust.map(C)} : null;
   const nPlate = A.ember ? N(17, 211) : null, nAsh = A.ember ? N(15, 212) : null, nAsh2 = A.ember ? N(4, 213) : null;
+  const SN = A.frost ? A.snow.map(C) : null, IC = A.frost ? A.ice.map(C) : null, FL = A.frost ? A.floe.map(C) : null;
+  const nSnow = A.frost ? N(18, 301) : null, nSnow2 = A.frost ? N(5, 302) : null, nIce = A.frost ? N(17, 303) : null;
+  // the Frost Vaults' lips: snow one to three pixels deep, and under it, here and there, an icicle
+  const frLip = (xx, row) => 1 + Math.floor(maNoise(xx, row * 16, 3, s + 304) * 2.99);
+  const frIcicle = (xx, row, fh) => mnHash(xx, row, s + 305) < .5 && maNoise(xx, row * 7, 5, s + 306) > .42
+    ? Math.max(0, Math.min(2 + Math.floor(mnHash(xx, row, s + 307) * 5), fh - frLip(xx, row) - 3)) : 0;
   // the Ember Deep's layers: down each row of faces, a run of layers two to five pixels thick
   const LAY = new Map(), emLayers = row => {
     if (LAY.has(row)) return LAY.get(row);
@@ -348,6 +375,28 @@ function mnGround(m) {
     }
   }
   const mossAt = (x, y) => x >= 0 && y >= 0 && x < W && y < H && MM[y * W + x] === 1;
+  // where snow lies on the floor (drifts, banked up against the walls) and where puddles have frozen
+  const SNW = new Uint8Array(A.frost ? W * H : 0), ICE = new Uint8Array(A.frost ? W * H : 0);
+  if (A.frost) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = y * W + x;
+      if (S[i]) continue;
+      const v = nSnow(x, y) * .8 + nSnow2(x, y) * .12 + Math.max(0, 12 - dF[i]) / 12 * .4;      // banked up against the walls, and a few drifts out in the open
+      SNW[i] = v > .74 ? 1 : 0;
+      ICE[i] = v < .55 && dF[i] > 6 && nIce(x, y) > .77 ? 1 : 0;
+    }
+    for (const MK of [SNW, ICE]) for (let k = 0; k < 2; k++) {
+      const M0 = MK.slice();
+      for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++) {
+        const i = y * W + x;
+        if (S[i]) continue;
+        let n = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) n += M0[i + dy * W + dx];
+        MK[i] = n >= 5 ? 1 : 0;
+      }
+    }
+    for (let i = 0; i < W * H; i++) if (SNW[i]) ICE[i] = 0;
+  }
 
   // 4. paint every pixel
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -366,7 +415,8 @@ function mnGround(m) {
         }
         const ci = Math.min(H - 1, Math.max(0, Math.round(cy))) * W + Math.min(W - 1, Math.max(0, Math.round(cx)));
         if (dT[ci] < 3.2 && !faceBelow(Math.round(cx), Math.round(cy))) {
-          const green = mossy && mnHash(cid, 3, s + 47) < .3, P3 = green ? [MO[3], MO[2], MO[1], MO[0]] : [FC[1], FC[2], FC[3], FC[5]];
+          const green = mossy && mnHash(cid, 3, s + 47) < .3, snowy = A.frost && mnHash(cid, 3, s + 47) < .65;
+          const P3 = green ? [MO[3], MO[2], MO[1], MO[0]] : snowy ? [SN[4], SN[3], SN[2], SN[0]] : [FC[1], FC[2], FC[3], FC[5]];
           const rel = (x + .5 - cx) + (y + .5 - cy);
           col = d2 - d1 < 1.1 ? P3[3] : rel < -1.6 ? P3[0] : rel > 1.4 ? P3[2] : P3[1];
         }
@@ -448,6 +498,13 @@ function mnGround(m) {
         else if (lipMoss && fy <= L) col = fy === L ? MO[1] : (xx + fy) % 3 === 0 ? MO[1] : MO[2];
         else if (lipMoss && fy === L + 1 && L > 2 && mnHash(xx, row, s + 14) < .35) col = MO[4];   // a bead of dew on the end
       }
+      if (A.frost) {                                               // snow along the lip, icicles under it, rime on the stone
+        const L = frLip(xx, row), ic = frIcicle(xx, row, fh), icL = frIcicle(xx - 1, row, fh), LL = frLip(xx - 1, row);
+        if (fy < L) col = fy === L - 1 && fy > 0 ? SN[1] : fy === 0 || maNoise(xx, fy, 2, s + 308) > .4 ? SN[4] : SN[3];
+        else if (ic && fy < L + ic) col = fy === L + ic - 1 ? IC[5] : fy === L ? SN[3] : (fy - L) % 2 ? IC[3] : IC[4];
+        else if (icL && fy < LL + icL && fy < fh - 1) col = FC[5];                       // an icicle's shadow on the stone beside it
+        else if (fy < fh - 1 && mnHash(x, y, s + 309) < (fy < L + 3 ? .24 : .03)) col = FC[0];   // rime
+      }
       put(i, col);
       continue;
     }
@@ -514,6 +571,30 @@ function mnGround(m) {
       if (mnHash(x, y, s + 217) < .016) b = mnHash(x, y, s + 218) < .6 ? 4 : 1;
       put(i, F[Math.max(0, b - drop)]);
       if (b >= 2 && drop === 0 && mnHash(x, y, s + 219) < .0012) { put(i, EM.seam[3]); m.twinkles.push([x, y, mnHash(x, y, s + 220), 'cinder']); }
+      continue;
+    }
+    if (A.frost) {                                                 // cold slate under drifts of snow, and frozen puddles
+      if (SNW[i]) {
+        const eu = !SNW[i - W], eu2 = y > 1 && !SNW[i - 2 * W], ed = y + 1 >= H || !SNW[i + W];
+        const ed2 = y + 2 >= H || !SNW[i + 2 * W];
+        let sb = eu ? 4 : ed ? 1 : eu2 ? 3 : ed2 ? 2 : 2 + maBand(nSnow2(x, y), [.45], x, y, .08);
+        if (!eu && !ed && mnHash(x, y, s + 311) < .02) sb = 4;
+        put(i, SN[Math.max(0, sb - drop)]);
+        if (sb >= 3 && drop === 0 && mnHash(x, y, s + 312) < .0018) m.twinkles.push([x, y, mnHash(x, y, s + 313), 'frost']);
+        continue;
+      }
+      if (SNW[i - W]) drop += 2;                                   // the shadow along the foot of a drift
+      if (ICE[i]) {
+        const eu = !ICE[i - W], es = !ICE[i - 1] || !ICE[i + 1], ed = y + 1 >= H || !ICE[i + W];
+        let ib = eu ? 4 : es ? 3 : ed ? 1 : 2 + maBand(nEarth2(x, y), [.6], x, y, .08);
+        const band = Math.floor((x - y * 2) / 6), st = (x - y * 2) - band * 6;
+        if (!eu && !ed && !es && st === 0 && mnHash(band, Math.floor(y / 5), s + 314) < .35) ib = mnHash(x, y, s + 315) < .3 ? 5 : 4;   // a glint of light across it
+        put(i, FL[Math.max(0, Math.min(5, ib) - drop)]);
+        continue;
+      }
+      if (mnHash(x, y, s + 316) < .016) b = mnHash(x, y, s + 317) < .65 ? 4 : 1;
+      put(i, F[Math.max(0, b - drop)]);
+      if (drop === 0 && mnHash(x, y, s + 318) < .005) put(i, SN[1]);              // a flake or two, settled
       continue;
     }
     if (A.works) {                                                 // dusty, gritty, with drifts of coal dust
@@ -946,6 +1027,81 @@ function mnGround(m) {
       }
       m.glows.push([cx, cy + 1, Math.max(pw, ph) * .65 + 8, .16, '130,226,220']);
     }
+  } else if (A.frost) {
+    const Pr = A.pearl.map(C), icePal = {a: IC[4], G: IC[3], g: IC[2], d: FC[5]}, snowPal = {a: SN[4], G: SN[3], g: SN[2], d: SN[0]};
+    // waterfalls frozen mid-tumble down the faces, fluted and glassy, spilling out in a fan of ice;
+    // now and then a frost pearl caught inside one
+    m.falls = [];
+    let lastFall = -9;
+    for (let ty = 1; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (!isWall(tx, ty - 1) || isWall(tx, ty) || mnHash(tx, ty, s + 321) > .26 || (ty * TW + tx) - lastFall < 3) continue;
+      const w = 6 + Math.floor(mnHash(tx, ty, s + 322) * 4), x0 = tx * MN_T + 2 + Math.floor(mnHash(tx, ty, s + 323) * (MN_T - w - 3));
+      const y1 = ty * MN_T - 1, cols = [];
+      for (let x = x0; x < x0 + w; x++) { const j = y1 * W + x; if (FY[j] < 0 || FH[j] < 9) break; cols.push({bot: FB[j], top: FB[j] - FH[j] + 1}); }
+      if (cols.length < w || cols.some(c => Math.abs(c.bot - cols[0].bot) > 1)) continue;
+      lastFall = ty * TW + tx;
+      const fid = mnHash(tx, ty, s + 324) * 100 | 0, top = Math.max(...cols.map(c => c.top)), bot = cols[0].bot, xc = x0 + w / 2;
+      const onF = (x, y) => x >= 0 && y >= 0 && x < W && y < H && S[y * W + x] && FY[y * W + x] >= 0;
+      for (let y = top; y <= bot; y++) {                             // from under the snowy lip, flaring out at the foot
+        const t = (y - top) / Math.max(1, bot - top), hw = w / 2 - .5 + (t > .62 ? (t - .62) / .38 * 2 : 0) - (y === top ? 1 : 0);
+        const L = Math.round(xc - hw), R2 = Math.round(xc + hw) - 1;
+        for (let x = L; x <= R2; x++) {
+          if (!onF(x, y) || (y < top + 3 && FY[y * W + x] < frLip(x + Math.floor(mnHash(Math.floor((FB[y * W + x] + 1) / MN_T), 7, s) * 64), Math.floor((FB[y * W + x] + 1) / MN_T)))) continue;
+          const k = x - x0, u = (x - L) / Math.max(1, R2 - L), lane = (k + fid + (mnHash(Math.floor((y + fid) / 5), k, s + 329) < .25 ? 1 : 0)) % 3;
+          let b = u < .34 ? 4 : u < .67 ? 3 : 2;
+          if (x === L || x === R2) b = 1;                            // its edges, dark against the stone
+          else if (lane === 0) b -= 1;                               // long grooves down it
+          else if (lane === 1 && u < .6) b += 1;                     // and long streaks of light
+          if (x !== L && x !== R2 && u < .4 && mnHash(x, y, s + 325) < .12) b = 5;
+          put(y * W + x, IC[Math.max(0, Math.min(5, b))]);
+        }
+      }
+      const pearl = mnHash(tx, ty, s + 326) < .35;
+      let py = 0;
+      if (pearl) {                                                   // a frost pearl, frozen in
+        const px0 = Math.floor(xc) - 1;
+        py = top + Math.floor((bot - top) * .4);
+        for (let dy = -1; dy <= 2; dy++) for (let dx = -1; dx <= 2; dx++) if ((dx === -1 || dx === 2) !== (dy === -1 || dy === 2)) put((py + dy) * W + px0 + dx, IC[4]);
+        put(py * W + px0, Pr[2]); put(py * W + px0 + 1, Pr[1]); put((py + 1) * W + px0, Pr[1]); put((py + 1) * W + px0 + 1, Pr[0]);
+        m.twinkles.push([px0, py, mnHash(tx, ty, s + 327), 'pearl']);
+      }
+      const cy = bot + 2, rx = w / 2 + 6, ry = 6;                    // where it splashed: a fan of ice out over the floor
+      for (let y = bot + 1; y <= cy + ry; y++) for (let x = Math.floor(xc - rx); x <= xc + rx; x++) {
+        const e = ((x + .5 - xc) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 + (maNoise(x, y, 2, s + 328) - .5) * .35;
+        if (!floorAt(x, y) || e > 1) continue;
+        const near = Math.abs(x + .5 - xc) < w / 2 + 1 && y <= bot + 2;
+        put(y * W + x, e > .74 ? (maBayer(x, y) < .55 ? IC[4] : IC[3]) : near ? IC[3] : (x * 2 + y * 3) % 7 === 0 && e < .55 ? IC[4] : e < .4 ? IC[3] : IC[2]);
+      }
+      m.falls.push({x: xc, x0, w, top, bot, pearl, py, got: 0});
+      m.glows.push([xc, (top + bot) / 2, 16, .15, '160,215,255']);
+    }
+    // along the foot of the faces: snowy pebbles, spikes of ice, clumps of snow
+    const rubblePal = {L: SN[3], B: FC[3], d: FC[5]};
+    for (let x = 0; x < W; x += 3) for (let y = 1; y < H; y++) {
+      const i = y * W + x;
+      if (!(S[i - W] && FY[i - W] >= 0 && !S[i])) continue;
+      const h = mnHash(x, y, s + 331);
+      if (h < .08) stamp(MA_BITS.pebbles, x - 1, y - 1, floorAt, rubblePal);
+      else if (h < .115) { const bit = h < .1 ? MA_BITS.shard : MA_BITS.shard2; stamp(bit, x - 2, y - bit.length + 3, floorAt, icePal); }
+      else if (h < .14) stamp(MA_BITS.clump, x - 2, y, floorAt, snowPal);
+    }
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (isWall(tx, ty)) continue;
+      const h = mnHash(tx, ty, s + 341), x0 = tx * MN_T + 2 + Math.floor(mnHash(tx, ty, s + 342) * 10), y0 = ty * MN_T + 3 + Math.floor(mnHash(tx, ty, s + 343) * 10);
+      if (h < .025 && fits(MA_BITS.shard2, x0, y0)) stamp(MA_BITS.shard2, x0, y0, floorAt, icePal);
+      else if (h < .06 && fits(MA_BITS.clump, x0, y0)) stamp(MA_BITS.clump, x0, y0, floorAt, snowPal);
+    }
+    // under each crack where snow sifts down: a little heap of it, and flakes scattered round
+    for (const t of m.sifts || []) {
+      const {x: sx, y: sy} = t;
+      for (let y = sy - 13; y <= sy + 13; y++) for (let x = sx - 14; x <= sx + 14; x++) {
+        if (!floorAt(x, y)) continue;
+        const e = ((x + .5 - sx) / 6.5) ** 2 + ((y + .5 - sy) / 3.6) ** 2, d = Math.hypot(x - sx, (y - sy) * 1.4);
+        if (e <= 1) put(y * W + x, y < sy - 1 ? SN[4] : y < sy + 1 ? (x < sx + 2 ? SN[3] : SN[2]) : e > .55 ? SN[1] : SN[2]);
+        else if (d < 14 && mnHash(x, y, s + 351) < (1 - d / 14) * .3) put(y * W + x, d < 9 ? SN[3] : SN[2]);
+      }
+      m.glows.push([sx, sy - 2, 20, .14, '200,225,255']);
+    }
   } else {
     // the deeper depths, still in their greybox clothes: a pebble or two, and their touch
     const AC = A.accent.map(mnRGB);
@@ -1373,6 +1529,21 @@ function maEmber(m) {
     m.vents.push(v);
   }
 }
+// The Frost Vaults: two or three cracks high above where snow sifts down, each with a
+// little heap of it underneath (she can pat one into a snow pup). Walk-over, so no tiles.
+function maFrost(m) {
+  m.sifts = [];
+  if (m.landing) return;
+  const P = maPlacer(m, 0xf205);
+  if (!P) return;
+  const {R, tryPut} = P;
+  for (let k = 0, want = 2 + (R() < .4 ? 1 : 0); k < want; k++) {
+    const p = tryPut(1, 1, 3);
+    if (!p) break;
+    const t = {id: 'sift', flat: 1, tiles: [], x: p.tx * MN_T + 8, base: p.ty * MN_T + 13, hit: [16, 12], y: p.ty * MN_T + 10, ph: R() * 9};
+    m.things.push(t); m.sifts.push(t);
+  }
+}
 const _mnBuildMA = mnBuild;
 mnBuild = function (n, seed) {
   const m = _mnBuildMA(n, seed);
@@ -1380,6 +1551,7 @@ mnBuild = function (n, seed) {
   if (A.works) maTracks(m);
   if (A.crystal) maCaves(m);
   if (A.ember) maEmber(m);
+  if (A.frost) maFrost(m);
   return m;
 };
 
@@ -1906,4 +2078,168 @@ FX.soak = (o = {}) => {
   const {pan, k} = spotOf(o), t = SND.now();
   SND.hiss({kind: 'pink', t, type: 'lowpass', f: 900, f2: 500, a: .12, hold: .2, d: .6, peak: .05 * k, pan, send: .3});
   for (let i = 0; i < 4; i++) { const at = t + .15 + i * rr(.12, .22), f = rr(170, 280); SND.tone({t: at, f, f2: f * 2.1, glide: .05, d: .06, peak: .045 * k, pan, lp: 900}); }
+};
+
+// ------------------------------------------------------------------ the Frost Vaults, alive
+// Snow sifts down through cracks far overhead, each in a faint shaft of cold daylight, onto its
+// little heap; frost glitters on the drifts; a glint slides down each frozen fall now and then.
+const MA_FLAKES = [];
+let MA_FRT = null;
+function maFlake(s, pre) {                                         // pre: how far down its fall it starts
+  const y0 = s.y - 76, gy = s.y + (Math.random() - .5) * 5, vy = 9 + Math.random() * 6;
+  MA_FLAKES.push({x: s.x + (Math.random() - .5) * 10, y0, gy, vy, t: G.t - pre * (gy - y0) / vy,
+                  wf: 1.4 + Math.random() * 2, wa: 1 + Math.random() * 2.4, ph: Math.random() * 6, big: Math.random() < .25});
+}
+const _drawMineFxFR = drawMineFx;
+drawMineFx = function (t) {
+  _drawMineFxFR(t);
+  const m = mm();
+  if (!m || !maArt(m.depth).frost) { MA_FRT = null; MA_FLAKES.length = 0; return; }
+  const dt = MA_FRT === null ? 0 : Math.min(.1, Math.max(0, G.t - MA_FRT));
+  MA_FRT = G.t;
+  for (const s of m.sifts || []) {
+    if (!inView(s.x, s.y - 40, 60)) continue;
+    if (!s.warm) { s.warm = 1; for (let k = 0; k < 16; k++) maFlake(s, Math.random()); }   // already falling when she arrives
+    if (Math.random() < dt * 7.5) maFlake(s, 0);
+  }
+  for (let i = MA_FLAKES.length - 1; i >= 0; i--) if (MA_FLAKES[i].y0 + MA_FLAKES[i].vy * (G.t - MA_FLAKES[i].t) >= MA_FLAKES[i].gy) MA_FLAKES.splice(i, 1);
+};
+const _caveSkyFR = caveSky;
+caveSky = function () {
+  _caveSkyFR();
+  const m = Z.mine;
+  if (!m || !maArt(m.depth).frost) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const s of m.sifts || []) {                                // a faint shaft of cold daylight, widening as it comes down
+    if (!inView(s.x, s.y - 40, 60)) continue;
+    const top = s.y - 84, k = .075 + .02 * Math.sin(G.t * .6 + s.ph);
+    const gr = ctx.createLinearGradient(0, top, 0, s.y + 3);
+    gr.addColorStop(0, 'rgba(196,222,255,0)'); gr.addColorStop(.4, `rgba(196,222,255,${k.toFixed(3)})`); gr.addColorStop(1, `rgba(214,232,255,${(k * 1.35).toFixed(3)})`);
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.moveTo(s.x - 4, top); ctx.lineTo(s.x + 5, top); ctx.lineTo(s.x + 12, s.y + 3); ctx.lineTo(s.x - 11, s.y + 3); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#eef5ff';                                      // the flakes, catching the light as they come down
+  for (const p of MA_FLAKES) {
+    const a = G.t - p.t, y = p.y0 + p.vy * a, x = p.x + Math.sin(a * p.wf + p.ph) * p.wa;
+    if (a < 0 || !inView(x, y, 4)) continue;
+    const fade = Math.min(1, a * 2.5, (p.gy - y) / 4);
+    ctx.globalAlpha = fade * (p.big ? .85 : .6);
+    ctx.fillRect(q(x), q(y), 1, 1);
+    if (p.big) { ctx.globalAlpha *= .35; ctx.fillRect(q(x) - 1, q(y), 1, 1); ctx.fillRect(q(x) + 1, q(y), 1, 1); ctx.fillRect(q(x), q(y) - 1, 1, 1); ctx.fillRect(q(x), q(y) + 1, 1, 1); }
+  }
+  for (const [x, y, ph, kind] of m.twinkles || []) {
+    if (!inView(x, y, 6)) continue;
+    if (kind === 'frost') {                                       // frost on a drift: a quick glitter now and then
+      const w = (G.t * .45 + ph * 7.3) % 1;
+      if (w > .05) continue;
+      const k = Math.sin(w / .05 * Math.PI);
+      ctx.globalAlpha = .8 * k; ctx.fillStyle = '#ffffff'; ctx.fillRect(q(x), q(y), 1, 1);
+      if (k > .6) { ctx.globalAlpha = .35; ctx.fillRect(q(x) - 1, q(y), 3, 1); ctx.fillRect(q(x), q(y) - 1, 1, 3); }
+    } else if (kind === 'pearl') {                                // a frost pearl in the ice: a soft, slow gleam
+      const a = .3 + .3 * Math.sin(G.t * 1.8 + ph * 20);
+      ctx.globalAlpha = a; ctx.fillStyle = '#ffffff'; ctx.fillRect(q(x), q(y), 2, 2);
+      ctx.globalAlpha = a * .35; ctx.fillStyle = '#bfe4ff'; ctx.fillRect(q(x) - 1, q(y), 4, 2); ctx.fillRect(q(x), q(y) - 1, 2, 4);
+    }
+  }
+  for (const f of m.falls || []) {                                // light sliding down a frozen fall
+    if (!inView(f.x, f.top, 30)) continue;
+    const u = ((G.t * .5 + f.x * .037) % 2.4) / .9;
+    if (u > 1) continue;
+    const y = f.top + 2 + u * (f.bot - f.top - 3), k = Math.sin(u * Math.PI);
+    ctx.globalAlpha = .45 * k; ctx.fillStyle = '#e4f6ff';
+    ctx.fillRect(q(f.x0 + 1), q(y), 2, 3);
+    ctx.globalAlpha = .2 * k; ctx.fillRect(q(f.x0 + 3), q(y + 1), 2, 2);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+};
+// a frozen fall: she listens to the water still running behind it, or chips out the pearl in it
+const maFallAt = (m, x, y) => (m.falls || []).find(f => Math.abs(x - f.x) < f.w / 2 + 4 && y > f.top - 5 && y < f.bot + 9);
+const _mineTapFR = mineTap;
+mineTap = function (x, y) {
+  const m = mm(), f = m && !GL.faint && maFallAt(m, x, y);
+  if (!f) return _mineTapFR(x, y);
+  const go = maNearest([[f.x, f.bot + 12, 'up'], [f.x - 13, f.bot + 10, 'up'], [f.x + 13, f.bot + 10, 'up']]);
+  if (!go) return true;
+  walkTo(go[0], go[1], () => {
+    witch.dir = 'up';
+    const S = mineS();
+    if (f.pearl && !f.got) {
+      f.got = 1;
+      m.twinkles = m.twinkles.filter(tw => !(tw[3] === 'pearl' && Math.abs(tw[0] - f.x) < 4));
+      const g = m.ground && m.ground.getContext && m.ground.getContext('2d');      // where the pearl was, just ice now
+      if (g) { g.fillStyle = maArt(m.depth).ice[3]; g.fillRect(Math.floor(f.x) - 1, f.py, 2, 2); }
+      mnFX('chip', {x: f.x, y: f.py});
+      setTimeoutGame(() => mnFind('frostpearl', 1, f.x, f.py + 4), .4);
+      bubble(!S.pearl ? 'Something round and pale, frozen right into the fall. Tap, tap, tap with the pick... and out it pops. A frost pearl!'
+        : ['Tap, tap... another frost pearl!', 'Out it pops, cold and gleaming.', 'A frost pearl, chipped free.'][Math.floor(Math.random() * 3)], witch.x, witch.y - 60, 3.4);
+      if (!S.pearl) { S.pearl = 1; persist(); }
+      return;
+    }
+    mnFX('trickle', {x: f.x, y: (f.top + f.bot) / 2});
+    bubble(!S.fall ? 'A waterfall, frozen mid-tumble. With her ear to the ice, she can hear water still running somewhere behind it.'
+      : ['Glassy and still. Somewhere inside, a trickle.', 'Her breath fogs on the ice.', 'Frozen in a hurry, by the look of it.'][Math.floor(Math.random() * 3)], witch.x, witch.y - 60, 3.2);
+    if (!S.fall) { S.fall = 1; persist(); }
+  });
+  return true;
+};
+// a heap of sifted snow: she pats it into a little snow pup (with a pink bow, like Yuuki's)
+MN_PROPS.snowpup = mnGrid([
+  '.......kpk......',
+  '.....kkpPpkk....',
+  '....kwWWWWWwk...',
+  '..kkwWWWWWWWwkk.',
+  '.ksskWWWWWWWkssk',
+  '.kssweWWWWWewssk',
+  '.ksdkWWWnWWWkdsk',
+  '.ksdkWWswsWWkdsk',
+  '.kdsskwWWWwksdsk',
+  '..kdskWWWWWWksdk',
+  '...kkswWWWWWskk.',
+  '....kswWWwWWsk..',
+  '....ksWWsWsWsk..',
+  '....kdssdkdsdk..',
+  '.....kkkk.kkkk..',
+], {k: '#4e5b7c', W: '#f6f9ff', w: '#dfe7f4', s: '#b7c4dc', d: '#8e9cbb', n: '#2b2b38', p: '#f29ab4', P: '#cf6a8a'}, 16, 15);
+function maSift(t) {
+  const go = maNearest([[t.x - 14, t.y + 1, 'side', true], [t.x + 14, t.y + 1, 'side', false], [t.x, t.y + 11, 'up']]);
+  if (!go) return;
+  walkTo(go[0], go[1], () => {
+    witch.dir = go[2];
+    if (go[2] === 'side') witch.flip = go[3];
+    const S = mineS();
+    if (t.id === 'sift') {
+      mnFX('pat', {x: t.x, y: t.y});
+      setTimeoutGame(() => { t.id = 'snowpup'; t.flat = 0; t.base = t.y + 2; t.shadow = 7; mnFX('sparkle', {x: t.x, y: t.y - 8}); }, .7);
+      S.snowpups = (S.snowpups || 0) + 1; persist();
+      bubble(S.snowpups === 1 ? 'Pat, pat, pat... a little snow pup, with floppy ears and a pink bow. Yuuki gives it a very suspicious sniff.'
+        : ['Another snow pup. This one has a lopsided ear.', 'Pat, pat. A snow pup, to keep the floor company.', 'A snow pup! Pika pretends not to be impressed.'][Math.floor(Math.random() * 3)], witch.x, witch.y - 60, 3.4);
+      return;
+    }
+    bubble(['Good pup. Stay.', 'It’s getting a dusting of new snow on its head.', 'Still sitting nicely.'][Math.floor(Math.random() * 3)], witch.x, witch.y - 60, 2.2);
+  });
+}
+const _mnThingFR = mnThing;
+mnThing = function (t) {
+  if (t.id === 'sift' || t.id === 'snowpup') return maSift(t);
+  return _mnThingFR(t);
+};
+// the sounds: water trickling behind the ice, a pick chipping a pearl free, snow patted together
+FX.trickle = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  for (let i = 0; i < 6; i++) { const at = t + i * rr(.09, .17), f = rr(380, 620); SND.tone({t: at, f, f2: f * rr(1.2, 1.5), glide: .05, d: .07, peak: .022 * k, pan, lp: 1400, send: .5}); }
+  SND.hiss({kind: 'pink', t, type: 'lowpass', f: 600, a: .2, hold: .3, d: .5, peak: .012 * k, pan, send: .3});
+};
+FX.chip = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  for (let i = 0; i < 3; i++) { SND.tone({t: t + i * .13, f: rr(1300, 1500), f2: rr(900, 1000), glide: .02, type: 'triangle', d: .04, peak: .03 * k, pan, lp: 3000}); }
+  bell(88, t + .42, .02 * k, 1.1, {pan, send: .5});
+};
+FX.pat = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  for (let i = 0; i < 3; i++) {
+    SND.hiss({kind: 'pink', t: t + i * .18, type: 'lowpass', f: 900, f2: 500, d: .07, peak: .04 * k, pan});
+    SND.tone({t: t + i * .18, f: 170, f2: 120, glide: .05, d: .06, peak: .03 * k, pan, lp: 500});
+  }
 };

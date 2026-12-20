@@ -13,11 +13,15 @@
 // through, and a crystal bat spreads its wings and squeaks before it swoops down through
 // where she stands and up again beyond; in the Ember Deep an ember beetle glows hotter and
 // hotter before it charges along the line it picked, and a cinder puff drifts over her,
-// swelling and glowing a ring on the ground, before it drops its sparks there. A bump costs half a heart
+// swelling and glowing a ring on the ground, before it drops its sparks there; in the Frost
+// Vaults a frost wisp drifts close and puffs up its cheeks, a pale fan frosting over on
+// the ground where it's looking, before it breathes a chilly gust that doesn't hurt but
+// slows her for a few seconds, and a snowballer tucks itself up, wobbling, a line of snow
+// dots showing where it's aimed, before it rolls along it. A bump costs half a heart
 // and she blinks safe for a moment after. She has five hearts; anything she eats
 // mends some (cooked dishes more), Hazel's bench at a landing mends them all, a soak in
 // an Ember Deep hot spring mends one, and if they run out she wakes at the cave mouth
-// with the pups, keeping everything. The Frost Vaults get their critters with their art.
+// with the pups, keeping everything.
 // Loaded after mine.js; shares its globals.
 
 const GL = {
@@ -55,14 +59,21 @@ const GL_KINDS = {
          finds: {coal: 3, geode: 2, fireopal: .5}, odds: .45},
   cpuf: {name: 'cinder puff', gloom: 3, speed: 7, sense: 56, warn: 1.05, rest: [1.3, 2.1], drift: 26, drop: 13,
          finds: {coal: 3, geode: 2, fireopal: .5}, odds: .45},
+  // the Frost Vaults: a frost wisp breathes a chilly gust that slows her down; a snowballer tucks up and rolls at her
+  fwsp: {name: 'frost wisp', gloom: 3, speed: 7, sense: 60, warn: 1, rest: [1.3, 2.1], drift: 24, near: 20, gust: 40, chill: 3.5,
+         finds: {geode: 3, quartz: 2, frostpearl: .5}, odds: .45},
+  snbl: {name: 'snowballer', gloom: 3, speed: 10, sense: 58, warn: .8, rest: [1.2, 1.8], reach: 84, run: 112,
+         finds: {geode: 3, coal: 2, frostpearl: .5}, odds: .45},
 };
-const GL_WARN = {mite: 'squish', puff: 'wobble', dbun: 'thump', rbtl: 'rattle', slug: 'squelch', cbat: 'squeak', ebtl: 'kindle', cpuf: 'swell'};
+const GL_WARN = {mite: 'squish', puff: 'wobble', dbun: 'thump', rbtl: 'rattle', slug: 'squelch', cbat: 'squeak', ebtl: 'kindle', cpuf: 'swell', fwsp: 'shiver', snbl: 'tuck'};
 const GL_TELL = {mite: 'a moss mite squashes down before it hops', puff: 'a puffcap wobbles before it puffs spores',
                  dbun: 'a dust bunny crouches before it hops, twice', rbtl: 'a rail beetle rattles before it charges, straight as a rail',
                  slug: 'a glimmer slug rears up before it slides at you', cbat: 'a crystal bat spreads its wings and squeaks before it swoops',
-                 ebtl: 'an ember beetle glows hotter and hotter before it charges', cpuf: 'a cinder puff floats over you and glows before it drops its sparks'};
+                 ebtl: 'an ember beetle glows hotter and hotter before it charges', cpuf: 'a cinder puff floats over you and glows before it drops its sparks',
+                 fwsp: 'a frost wisp puffs up its cheeks before it breathes a chilly gust', snbl: 'a snowballer tucks itself up into a ball before it rolls at you'};
 const GL_TIP = {rbtl: ' Step out of its line!', slug: ' Its glittery trail is sticky, and slows you down.', cbat: ' Step aside as it comes!',
-                ebtl: ' Step out of its way!', cpuf: ' Step out from under it!'};
+                ebtl: ' Step out of its way!', cpuf: ' Step out from under it!',
+                fwsp: ' Its breath won’t hurt, but it chills you slow for a bit. Step out of the gust!', snbl: ' Step out of its way as it lines up!'};
 // Their pictures, gloomy and bright: [ground row, middle column, rows]. Drawn as
 // grids so they stay crisp; a gloomy puffcap wears its cap pulled down low.
 const GL_FRAMES = {
@@ -294,6 +305,73 @@ Object.assign(GL_PAL, {
   cpuf_b: {"k":"#3a2a2c", "L":"#fbf4ec", "M":"#e4d8cc", "m":"#c2b2a6", "d":"#9a887e", "r":"#f0884a", "R":"#ffc070", "Y":"#fff4c8", "e":"#ffffff", "b":"#3a2a2c", "p":"#2a1c1c", "h":"#ffffff", "c":"#ffa8a0", "w":"#5a3a34"},
 });
 GL_FRAMES.ebtl_h = GL_FRAMES.ebtl_g; GL_FRAMES.cpuf_h = GL_FRAMES.cpuf_g;      // hot: the same pictures, glowing
+// the Frost Vaults': a frost wisp with an icy crown and a curl of mist for a tail;
+// a snowballer, a round fluffy snow critter that tucks up and rolls
+Object.assign(GL_FRAMES, {
+  fwsp_g: {
+    idle0: [17, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMbMMMMbmmk..", "..kMMMbMMbmmmk..", "..kMMeemmeemdk..", "...kMmmmmmmdk...", "...kmmmmmddk....", "...kmmmmddk.....", "....kmdddk......", "....kmddk.......", "...kdddk........", "...kdkk.........", "....k..........."]],
+    idle1: [17, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMbMMMMbmmk..", "..kMMMbMMbmmmk..", "..kMMeemmeemdk..", "...kMmmmmmmdk...", "....kmmmmdddk...", ".....kmmddddk...", "......kmmddk....", ".......kmddk....", "........kdddk...", ".........kkdk...", "...........k...."]],
+    walk0: [17, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMbMMMMbmmk..", "..kMMMbMMbmmmk..", "..kMMeemmeemdk..", "...kMmmmmmmdk...", "...kmmmmmddk....", "...kmmmmddk.....", "....kmdddk......", "....kmddk.......", "...kdddk........", "...kdkk.........", "....k..........."]],
+    walk1: [16, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMbMMMMbmmk..", "..kMMMbMMbmmmk..", "..kMMeemmeemdk..", "...kMmmmmmmdk...", "....kmmmmddk....", "....kmmmdddk....", ".....kmdddk.....", ".....kmdddk.....", "......kddk......", "......kddk......", ".......kk......."]],
+    swell0: [17, 8, [".......k........", ".....kkCkk......", "....kCkCkCk.....", "....kCLCcCkk....", "...kLLLLLMMMk...", "..kLLLLMMMMMMk..", "..kLLMMMMMMMmk..", ".kLLMbMMMMbmmmk.", ".kMMMMbMMbmmmmk.", "..kMMeemmeemmk..", "..kMMmmppmmmdk..", "...kmmmmmmddk...", "...kmmmggdkk....", "....kmdggk......", "....kmddk.......", "...kdddk........", "...kdkk.........", "....k..........."]],
+    swell1: [17, 8, [".......k........", ".....kkCkk......", "....kCkCkCk.....", "....kCLCcCkk....", "...kLLLLLMMMk...", "..kLLLLMMMMMMk..", "..kLLMMMMMMMmk..", ".kLLMbMMMMbmmmk.", ".kMMMMbMMbmmmmk.", "..kMMeemmeemmk..", "..kMMmmppmmmdk..", "...kmmmmmmddk...", "....kkmGGdddk...", "......kggddk....", ".......kmddk....", "........kdddk...", ".........kkdk...", "...........k...."]],
+    blow: [17, 8, [".......k........", ".....kkCkk......", "....kCkCkCk.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMbMMMMbmmk..", "..kMMbbMMbbmmk..", "..kMMMMmmmmmdk..", "...kMmmoommdk...", "....kmmooddk....", "....kmmGGddk....", ".....kmggdk.....", ".....kmdddk.....", "......kddk......", "......kddk......", ".......kk......."]],
+    dizzy: [16, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMhpMMphmmk..", "..kMMppmmppmdk..", "...kMmmppmmdk...", "....kmmmmdddk...", ".....kmmddddk...", "......kmmddk....", ".......kmddk....", "........kdddk...", ".........kkdk...", "...........k...."]],
+    blink: [17, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMbbMMbbmmk..", "..kMMMMmmmmmdk..", "...kMmmmmmmdk...", "....kmmmmddk....", "....kmmmdddk....", ".....kmdddk.....", ".....kmdddk.....", "......kddk......", "......kddk......", ".......kk......."]],
+    happy: [17, 8, [".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMMpMMpmmmk..", "..kMMpMppmpmdk..", "...kMrmmmmrdk...", "....kmmmmddk....", "....kmmmdddk....", ".....kmdddk.....", ".....kmdddk.....", "......kddk......", "......kddk......", ".......kk.......", "................"]],
+  },
+  fwsp_b: {
+    idle0: [17, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMhpMMhpmmk..", "..kMMppmmppmdk..", "...kMrmmmmrdk...", "...kmmmmmddk....", "...kmmmmddk.....", "....kmdddk......", "....kmddk.......", "...kdddk........", "...kdkk.........", "....k..........."]],
+    idle1: [17, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMhpMMhpmmk..", "..kMMppmmppmdk..", "...kMrmmmmrdk...", "....kmmmmdddk...", ".....kmmddddk...", "......kmmddk....", ".......kmddk....", "........kdddk...", ".........kkdk...", "...........k...."]],
+    walk0: [17, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMhpMMhpmmk..", "..kMMppmmppmdk..", "...kMrmmmmrdk...", "...kmmmmmddk....", "...kmmmmddk.....", "....kmdddk......", "....kmddk.......", "...kdddk........", "...kdkk.........", "....k..........."]],
+    walk1: [16, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMhpMMhpmmk..", "..kMMppmmppmdk..", "...kMrmmmmrdk...", "....kmmmmddk....", "....kmmmdddk....", ".....kmdddk.....", ".....kmdddk.....", "......kddk......", "......kddk......", ".......kk......."]],
+    swell0: [17, 8, [".......k........", ".....kkCkk......", "....kCkCkCk.....", "....kCLCcCkk....", "...kLLLLLMMMk...", "..kLLLLMMMMMMk..", "..kLLMMMMMMMmk..", ".kLLMMMMMMmmmmk.", ".kMMMhpMMhpmmmk.", "..kMMppmmppmmk..", "..kMMrmmmmrmdk..", "...kmmmmmmddk...", "...kmmmggdkk....", "....kmdggk......", "....kmddk.......", "...kdddk........", "...kdkk.........", "....k..........."]],
+    swell1: [17, 8, [".......k........", ".....kkCkk......", "....kCkCkCk.....", "....kCLCcCkk....", "...kLLLLLMMMk...", "..kLLLLMMMMMMk..", "..kLLMMMMMMMmk..", ".kLLMMMMMMmmmmk.", ".kMMMhpMMhpmmmk.", "..kMMppmmppmmk..", "..kMMrmmmmrmdk..", "...kmmmmmmddk...", "....kkmGGdddk...", "......kggddk....", ".......kmddk....", "........kdddk...", ".........kkdk...", "...........k...."]],
+    blow: [17, 8, [".......k........", ".....kkCkk......", "....kCkCkCk.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMhpMMhpmmk..", "..kMMppmmppmdk..", "...kMrmmmmrdk...", "....kmmmmddk....", "....kmmGGddk....", ".....kmggdk.....", ".....kmdddk.....", "......kddk......", "......kddk......", ".......kk......."]],
+    dizzy: [16, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMhpMMphmmk..", "..kMMppmmppmdk..", "...kMmmppmmdk...", "....kmmmmdddk...", ".....kmmddddk...", "......kmmddk....", ".......kmddk....", "........kdddk...", ".........kkdk...", "...........k...."]],
+    blink: [17, 8, [".......k........", ".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMMMMMmmmmk..", "..kMMppmmppmdk..", "...kMrmmmmrdk...", "....kmmmmddk....", "....kmmmdddk....", ".....kmdddk.....", ".....kmdddk.....", "......kddk......", "......kddk......", ".......kk......."]],
+    happy: [17, 8, [".....kkckk......", "....kckCkck.....", "....kCkCcCk.....", "....kLLLLMMk....", "...kLLLMMMMMk...", "..kLLLMMMMMMmk..", "..kLMMMMMMmmmk..", "..kMMMpMMpmmmk..", "..kMMpMppmpmdk..", "...kMrmmmmrdk...", "....kmmmmddk....", "....kmmmdddk....", ".....kmdddk.....", ".....kmdddk.....", "......kddk......", "......kddk......", ".......kk.......", "................"]],
+  },
+  snbl_g: {
+    idle0: [14, 8, ["........kk.......", ".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "...kLLLLLMMMMk...", "..kLLLbMMMbMMMk..", "..kLLMebMbeMMmk..", "..kLMMeMMMemmmk..", "..kMMMMMnMmmmmk..", "..kMMMMMmmmmmmk..", "..kMMMmmmmmmddk..", "...kMmmmmmdddk...", "....kmmmmdddk....", "....kffkdkffk....", ".....kk.k.kk....."]],
+    idle1: [13, 8, ["........kk.......", ".......kLLk......", "....kkkLLkkkk....", "...kMMLLLLLmmk...", "...kELLLLLMMEk...", "..kLLLLLMMMMMMk..", "..kLLLbMMMbMMMk..", ".kLLMMebMbeMmmmk.", ".kMMMMeMMMemmmmk.", ".kMMMMMMnmmmmmdk.", "..kMMMMmmmmmddk..", "...kMmmmmmmddk...", "....kffmmdffk....", ".....kkkkkkk....."]],
+    walk0: [14, 8, [".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "...kLLLLLMMMMk...", "..kLLLbMMMbMMMk..", "..kLLMebMbeMMmk..", "..kLMMeMMMemmmk..", "..kMMMMMnMmmmmk..", "..kMMMMMmmmmmmk..", "..kMMMmmmmmmddk..", "...kMmmmmmdddk...", "....kffmmdddk....", ".....kkkdkffk....", "........k.kk....."]],
+    walk1: [14, 8, ["........kk.......", ".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "...kLLLLLMMMMk...", "..kLLLbMMMbMMMk..", "..kLLMebMbeMMmk..", "..kLMMeMMMemmmk..", "..kMMMMMnMmmmmk..", "..kMMMMMmmmmmmk..", "..kMMMmmmmmmddk..", "...kMmmmmmdddk...", "....kmmmmdffk....", "....kffkdkkk.....", ".....kk.k........"]],
+    tuckL: [11, 8, ["........kk.......", ".......kLLk......", "....kkkLLkkk.....", "..kkLLLLLLMMkk...", ".kLLLLLLMMMMMMk..", ".kLELMbMMMbMEMk..", "kLLMMMMbMbMmmmmk.", "kMMMMMMMnmmmmmmk.", ".kMMMMmmmmmmmdk..", "..kMmmmmmmdddk...", "...kmffmddffk....", "....kkkkkkkk....."]],
+    tuckR: [11, 8, [".........kk......", "........kLLk.....", ".....kkkLLkkk....", "...kkLLLLLLMMkk..", "..kLLLLLLMMMMMMk.", "..kLELMbMMMbMEMk.", ".kLLMMMMbMbMmmmmk", ".kMMMMMMMnmmmmmmk", "..kMMMMmmmmmmmdk.", "...kMmmmmmmdddk..", "....kmffmddffk...", ".....kkkkkkkk...."]],
+    roll0: [11, 8, ["......kkkkk......", "....kkLLLLLkkk...", "...kLLLLLLMEMLk..", "...kLLLLMMMMEk...", "..kLLLLMMMMMMmk..", "..kLLMMMMMMmmmk..", "..kMMMMMMMmsmmk..", "..kMMMMMmmmsmdk..", "...kfMMmmmsmdk...", "...kMmmsssdddk...", "....kfmmmdddk....", ".....kkkdkkk.....", "........k........"]],
+    roll1: [11, 8, ["......kkkkk......", "....kkfLLLLkk....", "...kLLLLLLMMMk...", "...kfLLLMMMMMk...", "..kLLLLMMMMMMmk..", "..kLLsMMMMMmmmk..", "..kMMsMMMMmmmmk..", "..kMMsMMmmmmmdk..", "...kMssmmmmmdk...", "...kMmmssmddEk...", "....kmmmmdEdLk...", ".....kkkdkkkk....", "........k........"]],
+    roll2: [11, 8, ["......kkkkk......", "....kkLLLLLkk....", "...kLLLsssMfMk...", "...kLLsLMMMMMk...", "..kLLsLMMMMMfmk..", "..kLLsMMMMMmmmk..", "..kMMsMMMMmmmmk..", "..kMMMMMmmmmmdk..", "...kEMMmmmmmdk...", "..kLMEmmmmdddk...", "...kkmmmmdddk....", ".....kkkdkkk.....", "........k........"]],
+    roll3: [11, 8, ["....k.kkkkk......", "...kLkELLLLkk....", "...kLLLLssMMMk...", "...kELLLMMsMMk...", "..kLLLLMMMMsMmk..", "..kLLMMMMMMsmmk..", "..kMMMMMMMmsmmk..", "..kMMMMMmmmmmdk..", "...kMMMmmmmmfk...", "...kMmmmmmdddk...", "....kmmmmdfdk....", ".....kkkdkkk.....", "........k........"]],
+    dizzy: [13, 8, ["........kk.......", ".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "..kLLLLLMMMMMMk..", "..kLLLMMMMMMMMk..", ".kLLMMhMMMhMMmmk.", ".kMMMMpMMMpmmmmk.", ".kMMMMMMnmmmmmmk.", "..kMMMMmmmmmmdk..", "...kMmmmmmmddk...", "....kffmmdffk....", ".....kkkkkkk....."]],
+    blink: [14, 8, ["........kk.......", ".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "...kLLLLLMMMMk...", "..kLLLLMMMMMMMk..", "..kLLMbMMMbMMmk..", "..kLMMMMMMMmmmk..", "..kMMMMMnMmmmmk..", "..kMMMMMmmmmmmk..", "..kMMMmmmmmmddk..", "...kMmmmmmdddk...", "....kmmmmdddk....", "....kffkdkffk....", ".....kk.k.kk....."]],
+    happy: [14, 8, [".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "...kLLLLLMMMMk...", "..kLLLLMMMMMMMk..", "..kLLMpMMMpMMmk..", "..kLMMMMMMMmmmk..", "..kMMMrpnprmmmk..", "..kMMMMMmmmmmmk..", "..kMMMmmmmmmddk..", "...kMmmmmmdddk...", "....kmmmmdddk....", "....kffkdkffk....", ".....kk.k.kk....."]],
+  },
+  snbl_b: {
+    idle0: [14, 8, ["........kk.......", ".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "...kLLLLLMMMMk...", "..kLLLLMMMMMMMk..", "..kLLMhMMMhMMmk..", "..kLMMpMMMpmmmk..", "..kMMMrMnMrmmmk..", "..kMMMMMmmmmmmk..", "..kMMMmmmmmmddk..", "...kMmmmmmdddk...", "....kmmmmdddk....", "....kffkdkffk....", ".....kk.k.kk....."]],
+    idle1: [13, 8, ["........kk.......", ".......kLLk......", "....kkkLLkkkk....", "...kMMLLLLLmmk...", "...kELLLLLMMEk...", "..kLLLLLMMMMMMk..", "..kLLLMMMMMMMMk..", ".kLLMMhMMMhMmmmk.", ".kMMMMpMMMpmmmmk.", ".kMMMMrMnmrmmmdk.", "..kMMMMmmmmmddk..", "...kMmmmmmmddk...", "....kffmmdffk....", ".....kkkkkkk....."]],
+    walk0: [14, 8, [".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "...kLLLLLMMMMk...", "..kLLLLMMMMMMMk..", "..kLLMhMMMhMMmk..", "..kLMMpMMMpmmmk..", "..kMMMrMnMrmmmk..", "..kMMMMMmmmmmmk..", "..kMMMmmmmmmddk..", "...kMmmmmmdddk...", "....kffmmdddk....", ".....kkkdkffk....", "........k.kk....."]],
+    walk1: [14, 8, ["........kk.......", ".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "...kLLLLLMMMMk...", "..kLLLLMMMMMMMk..", "..kLLMhMMMhMMmk..", "..kLMMpMMMpmmmk..", "..kMMMrMnMrmmmk..", "..kMMMMMmmmmmmk..", "..kMMMmmmmmmddk..", "...kMmmmmmdddk...", "....kmmmmdffk....", "....kffkdkkk.....", ".....kk.k........"]],
+    tuckL: [11, 8, ["........kk.......", ".......kLLk......", "....kkkLLkkk.....", "..kkLLLLLLMMkk...", ".kLLLLLLMMMMMMk..", ".kLELMhMMMhMEMk..", "kLLMMMpMMMpmmmmk.", "kMMMMMrMnmrmmmmk.", ".kMMMMmmmmmmmdk..", "..kMmmmmmmdddk...", "...kmffmddffk....", "....kkkkkkkk....."]],
+    tuckR: [11, 8, [".........kk......", "........kLLk.....", ".....kkkLLkkk....", "...kkLLLLLLMMkk..", "..kLLLLLLMMMMMMk.", "..kLELMhMMMhMEMk.", ".kLLMMMpMMMpmmmmk", ".kMMMMMrMnmrmmmmk", "..kMMMMmmmmmmmdk.", "...kMmmmmmmdddk..", "....kmffmddffk...", ".....kkkkkkkk...."]],
+    roll0: [11, 8, ["......kkkkk......", "....kkLLLLLkkk...", "...kLLLLLLMEMLk..", "...kLLLLMMMMEk...", "..kLLLLMMMMMMmk..", "..kLLMMMMMMmmmk..", "..kMMMMMMMmsmmk..", "..kMMMMMmmmsmdk..", "...kfMMmmmsmdk...", "...kMmmsssdddk...", "....kfmmmdddk....", ".....kkkdkkk.....", "........k........"]],
+    roll1: [11, 8, ["......kkkkk......", "....kkfLLLLkk....", "...kLLLLLLMMMk...", "...kfLLLMMMMMk...", "..kLLLLMMMMMMmk..", "..kLLsMMMMMmmmk..", "..kMMsMMMMmmmmk..", "..kMMsMMmmmmmdk..", "...kMssmmmmmdk...", "...kMmmssmddEk...", "....kmmmmdEdLk...", ".....kkkdkkkk....", "........k........"]],
+    roll2: [11, 8, ["......kkkkk......", "....kkLLLLLkk....", "...kLLLsssMfMk...", "...kLLsLMMMMMk...", "..kLLsLMMMMMfmk..", "..kLLsMMMMMmmmk..", "..kMMsMMMMmmmmk..", "..kMMMMMmmmmmdk..", "...kEMMmmmmmdk...", "..kLMEmmmmdddk...", "...kkmmmmdddk....", ".....kkkdkkk.....", "........k........"]],
+    roll3: [11, 8, ["....k.kkkkk......", "...kLkELLLLkk....", "...kLLLLssMMMk...", "...kELLLMMsMMk...", "..kLLLLMMMMsMmk..", "..kLLMMMMMMsmmk..", "..kMMMMMMMmsmmk..", "..kMMMMMmmmmmdk..", "...kMMMmmmmmfk...", "...kMmmmmmdddk...", "....kmmmmdfdk....", ".....kkkdkkk.....", "........k........"]],
+    dizzy: [13, 8, ["........kk.......", ".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "..kLLLLLMMMMMMk..", "..kLLLMMMMMMMMk..", ".kLLMMhMMMhMMmmk.", ".kMMMMpMMMpmmmmk.", ".kMMMMMMnmmmmmmk.", "..kMMMMmmmmmmdk..", "...kMmmmmmmddk...", "....kffmmdffk....", ".....kkkkkkk....."]],
+    blink: [14, 8, ["........kk.......", ".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "...kLLLLLMMMMk...", "..kLLLLMMMMMMMk..", "..kLLMMMMMMMMmk..", "..kLMMpMMMpmmmk..", "..kMMMrMnMrmmmk..", "..kMMMMMmmmmmmk..", "..kMMMmmmmmmddk..", "...kMmmmmmdddk...", "....kmmmmdddk....", "....kffkdkffk....", ".....kk.k.kk....."]],
+    happy: [14, 8, [".......kLLk......", "....k.kLLk..k....", "...kMkkLLLkkmk...", "...kELLLLLMMEk...", "...kLLLLLMMMMk...", "..kLLLLMMMMMMMk..", "..kLLMpMMMpMMmk..", "..kLMMMMMMMmmmk..", "..kMMMrpnprmmmk..", "..kMMMMMmmmmmmk..", "..kMMMmmmmmmddk..", "...kMmmmmmdddk...", "....kmmmmdddk....", "....kffkdkffk....", ".....kk.k.kk....."]],
+  },
+});
+Object.assign(GL_PAL, {
+  fwsp_g: {"k":"#1b1a2c", "L":"#a9b0cf", "M":"#838aae", "m":"#646a90", "d":"#4a4e72", "C":"#7d86b0", "c":"#5a6090", "g":"#6f8cb8", "G":"#9ec0e6", "e":"#a8d8ff", "b":"#1b1a2c", "p":"#15142a", "h":"#e3eefc", "r":"#838aae", "o":"#15142a"},
+  fwsp_h: {"k":"#1b1a2c", "L":"#c4d4ef", "M":"#98aad0", "m":"#7484b0", "d":"#55628e", "C":"#d8f4ff", "c":"#8ccaf0", "g":"#9fe0ff", "G":"#f2fdff", "e":"#e8fbff", "b":"#1b1a2c", "p":"#15142a", "h":"#ffffff", "r":"#98aad0", "o":"#15142a"},
+  fwsp_b: {"k":"#2c3150", "L":"#ffffff", "M":"#e6f0fb", "m":"#bdd0ea", "d":"#8ea6cc", "C":"#bfeaff", "c":"#7cc4ec", "g":"#cdeeff", "G":"#ffffff", "e":"#ffffff", "b":"#2c3150", "p":"#22263e", "h":"#ffffff", "r":"#ffb0c4", "o":"#7a3a52"},
+  snbl_g: {"k":"#1b1a2c", "L":"#b9a9da", "M":"#9585bd", "m":"#71649a", "d":"#54497c", "E":"#71649a", "n":"#3a3452", "f":"#3a3458", "e":"#a8e0ff", "b":"#1b1a2c", "p":"#15142a", "h":"#e3eefc", "r":"#9585bd", "s":"#4a4070"},
+  snbl_h: {"k":"#1b1a2c", "L":"#c6bce4", "M":"#a598ca", "m":"#8174aa", "d":"#62578c", "E":"#8174aa", "n":"#3a3452", "f":"#3a3458", "e":"#e8fbff", "b":"#1b1a2c", "p":"#15142a", "h":"#ffffff", "r":"#a598ca", "s":"#56497c"},
+  snbl_b: {"k":"#2c3150", "L":"#ffffff", "M":"#eef4fc", "m":"#c8d6ec", "d":"#98aacb", "E":"#ffa8bc", "n":"#e0708e", "f":"#7c8cb0", "e":"#ffffff", "b":"#2c3150", "p":"#22263e", "h":"#ffffff", "r":"#ffb0c4", "s":"#b0c0dc"},
+});
+GL_FRAMES.fwsp_h = GL_FRAMES.fwsp_g; GL_FRAMES.snbl_h = GL_FRAMES.snbl_g;      // cold: the same pictures, glowing ice-white
 function glImg(set, f, white) {
   const key = set + ':' + f + (white ? ':w' : '');
   let c = GL_IMG.get(key);
@@ -313,7 +391,8 @@ const GL_SPORE = ['#b08ad8', '#8d66bb', '#d6b8f2', '#6e4a9c'];
 // from the rope. Some wait in pockets the rocks close off, to be dug out to.
 function glSpawn(m) {
   m.crits = []; m.slime = []; GL.fx = []; GL.foe = null; GL.want = 0; GL.sweep = null; GL.knock = null;
-  if (m.landing || m.depth > 3) return;
+  GL.chillUntil = 0;
+  if (m.landing || m.depth > 4) return;
   const R = mnRandom((m.seed ^ 0x5eed) >>> 0), {TW, tiles, rocks} = m;
   const dist = mnSteps(tiles, TW, m.rope + TW), things = new Set(m.things.flatMap(t => t.tiles));
   const open = [];
@@ -326,10 +405,10 @@ function glSpawn(m) {
   }
   const extra = Math.floor((m.n % 50) / 4) + Math.min(m.round, 2) * 2;         // sturdier further down
   for (const i of taken) {
-    const kind = [R() < .58 ? 'mite' : 'puff', R() < .55 ? 'dbun' : 'rbtl', R() < .55 ? 'slug' : 'cbat', R() < .55 ? 'ebtl' : 'cpuf'][m.depth], [x, y] = mnCentre(m, i), max = GL_KINDS[kind].gloom + extra;
+    const kind = [R() < .58 ? 'mite' : 'puff', R() < .55 ? 'dbun' : 'rbtl', R() < .55 ? 'slug' : 'cbat', R() < .55 ? 'ebtl' : 'cpuf', R() < .5 ? 'fwsp' : 'snbl'][m.depth], [x, y] = mnCentre(m, i), max = GL_KINDS[kind].gloom + extra;
     m.crits.push({kind, x: x + Math.round((R() - .5) * 6), y: y + 4, gloom: max, max, state: 'wander', at: G.t, seed: R() * 10,
                    goal: null, wait: R() * 2, hop: null, push: null, lift: 0, fade: 1, hurtAt: -9, moving: false, wisp: 0,
-                   face: kind === 'slug' || kind === 'ebtl' ? (R() < .5 ? 'left' : 'right') : 'down', hover: kind === 'cbat' ? 11 : kind === 'cpuf' ? 10 : 0});
+                   face: kind === 'slug' || kind === 'ebtl' ? (R() < .5 ? 'left' : 'right') : 'down', hover: kind === 'cbat' ? 11 : kind === 'cpuf' || kind === 'fwsp' ? 10 : 0});
   }
 }
 const glGloomy = c => c.gloom > 0 && c.state !== 'pop' && c.state !== 'home' && c.state !== 'gone';
@@ -349,7 +428,7 @@ function glWanderGoal(c) {
     }
     return null;
   }
-  const [r0, r1, sy] = {slug: [5, 12, .45], cbat: [14, 34, .9], ebtl: [8, 22, .6], cpuf: [10, 26, .8]}[c.kind] || [8, 26, .8];      // a slug creeps a little way, mostly along; a bat flits about
+  const [r0, r1, sy] = {slug: [5, 12, .45], cbat: [14, 34, .9], ebtl: [8, 22, .6], cpuf: [10, 26, .8], fwsp: [10, 26, .8], snbl: [8, 24, .7]}[c.kind] || [8, 26, .8];      // a slug creeps a little way, mostly along; a bat flits about
   for (let k = 0; k < 6; k++) {
     const a = Math.random() * Math.PI * 2, r = r0 + Math.random() * (r1 - r0), x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r * sy;
     if (free(x, y) && glClear(c.x, c.y, x, y)) return [x, y];
@@ -394,6 +473,12 @@ function glCrit(c, dt) {
     if (glGloomy(c) && inView(c.x, c.y, 20) && Math.random() < dt * (c.state === 'warn' ? 9 : 2))      // a spark or two drifting up off it
       GL.fx.push({kind: 'ember', x: c.x + (Math.random() - .5) * 8, y: c.y - c.hover - 10, vx: (Math.random() - .5) * 5, vy: -8 - Math.random() * 6, t: 0, life: .6 + Math.random() * .4});
   }
+  if (c.kind === 'fwsp') {                            // a frost wisp bobs like a puff, and sheds little specks of frost
+    const want = c.state === 'stun' ? 5 : c.state === 'warn' || c.state === 'gust' ? 12 : c.state === 'home' ? 10 + age * 10 : 10 + Math.sin((G.t + c.seed) * 1.9) * 1.4;
+    c.hover += (want - c.hover) * Math.min(1, dt * 4);
+    if (glGloomy(c) && inView(c.x, c.y, 20) && Math.random() < dt * (c.state === 'warn' ? 10 : 3))
+      GL.fx.push({kind: 'rime', x: c.x + (Math.random() - .5) * 8, y: c.y - c.hover - 4 - Math.random() * 6, vx: (Math.random() - .5) * 4, vy: 5 + Math.random() * 5, t: 0, life: .9 + Math.random() * .5});
+  }
   if (c.kind === 'slug') glSlime(c);
   switch (c.state) {
     case 'wander': {
@@ -402,7 +487,7 @@ function glCrit(c, dt) {
         glState(c, 'warn'); c.moving = false;
         if (c.kind === 'rbtl') c.face = glFace(witch.x - c.x, witch.y - c.y);
         if (c.kind === 'slug' || c.kind === 'ebtl') c.face = witch.x > c.x ? 'right' : 'left';
-        if (c.kind === 'ebtl') { const dd = d || 1; c.aim = [dx / dd, dy / dd]; }      // it picks its line as it starts to glow
+        if (c.kind === 'ebtl' || c.kind === 'fwsp' || c.kind === 'snbl') { const dd = d || 1; c.aim = [dx / dd, dy / dd]; }      // it picks its line as it starts to glow
         mnFX(GL_WARN[c.kind], {x: c.x, y: c.y});
         break;
       }
@@ -420,10 +505,27 @@ function glCrit(c, dt) {
     }
     case 'warn':
       if (c.kind === 'cpuf') glDrift(c, dt);
+      if (c.kind === 'fwsp') glNear(c, dt);
+      if ((c.kind === 'fwsp' && age < K.warn * .7) || (c.kind === 'snbl' && age < K.warn * .55)) {     // it follows her with its eyes, then settles on its line
+        const dd = d || 1; c.aim = [dx / dd, dy / dd];
+      }
       if (c.kind === 'ebtl' && Math.random() < dt * (4 + 22 * age / K.warn))        // sparks off its back, faster as it heats up
         GL.fx.push({kind: 'ember', x: c.x + (Math.random() - .5) * 10, y: c.y - 9 - Math.random() * 3, vx: (Math.random() - .5) * 8, vy: -10 - Math.random() * 8, t: 0, life: .5 + Math.random() * .3});
-      if (age >= K.warn) ({mite: glHop, dbun: glHop, rbtl: glCharge, puff: glPuff, slug: glSlide, cbat: glSwoop, ebtl: glRush, cpuf: glDrop})[c.kind](c);
+      if (age >= K.warn) ({mite: glHop, dbun: glHop, rbtl: glCharge, puff: glPuff, slug: glSlide, cbat: glSwoop, ebtl: glRush, cpuf: glDrop, fwsp: glGust, snbl: glRoll})[c.kind](c);
       break;
+    case 'gust': {                                  // a frost wisp's breath: a cone of flurries along its line
+      const g = c.gust, reach = K.gust * Math.min(1, age / .25);
+      if (age < .45 && inView(c.x, c.y, 40)) for (let k = 0, n = Math.random() < dt * 70 ? 2 : 1; k < n; k++) {
+        const a = Math.atan2(g.uy, g.ux) + (Math.random() - .5) * .62, v = 70 + Math.random() * 40;
+        GL.fx.push({kind: 'flurry', x: c.x + g.ux * 3, y: c.y + g.uy * 3, h: c.hover + 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vh: -(c.hover + 3) * 2.4, t: 0, life: .42 + Math.random() * .2, big: Math.random() < .25});
+      }
+      if (!g.hit && age > .08 && age < .5) {
+        const vx = witch.x - c.x, vy = witch.y - c.y, along = vx * g.ux + vy * g.uy, across = Math.abs(vx * g.uy - vy * g.ux);
+        if (along > -4 && along < reach && across < 4 + Math.max(0, along) * .3) { g.hit = true; glChill(c); }
+      }
+      if (age >= .7) { c.gust = null; glState(c, 'rest'); c.wait = K.rest[0] + Math.random() * (K.rest[1] - K.rest[0]); }
+      break;
+    }
     case 'drop': {                                  // a cinder puff's sparks: they fall, land in a ring, and glow out
       const dr = c.drop;
       if (!dr.hit && age > .2 && age < .42 && Math.hypot(witch.x - dr.x, (witch.y - dr.y) * 1.25) < K.drop) { dr.hit = true; glBump(dr.x, dr.y); }
@@ -463,11 +565,18 @@ function glCrit(c, dt) {
       c.moving = true;
       if (!ch.hit && Math.hypot(witch.x - c.x, witch.y - c.y) < 9) { ch.hit = true; glBump(c.x, c.y); }
       if (Math.random() < dt * 22) GL.fx.push({kind: 'dust', x: c.x - ch.ux * 5 + (Math.random() - .5) * 4, y: c.y - 1, vx: -ch.ux * 12 + (Math.random() - .5) * 8, vy: -6 - Math.random() * 6, t: 0, life: .3,
-        c: c.kind === 'ebtl' ? ['#ffb050', '#ff7a30', '#ffe0a0'][Math.floor(Math.random() * 3)] : ['#c8b8a8', '#a89888'][Math.floor(Math.random() * 2)]});
+        c: c.kind === 'ebtl' ? ['#ffb050', '#ff7a30', '#ffe0a0'][Math.floor(Math.random() * 3)] : c.kind === 'snbl' ? ['#eef4fc', '#d6e1f2', '#ffffff'][Math.floor(Math.random() * 3)] : ['#c8b8a8', '#a89888'][Math.floor(Math.random() * 2)]});
+      if (c.kind === 'snbl' && Math.floor((ch.gone + sp) / 3) > Math.floor(ch.gone / 3))      // a snowballer leaves a little track behind it
+        GL.fx.push({kind: 'track', x: c.x, y: c.y, ux: ch.ux, uy: ch.uy, t: 0, life: 2.2});
       ch.gone += sp;
       if (ch.gone >= K.reach || ch.hit || !free(nx, ny)) {
+        const wall = !free(nx, ny);
         c.moving = false; c.charge = null; glState(c, 'rest'); c.wait = K.rest[0] + Math.random() * (K.rest[1] - K.rest[0]);
-        if (!free(nx, ny)) mnFX('land', {x: c.x, y: c.y});
+        if (c.kind === 'snbl') {                        // it uncurls, a bit dizzy, in a puff of snow
+          c.dizzy = true; c.wait += .3;
+          mnFX('flump', {x: c.x, y: c.y, k: wall || ch.hit ? 1 : .6});
+          for (let j = 0; j < (wall || ch.hit ? 9 : 5); j++) GL.fx.push({kind: 'dust', x: c.x + (Math.random() - .5) * 8, y: c.y - 2 - Math.random() * 6, vx: (Math.random() - .5) * 34 + ch.ux * 10, vy: -12 - Math.random() * 14, t: 0, life: .4 + Math.random() * .2, c: ['#eef4fc', '#d6e1f2', '#ffffff', '#b7c5e0'][j % 4]});
+        } else if (wall) mnFX('land', {x: c.x, y: c.y});
         break;
       }
       c.x = nx; c.y = ny;
@@ -478,7 +587,7 @@ function glCrit(c, dt) {
       if (age >= .6) { glState(c, 'rest'); c.wait = K.rest[0] + Math.random() * (K.rest[1] - K.rest[0]); }
       break;
     case 'rest':
-      if (age >= c.wait) { glState(c, 'wander'); c.wait = .2; }
+      if (age >= c.wait) { glState(c, 'wander'); c.wait = .2; c.dizzy = false; }
       break;
     case 'stun':                                    // swept: dizzy for a moment
       if (age >= .5) { glState(c, 'rest'); c.wait = .45; }
@@ -544,6 +653,39 @@ function glDrop(c) {
     GL.fx.push({kind: 'cinder', x: c.x + (Math.random() - .5) * 8, y: c.y - c.hover - 6, gx, gy, t: -Math.random() * .08, life: 1 + Math.random() * .4});
   }
   GL.fx.push({kind: 'ring', x: c.x, y: c.y, t: -.2, life: .55, r: R});
+}
+// a frost wisp, puffing up, drifts in close enough for its breath to reach her
+function glNear(c, dt) {
+  const K = GL_KINDS.fwsp, dx = witch.x - c.x, dy = witch.y - c.y, d = Math.hypot(dx, dy);
+  if (d <= K.near) return;
+  const sp = Math.min(d - K.near, K.drift * dt), nx = c.x + dx / d * sp, ny = c.y + dy / d * sp;
+  if (free(nx, ny)) { c.x = nx; c.y = ny; }
+}
+// and breathes out: a gust of flurries along the line it settled on
+function glGust(c) {
+  const [ux, uy] = c.aim || [0, 1];
+  c.gust = {ux, uy, hit: false};
+  glState(c, 'gust');
+  mnFX('gust', {x: c.x, y: c.y});
+}
+// a snowballer rolls along the line it settled on as it tucked up
+function glRoll(c) {
+  const [ux, uy] = c.aim || [0, 1];
+  c.charge = {ux, uy, gone: 0, hit: false};
+  c.dizzy = false;
+  glState(c, 'charge');
+  mnFX('roll', {x: c.x, y: c.y});
+}
+// the wisp's breath catches her: it doesn't hurt, but she's chilled, and slow for a little while
+function glChill(c) {
+  if (GL.faint || !mm()) return;
+  const K = GL_KINDS.fwsp;
+  GL.chillUntil = G.t + K.chill; GL.chillAt = G.t;
+  mnFX('chill', {x: witch.x, y: witch.y});
+  for (let k = 0; k < 10; k++) GL.fx.push({kind: 'rime', x: witch.x + (Math.random() - .5) * 12, y: witch.y - 4 - Math.random() * 20, vx: (Math.random() - .5) * 10, vy: 4 + Math.random() * 8, t: 0, life: .8 + Math.random() * .6});
+  const S = mineS();
+  if (!S.chilled) { S.chilled = 1; persist(); bubble('Brrr! Its breath went right through me. My boots feel like ice: slow going for a moment.', witch.x, witch.y - 60, 3.4); }
+  else if (Math.random() < .35) bubble(['Brrr!', 'So cold!', 'Chilly!', 'My toes!'][Math.floor(Math.random() * 4)], witch.x, witch.y - 54, 1.4);
 }
 // a glimmer slug slides at her, low and quick, as far as it can reach
 function glSlide(c) {
@@ -874,31 +1016,37 @@ function glDrawCrit(c) {
   const bright = c.state === 'pop' || c.state === 'home', age = G.t - c.at, s = c.seed;
   // an ember beetle or a cinder puff glows hot as it warns: in flickers at first, then steady
   const u = c.state === 'warn' ? age / GL_KINDS[c.kind].warn : 0;
-  const hot = !bright && (c.kind === 'ebtl' || c.kind === 'cpuf') && (c.state === 'charge' || c.state === 'drop' || (c.state === 'warn' && (u > .75 || (age * (6 + 16 * u)) % 1 < u)));
+  const hot = !bright && (c.kind === 'ebtl' || c.kind === 'cpuf' || c.kind === 'fwsp') && (c.state === 'charge' || c.state === 'drop' || c.state === 'gust' || (c.state === 'warn' && (u > .75 || (age * (6 + 16 * u)) % 1 < u)));
   const set = c.kind + (bright ? '_b' : hot ? '_h' : '_g');
   const flap = n => ['idle0', 'idle1', 'walk0', 'walk1'][Math.floor((G.t + s) * n) % 4];      // a bat's wings: up, out, down, out
   let f;
   switch (c.state) {
-    case 'warn': f = c.kind === 'mite' || c.kind === 'dbun' ? 'squash' : c.kind === 'slug' ? 'rear' : c.kind === 'ebtl' ? 'glow' : c.kind === 'cpuf' ? (Math.floor(age * 5) % 2 ? 'swell0' : 'swell1') : Math.floor(age * (c.kind === 'rbtl' ? 20 : 14)) % 2 ? 'wobL' : 'wobR'; break;
+    case 'warn': f = c.kind === 'mite' || c.kind === 'dbun' ? 'squash' : c.kind === 'slug' ? 'rear' : c.kind === 'ebtl' ? 'glow' : c.kind === 'cpuf' || c.kind === 'fwsp' ? (Math.floor(age * 5) % 2 ? 'swell0' : 'swell1')
+      : c.kind === 'snbl' ? (Math.floor(age * (8 + 10 * u)) % 2 ? 'tuckL' : 'tuckR') : Math.floor(age * (c.kind === 'rbtl' ? 20 : 14)) % 2 ? 'wobL' : 'wobR'; break;
     case 'drop': f = 'drop'; break;
+    case 'gust': f = 'blow'; break;
     case 'hop': f = 'hop'; break;
     case 'slide': f = 'slide'; break;
     case 'swoop': f = 'dive'; break;
-    case 'charge': f = Math.floor(G.t * 18) % 2 ? 'run0' : 'run1'; break;
+    case 'charge':
+      if (c.kind === 'snbl') { const ch = c.charge, n = ch ? Math.floor(ch.gone / 4) : 0, dir = ch && (ch.ux < -.2 || (Math.abs(ch.ux) <= .2 && ch.uy < 0)) ? -1 : 1; f = 'roll' + (((n * dir) % 4) + 4) % 4; }
+      else f = Math.floor(G.t * 18) % 2 ? 'run0' : 'run1';
+      break;
     case 'puff': f = 'puff'; break;
     case 'stun': f = 'dizzy'; break;
     case 'pop': f = age < .4 ? 'blink' : 'happy'; break;
-    case 'home': f = c.kind === 'cbat' ? flap(16) : Math.floor(G.t * (c.kind === 'slug' ? 5 : c.kind === 'cpuf' ? 4 : 12)) % 2 ? 'walk0' : 'walk1'; break;
+    case 'home': f = c.kind === 'cbat' ? flap(16) : Math.floor(G.t * (c.kind === 'slug' ? 5 : c.kind === 'cpuf' || c.kind === 'fwsp' ? 4 : 12)) % 2 ? 'walk0' : 'walk1'; break;
     default:
       if (c.kind === 'cbat') f = flap(11);
-      else if (c.kind === 'cpuf') f = Math.floor((G.t + s) * (c.moving ? 3 : 1.4)) % 2 ? (c.moving ? 'walk0' : 'idle0') : (c.moving ? 'walk1' : 'idle1');
+      else if (c.dizzy && c.state === 'rest' && age < .9) f = 'dizzy';
+      else if (c.kind === 'cpuf' || c.kind === 'fwsp') f = Math.floor((G.t + s) * (c.moving ? 3 : 1.4)) % 2 ? (c.moving ? 'walk0' : 'idle0') : (c.moving ? 'walk1' : 'idle1');
       else if (c.kind === 'slug') f = c.moving ? (Math.floor((G.t + s) * 2.4) % 2 ? 'walk0' : 'walk1') : (G.t + s) % 3.4 < .14 ? 'idle1' : 'idle0';
       else f = c.moving ? (Math.floor((G.t + s) * 7) % 2 ? 'walk0' : 'walk1') : Math.floor((G.t + s) * 1.7) % 2 ? 'idle0' : 'idle1';
   }
   const white = G.t - c.hurtAt < .07, im = glImg(set, f, white);
-  const jit = c.state === 'warn' && (c.kind === 'mite' || c.kind === 'dbun' || c.kind === 'slug') ? (Math.floor(age * 30) % 2 ? 1 : 0) : 0, L = glLift(c);
-  if (c.kind === 'cbat' || c.kind === 'cpuf') footShadow(c.x, c.y, (c.kind === 'cpuf' ? 6 : 5) - Math.min(2, L / 8), 1.3, 0, .24 * c.fade * (1 - Math.min(.6, L / 30)));
-  else footShadow(c.x, c.y, c.kind === 'puff' ? 5 : c.kind === 'slug' ? 11 : c.kind === 'ebtl' ? 8 : 6, 1.5, 0, .28 * c.fade * (1 - Math.min(.6, c.lift / 10)));
+  const jit = c.state === 'warn' && (c.kind === 'mite' || c.kind === 'dbun' || c.kind === 'slug' || (c.kind === 'fwsp' && u > .6)) ? (Math.floor(age * 30) % 2 ? 1 : 0) : 0, L = glLift(c);
+  if (c.kind === 'cbat' || c.kind === 'cpuf' || c.kind === 'fwsp') footShadow(c.x, c.y, (c.kind === 'cbat' ? 5 : 6) - Math.min(2, L / 8), 1.3, 0, .24 * c.fade * (1 - Math.min(.6, L / 30)));
+  else footShadow(c.x, c.y, c.kind === 'puff' ? 5 : c.kind === 'slug' ? 11 : c.kind === 'ebtl' ? 8 : c.kind === 'snbl' ? 7 : 6, 1.5, 0, .28 * c.fade * (1 - Math.min(.6, c.lift / 10)));
   if (c.kind === 'cpuf' && c.state === 'warn') {     // where its sparks will fall: a warm glow on the ground under it, brighter as it swells
     ctx.globalAlpha = (.06 + .14 * u) * (.8 + .2 * Math.sin(age * 18)); ctx.fillStyle = '#ff8a40';
     ctx.beginPath(); ctx.ellipse(c.x, c.y, GL_KINDS.cpuf.drop, GL_KINDS.cpuf.drop * .8, 0, 0, Math.PI * 2); ctx.fill();
@@ -930,6 +1078,9 @@ function glFx(dt) {
     else if (p.kind === 'puff') { p.vx *= .9; p.vy = p.vy * .9 - 10 * dt; }
     else if (p.kind === 'wisp') { p.vx *= .97; p.vy *= .96; p.x += Math.sin((p.t + p.y) * 5) * .12; }
     else if (p.kind === 'ember') { p.vx *= .95; p.vy *= .97; p.x += Math.sin((p.t + p.y) * 6) * .1; }
+    else if (p.kind === 'rime') { p.vx *= .95; p.x += Math.sin((p.t * 4 + p.y * .3)) * .08; }
+    else if (p.kind === 'flurry') { p.vx *= .965; p.vy *= .965; p.h = Math.max(1, p.h + p.vh * dt); p.x += Math.sin(p.t * 14 + p.y) * .15; }
+    else if (p.kind === 'track') continue;
     else if (p.kind === 'cinder') {                 // falling to its spot on the ground, then lying there glowing
       if (!p.landed) { const k = Math.min(1, p.t / .26); p.cx = p.x + (p.gx - p.x) * k; p.cy = p.y + (p.gy - p.y) * k * k; if (k >= 1) p.landed = true; }
       continue;
@@ -971,6 +1122,15 @@ function glDrawFx() {
     } else if (p.kind === 'ember') {
       ctx.globalAlpha = Math.min(1, (1 - u) * 2); ctx.fillStyle = u < .4 ? '#ffe0a0' : '#ff8a40';
       ctx.fillRect(q(p.x), q(p.y), 1, 1);
+    } else if (p.kind === 'rime') {                 // a speck of frost, drifting down and winking out
+      ctx.globalAlpha = Math.min(1, (1 - u) * 2.2) * (.7 + .3 * Math.sin(p.t * 20 + p.x)); ctx.fillStyle = u < .5 ? '#ffffff' : '#bfe0ff';
+      ctx.fillRect(q(p.x), q(p.y), 1, 1);
+    } else if (p.kind === 'flurry') {               // a frost wisp's breath: flakes blowing along low over the ground
+      const y = p.y - p.h;
+      ctx.globalAlpha = Math.min(1, (1 - u) * 2.5); ctx.fillStyle = u < .35 ? '#ffffff' : '#d8eeff';
+      ctx.fillRect(q(p.x), q(y), 1, 1);
+      if (p.big && u < .6) { ctx.globalAlpha *= .6; ctx.fillRect(q(p.x) - 1, q(y), 3, 1); ctx.fillRect(q(p.x), q(y) - 1, 1, 3); }
+    } else if (p.kind === 'track') {
     } else if (p.kind === 'puff') {
       ctx.globalAlpha = .6 * (1 - u);
       ctx.fillStyle = p.c;
@@ -1083,6 +1243,49 @@ FX.cinders = (o = {}) => {
   SND.hiss({kind: 'pink', t: t + .18, type: 'lowpass', f: 900, f2: 500, a: .02, d: .3, peak: .025 * k, pan, send: .2});
   SND.tone({t, f: 180, f2: 120, glide: .2, d: .2, peak: .025 * k, pan, lp: 600});
 };
+// a frost wisp puffs up: a thin glassy shiver, rising
+FX.shiver = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.tone({t, f: 620, f2: 880, glide: .8, a: .25, hold: .4, d: .35, peak: .018 * k, pan, lp: 2400, vib: .03, vibHz: 13, send: .3});
+  SND.tone({t: t + .05, f: 930, f2: 1320, glide: .8, a: .3, hold: .35, d: .3, peak: .008 * k, pan, lp: 2600, vib: .03, vibHz: 11, send: .4});
+  SND.hiss({kind: 'pink', t, type: 'bandpass', f: 700, f2: 1100, q: 3, a: .5, hold: .2, d: .3, peak: .02 * k, pan, send: .2});
+};
+// and breathes out: a soft cold "fwoo", with a tinkle of frost in it
+FX.gust = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.hiss({kind: 'pink', t, type: 'bandpass', f: 1100, f2: 520, q: 1.3, a: .05, d: .5, peak: .06 * k, pan, send: .25});
+  SND.tone({t, f: 420, f2: 260, glide: .4, a: .03, d: .4, peak: .02 * k, pan, lp: 1200});
+  for (let i = 0; i < 4; i++) bell([88, 83, 80, 76][i], t + .1 + i * .07, .006 * k, .5, {pan: pan + rr(-.2, .2), send: .5});
+};
+// she's chilled: a shiver of high bells going down, and a little "brrr"
+FX.chill = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  for (let i = 0; i < 5; i++) bell([95, 90, 86, 83, 78][i], t + i * .05, .007 * k * (1 - i * .12), .6, {pan, send: .5});
+  SND.tone({t: t + .12, f: 210, f2: 190, glide: .4, type: 'triangle', a: .03, hold: .25, d: .15, peak: .022 * k, pan, lp: 700, vib: .08, vibHz: 24});
+};
+// and thaws again: two warm notes, rising
+FX.thaw = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  bell(79, t, .008 * k, .5, {pan, send: .4}); bell(84, t + .09, .008 * k, .6, {pan, send: .4});
+};
+// a snowballer tucks itself up: a squeak, and a crunch of snow
+FX.tuck = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.tone({t, f: 1250, f2: 1700, glide: .06, d: .07, peak: .026 * k, pan, lp: 3600});
+  for (let i = 0; i < 3; i++) SND.hiss({kind: 'pink', t: t + .1 + i * .06, type: 'bandpass', f: rr(900, 1300), q: 1.6, d: .05, peak: .03 * k, pan});
+};
+// and rolls: a soft low tumble over the snow
+FX.roll = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.tone({t, f: 120, f2: 85, glide: .6, type: 'triangle', a: .04, hold: .3, d: .3, peak: .04 * k, pan, lp: 380, vib: .06, vibHz: 9});
+  SND.hiss({kind: 'pink', t, type: 'lowpass', f: 650, f2: 420, a: .05, hold: .3, d: .3, peak: .035 * k, pan, send: .1});
+};
+// and stops: "flump", into a puff of snow
+FX.flump = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now(), w = o.k || 1;
+  SND.tone({t, f: 150, f2: 72, glide: .12, d: .16, peak: .06 * k * w, pan, lp: 500});
+  SND.hiss({kind: 'pink', t, type: 'lowpass', f: 1100, f2: 500, a: .01, d: .2, peak: .045 * k * w, pan, send: .15});
+};
 // a mite springs: a little boing
 FX.hop = (o = {}) => {
   const {pan, k} = spotOf(o), t = SND.now();
@@ -1168,6 +1371,7 @@ mineTick = function (dt) {
   if (m.crits) m.crits = m.crits.filter(c => c.state !== 'gone');
   if (m.slime && m.slime.length) m.slime = m.slime.filter(p => G.t - p.t < GL_SLIME);
   if (glSticky(witch.x, witch.y)) glStuck(dt);
+  if (G.t < (GL.chillUntil || 0)) glChilly(dt);
   glSweepTick();
 };
 // she's walking through a glimmer slug's trail: it's sticky, and slows her right down
@@ -1179,14 +1383,66 @@ function glStuck(dt) {
   const S = mineS();
   if (!S.stuck) { S.stuck = 1; persist(); bubble('Ooh, sticky! The slug’s trail glitters, but it’s like wading through honey.', witch.x, witch.y - 60, 3.2); }
 }
+// chilled by a frost wisp: slower, frost glittering on her, for a little while
+function glChilly(dt) {
+  witch.slow = Math.min(witch.slow, .55);
+  const left = GL.chillUntil - G.t;
+  if (Math.random() < dt * (witch.moving ? 12 : 5) * Math.min(1, left / 1.2)) GL.fx.push({kind: 'rime', x: witch.x + (Math.random() - .5) * 12, y: witch.y - 4 - Math.random() * 22, vx: (Math.random() - .5) * 6, vy: 3 + Math.random() * 6, t: 0, life: .7 + Math.random() * .5});
+  if (left < dt * 1.5) mnFX('thaw', {x: witch.x, y: witch.y});
+}
 const _mineItemsGL = mineItems;
 mineItems = function (items, t) {
   _mineItemsGL(items, t);
   if (!mm()) return;
   if (mm().slime && mm().slime.length) items.push([-1e9, glDrawSlime]);       // on the ground, under everything
+  if (mm().depth === 4) items.push([-1e9 + 1, glDrawFrostGround]);
   for (const c of glCrits()) if (inView(c.x, c.y, 24)) items.push([c.y, () => glDrawCrit(c)]);
   if (GL.sweep) items.push([witch.y + (GL.sweep.dir === 'up' ? -.1 : .1), () => glBroom(GL.sweep)]);
 };
+// on the ground in the Frost Vaults: a snowballer's track, and the warnings of what's coming
+function glDrawFrostGround() {
+  for (const p of GL.fx) {                          // its track: little pressed dents in a row, fading
+    if (p.kind !== 'track' || !inView(p.x, p.y, 6)) continue;
+    const u = p.t / p.life, a = Math.min(1, (1 - u) * 1.6);
+    ctx.globalAlpha = .35 * a; ctx.fillStyle = '#2a3348'; ctx.fillRect(q(p.x - 1), q(p.y), 3, 1);
+    ctx.globalAlpha = .55 * a; ctx.fillStyle = '#e2ecf8'; ctx.fillRect(q(p.x - 1 + Math.round(p.uy)), q(p.y - 1), 2, 1);
+  }
+  for (const c of glCrits()) {
+    if (!glGloomy(c) || c.state !== 'warn' || !c.aim || !inView(c.x, c.y, 48)) continue;
+    const K = GL_KINDS[c.kind], age = G.t - c.at, u = Math.min(1, age / K.warn), [ux, uy] = c.aim;
+    if (c.kind === 'fwsp') {                        // where its breath will blow: a soft cold fan on the ground, frost glittering in it as it firms up
+      const L = K.gust, w0 = 4, w1 = 4 + L * .3, set = age >= K.warn * .7, fl = .85 + .15 * Math.sin(age * 20);
+      const g = ctx.createLinearGradient(c.x, c.y, c.x + ux * L, c.y + uy * L);
+      g.addColorStop(0, `rgba(191,230,255,${((.12 + .2 * u) * fl).toFixed(3)})`); g.addColorStop(.75, `rgba(191,230,255,${((.06 + .12 * u) * fl).toFixed(3)})`); g.addColorStop(1, 'rgba(191,230,255,0)');
+      ctx.beginPath();
+      ctx.moveTo(c.x - uy * w0, c.y + ux * w0); ctx.lineTo(c.x + ux * L - uy * w1, c.y + uy * L + ux * w1);
+      ctx.lineTo(c.x + ux * L + uy * w1, c.y + uy * L - ux * w1); ctx.lineTo(c.x + uy * w0, c.y - ux * w0); ctx.closePath();
+      ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fill();
+      const n = Math.floor(4 + 14 * u);             // frost glints settling in the fan, more as it puffs up, steady once it's chosen
+      for (let k = 0; k < n; k++) {
+        const h1 = mnHash(k * 7 + 1, Math.floor(c.seed * 100)), h2 = mnHash(k * 13 + 5, Math.floor(c.seed * 100) + 3), d = 4 + h1 * (L - 6), sd = (h2 - .5) * 2 * (w0 + (w1 - w0) * d / L) * .9;
+        const tw = (G.t * (set ? 2 : 5) + h1 * 7) % 1;
+        const x = q(c.x + ux * d - uy * sd), y = q(c.y + uy * d + ux * sd);
+        ctx.globalAlpha = (set ? .95 : .6) * (1 - d / L * .5) * (tw < .5 ? 1 : .5); ctx.fillStyle = h2 > .6 ? '#ffffff' : '#d6f0ff';
+        ctx.fillRect(x, y, 1, 1);
+        if (h2 > .8 && tw < .5) { ctx.globalAlpha *= .5; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
+      }
+      if (set) for (let d = 6; d < L; d += 4) for (const sgn of [-1, 1]) {      // and once it's chosen, its edges frost over
+        const w = (w0 + (w1 - w0) * d / L) * sgn;
+        ctx.globalAlpha = .5 * (1 - d / L * .7) * fl; ctx.fillStyle = '#e8f8ff';
+        ctx.fillRect(q(c.x + ux * d - uy * w), q(c.y + uy * d + ux * w), 1, 1);
+      }
+    } else if (c.kind === 'snbl' && u > .3) {       // the line it'll roll along: a few dots of snow, filling in
+      const n = Math.min(6, Math.floor((u - .3) / .7 * 7) + 1), set = age >= K.warn * .55;
+      for (let k = 1; k <= n; k++) {
+        const x = c.x + ux * (8 + k * 9), y = c.y + uy * (8 + k * 9);
+        if (!free(x, y)) break;
+        ctx.globalAlpha = (set ? .6 : .3) * (1 - k / 9); ctx.fillStyle = '#eef6ff'; ctx.fillRect(q(x), q(y), 2, 1);
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
 const _drawMineFxGL = drawMineFx;
 drawMineFx = function (t) { _drawMineFxGL(t); if (mm() || GL.dazed) glDrawFx(); };
 // in the dark, a gloomy critter's eyes glow a faint lilac, so she can see where they are
@@ -1216,6 +1472,19 @@ caveSky = function () {
       ctx.beginPath(); ctx.ellipse(c.x, c.y, R, R * .8, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.globalAlpha = 1;
     }
+  }
+  for (const c of glCrits()) {                        // a frost wisp drawing breath glows cold, and so does its fan of breath
+    if (c.kind !== 'fwsp' || !glGloomy(c) || !inView(c.x, c.y, 44)) continue;
+    const age = G.t - c.at, u = c.state === 'warn' ? Math.min(1, age / GL_KINDS.fwsp.warn) : c.state === 'gust' ? Math.max(0, 1 - age / .7) : 0;
+    if (!u) continue;
+    const y = c.y - 8 - glLift(c), g = ctx.createRadialGradient(c.x, y, 0, c.x, y, 15);
+    g.addColorStop(0, `rgba(170,220,255,${(.24 * u).toFixed(3)})`); g.addColorStop(1, 'rgba(170,220,255,0)');
+    ctx.fillStyle = g; ctx.fillRect(c.x - 15, y - 15, 30, 30);
+  }
+  for (const p of GL.fx) {                            // the flakes of its breath catch the light
+    if (p.t < 0 || p.kind !== 'flurry' || !inView(p.x, p.y, 4)) continue;
+    const a = Math.min(1, (1 - p.t / p.life) * 2.5) * .5;
+    ctx.fillStyle = `rgba(200,235,255,${a.toFixed(3)})`; ctx.fillRect(q(p.x), q(p.y - p.h), 1, 1);
   }
   for (const p of GL.fx) {                            // and its sparks glow as they fall and lie there
     if (p.t < 0 || (p.kind !== 'cinder' && p.kind !== 'ember')) continue;
