@@ -10,6 +10,10 @@
 // The Mossy Hollows (the first depth) are drawn with their own life: moss over the
 // lips of the walls and in carpets on the floor, ferns and roots at the foot of the
 // walls, puddles, little cave flowers, and shelf fungi that glow mint in the dark.
+// The Old Workings (the second) are where the old miners dug: walls of cut stone
+// held up by timber frames, miners' lanterns gone cold on the beams (she can light
+// them again), rails along the long straight runs with old ore carts left on them,
+// and planks, coal dust and dropped tools on the floor.
 // The deeper depths use the same shapes in their greybox colours until they're drawn.
 // Also here: her pickaxe swing, and the ladder hole once it's open.
 // Loaded after gloom.js; shares the page's globals.
@@ -85,6 +89,17 @@ const MA_ART = [
     fungus: ['#effdde', '#b4e6bc', '#78b08c', '#4f6f5c'],
     life: true,
   },
+  { // the Old Workings: warm cut sandstone, dusty floor, old timber and rails
+    floor: ['#4e4238', '#605044', '#736151', '#85725f', '#988470'],
+    top: ['#6a5448', '#4a3a33', '#3c2f2a', '#2f2522', '#241c1a'],
+    face: ['#bf9f80', '#a6876b', '#8f735b', '#7a614d', '#685242', '#4d3d33', '#3b2e28'],
+    wood: ['#33241e', '#5f4330', '#835d3d', '#a87b4f', '#c99d68'],
+    rail: ['#3e3838', '#625b57', '#958e86', '#c9c2b9', '#94593d', '#6c3e2a'],
+    sleeper: ['#3d2c24', '#4f392b', '#634733', '#7a5a3f'],
+    coal: ['#2b2627', '#3d3637', '#5a5354'],
+    grass: ['#7f7c4c', '#9d9962', '#bcb682'],
+    works: true,
+  },
 ];
 function maArt(depth) {
   if (MA_ART[depth]) return MA_ART[depth];
@@ -129,6 +144,13 @@ const MA_BITS = {
   pebbles: ['.L..', 'LBd.', '.dLd', '..dd'],
   flat: ['.LLL.', 'LBBBL', 'dBBBd', '.ddd.'],          // a flat stone set in the earth
   flat2: ['.LL..', 'LBBL.', 'dBBBL', '.dddd'],
+  // the Old Workings: a loose plank or two, lumps of coal, a broken pick head, a couple of nails
+  plank: ['.kkkkkkkkk.', 'kWWWWwWWWWk', 'kwwdwwwwdwk', '.kkkkkkkkk.'],
+  plank2: ['......kkkk..', '...kkkWWWk..', '.kkWWWwwdk.k', 'kWWwwdwkkkWk', 'kwdwwkkWWwwk', '.kkkkWwwdwk.', '....kkkkkk..'],
+  coal: ['.c.C', 'cCc.', '.cc.'],
+  coal2: ['..cC.', '.cCCc', 'cc.c.'],
+  pickhead: ['.n.....', 'nIn....', '.nIIIn.', '..nnnIn', '......n'],
+  nails: ['n..', '.n.', '...', '..n'],
 };
 
 // ------------------------------------------------------------------ the ground
@@ -142,9 +164,11 @@ function mnGround(m) {
   const g = c.getContext('2d'), img = g.createImageData(W, H), px = img.data;
   const put = (i, rgb) => { const j = i * 4; px[j] = rgb[0]; px[j + 1] = rgb[1]; px[j + 2] = rgb[2]; px[j + 3] = 255; };
   const isWall = (tx, ty) => tx < 0 || ty < 0 || tx >= TW || ty >= TH || tiles[ty * TW + tx] === MN_WALL;
-  m.glows = [];
+  m.glows = []; m.lamps = [];
   const N = (sc, k) => maField(W, H, sc, s + k);
   const nWob = N(3, 1), nMoss = N(13, 21), nMoss2 = N(5, 22), nTop = N(7, 3), nBould = N(3, 44), nEarth = N(11, 11), nEarth2 = N(4, 12), nMossIn = N(2.5, 23);
+  const nCoal = A.works ? N(16, 61) : null, nCoal2 = A.works ? N(4, 62) : null;
+  const CD = A.works ? F.map(c => c.map((v, k) => v * .55 + C(A.coal[1])[k] * .45)) : null;     // floor with coal dust in it
 
   // 1. which pixels are rock: the tiles, with their corners rounded off (outside
   // corners cut, inside corners filled), then a pixel's worth of lumps along the edges
@@ -203,6 +227,7 @@ function mnGround(m) {
   const runs = (n, lo, hi, R) => { const a = new Int16Array(n), b = new Int16Array(n), id = new Int16Array(n); let x = -Math.floor(R() * hi), k = 0;
     while (x < n) { const w = lo + Math.floor(R() * (hi - lo + 1)); for (let j = Math.max(0, x); j < Math.min(n, x + w); j++) { a[j] = x; b[j] = x + w; id[j] = k; } x += w; k++; } return {a, b, id}; };
   const R = mnRandom(s * 7 + 3), CO0 = runs(W + 80, 4, 8, R), CO1 = runs(W + 80, 5, 10, R);
+  const CW0 = runs(W + 80, 8, 14, R), CW1 = runs(W + 80, 7, 12, R);      // the Old Workings' cut blocks, bigger and squarer
   const mossy = !!MO;
   const faceBelow = (x, y) => { for (let k = 1; k <= 3; k++) { const j = (y + k) * W + x; if (y + k < H && FY[j] >= 0) return true; } return false; };
   // where moss grows on the floor: soft cushions, mostly along the walls and into the corners
@@ -262,7 +287,20 @@ function mnGround(m) {
       let t;
       if (fy === 0) t = 0;
       else if (fy === fh - 1) t = 6;
-      else {
+      else if (A.works) {                                            // cut blocks, laid in two courses, with pick marks
+        const split = fh < 8 ? 99 : Math.max(4, Math.min(fh - 4, Math.round(fh * .5)));
+        const up = fy < split, CO = up ? CW0 : CW1, u = xx - CO.a[xx], uw = CO.b[xx] - CO.a[xx], bid = CO.id[xx] * 31 + row * 7 + (up ? 0 : 3);
+        const first = up ? 1 : split + 1, last = up ? Math.min(split, fh - 1) - 1 : fh - 2;
+        const lit = up ? [1, 2, 3] : [2, 3, 4];
+        if (u === 0 || fy === split) t = 5;
+        else if (fy === first || u === 1) t = lit[0];
+        else if (fy === last || u === uw - 1) t = lit[2];
+        else {
+          t = lit[1];
+          const marks = mnHash(bid, 1, s + 15);
+          if (marks < .55 && (u + (fy - first) * (marks < .3 ? 1 : -1) + 40) % 4 === 0 && mnHash(x, y, s + 16) < .75) t = lit[2];
+        }
+      } else {
         const split = fh < 8 ? 99 : Math.max(3, Math.min(fh - 3, Math.round(fh * .45) + Math.floor(mnHash(CO0.id[xx], row, s + 8) * 3) - 1));
         const up = fy < split, CO = up ? CO0 : CO1, u = xx - CO.a[xx], uw = CO.b[xx] - CO.a[xx];
         const first = up ? 1 : split + 1, last = up ? Math.min(split, fh - 1) - 1 : fh - 2;
@@ -297,6 +335,13 @@ function mnGround(m) {
       let mb = edgeUp ? 3 : edgeDown ? 0 : 1 + maBand(nMossIn(x, y), [.55], x, y, .1);
       if (!edgeUp && !edgeDown && mnHash(x, y, s + 24) < .04) mb = 3;
       put(i, MO[Math.max(0, mb - drop)]);
+      continue;
+    }
+    if (A.works) {                                                 // dusty, gritty, with drifts of coal dust
+      const cv = nCoal(x, y) * .75 + nCoal2(x, y) * .25;
+      const g2 = mnHash(x, y, s + 13);
+      if (g2 < .03) b = g2 < .012 ? 4 : g2 < .022 ? 1 : 0;
+      put(i, (cv > .8 || (cv > .76 && (cv - .76) / .04 > maBayer(x, y))) ? CD[Math.max(0, b - drop)] : F[Math.max(0, b - drop)]);
       continue;
     }
     if (mnHash(x, y, s + 13) < .014) b = mnHash(x, y, s + 14) < .6 ? 4 : 1;     // a speck of grit
@@ -396,6 +441,149 @@ function mnGround(m) {
         if (h > (mossAt(tx * MN_T + 8, ty * MN_T + 8) ? .1 : .045)) continue;
         const x0 = tx * MN_T + 1 + Math.floor(mnHash(tx, ty * 3 + k, s + 72) * 12), y0 = ty * MN_T + 2 + Math.floor(mnHash(tx + 9, ty * 3 + k, s + 73) * 11);
         stamp(h < .03 ? MA_BITS.clover : MA_BITS.sprout, x0, y0);
+      }
+    }
+  } else if (A.works) {
+    const Wd = A.wood.map(C), Rl = A.rail.map(C), Co = A.coal.map(C), Sl = A.sleeper.map(C);
+    const woodPal = {k: Wd[0], W: Wd[3], w: Wd[2], d: Wd[1]}, coalPal = {c: Co[0], C: Co[2]}, ironPal = {n: Rl[0], I: Rl[4]};
+    const shade = (x, y, k) => { if (floorAt(x, y)) { const j = (y * W + x) * 4; px[j] *= k; px[j + 1] *= k; px[j + 2] *= k; } };
+    // the rails: sleepers across, two rails along them, rusty in places, a buffer where one ends at a wall
+    for (const tr of m.tracks || []) {
+      const rust = (x, y) => mnHash(x >> 1, y >> 1, s + 102) < .14;
+      if (tr.dir === 'h') {
+        const cy = tr.ty * MN_T + 9, x0 = tr.a * MN_T + (isWall(tr.a - 1, tr.ty) ? 3 : 0), x1 = tr.b * MN_T + (isWall(tr.b + 1, tr.ty) ? 12 : 15);
+        for (let x = x0; x <= x1; x++) {
+          const sl = (x - x0) % 7, gone = mnHash(Math.floor((x - x0) / 7), tr.ty, s + 101) < .08;
+          if (sl < 4 && !gone) {
+            for (let y = cy - 5; y <= cy + 4; y++) if (floorAt(x, y)) put(y * W + x, y === cy + 4 ? Sl[0] : y === cy - 5 ? Sl[3] : sl === 0 ? Sl[3] : sl === 3 ? Sl[1] : Sl[2]);
+            shade(x, cy + 5, .8);
+          } else if (sl === 4 && !gone) for (let y = cy - 4; y <= cy + 5; y++) shade(x, y, .86);
+          for (const ry of [cy - 3, cy + 1]) {
+            if (!floorAt(x, ry)) continue;
+            const r = rust(x, ry);
+            put(ry * W + x, r ? Rl[4] : (x + ry) % 11 === 0 ? Rl[3] : Rl[2]);
+            if (floorAt(x, ry + 1)) put((ry + 1) * W + x, r ? Rl[5] : Rl[1]);
+            if (sl >= 4 || gone) shade(x, ry + 2, .7);
+          }
+        }
+        for (const [end, dx] of [[tr.a, -1], [tr.b, 1]]) {         // a timber buffer at a wall
+          if (!isWall(end + dx, tr.ty)) continue;
+          const bx = dx < 0 ? x0 - 2 : x1 - 1;
+          stamp(['kkkk', 'kWwk', 'kwdk', 'kwdk', 'kwdk', 'kwdk', 'kwdk', 'kddk', 'kkkk'], bx, cy - 5, floorAt, woodPal);
+        }
+      } else {
+        const cx = tr.tx * MN_T + 8, y0 = tr.a * MN_T + (isWall(tr.tx, tr.a - 1) ? 4 : 0), y1 = tr.b * MN_T + (isWall(tr.tx, tr.b + 1) ? 11 : 15);
+        for (let y = y0; y <= y1; y++) {
+          const sl = (y - y0) % 6, gone = mnHash(tr.tx, Math.floor((y - y0) / 6), s + 101) < .08;
+          if (sl < 3 && !gone) {
+            for (let x = cx - 8; x <= cx + 7; x++) if (floorAt(x, y)) put(y * W + x, x === cx - 8 || x === cx + 7 ? Sl[1] : sl === 0 ? Sl[3] : sl === 1 ? Sl[2] : Sl[0]);
+          } else if (sl === 3 && !gone) for (let x = cx - 8; x <= cx + 7; x++) shade(x, y, .8);
+          for (const rx of [cx - 6, cx + 4]) {
+            if (!floorAt(rx, y)) continue;
+            const r = rust(rx, y);
+            put(y * W + rx, r ? Rl[4] : y % 11 === 0 ? Rl[3] : Rl[2]);
+            if (floorAt(rx + 1, y)) put(y * W + rx + 1, r ? Rl[5] : Rl[1]);
+            if (sl >= 3 || gone) shade(rx + 2, y, .72);
+          }
+        }
+        for (const [end, dy] of [[tr.a, -1], [tr.b, 1]]) {
+          if (!isWall(tr.tx, end + dy)) continue;
+          stamp(['kkkkkkkkkkkkkk', 'kWWWWWWWWWWWWk', 'kwwwwwwwwwwwdk', 'kkkkkkkkkkkkkk'], cx - 7, dy < 0 ? y0 - 1 : y1 - 3, floorAt, woodPal);
+        }
+      }
+    }
+    // along the foot of the faces: rubble the old miners left, a lump of coal or two
+    const rubblePal = {L: FC[1], B: FC[3], d: FC[5]};
+    for (let x = 0; x < W; x += 3) for (let y = 1; y < H; y++) {
+      const i = y * W + x;
+      if (!(S[i - W] && FY[i - W] >= 0 && !S[i])) continue;
+      const h = mnHash(x, y, s + 51);
+      if (h < .1) stamp(MA_BITS.pebbles, x - 1, y - 1, floorAt, rubblePal);
+      else if (h < .14) stamp(h < .12 ? MA_BITS.coal : MA_BITS.coal2, x - 1, y, floorAt, coalPal);
+    }
+    // out on the floor: a loose plank, lumps of coal, a broken pick head, nails
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (isWall(tx, ty) || (m.tracks || []).some(tr => tr.dir === 'h' ? tr.ty === ty && tx >= tr.a && tx <= tr.b : tr.tx === tx && ty >= tr.a && ty <= tr.b)) continue;
+      const h = mnHash(tx, ty, s + 121), x0 = tx * MN_T + 1 + Math.floor(mnHash(tx, ty, s + 122) * 5), y0 = ty * MN_T + 3 + Math.floor(mnHash(tx, ty, s + 123) * 7);
+      const put1 = (bit, P) => { if (fits(bit, x0, y0)) stamp(bit, x0, y0, floorAt, P); };
+      if (h < .012) put1(MA_BITS.plank, woodPal);
+      else if (h < .022) put1(MA_BITS.plank2, woodPal);
+      else if (h < .03) put1(MA_BITS.pickhead, ironPal);
+      else if (h < .06) put1(h < .045 ? MA_BITS.coal : MA_BITS.coal2, coalPal);
+      else if (h < .07) put1(MA_BITS.nails, ironPal);
+    }
+    // timber frames holding up the faces: two posts and a beam across, every few tiles
+    // along a long face, some with a miner's lantern hanging from the beam, long cold
+    const faceAt = (x, ty) => { for (let y = ty * MN_T + 3; y > ty * MN_T - 8; y--) { const j = y * W + x; if (y >= 0 && FY[j] >= 0) return {bot: FB[j], fh: FH[j], top: FB[j] - FH[j] + 1}; } return null; };
+    const frame = (tx, ty) => {
+      const xa = tx * MN_T + 3, xb = tx * MN_T + 26;
+      const cols = [];
+      for (let x = xa - 1; x <= xb + 3; x++) { const f = faceAt(x, ty); if (!f || f.fh < 7) return false; cols.push(f); }
+      const fa = cols[1], fb = cols[xb - xa + 1];
+      if (fa.fh < 9 || fb.fh < 9 || Math.abs(fa.bot - fb.bot) > 2) return false;
+      const r0 = Math.min(...cols.map(f => f.top)) - 1;
+      if (r0 < 2) return false;
+      for (let x = xa - 2; x <= xb + 4; x++) {                  // the shadow under the beam, down to the stone
+        const f = faceAt(Math.min(xb + 3, Math.max(xa - 1, x)), ty);
+        for (let y = r0 + 3; y < f.top + 1; y++) if (S[y * W + x]) put(y * W + x, FC[5]);
+      }
+      for (const xp of [xa, xb]) {                               // the posts
+        const f = faceAt(xp + 1, ty);
+        for (let y = r0 + 3; y <= f.bot + 1; y++) {
+          const foot = y === f.bot + 1;
+          put(y * W + xp - 1, Wd[0]); put(y * W + xp + 3, Wd[0]);
+          put(y * W + xp, foot ? Wd[1] : Wd[3]); put(y * W + xp + 1, foot ? Wd[1] : Wd[2]); put(y * W + xp + 2, Wd[1]);
+        }
+        const ky = r0 + 5 + Math.floor(mnHash(xp, ty, s + 113) * 4);
+        if (ky < f.bot - 1) { put(ky * W + xp + 1, Wd[1]); put((ky + 1) * W + xp + 1, Wd[3]); }
+        for (let x = xp - 1; x <= xp + 4; x++) shade(x, f.bot + 2, .72);
+      }
+      for (let x = xa - 2; x <= xb + 4; x++) {                  // the beam, its ends sticking out past the posts
+        const end = x === xa - 2 || x === xb + 4;
+        put((r0 - 1) * W + x, Wd[0]); put((r0 + 3) * W + x, Wd[0]);
+        if (end) { put(r0 * W + x, Wd[0]); put((r0 + 1) * W + x, Wd[4]); put((r0 + 2) * W + x, Wd[0]); continue; }
+        put(r0 * W + x, Wd[3]);
+        put((r0 + 1) * W + x, mnHash(x, r0, s + 114) < .15 ? Wd[1] : Wd[2]);
+        put((r0 + 2) * W + x, Wd[1]);
+      }
+      if (mnHash(tx, ty, s + 115) < .6) {
+        const xc = Math.round((xa + xb + 2) / 2) + (mnHash(tx, ty, s + 116) < .5 ? -4 : 4);
+        m.lamps.push({x: xc, y: r0 + 4, bot: Math.max(fa.bot, fb.bot), lit: 0});
+      }
+      return true;
+    };
+    // a lone prop, a post with a block on top, where a face is too short for a frame
+    const prop = (tx, ty) => {
+      const xp = tx * MN_T + 5 + Math.floor(mnHash(tx, ty, s + 117) * 4);
+      const cols = [];
+      for (let x = xp - 2; x <= xp + 4; x++) { const f = faceAt(x, ty); if (!f || f.fh < 9) return false; cols.push(f); }
+      const f = cols[3], r0 = Math.min(...cols.map(c => c.top)) - 1;
+      if (r0 < 2) return false;
+      for (let x = xp - 2; x <= xp + 4; x++) for (let y = r0 + 3; y < cols[x - xp + 2].top + 1; y++) if (S[y * W + x]) put(y * W + x, FC[5]);
+      for (let y = r0 + 3; y <= f.bot + 1; y++) {
+        put(y * W + xp - 1, Wd[0]); put(y * W + xp + 3, Wd[0]);
+        put(y * W + xp, Wd[3]); put(y * W + xp + 1, Wd[2]); put(y * W + xp + 2, Wd[1]);
+      }
+      for (let x = xp - 2; x <= xp + 4; x++) {
+        put((r0 - 1) * W + x, Wd[0]); put((r0 + 3) * W + x, Wd[0]);
+        const end = x === xp - 2 || x === xp + 4;
+        put(r0 * W + x, end ? Wd[0] : Wd[3]); put((r0 + 1) * W + x, end ? Wd[0] : x === xp - 1 ? Wd[4] : Wd[2]); put((r0 + 2) * W + x, end ? Wd[0] : Wd[1]);
+      }
+      for (let x = xp - 1; x <= xp + 4; x++) shade(x, f.bot + 2, .72);
+      return true;
+    };
+    for (let ty = 1; ty < TH; ty++) {
+      let a = -1;
+      for (let tx = 0; tx <= TW; tx++) {
+        const ok = tx < TW && !isWall(tx, ty) && isWall(tx, ty - 1);
+        if (ok && a < 0) a = tx;
+        if (!ok && a >= 0) {
+          const b = tx - 1, L = b - a + 1;
+          let framed = false;
+          if (L >= 2) for (let k = a + (L >= 4 && mnHash(a, ty, s + 111) < .5 ? 1 : 0); k + 1 <= b; k += 3) if (mnHash(k, ty, s + 112) < .75) framed = frame(k, ty) || framed;
+          if (!framed && mnHash(a, ty, s + 118) < .5) for (let k = a; k <= b; k++) if (prop(k, ty)) break;
+          a = -1;
+        }
       }
     }
   } else {
@@ -662,14 +850,232 @@ drawMineFx = function (t) {
   ]);
 }
 
+// ------------------------------------------------------------------ the Old Workings: rails, carts, lanterns
+// Where the rails run: along the longest straight runs of open floor, two or three of
+// them, never side by side. An old cart sits on some, wherever it won't shut off any
+// of the floor (it can't be dug away like a rock).
+function maTracks(m) {
+  const {TW, TH, tiles, rocks} = m, R = mnRandom((m.seed ^ 0x7a11) >>> 0), used = new Uint8Array(TW * TH);
+  const open = i => tiles[i] === MN_FLOOR && i !== m.ladderAt;
+  const runs = [];
+  for (let ty = 3; ty < TH - 4; ty++) {
+    let a = -1;
+    for (let tx = 0; tx <= TW; tx++) {
+      const ok = tx < TW && open(ty * TW + tx);
+      if (ok && a < 0) a = tx;
+      if (!ok && a >= 0) { if (tx - a >= 5) runs.push({dir: 'h', ty, a, b: tx - 1, len: tx - a}); a = -1; }
+    }
+  }
+  for (let tx = 1; tx < TW - 1; tx++) {
+    let a = -1;
+    for (let ty = 2; ty <= TH - 3; ty++) {
+      const ok = ty < TH - 3 && open(ty * TW + tx);
+      if (ok && a < 0) a = ty;
+      if (!ok && a >= 0) { if (ty - a >= 6) runs.push({dir: 'v', tx, a, b: ty - 1, len: ty - a}); a = -1; }
+    }
+  }
+  const cells = r => Array.from({length: r.len}, (_, k) => r.dir === 'h' ? r.ty * TW + r.a + k : (r.a + k) * TW + r.tx);
+  // a long run up the floor keeps only a stretch of it, from a wall end where it can
+  for (const r of runs) {
+    if (r.dir !== 'v' || r.len <= 9) continue;
+    const L = 6 + Math.floor(R() * 4), atTop = R() < .5;
+    if (atTop) r.b = r.a + L - 1; else r.a = r.b - L + 1;
+    r.len = L;
+  }
+  runs.forEach(r => r.score = r.len + R() * 3);
+  runs.sort((p, q) => q.score - p.score);
+  m.tracks = [];
+  const want = m.landing ? 1 : R() < .3 ? 1 : 2;
+  for (const dir of R() < .7 ? ['h', 'v'] : ['v', 'h']) {
+    if (m.tracks.length >= want) break;
+    for (const r of runs) {
+      if (r.dir !== dir) continue;
+      const c = cells(r);
+      // not over another track, nor anywhere near one
+      if (c.some(i => { const x = i % TW, y = Math.floor(i / TW); for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) if (used[(y + dy) * TW + x + dx]) return true; return false; })) continue;
+      c.forEach(i => used[i] = 1);
+      m.tracks.push(r);
+      break;
+    }
+  }
+  if (m.landing) return;
+  // an old cart on some of them
+  const spawn = m.rope + TW, rx = m.rope % TW, ry = Math.floor(m.rope / TW), carts = new Set();
+  const whole = () => {
+    const d = mnSteps(tiles, TW, spawn, j => rocks.has(j) || carts.has(j)), d2 = mnSteps(tiles, TW, spawn, j => carts.has(j));
+    for (let i = 0; i < tiles.length; i++) {
+      if (!tiles[i] || carts.has(i)) continue;
+      if (d2[i] < 0 || (!rocks.has(i) && d[i] < 0)) return false;
+    }
+    return true;
+  };
+  if (!whole()) return;
+  for (const tr of m.tracks) {
+    if (R() > .7) continue;
+    const c = cells(tr).filter(i => !rocks.has(i) && Math.abs(i % TW - rx) + Math.abs(Math.floor(i / TW) - ry) > 3).sort(() => R() - .5);
+    for (const i of c.slice(0, 4)) {
+      carts.add(i);
+      if (whole()) {
+        const tx = i % TW, ty = Math.floor(i / TW), fill = R() < .5 ? 'c' : '';
+        m.things.push(tr.dir === 'h' ? {id: 'cart_h' + fill, tiles: [i], x: tx * MN_T + 8, base: ty * MN_T + 11, cart: 1}
+                                     : {id: 'cart_v' + fill, tiles: [i], x: tx * MN_T + 8, base: ty * MN_T + 14, cart: 1});
+        break;
+      }
+      carts.delete(i);
+    }
+  }
+}
+const _mnBuildMA = mnBuild;
+mnBuild = function (n, seed) {
+  const m = _mnBuildMA(n, seed);
+  if (maArt(m.depth).works) maTracks(m);
+  return m;
+};
+
+// the carts and the lanterns
+const MA_LAMP = {};
+{
+  const P = {k: '#2e2226', I: '#b3aaa2', i: '#857b74', j: '#5c5450', u: '#a0654a', x: '#241a1a', X: '#3a2c2a',
+             W: '#a8794c', w: '#8a603c', d: '#6a472c', D: '#4e3322', c: '#3a3436', C: '#5f595b', h: '#8e898b'};
+  const grid = rows => mnGrid(rows, P, Math.max(...rows.map(r => r.length)), rows.length);
+  const cartH = top => grid([
+    ...top,
+    'kjIIIIIIIuIIIIIIIIIIIIjk',
+    'kWWWWWjWWWWWWWWWWjWWWWWk',
+    'kwwwwwjwwdwwwwwwwjwwwwwk',
+    'kWWWWWjWWWWWWWWWWjWWuWWk',
+    'kwwwwwjwwwwwwwwwwjwwwwwk',
+    'kdddddjddddddddddjdddddk',
+    '.kkkkkkkkkkkkkkkkkkkkkk.',
+    '..kkkkk..........kkkkk..',
+    '.kiIIijk........kiIIijk.',
+    '.kIjjIjk........kIjjIjk.',
+    '.kijjijk........kijjijk.',
+    '..kkkkk..........kkkkk..',
+  ]);
+  MN_PROPS.cart_h = cartH([
+    '.kkkkkkkkkkkkkkkkkkkkkk.',
+    'kIIIIIIIIIIIIIIIIIIIIIIk',
+    'kixxxxxxxxxxxxxxxxxxxxik',
+    'kiXxxxxxxxxxxxxxxxxxxxik',
+  ]);
+  MN_PROPS.cart_hc = cartH([
+    '.........kkkkk..........',
+    '......kkkcChCckkk.......',
+    '....kkcCcccCcccCckkk....',
+    '..kkcccCchcccCcccccCkk..',
+    '.kIcCcIIIcCcIIIIcccCIIk.',
+    'kicccccccccccccccccCccik',
+    'kiCccCcccchcccCcccccccik',
+  ]);
+  const cartV = top => grid([
+    ...top,
+    'kjIIIIIIIIIIIIjk',
+    'kWWWWWWWWWWWWWWk',
+    'kwjwwwwwwwwwwjwk',
+    'kWjWWWWWWWWWWjWk',
+    'kwjwwwwwdwwwwjwk',
+    'kWjWWWuWWWWWWjWk',
+    'kdjddddddddddjdk',
+    '.kkkkkkkkkkkkkk.',
+    '.kjk........kjk.',
+    '.kik........kik.',
+    '.kjk........kjk.',
+    '..k..........k..',
+  ]);
+  MN_PROPS.cart_v = cartV([
+    '.kkkkkkkkkkkkkk.',
+    'kIIIIIIIIuIIIIIk',
+    'kixxxxxxxxxxxxik',
+    'kiXxxxxxxxxxxxik',
+    'kixxxxxxxxxxxxik',
+  ]);
+  MN_PROPS.cart_vc = cartV([
+    '.....kkkkk......',
+    '...kkcChCckk....',
+    '..kcccCcccCckk..',
+    '.kIcCcccCcccCIk.',
+    'kicccchcccccccik',
+    'kiCcccCcccCcccik',
+    'kicccccccchcccik',
+  ]);
+  const L = {k: '#2a2224', m: '#5d5853', M: '#8a847c', g: '#36424a', G: '#5f7282', s: '#a6b4bf', y: '#ffcf7a', Y: '#fff2c4', o: '#f39a4a'};
+  const lamp = rows => mnGrid(rows, L, 5, rows.length);
+  MA_LAMP.cold = lamp(['..k..', '.kMk.', 'kmmmk', 'kgsgk', 'kgGgk', 'kgggk', 'kmmmk', '.kkk.']);
+  MA_LAMP.lit = lamp(['..k..', '.kMk.', 'kmmmk', 'kyYyk', 'kyoyk', 'kyyyk', 'kmmmk', '.kkk.']);
+}
+
+// tap a cart: she has a rummage (once); tap a cold lantern: she lights it
+const _mnThingMA = mnThing;
+mnThing = function (t) {
+  if (!t.cart) return _mnThingMA(t);
+  const m = mm(), side = t.id.startsWith('cart_h') ? [[t.x, t.base + 12, 'up'], [t.x - 18, t.base + 2, 'side'], [t.x + 18, t.base + 2, 'side']]
+                                                  : [[t.x - 14, t.base, 'side'], [t.x + 14, t.base, 'side'], [t.x, t.base + 11, 'up']];
+  const go = side.find(([x, y]) => free(x, y)) || side[0];
+  walkTo(go[0], go[1], () => {
+    if (go[2] === 'side') { witch.dir = 'side'; witch.flip = t.x > witch.x; } else witch.dir = 'up';
+    if (t.rummaged) { bubble('Just rust and dust in this one now.', witch.x, witch.y - 60, 2.4); return; }
+    t.rummaged = 1;
+    const r = mnRandom((m.seed + t.tiles[0] * 131) >>> 0)();
+    if (t.id.endsWith('c') || r < .45) {
+      bubble('An old ore cart, rusted to the rails. A few lumps of coal still rattle about in the bottom.', witch.x, witch.y - 60, 3.2);
+      setTimeoutGame(() => mnFind('coal', 2 + Math.floor(r * 3), t.x, t.base - 8), .5);
+    } else if (r < .75) {
+      bubble('Tucked under the rim of the old cart: a little cloth pouch of miners’ coins.', witch.x, witch.y - 60, 3.2);
+      setTimeoutGame(() => { coins(4 + Math.floor(r * 6), t.x, t.base - 10); mnFX('coins', {x: t.x, y: t.base}); }, .5);
+    } else {
+      bubble('An old ore cart, left where the last miner stopped. Some good stone in the bottom.', witch.x, witch.y - 60, 3.2);
+      setTimeoutGame(() => mnFind('stone', 3, t.x, t.base - 8), .5);
+    }
+  });
+};
+const maLampAt = (m, x, y) => (m.lamps || []).find(l => !l.lit && Math.abs(x - l.x - 2) < 7 && y > l.y - 6 && y < l.y + 12);
+const _mineTapMA = mineTap;
+mineTap = function (x, y) {
+  const m = mm(), l = m && !GL.faint && maLampAt(m, x, y);
+  if (!l) return _mineTapMA(x, y);
+  const sx = [l.x + 12, l.x - 8].sort((p, q) => Math.abs(p - witch.x) - Math.abs(q - witch.x)).find(x => free(x, l.bot + 9)) ?? l.x + 2;
+  walkTo(sx, l.bot + 9, () => {                                   // beside it, so the lantern shows past her
+    witch.dir = 'up';
+    if (Math.hypot(witch.x - sx, witch.y - l.bot - 9) > 14) { bubble('Can’t reach that lantern from here.', witch.x, witch.y - 60, 2); return; }
+    l.lit = G.t;
+    mnFX('sparkle', {x: l.x, y: l.y});
+    const S = mineS();
+    if (!S.litLamp) { S.litLamp = 1; persist(); bubble('A miner’s lantern, long gone cold. A drop of oil from Hazel’s tin, a strike of a match, and it glows again.', witch.x, witch.y - 60, 3.6); }
+    else bubble(['There. A little warmer down here.', 'Another one glowing.', 'That’s better.'][Math.floor(Math.random() * 3)], witch.x, witch.y - 60, 2);
+  });
+  return true;
+};
+const _mineItemsMA = mineItems;
+mineItems = function (items, t) {
+  _mineItemsMA(items, t);
+  const m = mm();
+  if (!m || !m.lamps) return;
+  for (const l of m.lamps) {
+    if (!inView(l.x, l.y, 12)) continue;
+    items.push([l.bot - 6, () => {
+      const sway = l.lit && G.t - l.lit < .9 ? Math.round(Math.sin((G.t - l.lit) * 14) * (1 - (G.t - l.lit) / .9)) : 0;
+      ctx.drawImage(l.lit ? MA_LAMP.lit : MA_LAMP.cold, q(l.x + sway), q(l.y - 1));
+    }]);
+  }
+};
+
 // ------------------------------------------------------------------ the glow of the shelf fungi
 const _caveSkyMA = caveSky;
 caveSky = function () {
   _caveSkyMA();
   const m = Z.mine;
-  if (!m || !m.glows || !m.glows.length) return;
+  if (!m) return;
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
+  for (const l of m.lamps || []) {                                // the lanterns she has lit, warm and flickering
+    if (!l.lit || !inView(l.x, l.y, 46)) continue;
+    const up = Math.min(1, (G.t - l.lit) / .5), k = up * (.36 + .05 * Math.sin(G.t * 7.1 + l.x) * Math.sin(G.t * 2.3));
+    const x = l.x + 2, y = l.y + 4, gg = ctx.createRadialGradient(x, y, 0, x, y, 46);
+    gg.addColorStop(0, `rgba(255,190,110,${k})`); gg.addColorStop(.35, `rgba(255,170,90,${k * .45})`); gg.addColorStop(1, 'rgba(255,160,80,0)');
+    ctx.fillStyle = gg; ctx.fillRect(x - 46, y - 46, 92, 92);
+  }
+  if (!m.glows) { ctx.restore(); return; }
   for (const [x, y, r, a, col] of m.glows) {
     if (!inView(x, y, r)) continue;
     const k = a * (.82 + .18 * Math.sin(G.t * 1.3 + x * .7));

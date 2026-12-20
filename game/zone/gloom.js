@@ -6,12 +6,14 @@
 // sweeping. When the last of it goes, the gloom pops off in a puff; the critter,
 // bright again, blinks at her and scurries home, sometimes leaving a find.
 // Every critter warns before it moves: a moss mite squashes down before it hops
-// at her, a puffcap wobbles before it puffs out spores. A bump costs half a heart
+// at her, a puffcap wobbles before it puffs out spores; in the Old Workings a dust
+// bunny crouches with its ears back before it hops twice, and a rail beetle
+// rattles its shell before it charges in a straight line. A bump costs half a heart
 // and she blinks safe for a moment after. She has five hearts; anything she eats
 // mends some (cooked dishes more), Hazel's bench at a landing mends them all, and
 // if they run out she wakes at the cave mouth with the pups, keeping everything.
-// Only the Mossy Hollows have their critters yet (moss mites and puffcaps); the
-// other depths get theirs with their art. Loaded after mine.js; shares its globals.
+// The Mossy Hollows and the Old Workings have their critters; the deeper depths
+// get theirs with their art. Loaded after mine.js; shares its globals.
 
 const GL = {
   REACH: 17,                    // art px from her feet to a critter that the broom reaches
@@ -33,7 +35,15 @@ const GL_KINDS = {
          finds: {glowcap: 3, quartz: 2, geode: 2, coal: 2}, odds: .4},
   puff: {name: 'puffcap', gloom: 3, speed: 5, sense: 34, warn: .8, rest: [1.4, 2.2], cloud: 18,
          finds: {glowcap: 5, geode: 2, quartz: 1}, odds: .45},
+  // the Old Workings: a dust bunny hops at her twice; a rail beetle runs at her in a straight line
+  dbun: {name: 'dust bunny', gloom: 2, speed: 11, sense: 48, warn: .55, rest: [1, 1.6], reach: 22,
+         finds: {coal: 3, geode: 2, shellfossil: .4}, odds: .4},
+  rbtl: {name: 'rail beetle', gloom: 3, speed: 14, sense: 56, warn: .7, rest: [1.2, 1.9], reach: 72, run: 96,
+         finds: {coal: 3, geode: 2, amber: .6}, odds: .45},
 };
+const GL_WARN = {mite: 'squish', puff: 'wobble', dbun: 'thump', rbtl: 'rattle'};
+const GL_TELL = {mite: 'a moss mite squashes down before it hops', puff: 'a puffcap wobbles before it puffs spores',
+                 dbun: 'a dust bunny crouches before it hops, twice', rbtl: 'a rail beetle rattles before it charges, straight as a rail'};
 // Their pictures, gloomy and bright: [ground row, middle column, rows]. Drawn as
 // grids so they stay crisp; a gloomy puffcap wears its cap pulled down low.
 const GL_FRAMES = {
@@ -90,6 +100,64 @@ const GL_PAL = {
   puff_g: {k: '#1d1726', L: '#b39cc9', R: '#8268a0', r: '#5c4878', S: '#cdbfe0', g: '#3b3050', W: '#c0b4cf', w: '#9689aa', p: '#1a1222', h: '#e7dcf2', b: '#3b3050', c: '#8268a0', f: '#1d1726', e: '#f3e2ff'},
   puff_b: {k: '#3a2228', L: '#ffc2b0', R: '#e8877c', r: '#b95f62', S: '#fff3df', g: '#c49a8a', W: '#f6e8cf', w: '#d9c2a4', p: '#2a1c22', h: '#ffffff', b: '#3a2228', c: '#f4a0a0', f: '#3a2228'},
 };
+// The Old Workings' critters, drawn the same way (their own sheet: a dust bunny, a puff
+// of fluff with long ears; a rail beetle seen from above, its shell riveted like the rails)
+Object.assign(GL_FRAMES, {
+  dbun_g: {
+    idle0: [17, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLbLLLLLLbMMk", "kLLbbLLLLbbMmk", "kLLeebLLbeeMmk", "kLtLLLLLLLMMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    idle1: [17, 7, ["..kk.....kk...", ".kLik...kiLk..", ".kLik...kiLkk.", "..kLik..kkiMk.", "...kLk.....kk.", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLbLLLLLLbMMk", "kLLbbLLLLbbMmk", "kLLeebLLbeeMmk", "kLtLLLLLLLMMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    walk0: [17, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLbLLLLLLbMMk", "kLLbbLLLLbbMmk", "kLLeebLLbeeMmk", "kLtLLLLLLLMMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    walk1: [18, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLbLLLLLLbMMk", "kLLbbLLLLbbMmk", "kLLeebLLbeeMmk", "kLtLLLLLLLMMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", ".kfk......kfk."]],
+    squash: [15, 7, ["..............", "..............", "kkkk......kkkk", "kLiikk..kkiiMk", ".kkkLk..kMkkk.", "..kkLLkkMMkk..", "kLLLtLLLLtLMMk", "kLLbLLLLLLbMMk", "kLLbbLLLLbbMmk", "kLLeebLLbeeMmk", "kLtLLLLLLLMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    hop: [21, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLbLLLLLLbMMk", "kLLbbLLLLbbMmk", "kLLeebLLbeeMmk", "kLtLLLLLLLMMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "...kk....kk..."]],
+    blink: [17, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLbLLLLLLbMmk", "kLLbbbLLbbbMmk", "kLtLLLLLLLMMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    happy: [18, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLLpLLLLpLMmk", "kLLpLpLLpLpMmk", "kLcLLLwwLLcMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    dizzy: [17, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLhpLLLLphMmk", "kLLppLLLLppMmk", "kLtLLLLLLLMMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+  },
+  dbun_b: {
+    idle0: [17, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLhpLLLLhpMmk", "kLLppLLLLppMmk", "kLcLLLwwLLcMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    idle1: [17, 7, ["..kk.....kk...", ".kLik...kiLk..", ".kLik...kiLkk.", "..kLik..kkiMk.", "...kLk.....kk.", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLhpLLLLhpMmk", "kLLppLLLLppMmk", "kLcLLLwwLLcMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    walk0: [17, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLhpLLLLhpMmk", "kLLppLLLLppMmk", "kLcLLLwwLLcMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    walk1: [18, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLhpLLLLhpMmk", "kLLppLLLLppMmk", "kLcLLLwwLLcMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", ".kfk......kfk."]],
+    squash: [15, 7, ["..............", "..............", "kkkk......kkkk", "kLiikk..kkiiMk", ".kkkLk..kMkkk.", "..kkLLkkMMkk..", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLhpLLLLhpMmk", "kLLppLLLLppMmk", "kLcLLLwwLLcMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    hop: [21, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLhpLLLLhpMmk", "kLLppLLLLppMmk", "kLcLLLwwLLcMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "...kk....kk..."]],
+    blink: [17, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLLLLLLLLLMmk", "kLLppLLLLppMmk", "kLcLLLwwLLcMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    happy: [18, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLLpLLLLpLMmk", "kLLpLpLLpLpMmk", "kLcLLLwwLLcMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+    dizzy: [17, 7, ["...kk....kk...", "..kLik..kiLk..", "..kLik..kiLk..", "..kLik..kiMk..", "...kLk..kMk...", "..kkLLkkMMkk..", ".ktLLLtLLLMMk.", "kLLLtLLLLtLMMk", "kLLLLLLLLLLMMk", "kLLhpLLLLphMmk", "kLLppLLLLppMmk", "kLtLLLLLLLMMmk", "kLLLLtLLLMMMmk", ".kMLLLLLMMMmk.", ".kkMMtMMmmmkk.", "..kkddddddkk..", "..kfk....kfk.."]],
+  },
+  rbtl_g: {
+    idle0: [15, 7, ["..a........a..", "...a......a...", "....akkkka....", "...kHHHHHHk...", "..kHbHHHHbHk..", "..kHeeHHeeHk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", "l..kkkkkkkk..l", ".l..l....l..l."]],
+    idle1: [15, 7, [".a..........a.", "..a........a..", "...aakkkkaa...", "...kHHHHHHk...", "..kHbHHHHbHk..", "..kHeeHHeeHk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", "l..kkkkkkkk..l", ".l..l....l..l."]],
+    walk0: [15, 7, ["..a........a..", "...a......a...", "....akkkka....", "...kHHHHHHk...", "..kHbHHHHbHk..", "..kHeeHHeeHk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", ".lkkssskssskl.", "l..kkkkkkkk..l", "l...l....l...l"]],
+    walk1: [15, 7, ["..a........a..", "...a......a...", "....akkkka....", "...kHHHHHHk...", "..kHbHHHHbHk..", "..kHeeHHeeHk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", ".l.kkkkkkkk.l.", "..l..l..l..l.."]],
+    wobL: [15, 7, ["a..........a..", ".a........a...", "..aakkkkaa....", "..kHHHHHHk....", ".kHbHHHHbHk...", ".kHeeHHeeHk...", "kkkkkkkkkkkk..", "SSWSSSkSSSssk.", "SWSuSSkSSusSk.", "SSSSSSkSSsssk.", "SuSSSSkSssusk.", "ksSSSSkSsssk..", "kkkssskssskkl.", "..kkkkkkkk..l.", "l..l....l..l.."]],
+    wobR: [15, 7, ["..a..........a", "...a........a.", "....aakkkkaa..", "....kHHHHHHk..", "...kHbHHHHbHk.", "...kHeeHHeeHk.", "..kkkkkkkkkkkk", ".kSSWSSSkSSSss", ".kSWSuSSkSSusS", ".kSSSSSSkSSsss", ".kSuSSSSkSssus", "..ksSSSSkSsssk", ".lkkkssskssskk", ".l..kkkkkkkk..", "..l..l....l..l"]],
+    run0: [15, 7, [".a..........a.", "..a........a..", "...aakkkkaa...", "...kHHHHHHk...", "..kHbHHHHbHk..", "..kHeeHHeeHk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", ".lkkssskssskl.", "l..kkkkkkkk..l", "l...l....l...l"]],
+    run1: [15, 7, [".a..........a.", "..a........a..", "...aakkkkaa...", "...kHHHHHHk...", "..kHbHHHHbHk..", "..kHeeHHeeHk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", ".l.kkkkkkkk.l.", "..l..l..l..l.."]],
+    blink: [15, 7, ["..a........a..", "...a......a...", "....akkkka....", "...kHHHHHHk...", "..kHbHHHHbHk..", "..kHbbHHbbHk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", "l..kkkkkkkk..l", ".l..l....l..l."]],
+    happy: [15, 7, [".a..........a.", "..a........a..", "...aakkkkaa...", "...kHHHHHHk...", "..kHpHHHHpHk..", "..kpcpHHpcpk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", "l..kkkkkkkk..l", ".l..l....l..l."]],
+    dizzy: [15, 7, [".a..........a.", "..a........a..", "...aakkkkaa...", "...kHHHHHHk...", "..kHhpHHphHk..", "..kHppHHppHk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", "l..kkkkkkkk..l", ".l..l....l..l."]],
+  },
+  rbtl_b: {
+    idle0: [15, 7, ["..a........a..", "...a......a...", "....akkkka....", "...kHHHHHHk...", "..kHhpHHhpHk..", "..kcppHHppck..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", "l..kkkkkkkk..l", ".l..l....l..l."]],
+    idle1: [15, 7, [".a..........a.", "..a........a..", "...aakkkkaa...", "...kHHHHHHk...", "..kHhpHHhpHk..", "..kcppHHppck..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", "l..kkkkkkkk..l", ".l..l....l..l."]],
+    walk0: [15, 7, ["..a........a..", "...a......a...", "....akkkka....", "...kHHHHHHk...", "..kHhpHHhpHk..", "..kcppHHppck..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", ".lkkssskssskl.", "l..kkkkkkkk..l", "l...l....l...l"]],
+    walk1: [15, 7, ["..a........a..", "...a......a...", "....akkkka....", "...kHHHHHHk...", "..kHhpHHhpHk..", "..kcppHHppck..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", ".l.kkkkkkkk.l.", "..l..l..l..l.."]],
+    wobL: [15, 7, ["a..........a..", ".a........a...", "..aakkkkaa....", "..kHHHHHHk....", ".kHhpHHhpHk...", ".kcppHHppck...", "kkkkkkkkkkkk..", "SSWSSSkSSSssk.", "SWSuSSkSSusSk.", "SSSSSSkSSsssk.", "SuSSSSkSssusk.", "ksSSSSkSsssk..", "kkkssskssskkl.", "..kkkkkkkk..l.", "l..l....l..l.."]],
+    wobR: [15, 7, ["..a..........a", "...a........a.", "....aakkkkaa..", "....kHHHHHHk..", "...kHhpHHhpHk.", "...kcppHHppck.", "..kkkkkkkkkkkk", ".kSSWSSSkSSSss", ".kSWSuSSkSSusS", ".kSSSSSSkSSsss", ".kSuSSSSkSssus", "..ksSSSSkSsssk", ".lkkkssskssskk", ".l..kkkkkkkk..", "..l..l....l..l"]],
+    run0: [15, 7, [".a..........a.", "..a........a..", "...aakkkkaa...", "...kHHHHHHk...", "..kHhpHHhpHk..", "..kcppHHppck..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", ".lkkssskssskl.", "l..kkkkkkkk..l", "l...l....l...l"]],
+    run1: [15, 7, [".a..........a.", "..a........a..", "...aakkkkaa...", "...kHHHHHHk...", "..kHhpHHhpHk..", "..kcppHHppck..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", ".l.kkkkkkkk.l.", "..l..l..l..l.."]],
+    blink: [15, 7, ["..a........a..", "...a......a...", "....akkkka....", "...kHHHHHHk...", "..kHHHHHHHHk..", "..kcppHHppck..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", "l..kkkkkkkk..l", ".l..l....l..l."]],
+    happy: [15, 7, [".a..........a.", "..a........a..", "...aakkkkaa...", "...kHHHHHHk...", "..kHpHHHHpHk..", "..kpcpHHpcpk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", "l..kkkkkkkk..l", ".l..l....l..l."]],
+    dizzy: [15, 7, [".a..........a.", "..a........a..", "...aakkkkaa...", "...kHHHHHHk...", "..kHhpHHphHk..", "..kHppHHppHk..", ".kkkkkkkkkkkk.", "kSSWSSSkSSSssk", "kSWSuSSkSSusSk", "kSSSSSSkSSsssk", "kSuSSSSkSssusk", ".ksSSSSkSsssk.", "lkkkssskssskkl", "l..kkkkkkkk..l", ".l..l....l..l."]],
+  },
+});
+Object.assign(GL_PAL, {
+  dbun_g: {"k":"#1d1726", "L":"#a89cba", "M":"#7f7396", "m":"#5d5476", "d":"#3d3654", "t":"#c4b9d4", "i":"#6c5f8c", "b":"#1d1726", "e":"#f3e2ff", "f":"#1d1726", "p":"#1a1222", "h":"#e7dcf2", "c":"#a89cba", "w":"#1d1726"},
+  dbun_b: {"k":"#3a2e2c", "L":"#efe6d8", "M":"#cfc3b2", "m":"#a99c8b", "d":"#7c705f", "t":"#fffaf0", "i":"#f2a6a6", "b":"#3a2e2c", "e":"#ffffff", "f":"#3a2e2c", "p":"#2a201e", "h":"#ffffff", "c":"#f6a8a0", "w":"#5a3a34"},
+  rbtl_g: {"k":"#1d1726", "S":"#7a64a0", "s":"#544476", "W":"#b6a2d8", "H":"#5a4c78", "l":"#1d1726", "a":"#1d1726", "e":"#f3e2ff", "b":"#8d7fae", "p":"#1a1222", "h":"#e7dcf2", "c":"#7a64a0", "u":"#3e3158"},
+  rbtl_b: {"k":"#33221c", "S":"#d28a4c", "s":"#9c5a34", "W":"#ffd7a6", "H":"#6e4a36", "w":"#5a3a2c", "l":"#33221c", "a":"#33221c", "e":"#ffffff", "b":"#4e3428", "p":"#1e1614", "h":"#ffffff", "c":"#f2a0a0", "u":"#7c4a2c"},
+});
 const GL_IMG = new Map();
 function glImg(set, f, white) {
   const key = set + ':' + f + (white ? ':w' : '');
@@ -110,7 +178,7 @@ const GL_SPORE = ['#b08ad8', '#8d66bb', '#d6b8f2', '#6e4a9c'];
 // from the rope. Some wait in pockets the rocks close off, to be dug out to.
 function glSpawn(m) {
   m.crits = []; GL.fx = []; GL.foe = null; GL.want = 0; GL.sweep = null; GL.knock = null;
-  if (m.landing || m.depth !== 0) return;
+  if (m.landing || m.depth > 1) return;
   const R = mnRandom((m.seed ^ 0x5eed) >>> 0), {TW, tiles, rocks} = m;
   const dist = mnSteps(tiles, TW, m.rope + TW), things = new Set(m.things.flatMap(t => t.tiles));
   const open = [];
@@ -123,9 +191,9 @@ function glSpawn(m) {
   }
   const extra = Math.floor((m.n % 50) / 4) + Math.min(m.round, 2) * 2;         // sturdier further down
   for (const i of taken) {
-    const kind = R() < .58 ? 'mite' : 'puff', [x, y] = mnCentre(m, i), max = GL_KINDS[kind].gloom + extra;
+    const kind = m.depth === 1 ? (R() < .55 ? 'dbun' : 'rbtl') : (R() < .58 ? 'mite' : 'puff'), [x, y] = mnCentre(m, i), max = GL_KINDS[kind].gloom + extra;
     m.crits.push({kind, x: x + Math.round((R() - .5) * 6), y: y + 4, gloom: max, max, state: 'wander', at: G.t, seed: R() * 10,
-                   goal: null, wait: R() * 2, hop: null, push: null, lift: 0, fade: 1, hurtAt: -9, moving: false, wisp: 0});
+                   goal: null, wait: R() * 2, hop: null, push: null, lift: 0, fade: 1, hurtAt: -9, moving: false, wisp: 0, face: 'down'});
   }
 }
 const glGloomy = c => c.gloom > 0 && c.state !== 'pop' && c.state !== 'home' && c.state !== 'gone';
@@ -137,6 +205,13 @@ function glClear(x0, y0, x1, y1) {
   return true;
 }
 function glWanderGoal(c) {
+  if (c.kind === 'rbtl') {                            // a rail beetle only goes in straight lines, along and across
+    for (let k = 0; k < 6; k++) {
+      const [ux, uy] = [[1, 0], [-1, 0], [0, 1], [0, -1]][Math.floor(Math.random() * 4)], r = 10 + Math.random() * 22, x = c.x + ux * r, y = c.y + uy * r;
+      if (free(x, y) && glClear(c.x, c.y, x, y)) return [x, y];
+    }
+    return null;
+  }
   for (let k = 0; k < 6; k++) {
     const a = Math.random() * Math.PI * 2, r = 8 + Math.random() * 18, x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r * .8;
     if (free(x, y) && glClear(c.x, c.y, x, y)) return [x, y];
@@ -176,7 +251,8 @@ function glCrit(c, dt) {
       // close enough, and nothing between them: it notices her, and warns
       if (d < K.sense && age > .3 && G.t > GL.calmUntil && !GL.faint && glClear(c.x, c.y, witch.x, witch.y)) {
         glState(c, 'warn'); c.moving = false;
-        mnFX(c.kind === 'mite' ? 'squish' : 'wobble', {x: c.x, y: c.y});
+        if (c.kind === 'rbtl') c.face = glFace(witch.x - c.x, witch.y - c.y);
+        mnFX(GL_WARN[c.kind], {x: c.x, y: c.y});
         break;
       }
       if (c.wait > 0) { c.wait -= dt; c.moving = false; break; }
@@ -187,16 +263,36 @@ function glCrit(c, dt) {
       const nx = c.x + gx / gd * sp, ny = c.y + gy / gd * sp;
       if (!free(nx, ny)) { c.goal = null; c.wait = .4; c.moving = false; break; }
       c.x = nx; c.y = ny; c.moving = true;
+      if (c.kind === 'rbtl') c.face = glFace(gx, gy);
       break;
     }
     case 'warn':
-      if (age >= K.warn) { if (c.kind === 'mite') glHop(c); else glPuff(c); }
+      if (age >= K.warn) { if (c.kind === 'mite' || c.kind === 'dbun') glHop(c); else if (c.kind === 'rbtl') glCharge(c); else glPuff(c); }
       break;
-    case 'hop': {                                   // a moss mite's hop, at where she stood
+    case 'hop': {                                   // a moss mite's hop (a dust bunny's two), at where she stood
       const h = c.hop, k = Math.min(1, age / h.T);
-      c.x = h.x0 + (h.x1 - h.x0) * k; c.y = h.y0 + (h.y1 - h.y0) * k; c.lift = Math.sin(k * Math.PI) * 7;
+      c.x = h.x0 + (h.x1 - h.x0) * k; c.y = h.y0 + (h.y1 - h.y0) * k; c.lift = Math.sin(k * Math.PI) * (h.second ? 5 : 7);
       if (k > .4 && !h.hit && Math.hypot(witch.x - c.x, witch.y - c.y) < 8) { h.hit = true; glBump(c.x, c.y); }
-      if (k >= 1) { c.lift = 0; c.hop = null; glState(c, 'rest'); c.wait = K.rest[0] + Math.random() * (K.rest[1] - K.rest[0]); mnFX('land', {x: c.x, y: c.y}); }
+      if (k >= 1) {
+        c.lift = 0; mnFX('land', {x: c.x, y: c.y});
+        if (c.kind === 'dbun') for (let j = 0; j < 4; j++) GL.fx.push({kind: 'dust', x: c.x + (j - 1.5) * 3, y: c.y - 1, vx: (j - 1.5) * 14, vy: -8 - Math.random() * 6, t: 0, life: .35, c: ['#c8b8a8', '#a89888'][j % 2]});
+        if (c.kind === 'dbun' && !h.second && !h.hit) { glHop(c, true); break; }
+        c.hop = null; glState(c, 'rest'); c.wait = K.rest[0] + Math.random() * (K.rest[1] - K.rest[0]);
+      }
+      break;
+    }
+    case 'charge': {                                // a rail beetle's run: straight on, until something stops it
+      const ch = c.charge, sp = K.run * dt * Math.min(1, age / .12), nx = c.x + ch.ux * sp, ny = c.y + ch.uy * sp;
+      c.moving = true;
+      if (!ch.hit && Math.hypot(witch.x - c.x, witch.y - c.y) < 9) { ch.hit = true; glBump(c.x, c.y); }
+      if (Math.random() < dt * 22) GL.fx.push({kind: 'dust', x: c.x - ch.ux * 5 + (Math.random() - .5) * 4, y: c.y - 1, vx: -ch.ux * 12 + (Math.random() - .5) * 8, vy: -6 - Math.random() * 6, t: 0, life: .3, c: ['#c8b8a8', '#a89888'][Math.floor(Math.random() * 2)]});
+      ch.gone += sp;
+      if (ch.gone >= K.reach || ch.hit || !free(nx, ny)) {
+        c.moving = false; c.charge = null; glState(c, 'rest'); c.wait = K.rest[0] + Math.random() * (K.rest[1] - K.rest[0]);
+        if (!free(nx, ny)) mnFX('land', {x: c.x, y: c.y});
+        break;
+      }
+      c.x = nx; c.y = ny;
       break;
     }
     case 'puff':                                    // a puffcap's spores: a ring that spreads and settles
@@ -223,14 +319,24 @@ function glCrit(c, dt) {
     }
   }
 }
-// a moss mite hops at the spot she's standing on, as far as it can reach
-function glHop(c) {
+// a moss mite hops at the spot she's standing on, as far as it can reach (a dust
+// bunny lands and springs again, a smaller hop)
+function glHop(c, second) {
   const dx = witch.x - c.x, dy = witch.y - c.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
-  let len = Math.min(GL_KINDS.mite.reach, d + 3);
+  let len = Math.min(GL_KINDS[c.kind].reach * (second ? .7 : 1), d + 3);
   while (len > 4 && !(free(c.x + ux * len, c.y + uy * len) && glClear(c.x, c.y, c.x + ux * len, c.y + uy * len))) len -= 3;
-  c.hop = {x0: c.x, y0: c.y, x1: c.x + ux * Math.max(0, len), y1: c.y + uy * Math.max(0, len), T: .42, hit: false};
+  c.hop = {x0: c.x, y0: c.y, x1: c.x + ux * Math.max(0, len), y1: c.y + uy * Math.max(0, len), T: second ? .32 : .42, hit: false, second};
   glState(c, 'hop');
-  mnFX('hop', {x: c.x, y: c.y});
+  mnFX('hop', {x: c.x, y: c.y, k: second ? .8 : 1});
+}
+// which way a rail beetle faces: along or across, whichever is more
+const glFace = (dx, dy) => Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+// a rail beetle charges: straight along the way it's facing, which it chose as it warned
+function glCharge(c) {
+  const [ux, uy] = {right: [1, 0], left: [-1, 0], down: [0, 1], up: [0, -1]}[c.face];
+  c.charge = {ux, uy, gone: 0, hit: false};
+  glState(c, 'charge');
+  mnFX('skitter', {x: c.x, y: c.y});
 }
 function glPuff(c) {
   glState(c, 'puff'); c.hit = false;
@@ -259,7 +365,10 @@ function glTarget(c, n) {
   MN.queue = null;
   if (!mineS().seenGloom) {
     mineS().seenGloom = 1; persist();
-    setTimeoutGame(() => toast('Hazel’s broom', `Tap a gloomy critter to sweep the gloom off it. Hold your finger on it to keep sweeping. Watch for its warning: a ${c.kind === 'mite' ? 'moss mite squashes down before it hops' : 'puffcap wobbles before it puffs spores'}.`, 'heart'), .2);
+    setTimeoutGame(() => toast('Hazel’s broom', `Tap a gloomy critter to sweep the gloom off it. Hold your finger on it to keep sweeping. Watch for its warning: ${GL_TELL[c.kind]}.`, 'heart'), .2);
+  } else if ((c.kind === 'dbun' || c.kind === 'rbtl') && !mineS()['seen_' + c.kind]) {
+    mineS()['seen_' + c.kind] = 1; persist();
+    setTimeoutGame(() => toast(`A ${GL_KINDS[c.kind].name}`, `Watch for its warning: ${GL_TELL[c.kind]}.${c.kind === 'rbtl' ? ' Step out of its line!' : ''}`, 'heart'), .2);
   }
 }
 // Every frame: the swing in hand, then the one she's after: in reach, a sweep;
@@ -515,8 +624,9 @@ function glDrawCrit(c) {
   const bright = c.state === 'pop' || c.state === 'home', set = c.kind + (bright ? '_b' : '_g'), age = G.t - c.at, s = c.seed;
   let f;
   switch (c.state) {
-    case 'warn': f = c.kind === 'mite' ? 'squash' : Math.floor(age * 14) % 2 ? 'wobL' : 'wobR'; break;
+    case 'warn': f = c.kind === 'mite' || c.kind === 'dbun' ? 'squash' : Math.floor(age * (c.kind === 'rbtl' ? 20 : 14)) % 2 ? 'wobL' : 'wobR'; break;
     case 'hop': f = 'hop'; break;
+    case 'charge': f = Math.floor(G.t * 18) % 2 ? 'run0' : 'run1'; break;
     case 'puff': f = 'puff'; break;
     case 'stun': f = 'dizzy'; break;
     case 'pop': f = age < .4 ? 'blink' : 'happy'; break;
@@ -524,10 +634,17 @@ function glDrawCrit(c) {
     default: f = c.moving ? (Math.floor((G.t + s) * 7) % 2 ? 'walk0' : 'walk1') : Math.floor((G.t + s) * 1.7) % 2 ? 'idle0' : 'idle1';
   }
   const white = G.t - c.hurtAt < .07, im = glImg(set, f, white);
-  const jit = c.state === 'warn' && c.kind === 'mite' ? (Math.floor(age * 30) % 2 ? 1 : 0) : 0;
-  footShadow(c.x, c.y, c.kind === 'mite' ? 6 : 5, 1.5, 0, .28 * c.fade * (1 - Math.min(.6, c.lift / 10)));
+  const jit = c.state === 'warn' && (c.kind === 'mite' || c.kind === 'dbun') ? (Math.floor(age * 30) % 2 ? 1 : 0) : 0;
+  footShadow(c.x, c.y, c.kind === 'puff' ? 5 : 6, 1.5, 0, .28 * c.fade * (1 - Math.min(.6, c.lift / 10)));
   ctx.globalAlpha = c.fade;
-  ctx.drawImage(im, q(c.x - im.mid + jit), q(c.y - im.foot - 1 - Math.round(c.lift)));
+  if (c.kind === 'rbtl') {                          // seen from above, it turns to face the way it goes
+    const turn = {up: 0, right: 1, down: 2, left: 3}[c.face || 'down'];
+    ctx.save();
+    ctx.translate(q(c.x), q(c.y - 7 - Math.round(c.lift)));
+    ctx.rotate(turn * Math.PI / 2);
+    ctx.drawImage(im, -7, -8);
+    ctx.restore();
+  } else ctx.drawImage(im, q(c.x - im.mid + jit), q(c.y - im.foot - 1 - Math.round(c.lift)));
   ctx.globalAlpha = 1;
 }
 function glFx(dt) {
@@ -591,6 +708,24 @@ FX.squish = (o = {}) => {
 FX.wobble = (o = {}) => {
   const {pan, k} = spotOf(o), t = SND.now();
   SND.tone({t, f: 190, f2: 260, glide: .5, a: .06, hold: .2, d: .25, peak: .042 * k, pan, lp: 900, vib: .06, vibHz: 7});
+};
+// a dust bunny crouches: a soft double thump of its back feet
+FX.thump = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  for (const [dt, kk] of [[0, 1], [.13, .8]]) {
+    SND.tone({t: t + dt, f: 150, f2: 85, glide: .06, d: .08, peak: .07 * k * kk, pan});
+    SND.hiss({kind: 'pink', t: t + dt, type: 'lowpass', f: 600, d: .05, peak: .03 * k * kk, pan});
+  }
+};
+// a rail beetle rattles its shell: a quick tick-tick-tick, like a cart on old rails
+FX.rattle = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  for (let i = 0; i < 5; i++) SND.tone({t: t + i * .055, f: rr(1500, 1700), f2: rr(1100, 1300), glide: .02, type: 'triangle', d: .025, peak: .028 * k, pan, lp: 3200});
+};
+// and runs: a skittering patter that fades off
+FX.skitter = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  for (let i = 0; i < 8; i++) SND.tone({t: t + i * .045, f: rr(900, 1150), d: .02, type: 'triangle', peak: .022 * k * (1 - i / 9), pan, lp: 2600});
 };
 // a mite springs: a little boing
 FX.hop = (o = {}) => {

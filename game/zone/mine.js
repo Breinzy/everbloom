@@ -739,7 +739,7 @@ function mineTap(x, y) {
   }
   // the landing's lantern, bench and lift
   for (const t of m.things) {
-    const [w, h] = t.id === 'lift' ? [30, 30] : t.id === 'bench' ? [28, 12] : [10, 22];
+    const [w, h] = t.id === 'lift' ? [30, 30] : t.id === 'bench' ? [28, 12] : [MN_PROPS[t.id].width, MN_PROPS[t.id].height];
     if (Math.abs(x - t.x) < w / 2 + 3 && y > t.base - h - 3 && y < t.base + 5) { mnThing(t); return true; }
   }
   // the ladder down, once it's found
