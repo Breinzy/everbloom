@@ -35,7 +35,7 @@ GW, GH = math.ceil(W / CELL), math.ceil(H / CELL)
 
 # the friends a habitat calls, in the order they come
 CALLS = {"glade": ["cottontail", "hoglet"], "pond": ["duckling", "capybara"], "pups": ["corgi", "dalmatian", "beagle", "husky", "shiba", "golden"],
-         "paddock": ["alpaca", "kid"], "frost": ["seal", "penguin"], "sunny": ["sloth"]}
+         "paddock": ["alpaca", "kid"], "frost": ["seal", "penguin"], "sunny": ["sloth"], "grotto": []}
 NEWCOMERS = [w for k in HB.KINDS for w in CALLS[k]]
 MOODS = ("open", "closed", "teary", "joy")
 

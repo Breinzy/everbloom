@@ -27,9 +27,14 @@ const HAB = {
   paddock: {name: 'Paddock', line: 'A rail fence round sweet grass, hay, a shelter and a trough.'},
   frost: {name: 'Frost pool', line: 'Snow that never melts, an icy pool and an igloo. A snow charm from Hazel\'s book keeps it cold.'},
   sunny: {name: 'Sunny grove', line: 'Warm sand, palms and a hammock. A sun charm from Hazel\'s book keeps it summer all year.'},
+  grotto: {name: 'Grotto', line: 'A mossy rock garden with a cool, dark hollow and a dripping pool. For friends from the mine.'},
 };
 const HAB_KINDS = Object.keys(HAB);
-const ROOM = {glade: 3, pond: 2, pups: 4, paddock: 3, frost: 2, sunny: 1};     // homes in one habitat
+const ROOM = {glade: 3, pond: 2, pups: 4, paddock: 3, frost: 2, sunny: 1, grotto: 0};     // homes in one habitat, for newcomers
+// the friends from the mine (minefriends.js), and the habitat each would love: each has its
+// own place in that habitat's art, apart from the newcomers'. Till it has one, it waits in the cabin.
+const MINE_HAB = {batpup: 'grotto', mole: 'grotto', axolotl: 'pond', tortoise: 'sunny', snowleopard: 'frost'};
+const mineFriends = () => Object.keys(MINE_HAB).filter(k => save.rescued.includes(k));
 const LADDER = [[4, 100], [10, 250], [18, 500], [26, 750], [35, 1000], [45, 1500], [55, 2000], [65, 2500]];   // hearts, coins
 const TRUST = [2, 5, 9, 14, 20];                                              // care for each heart
 const WOOD = 20;
@@ -190,7 +195,7 @@ const friendName = k => (ANIMALS[k] || NC[k]).name;
 const friendIcon = k => ANIMALS[k] ? ANIMALS[k].icon : 'a_' + k;
 const ncHome = w => save.nc[w] && save.nc[w].stage === 'home';
 // who lives at the ranch: the woodland friends rescued, and newcomers won over
-const ranchFriends = () => ['fox', 'bunny', 'hedgehog', 'fawn', 'owl', 'redpanda', 'otter'].filter(k => save.rescued.includes(k)).concat(save.ncOrder.filter(ncHome));
+const ranchFriends = () => ['fox', 'bunny', 'hedgehog', 'fawn', 'owl', 'redpanda', 'otter'].filter(k => save.rescued.includes(k)).concat(save.ncOrder.filter(ncHome), mineFriends());
 const trustOf = k => save.trust[k] || (save.trust[k] = {pts: 0});
 const heartsOfTrust = pts => TRUST.filter(t => pts >= t).length;
 const totalHearts = () => ranchFriends().reduce((a, k) => a + heartsOfTrust(trustOf(k).pts), 0);
@@ -271,7 +276,7 @@ function slotOf(w) {
     if (save.habitats[k] !== kind) continue;
     const L = LAYERS[kind];
     if (!L || !L.data) return null;
-    const slots = L.data.patches[k].slots;
+    const slots = L.data.patches[k].slots.filter(s => !MINE_HAB[s.who]);
     if (i < n + slots.length) return Object.assign({patch: k}, slots[i - n]);
     n += slots.length;
   }
@@ -515,10 +520,11 @@ function meetNewcomer(w) {
 // ------------------------------------------------------------------ the picker
 function openPicker(k) {
   const [, cost] = nextStep(), built = builtKinds();
-  const cards = HAB_KINDS.map(kind => {
-    const home = save.ncOrder.filter(w => NC[w].kind === kind).map(w => img(friendIcon(w), .38)).join('');
+  const mine = kind => mineFriends().filter(m => MINE_HAB[m] === kind);
+  const cards = HAB_KINDS.filter(kind => kind !== 'grotto' || mine(kind).length).map(kind => {     // the grotto, once someone from the mine needs it
+    const home = save.ncOrder.filter(w => NC[w].kind === kind).concat(mine(kind)).map(w => img(friendIcon(w), .38)).join('');
     const seen = CALLS[kind].filter(w => save.glimpsed[w] && !save.nc[w]).map(w => img(friendIcon(w), .38, 'sil')).join('');
-    const full = built.has(kind) && CALLS[kind].every(w => save.nc[w]);
+    const full = built.has(kind) && CALLS[kind].every(w => save.nc[w]) && Object.keys(MINE_HAB).every(m => MINE_HAB[m] !== kind || save.rescued.includes(m));
     const foot = home || seen ? `<span class="who">${home}${seen}</span>` : '';
     return `<button class="hab" data-hab="${kind}"><img src="icons/hab_${kind}.png" alt="" width="149" height="123">` +
       `<b>${HAB[kind].name}</b><small>${HAB[kind].line}</small>${foot}${full ? '<small class="full">Everyone who loves it lives here now.</small>' : ''}</button>`;
@@ -551,7 +557,7 @@ function orderClearing(k, kind) {
 const TRUST_LINES = ['Still a little shy with you.', 'Happy to see you.', 'Comes running when it sees you.', 'Thinks you\'re wonderful.',
                      'Adores you.', 'Would follow you anywhere.'];
 let perkLine = (k, n) => '';            // what a new heart brings (gifts.js)
-const isFood = item => { const I = ITEMS[item]; return I && (['harvest', 'dish', 'lure'].includes(I.kind) || item === 'berries' || item === 'honey' || FOOD_FISH.includes(item)); };
+const isFood = item => { const I = ITEMS[item]; return I && (['harvest', 'dish', 'lure'].includes(I.kind) || ['berries', 'honey', 'apple', 'pear', 'plum', 'peach'].includes(item) || FOOD_FISH.includes(item)); };
 const favOf = k => (CARE[k] || NC[k]).fav;
 const loves = (k, item) => favOf(k).includes(item) || (favOf(k).includes('anyfish') && FOOD_FISH.includes(item));
 function takeFood(item, n) {
@@ -581,7 +587,7 @@ function openCare(k) {
     `<h4>Something to eat</h4>` +
     (fed ? '<p class="lede">Full and happy. Come back tomorrow for another meal.</p>' :
      foods.length ? `<p class="lede">Each friend has favourites. Find them and its trust grows faster.</p><div class="picks">${rows}</div>` :
-     '<p class="lede">Nothing in your bag to eat. Crops, berries, honey, fish and dishes all work.</p>'));
+     '<p class="lede">Nothing in your bag to eat. Crops, fruit, berries, honey, fish and dishes all work.</p>'));
   const body = $('#sheet-body');
   const pet = body.querySelector('[data-pet]');
   if (pet) pet.addEventListener('click', () => care(k, 'pet'));

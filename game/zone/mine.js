@@ -203,8 +203,16 @@ const MN_LANDING = [
   '################',
 ];
 
+// A lost friend's den (minefriends.js): a floor laid by hand, like a landing, with
+// no critters and the ladder already open, in place of the usual cave until she's
+// won that friend round. Each den: {floor, plan (rows, as the landing's), mark(ch, i, x, y, things)}.
+const MN_DEN = {};
+const mnDen = n => { if (!save || !save.rescued) return null; for (const k in MN_DEN) if (MN_DEN[k].floor === n && !save.rescued.includes(k)) return k; return null; };
+// how bright her lantern burns: 1, or turned down low for a shy friend (minefriends.js)
+const MN_LAMP = {k: 1, to: 1};
+
 function mnBuild(n, seed) {
-  const R = mnRandom(seed), depth = mnDepth(n), round = mnRound(n), landing = mnLanding(n);
+  const R = mnRandom(seed), depth = mnDepth(n), round = mnRound(n), landing = mnLanding(n), den = landing ? null : mnDen(n);
   const pick = mineS().pick || 0;
   let TW, TH, tiles, rope, ladderAt = -1, things = [];
   const rocks = new Map();
@@ -232,11 +240,12 @@ function mnBuild(n, seed) {
     const hp = hpOf(kind === 'stone' ? size - 1 : kind === 'ore' ? 1 : 2);
     rocks.set(i, {i, tx, ty, kind, item, tier, hp, max: hp, look, size, shake: -9, ladder: false});
   };
-  if (landing) {
-    TW = MN_LANDING[0].length; TH = MN_LANDING.length;
+  if (landing || den) {
+    const plan = landing ? MN_LANDING : MN_DEN[den].plan;
+    TW = plan[0].length; TH = plan.length;
     tiles = new Uint8Array(TW * TH);
-    MN_LANDING.forEach((row, y) => {
-      if (row.length !== TW) throw new Error(`landing row ${y} is ${row.length} wide`);
+    plan.forEach((row, y) => {
+      if (row.length !== TW) throw new Error(`${landing ? 'landing' : den} row ${y} is ${row.length} wide`);
       [...row].forEach((ch, x) => {
         const i = y * TW + x;
         tiles[i] = ch === '#' ? MN_WALL : ch === '>' ? MN_HOLE : MN_FLOOR;
@@ -246,6 +255,7 @@ function mnBuild(n, seed) {
         if (ch === 'L') things.push({id: 'lantern', tiles: [i], x: x * MN_T + 8, base: y * MN_T + 15});
         if (ch === 'B' && row[x - 1] !== 'B') things.push({id: 'bench', tiles: [i, i + 1], x: x * MN_T + 16, base: y * MN_T + 14});
         if (ch === 'U' && row[x - 1] !== 'U') things.push({id: 'lift', tiles: [i, i + 1], x: x * MN_T + 16, base: y * MN_T + 14});
+        if (den && MN_DEN[den].mark) MN_DEN[den].mark(ch, i, x, y, things);
       });
     });
   } else {
@@ -308,8 +318,9 @@ function mnBuild(n, seed) {
   const lx = ladderAt % TW, ly = Math.floor(ladderAt / TW);
   let around = 0;
   for (const r of rocks.values()) if (!r.ladder && Math.abs(r.tx - lx) <= 2 && Math.abs(r.ty - ly) <= 2) around++;
-  return {n, seed, depth, round, landing, TW, TH, tiles, rocks, rope, ladderAt, things, around, aroundLeft: around, broke: 0,
-          hint: landing, open: landing, sniffed: false};
+  const plan = landing || !!den;                  // laid by hand: no random features, no critters, the ladder open
+  return {n, seed, depth, round, landing, den, plan, TW, TH, tiles, rocks, rope, ladderAt, things, around, aroundLeft: around, broke: 0,
+          hint: plan, open: plan, sniffed: false};
 }
 
 // ------------------------------------------------------------------ the rocks
@@ -1070,11 +1081,16 @@ function caveSky() {
   const lx = witch.x, ly = witch.y - 14, mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
   ctx.save();
   ctx.globalCompositeOperation = 'multiply';
-  const dark = mix(D.dark, [20, 16, 26], deep * .3), r1 = 46 - m.depth * 2 - deep * 4, r2 = 170 - m.depth * 10 - deep * 15;
+  const lamp = .38 + .62 * MN_LAMP.k;                                             // turned down, it lights a smaller circle
+  const dark = mix(D.dark, [20, 16, 26], deep * .3), r1 = (46 - m.depth * 2 - deep * 4) * lamp, r2 = (170 - m.depth * 10 - deep * 15) * lamp;
   const g = ctx.createRadialGradient(lx, ly, r1, lx, ly, r2);
   g.addColorStop(0, `rgb(${D.tint})`); g.addColorStop(.55, `rgb(${mix(D.tint, dark, .55)})`); g.addColorStop(1, `rgb(${dark})`);
   ctx.fillStyle = g;
   ctx.fillRect(cam.x - 2, cam.y - 2, VW + 4, VH + 4);
+  if (MN_LAMP.k < .999) {                                                          // and the whole cave goes dimmer
+    const v = Math.round(255 * (1 - (1 - MN_LAMP.k) * .42));
+    ctx.fillStyle = `rgb(${v},${v},${v + 6})`; ctx.fillRect(cam.x - 2, cam.y - 2, VW + 4, VH + 4);
+  }
   ctx.globalCompositeOperation = 'lighter';
   const glow = (x, y, r, a, col) => {
     if (!inView(x, y, r)) return;
@@ -1083,7 +1099,7 @@ function caveSky() {
     ctx.fillStyle = gg; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
   const flick = .94 + .06 * Math.sin(G.t * 8.3) * Math.sin(G.t * 3.1);
-  glow(lx, ly, 52, .09 * flick, '255,214,150');                                  // her own little light
+  glow(lx, ly, 52 * lamp, .09 * flick * MN_LAMP.k, '255,214,150');               // her own little light
   const [rx, ry] = mnCentre(m, m.rope);
   glow(rx, ry - 6, 30, .26, '226,238,255');                                       // the daylight down the shaft
   for (const th of m.things) if (th.id === 'lantern') glow(th.x, th.base - 16, 54, .42 * flick, '255,188,104');

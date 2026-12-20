@@ -392,7 +392,7 @@ const GL_SPORE = ['#b08ad8', '#8d66bb', '#d6b8f2', '#6e4a9c'];
 function glSpawn(m) {
   m.crits = []; m.slime = []; GL.fx = []; GL.foe = null; GL.want = 0; GL.sweep = null; GL.knock = null;
   GL.chillUntil = 0;
-  if (m.landing || m.depth > 4) return;
+  if (m.plan || m.depth > 4) return;
   const R = mnRandom((m.seed ^ 0x5eed) >>> 0), {TW, tiles, rocks} = m;
   const dist = mnSteps(tiles, TW, m.rope + TW), things = new Set(m.things.flatMap(t => t.tiles));
   const open = [];

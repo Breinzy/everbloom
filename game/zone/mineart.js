@@ -1401,7 +1401,7 @@ function maTracks(m) {
   runs.forEach(r => r.score = r.len + R() * 3);
   runs.sort((p, q) => q.score - p.score);
   m.tracks = [];
-  const want = m.landing ? 1 : R() < .3 ? 1 : 2;
+  const want = m.plan ? 1 : R() < .3 ? 1 : 2;
   for (const dir of R() < .7 ? ['h', 'v'] : ['v', 'h']) {
     if (m.tracks.length >= want) break;
     for (const r of runs) {
@@ -1414,7 +1414,7 @@ function maTracks(m) {
       break;
     }
   }
-  if (m.landing) return;
+  if (m.plan) return;
   // an old cart on some of them
   const spawn = m.rope + TW, rx = m.rope % TW, ry = Math.floor(m.rope / TW), carts = new Set();
   const whole = () => {
@@ -1481,7 +1481,7 @@ function maPlacer(m, salt) {
 }
 function maCaves(m) {
   m.pools = [];
-  if (m.landing) return;
+  if (m.plan) return;
   const P = maPlacer(m, 0xc415);
   if (!P) return;
   const {R, tryPut} = P;
@@ -1510,7 +1510,7 @@ function maCaves(m) {
 const MA_VENT_TOP = [10, 12];                            // how far above its foot a vent's crater is, small and big
 function maEmber(m) {
   m.springs = []; m.vents = [];
-  if (m.landing) return;
+  if (m.plan) return;
   const P = maPlacer(m, 0xe3b1);
   if (!P) return;
   const {R, ok, block, tryPut} = P, {TW} = m;
@@ -1533,7 +1533,7 @@ function maEmber(m) {
 // little heap of it underneath (she can pat one into a snow pup). Walk-over, so no tiles.
 function maFrost(m) {
   m.sifts = [];
-  if (m.landing) return;
+  if (m.plan) return;
   const P = maPlacer(m, 0xf205);
   if (!P) return;
   const {R, tryPut} = P;

@@ -1,5 +1,5 @@
 """Habitats: what a patch of woods becomes once she clears it. She picks one
-of six for each patch, for whichever friends she'd like more of, and the
+of seven for each patch, for whichever friends she'd like more of, and the
 same kind can be picked twice:
 
     glade    woodland friends: fox kit, bunny, hedgehog, owl, red panda, fawn
@@ -8,6 +8,8 @@ same kind can be picked twice:
     paddock  lamb, alpaca cria, goat kid
     frost    seal pup, penguin chick: a snow charm keeps it cold
     sunny    sloth, fennec kit: a sun charm keeps it warm
+    grotto   the bat pup and the mole from the mine: a mossy rock garden with a
+             cool, dark hollow and a dripping pool (once the bat pup is home)
 
     Region(box, face, seed, map_w, edge_y)   the open shape inside a cleared patch
     paint(kind, ground, props, region, seed) paints one habitat into a map:
@@ -28,12 +30,14 @@ from world import fox as FX, homestead as HS, town as T
 from world.paint import rgba, mix, shade
 
 Sprite, Roof = T.Sprite, T.Roof
-KINDS = ["glade", "pond", "pups", "paddock", "frost", "sunny"]
+KINDS = ["glade", "pond", "pups", "paddock", "frost", "sunny", "grotto"]
 NAMES = {"glade": "Woodland glade", "pond": "Lily pond", "pups": "Pup yard", "paddock": "Paddock",
-         "frost": "Frost pool", "sunny": "Sunny grove"}
+         "frost": "Frost pool", "sunny": "Sunny grove", "grotto": "Grotto"}
 WHO = {"glade": ["cottontail", "hoglet"], "pond": ["duckling", "capybara"],
        "pups": ["corgi", "dalmatian", "beagle", "husky", "shiba", "golden"], "paddock": ["alpaca", "kid"],
-       "frost": ["seal", "penguin"], "sunny": ["sloth"]}
+       "frost": ["seal", "penguin"], "sunny": ["sloth"], "grotto": []}
+# the friends from the mine (minefriends.py): each has its own spot in the habitat it loves
+MINE = {"batpup": "grotto", "mole": "grotto", "axolotl": "pond", "tortoise": "sunny", "snowleopard": "frost"}
 
 SNOW = RG.SNOW
 SAND = SH.SAND
@@ -483,7 +487,10 @@ def put(props, img, x, base, ground=None, sh=None):
 def animal(name, mood="open"):
     """A friend's sprite, tagged with who it is so a map export can lift it
     out and put the friend there only once it lives here."""
-    if name in NF.BREEDS:
+    if name in MINE:
+        from world import minefriends as MF
+        img = MF.slot_sprite(name)
+    elif name in NF.BREEDS:
         img = render(NF.pup(name, mood), NF.pup_pal(name))
     elif name == "duckling":
         img = M.duck("duckling", 1)
@@ -562,6 +569,8 @@ def frost(ground, props, reg, rnd):
     put(props, flip(animal("seal"), reg), px - prx * .35, py + pry + 8)
     x, b = reg.at(-.2, -.2)
     put(props, animal("penguin"), x + 18 * reg.face, b + 2)
+    x, b = reg.at(-.6, .2)
+    put(props, flip(animal("snowleopard"), reg), x, b)              # the snow leopard cub from the mine
     return water
 
 
@@ -605,6 +614,7 @@ def pond(ground, props, reg, rnd):
     put(props, F.tree(820 + reg.seed, size=.96), x, b, ground, 14)
     put(props, duck_house(), px - prx * .3 * reg.face, py + pry * .3)
     put(props, flip(animal("duckling"), reg), px + .32 * prx * reg.face, py - .12 * pry)   # the pond waits for its duckling
+    put(props, flip(animal("axolotl"), reg), px + .02 * prx * reg.face, py + .62 * pry)    # and the axolotl from the mine
     sx, sy = reg.at(.5, .7)
     warm_spring(ground, sx, sy, 15, 8)
     for i, (dx, dy) in enumerate(((-15, -3), (14, -4), (-17, 4), (16, 4), (0, -9))):
@@ -728,6 +738,8 @@ def sunny(ground, props, reg, rnd):
         put(props, SH.beach_grass(i + 30 + reg.seed), x, b)
     x, b = reg.at(.3, .32)
     put(props, burrow(), x, b, ground, 12)
+    x, b = reg.at(.08, .44)
+    put(props, flip(animal("tortoise"), reg), x, b)                 # the tortoise hatchling from the mine, basking
     x, b = reg.at(.82, .3)
     put(props, charm("sunny"), x, b, ground, 4)
     for i, (u, v) in enumerate(((.5, -.45), (-.1, .45))):
@@ -772,8 +784,202 @@ def glade(ground, props, reg, rnd):
         x, b = reg.at(u, v)
         put(props, flip(animal(name), reg), x, b)
 
+# ------------------------------------------------------------------ the grotto
+# Cool grey-green stone, darker and mossier than the ridge's granite.
+GSTONE = {(206, 208, 216): (172, 184, 178), (170, 172, 186): (138, 152, 150), (136, 138, 156): (108, 120, 126),
+          (104, 106, 128): (82, 92, 106), (62, 62, 84): (44, 50, 64)}
+HOLLOW = [(22, 20, 32), (34, 30, 46), (50, 44, 62)]
+EARTH = [(152, 112, 80), (124, 88, 64), (96, 66, 52), (70, 48, 42)]
 
-PAINT = {"glade": glade, "pond": pond, "pups": pups, "paddock": paddock, "frost": frost, "sunny": sunny}
+
+def recolour(img, table):
+    img = img.copy()
+    p = img.load()
+    for y in range(img.height):
+        for x in range(img.width):
+            r, g, b, a = p[x, y]
+            if a and (r, g, b) in table:
+                p[x, y] = rgba(table[(r, g, b)])
+    return img
+
+
+def grotto_rock():
+    """The grotto: a mossy heap of boulders round a cool, dark hollow, roots
+    hanging over its mouth. info["hang"]: the top middle of the hollow, where
+    the bat pup hooks its toes."""
+    W, H = 78, 58
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    stone = lambda seed, w, h, moss=True: recolour(RG.rock(seed, w, h, moss=moss), GSTONE)
+    for seed, x, y, w, h, moss in ((1, 4, 6, 36, 28, True), (2, 36, 0, 40, 32, True), (3, 20, 2, 34, 22, True)):
+        img.alpha_composite(stone(5200 + seed, w, h, moss), (x, y))
+    # the hollow: a tall round-topped mouth, dark all the way in, a little lighter at its floor
+    hx0, hx1, top, base = 25, 53, 24, H - 1
+    cx, r = (hx0 + hx1) / 2, (hx1 - hx0) / 2
+    p = img.load()
+    mouth = {(x, y) for y in range(top, base + 1) for x in range(hx0, hx1 + 1)
+             if y >= top + r or (x + .5 - cx) ** 2 + (y + .5 - top - r) ** 2 <= r * r}
+    for (x, y) in mouth:
+        edge = any((x + a, y + b) not in mouth for a, b in ((1, 0), (-1, 0), (0, -1)))
+        k = (y - top) / (base - top)
+        c = (44, 50, 64) if edge else HOLLOW[0] if k < .55 else HOLLOW[1] if k < .85 else HOLLOW[2]
+        if not edge and abs(x + .5 - cx) > r - 3 and k < .9:           # the inside of the rim, in shadow
+            c = HOLLOW[1]
+        p[x, y] = rgba(c)
+    # the boulders either side of the mouth, and the lintel over it
+    for seed, x, y, w, h in ((4, 0, 26, 30, 32), (5, 48, 24, 30, 34)):
+        img.alpha_composite(stone(5200 + seed, w, h), (x, y))
+    lintel = stone(5206, 38, 16)
+    img.alpha_composite(lintel, (20, 14))
+    # roots and ivy trailing down over the top of the mouth
+    leaf = [(108, 164, 88), (78, 132, 76), (150, 196, 104)]
+    for i, (x, n) in enumerate(((27, 7), (31, 4), (46, 6), (50, 9))):
+        for k in range(n):
+            y = 27 + k
+            if 0 <= y < H and p[x, y][3]:
+                p[x, y] = rgba(leaf[(k + i) % 2] if k % 3 else leaf[2])
+        p[x + (1 if i % 2 else -1), 27 + n - 1] = rgba(leaf[0])
+    # moss along the boulders' tops and in the cracks low down
+    for x in range(W):
+        col = [y for y in range(H) if p[x, y][3] and p[x, y][:3] in (rgba(GSTONE[(206, 208, 216)])[:3], rgba(GSTONE[(170, 172, 186)])[:3])]
+        if col and (x * 7) % 5 < 3:
+            y = col[-1]
+            if y > 40 and p[x, y][3]:
+                p[x, y] = rgba(leaf[1])
+    info = {"hang": (int(cx), top + 3)}
+    return img, info
+
+
+def molehill(seed=0, w=13, h=7):
+    """A little dome of fresh dark earth, lit on top, crumbs round its foot."""
+    rnd = random.Random(seed)
+    s = Sprite(w + 4, h + 1)
+    cx = (w + 4) / 2
+    dome = lambda x, y: ((x + .5 - cx) / (w / 2)) ** 2 + ((y + .5 - h - .2) / h) ** 2 <= 1 and y <= h
+    s.part(dome, lambda x, y: EARTH[0] if y < h * .45 and x < cx + 1 else EARTH[1] if x < cx + 2 else EARTH[2], EARTH[3])
+    for i in range(3):                                   # clods
+        x, y = rnd.randint(int(cx - w / 3), int(cx + w / 4)), rnd.randint(2, h - 2)
+        if s.get(x, y)[3]:
+            s.put(x, y, EARTH[2]); s.put(x - 1, y - 1, EARTH[0])
+    for x in (0, 1, w + 2, w + 3):
+        if rnd.random() < .7:
+            s.put(x, h, EARTH[2])
+    return s.img
+
+
+def cairn(seed=0):
+    """Three flat stones stacked up: a rock garden's little tower."""
+    s = Image.new("RGBA", (14, 17), (0, 0, 0, 0))
+    for i, (w, h, y) in enumerate(((14, 7, 10), (11, 6, 5), (8, 5, 0))):
+        st = recolour(RG.rock(5300 + seed * 3 + i, w, h, moss=i == 2), GSTONE)
+        s.alpha_composite(st, ((14 - w) // 2 + (i == 1), y))
+    return s
+
+
+def drip_pool(ground, cx, cy, rx, ry):
+    """A small still pool, dark and cool, a mossy stone lip round it and a
+    ring where a drip just fell. Returns the water pixels."""
+    deep = [(196, 232, 236), (104, 168, 182), (68, 126, 148), (48, 92, 118)]
+    pts = {(x, y) for y in range(int(cy - ry) - 1, int(cy + ry) + 2) for x in range(int(cx - rx) - 1, int(cx + rx) + 2)
+           if ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1 + .08 * math.sin(x * .7)}
+    for (x, y) in pts:
+        q = ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2
+        c = deep[3] if (x, y - 1) not in pts or (x, y - 2) not in pts else deep[2] if q < .5 else deep[1]
+        F.px(ground, x, y, c)
+    for (x, y) in pts:
+        if (x, y - 1) not in pts:
+            F.px(ground, x, y - 1, (96, 104, 112)); F.px(ground, x, y - 2, (126, 150, 120))
+        if (x, y + 1) not in pts:
+            F.px(ground, x, y + 1, (140, 160, 150))
+    for a in range(16):                                # the ring
+        x, y = cx - 2 + math.cos(a / 16 * 2 * math.pi) * 4, cy + .5 + math.sin(a / 16 * 2 * math.pi) * 2
+        if (int(x), int(y)) in pts:
+            F.px(ground, int(x), int(y), deep[0] if a % 3 else deep[1])
+    return pts
+
+
+def grotto_col(ground, rnd):
+    """Moss over cool stone: the grass that's there, deeper and cooler, flecked."""
+    def col(x, y):
+        n = math.sin(x * .11 + y * .07) + math.sin(x * .05 - y * .12 + 1.3)
+        r, g, b, _ = ground.getpixel((x, y))
+        c = mix((r, g, b), (70, 124, 92), .34 if n > .2 else .24)
+        return mix(c, (170, 210, 140), .4) if (x * 13 + y * 7) % 29 == 0 else c
+    return col
+
+
+def flagstones(ground, reg, rnd, n):
+    """Flat stepping stones half sunk in the moss: lit along the top, a dark lip below."""
+    placed = []
+    for _ in range(n * 6):
+        if len(placed) >= n:
+            break
+        u, v = rnd.uniform(-.8, .85), rnd.uniform(-.1, .9)
+        cx, cy = reg.at(u, v)
+        rx, ry = rnd.uniform(3.5, 6), rnd.uniform(2.2, 3.4)
+        if any(abs(cx - a) < rx + b + 3 and abs(cy - c) < ry + d + 3 for a, c, b, d in placed) or reg.depth(cx, cy) < 10:
+            continue
+        placed.append((cx, cy, rx, ry))
+        pts = {(x, y) for y in range(int(cy - ry) - 1, int(cy + ry) + 2) for x in range(int(cx - rx) - 1, int(cx + rx) + 2)
+               if ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2 <= 1}
+        for (x, y) in pts:
+            c = (156, 166, 162)
+            if (x, y - 1) not in pts or ((x - 1, y) not in pts and y < cy):
+                c = (184, 194, 186)
+            if (x, y + 1) not in pts or ((x + 1, y) not in pts and y > cy - 1):
+                c = (112, 122, 124)
+            F.px(ground, x, y, c)
+        for x in range(int(cx - rx) + 1, int(cx + rx)):           # moss creeping onto the lower edge
+            if (x, int(cy + ry)) in pts and (x * 5) % 7 < 2:
+                F.px(ground, x, int(cy + ry), (96, 150, 98))
+
+
+def grotto(ground, props, reg, rnd):
+    fill(ground, reg, grotto_col(ground, rnd), edge=6)
+    flagstones(ground, reg, rnd, 11)
+    # the rock with its hollow, at the back, and the bat pup hanging just inside
+    x, b = reg.at(-.32, -.28)
+    rock, info = grotto_rock()
+    rock = flip(rock, reg) if reg.face < 0 else rock
+    put(props, rock, x, b, ground, 30)
+    hx = x - rock.width // 2 + (info["hang"][0] if reg.face > 0 else rock.width - 1 - info["hang"][0])
+    bat = animal("batpup")
+    bat.pose = "hang"
+    props.append((bat, int(hx - bat.width // 2), int(b - rock.height + 1 + info["hang"][1]), int(b - rock.height + 1 + info["hang"][1] + bat.height - 1)))
+    # ferns and glowcaps along its foot
+    for i, (dx, dy) in enumerate(((-36, 2), (35, 3), (-22, 6), (24, 7))):
+        put(props, F.big_fern(70 + i + reg.seed), x + dx * reg.face, b + dy)
+    for i, (dx, dy) in enumerate(((-30, 9), (31, 10))):
+        put(props, F.mushroom_cluster(80 + i, "blue"), x + dx * reg.face, b + dy)
+    # the dripping pool, with a mossy stone leaning over it
+    px_, py_ = reg.at(.3, .3)
+    water = drip_pool(ground, px_, py_, 15, 8)
+    put(props, recolour(RG.rock(5310, 20, 15, moss=True), GSTONE), px_ + 16 * reg.face, py_ - 6, ground, 9)
+    put(props, recolour(RG.rock(5311, 13, 10, moss=True), GSTONE), px_ - 17 * reg.face, py_ + 3, ground, 6)
+    for i, (dx, dy) in enumerate(((-8, -9), (6, 11))):
+        put(props, F.reeds(790 + i + reg.seed, 9, 12), px_ + dx * reg.face, py_ + dy)
+    # the molehills, on a patch of soft earth, and the mole by the middle one
+    mx, mb = reg.at(.52, -.42)
+    for i, (dx, dy) in enumerate(((-14, -3), (0, 4), (13, -6))):
+        put(props, molehill(i + reg.seed, 12 - i, 6 + (i == 1)), mx + dx * reg.face, mb + dy)
+    put(props, flip(animal("mole"), reg), mx + 1 * reg.face, mb + 9)
+    # a cairn or two, boulders, and a few trees at the back
+    for i, (u, v) in enumerate(((.05, -.75), (-.72, .42))):
+        x2, b2 = reg.at(u, v)
+        put(props, cairn(i + reg.seed), x2, b2, ground, 6)
+    for i, (u, v, w) in enumerate(((.7, .15, 18), (-.15, .72, 22), (.2, -.42, 14))):
+        x2, b2 = reg.at(u, v)
+        put(props, F.boulder(5400 + i + reg.seed, w, int(w * .7)), x2, b2, ground, w // 2)
+    for i, (u, v) in enumerate(((-.85, -.8), (.55, -.92), (-.9, .05), (.8, .75))):
+        x2, b2 = reg.at(u, v)
+        t = F.round_tree(940 + i + reg.seed, ramp=F.LEAF[1:] + [F.LEAF[3]], r=11) if i % 2 else F.tree(950 + i + reg.seed, size=.9)
+        put(props, t, x2, b2, ground, 12)
+    for i, (u, v) in enumerate(((-.5, .2), (.1, .5), (.45, .78), (-.2, -.62))):
+        x2, b2 = reg.at(u, v)
+        put(props, F.big_fern(60 + i + reg.seed), x2, b2)
+    return water
+
+
+PAINT = {"glade": glade, "pond": pond, "pups": pups, "paddock": paddock, "frost": frost, "sunny": sunny, "grotto": grotto}
 
 
 def paint(kind, ground, props, reg, seed=0):

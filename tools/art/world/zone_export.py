@@ -1040,6 +1040,9 @@ def main(out):
         save_icon("a_" + who, im, 3)
     for kind, im in RZ.thumbs().items():                           # each habitat, for the picker
         save_icon("hab_" + kind, im, 2)
+    from world import minefriends as MF
+    for n, im in MF.icons().items():                               # the friends from the mine, for the journal
+        save_icon(n, im, 3)
     from world import everbloom as EB
     for n in range(6):                                             # the Everbloom at every stage, for its story
         save_icon(f"eb_{n}", EB.stage(n), 2)
