@@ -36,7 +36,7 @@ const MN_DEPTHS = [
    floor: ['#7e7c8e', '#747285', '#8f8da0'], pebble: ['#a6a3b8', '#5f5c70'], accent: ['#a98fe0', '#dccbff'],
    wall: {top: '#2f2a40', alt: '#353047', rim: '#6c6488', face: '#544c6c', dark: '#433c58', lite: '#665e80'},
    rock: {k: '#2b2536', B: '#9692aa', b: '#77738c', d: '#5d5a71', L: '#bdb9d1', M: '#b49ae6'},
-   tint: [202, 200, 234], dark: [64, 58, 104], motes: ['#d8c8ff', '#b8f0ff']},
+   tint: [202, 200, 234], dark: [74, 66, 118], motes: ['#d8c8ff', '#b8f0ff']},
   {name: 'The Ember Deep', ore: 'gold', gem: 'fireopal',
    floor: ['#8c7672', '#816b67', '#9c8580'], pebble: ['#ad958e', '#6a5450'], accent: ['#d8703e', '#ffb070'],
    wall: {top: '#3a2426', alt: '#412a2b', rim: '#86584f', face: '#6c4642', dark: '#563735', lite: '#7e5550'},
@@ -425,7 +425,7 @@ const MN_STONES = [
    ['#33231f', '#c8957a', '#a3705a', '#845a4a', '#68463b'],
    ['#26232a', '#95919a', '#75717a', '#5d5a63', '#48464e']],
   [['#2b2238', '#cdbde6', '#a593c4', '#8371a3', '#675785'],
-   ['#1c2a2c', '#b0d6cf', '#84b3ab', '#66928b', '#4f746f'],
+   ['#1b2832', '#b3d6dc', '#86b0ba', '#678f9a', '#50707b'],
    ['#2f2a38', '#f4f2f7', '#d6d1df', '#b3adc0', '#938ca3']],
   [['#30201f', '#c5a79d', '#a08680', '#80665f', '#664f4a'],
    ['#1f1718', '#857472', '#625554', '#4e4344', '#3d3435'],
@@ -739,7 +739,7 @@ function mineTap(x, y) {
   }
   // the landing's lantern, bench and lift
   for (const t of m.things) {
-    const [w, h] = t.id === 'lift' ? [30, 30] : t.id === 'bench' ? [28, 12] : [MN_PROPS[t.id].width, MN_PROPS[t.id].height];
+    const [w, h] = t.hit || (t.id === 'lift' ? [30, 30] : t.id === 'bench' ? [28, 12] : [MN_PROPS[t.id].width, MN_PROPS[t.id].height]);
     if (Math.abs(x - t.x) < w / 2 + 3 && y > t.base - h - 3 && y < t.base + 5) { mnThing(t); return true; }
   }
   // the ladder down, once it's found
@@ -1014,6 +1014,7 @@ function mineItems(items, t) {
   const [rx, ry] = mnCentre(m, m.rope);
   items.push([ry + 6, () => ctx.drawImage(MN_PROPS.rope, q(rx - 3), q(ry + 8 - MN_PROPS.rope.height))]);
   for (const th of m.things) {
+    if (th.flat) continue;                          // painted into the ground (a pool), nothing to stand up
     const img = MN_PROPS[th.id];
     items.push([th.base, () => {
       footShadow(th.x, th.base, th.id === 'lantern' ? 4 : 13, 2, 0, .25);

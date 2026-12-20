@@ -294,7 +294,7 @@ function updateWitch(dt) {
   const was = witch.moving;
   if (!was && witch.path.length) startTrail();
   // top: the joystick's pace (stick.js); steered: it keeps her going, so no easing to a stop
-  const top = witch.top || (witch.run ? RUN : SPEED);
+  const top = (witch.top || (witch.run ? RUN : SPEED)) * (witch.slow || 1);    // slow: something sticky underfoot (gloom.js)
   witch.v = witch.path.length ? Math.min(top, (witch.v || 0) + ACCEL * dt, witch.steered ? top : Math.sqrt(2 * BRAKE * pathLeft(witch)) + 3) : 0;
   witch.moving = step(witch, dt, witch.v);
   if (!witch.path.length) witch.run = false;        // a run lasts till she gets there

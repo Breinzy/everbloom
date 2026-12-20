@@ -14,6 +14,10 @@
 // held up by timber frames, miners' lanterns gone cold on the beams (she can light
 // them again), rails along the long straight runs with old ore carts left on them,
 // and planks, coal dust and dropped tools on the floor.
+// The Crystal Caves (the third) glitter: walls of pale slate in columns, studded with
+// amethyst and ice-blue crystal clusters that glow in the dark; floors of hexagonal
+// column tops and crystal grit; still pools lit from underneath; and tall crystals
+// that ring like glass bells when she taps them (ring them all, and they sing).
 // The deeper depths use the same shapes in their greybox colours until they're drawn.
 // Also here: her pickaxe swing, and the ladder hole once it's open.
 // Loaded after gloom.js; shares the page's globals.
@@ -100,6 +104,18 @@ const MA_ART = [
     grass: ['#7f7c4c', '#9d9962', '#bcb682'],
     works: true,
   },
+  { // the Crystal Caves: blue-grey slate in columns, and crystals growing out of everything
+    floor: ['#38374a', '#444357', '#515065', '#5f5e74', '#72718a'],
+    top: ['#545174', '#322f48', '#28263c', '#1f1d30', '#171525'],
+    face: ['#aaa6c6', '#8e8aae', '#787498', '#656283', '#55526f', '#3c3954', '#2d2b41'],
+    // a crystal: outline, deep, mid, light, highlight, glint (amethyst, ice, rose)
+    ame: ['#2e1d52', '#563796', '#7f55c4', '#a986e6', '#dac7fb', '#fbf6ff'],
+    ice: ['#173848', '#2a6880', '#4199b0', '#78cbd8', '#c8f2f6', '#f6ffff'],
+    rose: ['#4a2140', '#8a4a7c', '#c178aa', '#e5a8cc', '#fbe0ee', '#fff8fc'],
+    pool: ['#132536', '#183a4e', '#1d5468', '#27768a', '#46a6b6', '#aee9f0'],
+    grass: ['#6f8a7a', '#8aa898', '#a9c6b6'],
+    crystal: true,
+  },
 ];
 function maArt(depth) {
   if (MA_ART[depth]) return MA_ART[depth];
@@ -153,6 +169,50 @@ const MA_BITS = {
   nails: ['n..', '.n.', '...', '..n'],
 };
 
+// ------------------------------------------------------------------ crystals
+// One crystal, pointing up from (bx, by): w wide inside its outline, h tall, leaning
+// `lean` pixels a row. set(x, y, k) paints it: k is 0 outline, 1 its dark right face,
+// 2 its middle, 3 its lit left face, 4 the light along its left edge, 5 a glint.
+function maPrism(set, bx, by, h, w, lean) {
+  const inside = new Map();
+  for (let r = 0; r < h; r++) {
+    const top = h - 1 - r, c = bx + Math.round(lean * r), y = by - r;
+    let a = c, b = c + w - 1;
+    const steps = w >= 5 ? [[2, 2], [2, 2], [1, 3], [1, 3]] : w === 4 ? [[2, 2], [1, 2]] : w === 3 ? [[1, 1], [1, 1]] : [[0, 1]];
+    const tipLen = Math.min(steps.length, Math.max(1, h - 2));
+    if (top < tipLen) { const st = steps[top === 0 ? 0 : steps.length - tipLen + top]; a = c + st[0]; b = c + st[1]; }
+    const mid = c + (w - 1) / 2;
+    for (let x = a; x <= b; x++) {
+      const k = x - c;
+      let v;
+      if (r === 0 && h > 3) v = k === 0 ? 2 : 1;
+      else if (top < tipLen) v = x <= mid ? 4 : 2;
+      else if (k === 0) v = top === tipLen && h >= 6 ? 5 : top < h * .55 ? 4 : 3;
+      else if (k === w - 1) v = 1;
+      else if (k === 1 && w >= 4) v = 3;
+      else v = 2;
+      inside.set(x + ',' + y, [x, y, v]);
+    }
+  }
+  const edge = new Map();
+  for (const [x, y] of inside.values()) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [-1, -1], [1, -1]]) {
+    const key = (x + dx) + ',' + (y + dy);
+    if (!inside.has(key) && y + dy <= by) edge.set(key, [x + dx, y + dy]);
+  }
+  for (const [x, y] of edge.values()) set(x, y, 0);
+  for (const [x, y, v] of inside.values()) set(x, y, v);
+}
+// A cluster of them: a tall one at the back, smaller ones leaning out either side
+// and sometimes a little one in front. v (0 to 1) picks the variation.
+function maCluster(set, bx, by, size, v) {
+  const wm = size >= 9 && v < .55 ? 4 : 3;
+  maPrism(set, bx - 1, by, size, wm, (v - .5) * .24);
+  if (size >= 5) maPrism(set, bx - 4, by + 1, Math.max(3, Math.round(size * (.45 + v * .2))), 3, -.36 - v * .1);
+  if (size >= 6) maPrism(set, bx + wm - 1, by + 1, Math.max(3, Math.round(size * (.75 - v * .2))), 3, .34 + v * .12);
+  if (size >= 9 && v > .45) maPrism(set, bx + 1, by + 2, Math.max(3, Math.round(size * .35)), 2, .1);
+}
+const MA_GLOW = {ame: '186,140,255', ice: '140,226,255', rose: '255,170,220'};
+
 // ------------------------------------------------------------------ the ground
 function mnGround(m) {
   const {TW, TH, tiles} = m, W = TW * MN_T, H = TH * MN_T, A = maArt(m.depth), s = m.seed % 100003;
@@ -164,11 +224,12 @@ function mnGround(m) {
   const g = c.getContext('2d'), img = g.createImageData(W, H), px = img.data;
   const put = (i, rgb) => { const j = i * 4; px[j] = rgb[0]; px[j + 1] = rgb[1]; px[j + 2] = rgb[2]; px[j + 3] = 255; };
   const isWall = (tx, ty) => tx < 0 || ty < 0 || tx >= TW || ty >= TH || tiles[ty * TW + tx] === MN_WALL;
-  m.glows = []; m.lamps = [];
+  m.glows = []; m.lamps = []; m.twinkles = [];
   const N = (sc, k) => maField(W, H, sc, s + k);
   const nWob = N(3, 1), nMoss = N(13, 21), nMoss2 = N(5, 22), nTop = N(7, 3), nBould = N(3, 44), nEarth = N(11, 11), nEarth2 = N(4, 12), nMossIn = N(2.5, 23);
-  const nCoal = A.works ? N(16, 61) : null, nCoal2 = A.works ? N(4, 62) : null;
+  const nCoal = A.works ? N(16, 61) : null, nCoal2 = A.works ? N(4, 62) : null, nHex = A.crystal ? N(19, 171) : null;
   const CD = A.works ? F.map(c => c.map((v, k) => v * .55 + C(A.coal[1])[k] * .45)) : null;     // floor with coal dust in it
+  const CX = A.crystal ? {ame: A.ame.map(C), ice: A.ice.map(C), rose: A.rose.map(C)} : null;
 
   // 1. which pixels are rock: the tiles, with their corners rounded off (outside
   // corners cut, inside corners filled), then a pixel's worth of lumps along the edges
@@ -228,6 +289,7 @@ function mnGround(m) {
     while (x < n) { const w = lo + Math.floor(R() * (hi - lo + 1)); for (let j = Math.max(0, x); j < Math.min(n, x + w); j++) { a[j] = x; b[j] = x + w; id[j] = k; } x += w; k++; } return {a, b, id}; };
   const R = mnRandom(s * 7 + 3), CO0 = runs(W + 80, 4, 8, R), CO1 = runs(W + 80, 5, 10, R);
   const CW0 = runs(W + 80, 8, 14, R), CW1 = runs(W + 80, 7, 12, R);      // the Old Workings' cut blocks, bigger and squarer
+  const CC = runs(W + 80, 5, 9, R);                                        // the Crystal Caves' slate columns
   const mossy = !!MO;
   const faceBelow = (x, y) => { for (let k = 1; k <= 3; k++) { const j = (y + k) * W + x; if (y + k < H && FY[j] >= 0) return true; } return false; };
   // where moss grows on the floor: soft cushions, mostly along the walls and into the corners
@@ -285,7 +347,22 @@ function mnGround(m) {
     if (S[i]) {                                                    // a face
       const fy = FY[i], fh = FH[i], row = Math.floor((FB[i] + 1) / MN_T), xx = x + Math.floor(mnHash(row, 7, s) * 64);
       let t;
-      if (fy === 0) t = 0;
+      if (A.crystal) {                                               // slate in columns, each lit down one side, their tops ragged
+        const u = xx - CC.a[xx], uw = CC.b[xx] - CC.a[xx], cid = CC.id[xx] * 13 + row * 7;
+        const drop = fh > 8 && mnHash(cid, 1, s + 17) < .3 ? 1 : 0, lit = u < Math.ceil(uw / 2);
+        const cleave = drop + 3 + Math.floor(mnHash(cid, 2, s + 18) * Math.max(1, fh - drop - 6)), cleft = mnHash(cid, 3, s + 19) < .3;
+        const band = (fy - drop) / Math.max(1, fh - drop);
+        if (fy < drop) t = -1;
+        else if (fy === fh - 1) t = 6;
+        else if (fy === drop) t = u === 0 ? 2 : lit ? 0 : 1;
+        else if (u === 0) t = 5;
+        else if (cleft && fy === cleave) t = 5;
+        else if (cleft && fy === cleave + 1) t = lit ? 1 : 2;
+        else if (u === 1) t = band < .5 ? 0 : 1;
+        else if (u === uw - 1 && uw > 3) t = band < .5 ? 3 : 4;
+        else t = lit ? (band < .3 ? 1 : band < .65 ? 2 : 3) : (band < .3 ? 3 : 4);
+        if (t > 0 && t < 5 && mnHash(x, y, s + 20) < .006) t = 0;              // a fleck of mica
+      } else if (fy === 0) t = 0;
       else if (fy === fh - 1) t = 6;
       else if (A.works) {                                            // cut blocks, laid in two courses, with pick marks
         const split = fh < 8 ? 99 : Math.max(4, Math.min(fh - 4, Math.round(fh * .5)));
@@ -311,7 +388,7 @@ function mnGround(m) {
         else if (fy === last || u === uw - 1) t = lit[2];
         else t = mnHash(x, y, s + 9) < .07 ? lit[mnHash(x, y, s + 10) < .5 ? 0 : 2] : lit[1];
       }
-      let col = FC[t];
+      let col = t < 0 ? T[1] : FC[t];
       if (mossy) {                                                 // moss over the lip, hanging down in strands
         const n = maNoise(xx, row * 16, 2.2, s + 12), lipMoss = maNoise(xx, row, 5, s + 13) > .32;
         const L = n > .5 ? Math.min(Math.floor(fh * .6), Math.floor((n - .5) * 16)) : 0;
@@ -337,6 +414,29 @@ function mnGround(m) {
       put(i, MO[Math.max(0, mb - drop)]);
       continue;
     }
+    if (A.crystal) {                                               // smooth slate, and in places the flat tops of old columns, set like tiles
+      const hv = nHex(x, y);
+      if (hv > .6 || (hv > .56 && (hv - .56) / .04 > maBayer(x, y))) {
+        const cs = 9, rh = 8, ry = Math.round(y / rh);
+        let d1 = 99, d2 = 99, cx = 0, cy = 0, cid = 0;
+        for (let r = ry - 1; r <= ry + 1; r++) {
+          const off = (r & 1) * cs / 2, rx = Math.round((x - off) / cs);
+          for (let c = rx - 1; c <= rx + 1; c++) {
+            const ax = c * cs + off + (mnHash(c, r, s + 172) - .5) * 1.6, ay = r * rh + (mnHash(c, r, s + 173) - .5) * 1.6;
+            const dd = Math.hypot(x + .5 - ax, (y + .5 - ay) * 1.12);
+            if (dd < d1) { d2 = d1; d1 = dd; cx = ax; cy = ay; cid = c * 977 + r; } else if (dd < d2) d2 = dd;
+          }
+        }
+        const rel = (x + .5 - cx) + (y + .5 - cy), hc = mnHash(cid, 5, s + 174);
+        let tb = hc < .62 ? 3 : hc < .9 ? 2 : 4;
+        if (d2 - d1 < 1) tb = 1;
+        else if (d2 - d1 < 2.2 && rel < -2.2) tb = Math.min(4, tb + 1);
+        else if (d2 - d1 < 2.2 && rel > 2.2) tb = tb - 1;
+        put(i, F[Math.max(0, tb - drop)]);
+        continue;
+      }
+      b = 2 + maBand(nEarth(x, y), [.5], x, y, .08);
+    }
     if (A.works) {                                                 // dusty, gritty, with drifts of coal dust
       const cv = nCoal(x, y) * .75 + nCoal2(x, y) * .25;
       const g2 = mnHash(x, y, s + 13);
@@ -346,6 +446,7 @@ function mnGround(m) {
     }
     if (mnHash(x, y, s + 13) < .014) b = mnHash(x, y, s + 14) < .6 ? 4 : 1;     // a speck of grit
     put(i, F[Math.max(0, b - drop)]);
+    if (A.crystal && b >= 2 && drop === 0 && mnHash(x, y, s + 15) < .0015) put(i, CX[mnHash(x, y, s + 16) < .7 ? 'ame' : 'ice'][3]);   // a grain of crystal
   }
 
   // 5. the pieces on top: a stamp only lands on floor (or where it's told it may)
@@ -585,6 +686,89 @@ function mnGround(m) {
           a = -1;
         }
       }
+    }
+  } else if (A.crystal) {
+    // which crystal: mostly amethyst, some ice-blue, now and then rose
+    const kindOf = v => v < .62 ? 'ame' : v < .9 ? 'ice' : 'rose';
+    const painter = (kind, ok) => (x, y, k) => { if (x >= 0 && y >= 0 && x < W && y < H && ok(x, y)) put(y * W + x, CX[kind][k]); };
+    const any = () => true;
+    const faceTop = x => { for (let y = 0; y < H; y++) if (FY[y * W + x] === 0) return y; return -1; };
+    // fine veins of amethyst through the floor, like cracks filled with light
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (isWall(tx, ty) || mnHash(tx, ty, s + 131) > .045) continue;
+      let x = tx * MN_T + 1 + Math.floor(mnHash(tx, ty, s + 132) * 6), y = ty * MN_T + 3 + Math.floor(mnHash(tx, ty, s + 133) * 8);
+      const P = CX[kindOf(mnHash(tx, ty, s + 134))], len = 8 + Math.floor(mnHash(tx, ty, s + 135) * 9), dir = mnHash(tx, ty, s + 136) < .5 ? 1 : -1;
+      for (let k = 0; k < len; k++) {
+        if (floorAt(x, y)) put(y * W + x, k % 4 === 1 ? P[3] : P[1]);
+        if (floorAt(x, y + 1) && k % 2 === 0) put((y + 1) * W + x, F[0]);
+        x += 1; if (mnHash(x, y, s + 137) < .4) y += dir;
+      }
+    }
+    // shards and grains out on the floor
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (isWall(tx, ty)) continue;
+      const h = mnHash(tx, ty, s + 141), x0 = tx * MN_T + 3 + Math.floor(mnHash(tx, ty, s + 142) * 10), y0 = ty * MN_T + 6 + Math.floor(mnHash(tx, ty, s + 143) * 8);
+      if (h < .045) maCluster(painter(kindOf(mnHash(tx, ty, s + 144)), floorAt), x0, y0, 4 + Math.floor(mnHash(tx, ty, s + 145) * 3), mnHash(tx, ty, s + 146));
+      else if (h < .08) maPrism(painter(kindOf(mnHash(tx, ty, s + 144)), floorAt), x0, y0, 4, 3, mnHash(tx, ty, s + 146) < .5 ? -.25 : .25);
+      if (h < .08) m.twinkles.push([x0 + 1, y0 - 3, mnHash(tx, ty, s + 147), 'ame']);
+      else if (h < .3) m.twinkles.push([tx * MN_T + 2 + Math.floor(mnHash(tx, ty, s + 148) * 12), ty * MN_T + 2 + Math.floor(mnHash(tx, ty, s + 149) * 12), mnHash(tx, ty, s + 150), 'dust']);
+    }
+    // the pools, lit from underneath: a wet rim, the far bank's shadow on the water,
+    // light welling up in the middle, a ripple or two, crystals on the bottom
+    const Pl = A.pool.map(C);
+    for (const p of m.pools || []) {
+      const x0 = p.tx * MN_T, y0 = p.ty * MN_T, pw = p.w * MN_T, ph = p.h * MN_T;
+      const cx = x0 + pw / 2, cy = y0 + ph / 2 + .5, rx = pw / 2 - 1.5, ry = ph / 2 - 2;
+      const inPool = (x, y) => Math.abs((x + .5 - cx) / rx) ** 2.6 + Math.abs((y + .5 - cy) / ry) ** 2.6 + (maNoise(x, y, 3, s + 181) - .5) * .22;
+      for (let y = y0 - 2; y < y0 + ph + 2; y++) for (let x = x0 - 2; x < x0 + pw + 2; x++) {
+        if (!floorAt(x, y)) continue;
+        const e = inPool(x, y), i = y * W + x;
+        if (e > 1.32) continue;
+        if (e > 1) { put(i, y < cy ? (e < 1.14 ? F[0] : F[1]) : (e < 1.14 ? F[4] : F[3])); continue; }
+        let up = 0;
+        for (let k = 1; k <= 3; k++) if (inPool(x, y - k) > 1) { up = k; break; }
+        let b = 2 + maBand(1 - e, [.28, .66], x, y, .05);
+        if (up === 1) b = 0; else if (up === 2) b = Math.min(b, 1);
+        put(i, Pl[b]);
+      }
+      // still ripples: a few short bright lines across the water
+      for (let k = 0; k < p.w + 1; k++) {
+        const len = 3 + Math.floor(mnHash(p.tx, k, s + 183) * 4), rx0 = Math.round(cx - rx * .6 + mnHash(p.tx, k, s + 184) * rx * 1.1), ry0 = Math.round(cy - ry * .3 + mnHash(p.ty, k, s + 185) * ry * .9);
+        for (let d = 0; d < len; d++) { const x = rx0 + d; if (inPool(x, ry0) < .75) put(ry0 * W + x, Pl[d === 0 || d === len - 1 ? 4 : 5]); }
+      }
+      // and clusters standing on the far bank
+      for (let k = 0; k < (p.w > 2 ? 2 : 1); k++) {
+        const kind = kindOf(mnHash(p.tx, p.ty + k, s + 186)), bx = Math.round(k ? x0 + pw - 6 : x0 + 4 + mnHash(p.tx, k, s + 187) * 3), size = 5 + Math.floor(mnHash(p.ty, k, s + 188) * 4);
+        let by = y0; while (by < cy && inPool(bx, by + 1) > 1) by++;
+        maCluster(painter(kind, any), bx, by, size, mnHash(p.tx, k, s + 189));
+        m.glows.push([bx + 1, by - size / 2, 10 + size, .18, MA_GLOW[kind]]);
+        m.twinkles.push([bx, by - size + 2, mnHash(p.tx, k, s + 190), kind]);
+      }
+      m.glows.push([cx, cy + 1, Math.max(pw, ph) * .7 + 8, .3, '110,214,232']);
+      for (let k = 0; k < p.w * p.h + 1; k++) m.twinkles.push([Math.round(cx + (mnHash(k, p.tx, s + 191) - .5) * rx * 1.2), Math.round(cy + (mnHash(k, p.ty, s + 192) - .5) * ry * 1.1), mnHash(k, 3, s + 193), 'pool']);
+    }
+    // crystals growing out of the faces, poking up over their lips
+    for (let ty = 1; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (!isWall(tx, ty - 1) || isWall(tx, ty) || mnHash(tx, ty, s + 151) > .2) continue;
+      const x0 = tx * MN_T + 3 + Math.floor(mnHash(tx, ty, s + 152) * 9), top = faceTop(x0);
+      if (top < 0 || FY[(top + 2) * W + x0] < 0) continue;
+      let bot = top; while (bot + 1 < H && FY[(bot + 1) * W + x0] >= 0) bot++;
+      if (bot - top < 7) continue;
+      const kind = kindOf(mnHash(tx, ty, s + 153)), size = 6 + Math.floor(mnHash(tx, ty, s + 154) * 6), by = top + 3 + Math.floor(mnHash(tx, ty, s + 155) * Math.max(1, bot - top - 8));
+      maCluster(painter(kind, (x, y) => y <= bot), x0, by, size, mnHash(tx, ty, s + 156));
+      m.glows.push([x0 + 1, by - size / 2, 10 + size, .16, MA_GLOW[kind]]);
+      m.twinkles.push([x0, by - size + 2, mnHash(tx, ty, s + 157), kind]);
+    }
+    // and clusters at the foot of the walls, standing on the floor in front of them
+    for (let x = 2; x < W - 2; x += 2) for (let y = 1; y < H; y++) {
+      const i = y * W + x;
+      if (!(S[i - W] && FY[i - W] >= 0 && !S[i])) continue;
+      if (mnHash(x, y, s + 161) > .045) continue;
+      const kind = kindOf(mnHash(x, y, s + 162)), size = 6 + Math.floor(mnHash(x, y, s + 163) * 7);
+      for (let dx = -6; dx <= 7; dx++) if (floorAt(x + dx, y + 3)) { const j = ((y + 3) * W + x + dx) * 4; px[j] *= .78; px[j + 1] *= .78; px[j + 2] *= .8; }
+      maCluster(painter(kind, any), x, y + 1, size, mnHash(x, y, s + 164));
+      m.glows.push([x + 1, y - size / 2, 12 + size, .2, MA_GLOW[kind]]);
+      m.twinkles.push([x, y - size + 3, mnHash(x, y, s + 165), kind]);
     }
   } else {
     // the deeper depths, still in their greybox clothes: a pebble or two, and their touch
@@ -925,10 +1109,68 @@ function maTracks(m) {
     }
   }
 }
+// The Crystal Caves: a pool or two lit from underneath, and two or three tall
+// crystals that ring when she taps them. Both stand where they won't shut off any
+// of the floor, out on open ground with no rock to break first.
+function maCaves(m) {
+  m.pools = [];
+  if (m.landing) return;
+  const {TW, TH, tiles, rocks} = m, R = mnRandom((m.seed ^ 0xc415) >>> 0);
+  const rx = m.rope % TW, ry = Math.floor(m.rope / TW), spawn = m.rope + TW, block = new Set(m.things.flatMap(t => t.tiles));
+  const ok = i => tiles[i] === MN_FLOOR && !rocks.has(i) && !block.has(i) && i !== m.ladderAt && Math.abs(i % TW - rx) + Math.abs(Math.floor(i / TW) - ry) > 3;
+  const whole = () => {
+    const d = mnSteps(tiles, TW, spawn, j => rocks.has(j) || block.has(j)), d2 = mnSteps(tiles, TW, spawn, j => block.has(j));
+    for (let i = 0; i < tiles.length; i++) {
+      if (!tiles[i] || block.has(i)) continue;
+      if (d2[i] < 0 || (!rocks.has(i) && d[i] < 0)) return false;
+    }
+    return true;
+  };
+  if (!whole()) return;
+  const placed = [];
+  const apart = (tx, ty, w, h, gap) => placed.every(p => tx + w + gap <= p.tx || p.tx + p.w + gap <= tx || ty + h + gap <= p.ty || p.ty + p.h + gap <= ty);
+  const tryPut = (w, h, gap) => {
+    const spots = [];
+    for (let ty = 2; ty + h <= TH - 2; ty++) for (let tx = 1; tx + w <= TW - 1; tx++) {
+      let good = apart(tx, ty, w, h, gap);
+      for (let y = ty; y < ty + h && good; y++) for (let x = tx; x < tx + w && good; x++) good = ok(y * TW + x);
+      if (good) spots.push([tx, ty]);
+    }
+    for (const [tx, ty] of spots.sort(() => R() - .5).slice(0, 12)) {
+      const cells = [];
+      for (let y = ty; y < ty + h; y++) for (let x = tx; x < tx + w; x++) cells.push(y * TW + x);
+      cells.forEach(i => block.add(i));
+      if (whole()) { placed.push({tx, ty, w, h}); return {tx, ty, w, h, cells}; }
+      cells.forEach(i => block.delete(i));
+    }
+    return null;
+  };
+  // the pools: as big as there's room for
+  for (let k = 0, want = R() < .3 ? 1 : 2; k < want; k++) {
+    const p = tryPut(3, 2, 2) || tryPut(2, 2, 2) || tryPut(2, 1, 2);
+    if (!p) break;
+    m.things.push({id: 'pool', flat: 1, tiles: p.cells, x: p.tx * MN_T + p.w * 8, base: (p.ty + p.h) * MN_T - 2, hit: [p.w * MN_T, p.h * MN_T], pool: p});
+    m.pools.push(p);
+  }
+  // the singing crystals: taller ones ring lower
+  const spires = [];
+  for (let k = 0, want = R() < .4 ? 3 : 2; k < want; k++) {
+    const p = tryPut(1, 1, 3);
+    if (!p) break;
+    const kind = R() < .7 ? 'ame' : 'ice', tall = R() < .5 ? 1 : 0;
+    const t = {id: `spire_${kind}${tall}`, tiles: p.cells, x: p.tx * MN_T + 8, base: p.ty * MN_T + 14, sing: {kind, tall}};
+    m.things.push(t); spires.push(t);
+  }
+  const scale = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86];
+  let at = 3 + Math.floor(R() * 3);
+  spires.sort((a, b) => b.sing.tall - a.sing.tall || R() - .5).forEach(t => { t.sing.note = scale[Math.min(scale.length - 1, at)]; at += 2; });
+}
 const _mnBuildMA = mnBuild;
 mnBuild = function (n, seed) {
   const m = _mnBuildMA(n, seed);
-  if (maArt(m.depth).works) maTracks(m);
+  const A = maArt(m.depth);
+  if (A.works) maTracks(m);
+  if (A.crystal) maCaves(m);
   return m;
 };
 
@@ -1084,4 +1326,176 @@ caveSky = function () {
     ctx.fillStyle = gg; ctx.fillRect(x - r, y - r, r * 2, r * 2);
   }
   ctx.restore();
+};
+
+// ------------------------------------------------------------------ the Crystal Caves: singing crystals and glowing pools
+// A tall crystal on a heap of slate, with two smaller ones leaning off it, in
+// amethyst or ice; and the same drawn lighter, for the moment it rings.
+const MA_SPIRE = {}, MA_MOTES = [], MA_RIPPLES = [];
+{
+  const A = MA_ART[2];
+  const make = (kind, tall, lit) => {
+    const P = A[kind], H = tall ? 27 : 20, Wd = 17, Ht = H + 5;
+    const c = document.createElement('canvas'); c.width = Wd; c.height = Ht;
+    const g = c.getContext('2d');
+    const col = k => lit ? (k === 0 ? P[1] : P[Math.min(5, k + 1)]) : P[k];
+    const set = (x, y, k) => { if (x >= 0 && y >= 0 && x < Wd && y < Ht) { g.fillStyle = col(k); g.fillRect(x, y, 1, 1); } };
+    const by = Ht - 3;
+    maPrism(set, 6, by, H, 5, 0);
+    maPrism(set, 3, by + 1, Math.round(H * .42), 3, -.3);
+    maPrism(set, 10, by + 1, Math.round(H * .58), 3, .22);
+    const peb = {k: A.face[6], L: A.face[1], B: A.face[3], b: A.face[4]};             // a pebble of slate either side of its foot
+    for (const [x0, rows] of [[0, ['.kk.', 'kLBk', 'kBbk', '.kk.']], [13, ['.kk', 'kLk', 'kbk', '.k.']]])
+      rows.forEach((r, dy) => [...r].forEach((ch, dx) => { if (ch !== '.') { g.fillStyle = peb[ch]; g.fillRect(x0 + dx, Ht - 4 + dy, 1, 1); } }));
+    return c;
+  };
+  for (const kind of ['ame', 'ice']) for (const tall of [0, 1]) {
+    MN_PROPS[`spire_${kind}${tall}`] = make(kind, tall, false);
+    MA_SPIRE[`spire_${kind}${tall}`] = make(kind, tall, true);
+  }
+}
+const maNearest = spots => spots.filter(([x, y]) => free(x, y)).sort((a, b) => Math.hypot(a[0] - witch.x, a[1] - witch.y) - Math.hypot(b[0] - witch.x, b[1] - witch.y))[0];
+function maMotes(t, n) {
+  for (let k = 0; k < n; k++) MA_MOTES.push({x: t.x + (Math.random() - .5) * 12, y: t.base - 6 - Math.random() * 20, vy: -5 - Math.random() * 7, t: -k * .05, life: 1.1 + Math.random() * .7, kind: t.sing.kind});
+}
+// she taps a tall crystal: it rings, and hums; ring them all and they sing together
+function maRing(t) {
+  const m = mm(), go = maNearest([[t.x - 13, t.base + 1, 'side'], [t.x + 13, t.base + 1, 'side'], [t.x, t.base + 10, 'up']]);
+  if (!go) return;
+  walkTo(go[0], go[1], () => {
+    if (go[2] === 'side') { witch.dir = 'side'; witch.flip = t.x > witch.x; } else witch.dir = 'up';
+    t.rungAt = G.t; t.rung = 1;
+    mnFX('crystal', {x: t.x, y: t.base, note: t.sing.note});
+    maMotes(t, 8);
+    const S = mineS(), all = m.things.filter(x => x.sing);
+    if (!S.rang) { S.rang = 1; persist(); bubble('It rings like a glass bell, and hums long after. I wonder what the others sound like.', witch.x, witch.y - 60, 3.6); }
+    if (all.length >= 2 && all.every(x => x.rung) && !m.sang) { m.sang = 1; setTimeoutGame(() => maSong(m, all, t), 1.1); }
+  });
+}
+function maSong(m, all, last) {
+  if (mm() !== m) return;
+  const order = all.slice().sort((a, b) => a.sing.note - b.sing.note);
+  mnFX('crystalsong', {x: last.x, y: last.base, notes: order.map(t => t.sing.note)});
+  order.forEach((t, k) => setTimeoutGame(() => { t.rungAt = G.t; maMotes(t, 6); }, k * .18));
+  setTimeoutGame(() => order.forEach(t => { t.rungAt = G.t; maMotes(t, 10); }), order.length * .18 + .25);
+  const S = mineS();
+  S.songs = (S.songs || 0) + 1; persist();
+  setTimeoutGame(() => {
+    if (mm() !== m) return;
+    const r = Math.random();
+    mnFind(r < .3 ? 'amethyst' : r < .7 ? 'geode' : 'quartz', 1, last.x, last.base - 12);
+    bubble(S.songs === 1 ? 'They’re all singing together! And the song has shaken something loose.' : 'The crystals sing together again.', witch.x, witch.y - 60, 3.2);
+  }, order.length * .18 + .9);
+  if (S.songs === 1) setTimeoutGame(() => toast('Crystal song', 'Ring every tall crystal on a floor and they sing together, and the song shakes something loose.', 'm_amethyst'), 4.4);
+}
+// she kneels by a pool and looks in
+function maPool(t) {
+  const p = t.pool, x0 = p.tx * MN_T, y0 = p.ty * MN_T, x1 = x0 + p.w * MN_T, y1 = y0 + p.h * MN_T, my = (y0 + y1) / 2;
+  const go = maNearest([[t.x, y1 + 8, 'up'], [t.x, y0 - 3, 'down'], [x0 - 9, my + 5, 'side', true], [x1 + 9, my + 5, 'side', false]]);
+  if (!go) return;
+  walkTo(go[0], go[1], () => {
+    witch.dir = go[2];
+    if (go[2] === 'side') witch.flip = go[3];
+    MA_RIPPLES.push({x: t.x + (Math.random() - .5) * 6, y: my, t: G.t, rx: p.w * 5});
+    mnFX('plip', {x: t.x, y: my});
+    const S = mineS();
+    const line = !S.pool ? 'A pool, lit from underneath. The water’s so clear and still you could count the crystals on the bottom.'
+      : ['Tiny lights drift up through the water, slow as snow.', 'It’s cold as snowmelt, and it glows like a lantern.', 'Something small and silver flicked away under the bank.'][Math.floor(Math.random() * 3)];
+    if (!S.pool) { S.pool = 1; persist(); }
+    bubble(line, witch.x, witch.y - 60, 3.2);
+  });
+}
+const _mnThingCC = mnThing;
+mnThing = function (t) {
+  if (t.sing) return maRing(t);
+  if (t.pool) return maPool(t);
+  return _mnThingCC(t);
+};
+// a crystal just rung shows lighter for a moment, and shivers
+const _mineItemsCC = mineItems;
+mineItems = function (items, t) {
+  _mineItemsCC(items, t);
+  const m = mm();
+  if (!m) return;
+  for (const th of m.things) {
+    if (!th.sing || th.rungAt === undefined || G.t - th.rungAt > 1.6 || !inView(th.x, th.base - 14, 24)) continue;
+    const a = 1 - (G.t - th.rungAt) / 1.6, img = MA_SPIRE[th.id], sh = G.t - th.rungAt < .3 ? (Math.floor(G.t * 40) % 2 ? 1 : 0) : 0;
+    items.push([th.base + .01, () => { ctx.globalAlpha = a * a; ctx.drawImage(img, q(th.x - img.width / 2 + sh), q(th.base + 1 - img.height)); ctx.globalAlpha = 1; }]);
+  }
+};
+// ripples on a pool she's looking into
+const _drawMineFxCC = drawMineFx;
+drawMineFx = function (t) {
+  _drawMineFxCC(t);
+  if (!mm()) return;
+  for (let i = MA_RIPPLES.length - 1; i >= 0; i--) {
+    const r = MA_RIPPLES[i], u = (G.t - r.t) / 1.1;
+    if (u >= 1) { MA_RIPPLES.splice(i, 1); continue; }
+    ctx.fillStyle = '#d8fbff';
+    for (const [lag, al] of [[0, .8], [.3, .5]]) {
+      const v = u - lag;
+      if (v <= 0) continue;
+      const rx = 2 + v * r.rx, ry = rx * .45;
+      ctx.globalAlpha = (1 - v) * al;
+      for (let a = 0; a < Math.PI * 2; a += 1.6 / rx) ctx.fillRect(q(r.x + Math.cos(a) * rx), q(r.y + Math.sin(a) * ry), 1, 1);
+    }
+  }
+  ctx.globalAlpha = 1;
+};
+// the light of it all: the tall crystals breathing (bright when rung), glints coming
+// and going on the crystals and the water, and motes of light rising off a rung crystal
+const _caveSkyCC = caveSky;
+caveSky = function () {
+  _caveSkyCC();
+  const m = Z.mine;
+  if (!m || !maArt(m.depth).crystal) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const th of m.things) {
+    if (!th.sing || !inView(th.x, th.base - 14, 34)) continue;
+    const ring = th.rungAt === undefined ? 0 : Math.max(0, 1 - (G.t - th.rungAt) / 1.8), k = .17 + .05 * Math.sin(G.t * 1.3 + th.x) + .4 * ring;
+    const x = th.x, y = th.base - 14, r = 30 + ring * 10, gg = ctx.createRadialGradient(x, y, 0, x, y, r);
+    gg.addColorStop(0, `rgba(${MA_GLOW[th.sing.kind]},${k})`); gg.addColorStop(1, `rgba(${MA_GLOW[th.sing.kind]},0)`);
+    ctx.fillStyle = gg; ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  const TW = {ame: '#efe2ff', ice: '#e8feff', rose: '#ffeaf6', pool: '#e2fdff', dust: '#d8d0ff'};
+  for (const [x, y, ph, kind] of m.twinkles || []) {
+    if (!inView(x, y, 4)) continue;
+    const u = (G.t * (kind === 'dust' ? .16 : .23) + ph * 7.3) % 1;
+    if (u > .1) continue;
+    const a = Math.sin(u / .1 * Math.PI) * (kind === 'dust' ? .55 : .9);
+    ctx.globalAlpha = a; ctx.fillStyle = TW[kind];
+    ctx.fillRect(q(x), q(y), 1, 1);
+    if (a > .5 && kind !== 'dust') { ctx.globalAlpha = a * .45; ctx.fillRect(q(x - 1), q(y), 1, 1); ctx.fillRect(q(x + 1), q(y), 1, 1); ctx.fillRect(q(x), q(y - 1), 1, 1); ctx.fillRect(q(x), q(y + 1), 1, 1); }
+  }
+  for (let i = MA_MOTES.length - 1; i >= 0; i--) {
+    const p = MA_MOTES[i], age = G.t - (p.at ?? (p.at = G.t)) + p.t;
+    if (age >= p.life) { MA_MOTES.splice(i, 1); continue; }
+    if (age < 0) continue;
+    ctx.globalAlpha = Math.sin(age / p.life * Math.PI) * .9; ctx.fillStyle = p.kind === 'ice' ? '#cdf8ff' : '#e6d6ff';
+    ctx.fillRect(q(p.x + Math.sin(age * 3 + p.y) * 1.5), q(p.y + p.vy * age), 1, 1);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+};
+// the sounds: a crystal's ring is a glass bell with a slow shimmer under it, so it
+// hums as it fades; together they ring up their notes and then all at once
+FX.crystal = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now(), n = o.note || 74, f = SND.midi(n);
+  bell(n, t, .045 * k, 2.6, {pan, send: .55});
+  SND.tone({f: f * 1.004, t, a: .03, d: 2.3, peak: .014 * k, pan, send: .6});
+  SND.tone({f: f / 2, t, a: .12, hold: .2, d: 1.3, peak: .009 * k, pan, send: .4, lp: 900});
+};
+FX.crystalsong = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now(), notes = o.notes || [69, 74, 78];
+  notes.forEach((n, i) => bell(n, t + i * .18, .035 * k, 2.2, {pan, send: .6}));
+  const t2 = t + notes.length * .18 + .25, ch = k * Math.min(1, 2.6 / notes.length);     // the chord together: softer the more there are
+  notes.forEach(n => { bell(n, t2, .026 * ch, 3.2, {pan, send: .7}); SND.tone({f: SND.midi(n) * 1.004, t: t2, a: .05, d: 2.8, peak: .01 * ch, pan, send: .7}); });
+  bell(notes[notes.length - 1] + 12, t2 + .35, .012 * k, 1.8, {pan, send: .7});
+};
+// a pool: one soft plip, and the drop's ring in the cave
+FX.plip = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now(), f = rr(820, 980);
+  SND.tone({t, f, f2: f * 1.7, glide: .05, d: .09, peak: .045 * k, pan, send: .55});
+  SND.tone({t: t + .02, f: f * 2.1, f2: f * 2.6, glide: .04, d: .06, peak: .012 * k, pan, send: .6});
 };
