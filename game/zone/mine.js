@@ -1017,7 +1017,7 @@ function mineItems(items, t) {
     if (th.flat) continue;                          // painted into the ground (a pool), nothing to stand up
     const img = MN_PROPS[th.id];
     items.push([th.base, () => {
-      footShadow(th.x, th.base, th.id === 'lantern' ? 4 : 13, 2, 0, .25);
+      footShadow(th.x, th.base, th.shadow || (th.id === 'lantern' ? 4 : 13), 2, 0, .25);
       ctx.drawImage(img, q(th.x - img.width / 2), q(th.base + 1 - img.height));
     }]);
   }

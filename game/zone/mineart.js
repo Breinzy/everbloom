@@ -18,7 +18,12 @@
 // amethyst and ice-blue crystal clusters that glow in the dark; floors of hexagonal
 // column tops and crystal grit; still pools lit from underneath; and tall crystals
 // that ring like glass bells when she taps them (ring them all, and they sing).
-// The deeper depths use the same shapes in their greybox colours until they're drawn.
+// The Ember Deep (the fourth) is warm: walls of red, ochre and dark basalt in wavy
+// layers, with glowing seams that throw off sparks; dark ash floors with red clay,
+// split plates and cracks that glow; obsidian chips; steam vents, cones of crusty
+// rock that puff now and then (and when she taps them); and hot springs in cream
+// terraces, steaming, where a soak mends one of her hearts once a floor.
+// The Frost Vaults use the same shapes in their greybox colours until they're drawn.
 // Also here: her pickaxe swing, and the ladder hole once it's open.
 // Loaded after gloom.js; shares the page's globals.
 
@@ -116,6 +121,24 @@ const MA_ART = [
     grass: ['#6f8a7a', '#8aa898', '#a9c6b6'],
     crystal: true,
   },
+  { // the Ember Deep: layered red rock with warm seams glowing through it, dark ash underfoot, steam and hot springs
+    floor: ['#33212a', '#422b2f', '#513533', '#61423b', '#755247'],
+    top: ['#73423a', '#3f2427', '#331d20', '#29161a', '#1f1114'],
+    face: ['#d9a07a', '#c0805f', '#a3654f', '#8a5244', '#74433a', '#512c2c', '#3c2023'],
+    // the layers of the faces, light to dark: red rock, ochre, dark basalt
+    red: ['#c67a5a', '#a85f4a', '#8e4c40', '#763d36', '#5e302d'],
+    ochre: ['#e6b578', '#cc985b', '#ae7a48', '#90613b', '#734b31'],
+    basalt: ['#7a5a5a', '#62474a', '#4f393d', '#3f2d32', '#312328'],
+    // a glowing seam: its dark edge, then hotter and hotter to the middle
+    seam: ['#4a1a18', '#9c341c', '#e0602a', '#ffa448', '#ffe4a0'],
+    // a hot spring: deep, blue, turquoise, milky, pale, a glint; and the crust round it: cream, sulphur, ochre, rust, dark rust
+    spring: ['#1d4a5a', '#246c84', '#3895aa', '#68c2c6', '#a4e0d8', '#e8fbf4'],
+    crust: ['#f2e8cc', '#e8cc72', '#d29e48', '#b06e38', '#82492e'],
+    clay: ['#6a3c33', '#7b4a3d', '#8d5946'],                     // patches of red clay in the floor
+    glass: ['#17121a', '#2c2433', '#5a5070', '#b4aacc'],          // chips of obsidian
+    grass: ['#8a8058', '#a89c6a', '#c6b884'],
+    ember: true,
+  },
 ];
 function maArt(depth) {
   if (MA_ART[depth]) return MA_ART[depth];
@@ -167,6 +190,9 @@ const MA_BITS = {
   coal2: ['..cC.', '.cCCc', 'cc.c.'],
   pickhead: ['.n.....', 'nIn....', '.nIIIn.', '..nnnIn', '......n'],
   nails: ['n..', '.n.', '...', '..n'],
+  // the Ember Deep: chips of black glass, and a steam vent
+  glass: ['.k..', 'kaGk', 'kGgk', '.kk.'],
+  glass2: ['..k.', '.kak', 'kGgk', 'kggk', '.kk.'],
 };
 
 // ------------------------------------------------------------------ crystals
@@ -230,6 +256,15 @@ function mnGround(m) {
   const nCoal = A.works ? N(16, 61) : null, nCoal2 = A.works ? N(4, 62) : null, nHex = A.crystal ? N(19, 171) : null;
   const CD = A.works ? F.map(c => c.map((v, k) => v * .55 + C(A.coal[1])[k] * .45)) : null;     // floor with coal dust in it
   const CX = A.crystal ? {ame: A.ame.map(C), ice: A.ice.map(C), rose: A.rose.map(C)} : null;
+  const EM = A.ember ? {red: A.red.map(C), ochre: A.ochre.map(C), basalt: A.basalt.map(C), seam: A.seam.map(C), clay: A.clay.map(C), crust: A.crust.map(C)} : null;
+  const nPlate = A.ember ? N(17, 211) : null, nAsh = A.ember ? N(15, 212) : null, nAsh2 = A.ember ? N(4, 213) : null;
+  // the Ember Deep's layers: down each row of faces, a run of layers two to five pixels thick
+  const LAY = new Map(), emLayers = row => {
+    if (LAY.has(row)) return LAY.get(row);
+    const out = [];
+    for (let li = row * 12; out.length < MA_FACE + 8; li++) { const th = 2 + Math.floor(mnHash(li, 1, s + 206) * 4); for (let p = 0; p < th; p++) out.push([li, p, th]); }
+    LAY.set(row, out); return out;
+  };
 
   // 1. which pixels are rock: the tiles, with their corners rounded off (outside
   // corners cut, inside corners filled), then a pixel's worth of lumps along the edges
@@ -346,7 +381,7 @@ function mnGround(m) {
     }
     if (S[i]) {                                                    // a face
       const fy = FY[i], fh = FH[i], row = Math.floor((FB[i] + 1) / MN_T), xx = x + Math.floor(mnHash(row, 7, s) * 64);
-      let t;
+      let t, ec = null;
       if (A.crystal) {                                               // slate in columns, each lit down one side, their tops ragged
         const u = xx - CC.a[xx], uw = CC.b[xx] - CC.a[xx], cid = CC.id[xx] * 13 + row * 7;
         const drop = fh > 8 && mnHash(cid, 1, s + 17) < .3 ? 1 : 0, lit = u < Math.ceil(uw / 2);
@@ -362,6 +397,23 @@ function mnGround(m) {
         else if (u === uw - 1 && uw > 3) t = band < .5 ? 3 : 4;
         else t = lit ? (band < .3 ? 1 : band < .65 ? 2 : 3) : (band < .3 ? 3 : 4);
         if (t > 0 && t < 5 && mnHash(x, y, s + 20) < .006) t = 0;              // a fleck of mica
+      } else if (A.ember) {                                          // layered rock: bands of red, ochre and dark basalt, each lit along its top
+        if (fy === 0) ec = FC[0];
+        else if (fy === fh - 1) ec = FC[6];
+        else {
+          const L = emLayers(row), yy = Math.min(L.length - 1, fy + Math.floor(maNoise(xx, row * 3, 12, s + 201) * 3.99));
+          const [li, pos, th] = L[yy], fam = mnHash(li, row, s + 202), P = fam < .5 ? EM.red : fam < .78 ? EM.ochre : EM.basalt;
+          const down = fy / fh, jx = (xx + li * 13) % (W + 80), u = jx - CW0.a[jx];
+          let lv = down < .35 ? 1 : down < .7 ? 2 : 3;
+          if (pos === 0) lv -= 1;                                    // the lit top of a layer
+          else if (pos === th - 1) lv += 1;                          // and its underside, in shadow
+          if (u === 0 && th > 2 && mnHash(CW0.id[jx], li, s + 203) < .3) ec = FC[5];        // now and then a joint across the layer
+          else {
+            if (u === 1 && pos > 0) lv -= 1;
+            if (mnHash(x, y, s + 204) < .05) lv += mnHash(x, y, s + 205) < .5 ? -1 : 1;
+            ec = P[Math.max(0, Math.min(4, lv))];
+          }
+        }
       } else if (fy === 0) t = 0;
       else if (fy === fh - 1) t = 6;
       else if (A.works) {                                            // cut blocks, laid in two courses, with pick marks
@@ -388,7 +440,7 @@ function mnGround(m) {
         else if (fy === last || u === uw - 1) t = lit[2];
         else t = mnHash(x, y, s + 9) < .07 ? lit[mnHash(x, y, s + 10) < .5 ? 0 : 2] : lit[1];
       }
-      let col = t < 0 ? T[1] : FC[t];
+      let col = ec || (t < 0 ? T[1] : FC[t]);
       if (mossy) {                                                 // moss over the lip, hanging down in strands
         const n = maNoise(xx, row * 16, 2.2, s + 12), lipMoss = maNoise(xx, row, 5, s + 13) > .32;
         const L = n > .5 ? Math.min(Math.floor(fh * .6), Math.floor((n - .5) * 16)) : 0;
@@ -436,6 +488,33 @@ function mnGround(m) {
         continue;
       }
       b = 2 + maBand(nEarth(x, y), [.5], x, y, .08);
+    }
+    if (A.ember) {                                                 // dark warm ground, cracked in places like a cooled crust, with patches of red clay
+      const pv = nPlate(x, y);
+      if (pv > .68 || (pv > .64 && (pv - .64) / .04 > maBayer(x, y))) {
+        const cs = 11, gx = Math.floor(x / cs), gy = Math.floor(y / cs);
+        let d1 = 99, d2 = 99, cx = 0, cy = 0, cid = 0;
+        for (let j = -1; j <= 1; j++) for (let k = -1; k <= 1; k++) {
+          const X = gx + k, Y = gy + j, ax = (X + .15 + mnHash(X, Y, s + 214) * .7) * cs, ay = (Y + .15 + mnHash(X, Y, s + 215) * .7) * cs;
+          const dd = Math.hypot(x + .5 - ax, y + .5 - ay);
+          if (dd < d1) { d2 = d1; d1 = dd; cx = ax; cy = ay; cid = X * 977 + Y; } else if (dd < d2) d2 = dd;
+        }
+        if (d2 - d1 < 1 && mnHash(x, y, s + 216) < .85) {           // a thin crack through the crust, lit along its lower lip
+          put(i, F[Math.max(0, 1 - drop)]);
+          continue;
+        }
+        if (d2 - d1 < 2 && cy > y + .5 && mnHash(x, y, s + 216) < .6) b = Math.min(4, b + 1);
+      }
+      const av = nAsh(x, y) * .7 + nAsh2(x, y) * .3;
+      if (av > .68 || (av > .64 && (av - .64) / .04 > maBayer(x, y))) {    // a patch of red clay
+        const cb = 1 + maBand(nEarth2(x, y), [.5], x, y, .1) - (drop ? 1 : 0);
+        put(i, drop >= 2 ? F[1] : EM.clay[Math.max(0, cb)]);
+        continue;
+      }
+      if (mnHash(x, y, s + 217) < .016) b = mnHash(x, y, s + 218) < .6 ? 4 : 1;
+      put(i, F[Math.max(0, b - drop)]);
+      if (b >= 2 && drop === 0 && mnHash(x, y, s + 219) < .0012) { put(i, EM.seam[3]); m.twinkles.push([x, y, mnHash(x, y, s + 220), 'cinder']); }
+      continue;
     }
     if (A.works) {                                                 // dusty, gritty, with drifts of coal dust
       const cv = nCoal(x, y) * .75 + nCoal2(x, y) * .25;
@@ -769,6 +848,103 @@ function mnGround(m) {
       maCluster(painter(kind, any), x, y + 1, size, mnHash(x, y, s + 164));
       m.glows.push([x + 1, y - size / 2, 12 + size, .2, MA_GLOW[kind]]);
       m.twinkles.push([x, y - size + 3, mnHash(x, y, s + 165), kind]);
+    }
+  } else if (A.ember) {
+    const Sm = EM.seam, Cr = EM.crust, Gl = A.glass.map(C);
+    const any = (x, y) => x >= 0 && y >= 0 && x < W && y < H;
+    // warm seams glowing through the faces, from under the lip down to the foot
+    for (let ty = 1; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (!isWall(tx, ty - 1) || isWall(tx, ty) || mnHash(tx, ty, s + 231) > .17) continue;
+      let x = tx * MN_T + 3 + Math.floor(mnHash(tx, ty, s + 232) * 10);
+      const bot = FB[(ty * MN_T - 1) * W + x];
+      if (FY[(ty * MN_T - 1) * W + x] < 0 || FH[(ty * MN_T - 1) * W + x] < 9) continue;
+      const top = bot - FH[(ty * MN_T - 1) * W + x] + 1, onFace = (X, Y) => any(X, Y) && FY[Y * W + X] > 0 && FY[Y * W + X] < FH[Y * W + X] - 1;
+      const y0 = top + 1 + Math.floor(mnHash(tx, ty, s + 233) * 3), pocket = y0 + 2 + Math.floor(mnHash(tx, ty, s + 234) * Math.max(1, bot - y0 - 5));
+      const pts = [];
+      for (let y = y0; y < bot; y++) {
+        if (!onFace(x, y)) break;
+        const hot = y === pocket || y === pocket + 1, end = y === y0 || y === bot - 1;
+        for (const dx of [-1, 1]) if (onFace(x + dx, y)) put(y * W + x + dx, hot ? Sm[2] : Sm[0]);
+        if (hot && onFace(x + 1, y)) { put(y * W + x + 1, Sm[3]); if (onFace(x + 2, y)) put(y * W + x + 2, Sm[1]); }
+        put(y * W + x, end ? Sm[1] : hot ? Sm[4] : Sm[3]);
+        pts.push([x, y]);
+        if (y !== pocket && mnHash(x, y, s + 235) < .45) {         // it jinks sideways, as cracks do
+          const nx = x + (mnHash(x, y, s + 236) < .5 ? -1 : 1);
+          if (onFace(nx, y + 1) && Math.abs(nx - (tx * MN_T + 8)) < 9) { if (onFace(nx, y)) put(y * W + nx, Sm[2]); x = nx; }
+        }
+      }
+      if (pts.length < 4) continue;
+      const [mx, my] = pts[Math.floor(pts.length / 2)];
+      m.glows.push([mx, my, 15, .2, '255,128,56']);
+      m.twinkles.push([pts[pocket - y0] ? pts[pocket - y0][0] : mx, pocket, mnHash(tx, ty, s + 237), 'seam']);
+    }
+    // glowing cracks out across the floor, here and there
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (isWall(tx, ty) || mnHash(tx, ty, s + 241) > .028) continue;
+      let x = tx * MN_T + 1 + Math.floor(mnHash(tx, ty, s + 242) * 5), y = ty * MN_T + 4 + Math.floor(mnHash(tx, ty, s + 243) * 8);
+      const len = 7 + Math.floor(mnHash(tx, ty, s + 244) * 8), dir = mnHash(tx, ty, s + 245) < .5 ? 1 : -1, mid = Math.floor(len / 2), x0 = x;
+      for (let k = 0; k < len; k++) {                             // a dark crack, hot down in the middle
+        const hot = Math.abs(k - mid), my = y;
+        if (floorAt(x, y)) put(y * W + x, hot === 0 ? Sm[4] : hot === 1 ? Sm[3] : hot === 2 ? Sm[2] : hot === 3 ? Sm[1] : F[0]);
+        if (hot <= 1 && floorAt(x, y - 1)) put((y - 1) * W + x, Sm[1]);
+        if (floorAt(x, y + 1) && k % 2 === 0) put((y + 1) * W + x, F[4]);
+        x += 1; if (mnHash(x, my, s + 246) < .35) y += dir;
+      }
+      m.glows.push([x0 + mid, y, 12, .17, '255,120,50']);
+      m.twinkles.push([x0 + mid, y - (dir > 0 ? 1 : -1) * Math.floor(mid * .35), mnHash(tx, ty, s + 247), 'seam']);
+    }
+    // along the foot of the faces: red pebbles, and now and then a chip of black glass
+    const rubblePal = {L: EM.red[0], B: EM.red[2], d: FC[5]}, glassPal = {k: Gl[0], g: Gl[1], G: Gl[2], a: Gl[3]};
+    for (let x = 0; x < W; x += 3) for (let y = 1; y < H; y++) {
+      const i = y * W + x;
+      if (!(S[i - W] && FY[i - W] >= 0 && !S[i])) continue;
+      const h = mnHash(x, y, s + 51);
+      if (h < .1) stamp(MA_BITS.pebbles, x - 1, y - 1, floorAt, rubblePal);
+      else if (h < .13) stamp(h < .115 ? MA_BITS.glass : MA_BITS.glass2, x - 1, y, floorAt, glassPal);
+    }
+    for (let ty = 0; ty < TH; ty++) for (let tx = 0; tx < TW; tx++) {
+      if (isWall(tx, ty)) continue;
+      const h = mnHash(tx, ty, s + 251), x0 = tx * MN_T + 2 + Math.floor(mnHash(tx, ty, s + 252) * 10), y0 = ty * MN_T + 3 + Math.floor(mnHash(tx, ty, s + 253) * 10);
+      if (h < .03) { const bit = h < .015 ? MA_BITS.glass : MA_BITS.glass2; if (fits(bit, x0, y0)) stamp(bit, x0, y0, floorAt, glassPal); }
+      else if (h < .1) m.twinkles.push([x0, y0, mnHash(tx, ty, s + 254), 'cinder']);
+    }
+    // round the foot of each steam vent, crust spilled out over the floor (the cone itself stands up, as a thing)
+    for (const v of m.vents || []) {
+      for (let y = v.gy - 8; y <= v.gy + 8; y++) for (let x = v.x - 16; x <= v.x + 16; x++) {
+        const e = Math.hypot((x - v.x) / 15, (y - v.gy) / 8) + (maNoise(x, y, 3, s + 261) - .5) * .5;
+        if (!floorAt(x, y) || e > 1) continue;
+        if (mnHash(x, y, s + 262) < (1 - e) * .3) put(y * W + x, e < .55 ? Cr[2] : Cr[3]);
+      }
+    }
+    // the hot springs: a milky blue pool, deeper in the middle, in terraces of crust,
+    // cream at the lip, then sulphur, ochre and rust
+    const Sp = A.spring.map(C);
+    for (const p of m.springs || []) {
+      const x0 = p.tx * MN_T, y0 = p.ty * MN_T, pw = p.w * MN_T, ph = p.h * MN_T;
+      const cx = x0 + pw / 2, cy = y0 + ph / 2 + .5, rx = pw / 2 - 3.5, ry = ph / 2 - 4;
+      const inSp = (x, y) => Math.abs((x + .5 - cx) / rx) ** 2.3 + Math.abs((y + .5 - cy) / ry) ** 2.3 + (maNoise(x, y, 4, s + 271) - .5) * .2;
+      for (let y = y0 - 3; y < y0 + ph + 3; y++) for (let x = x0 - 3; x < x0 + pw + 3; x++) {
+        if (!floorAt(x, y)) continue;
+        const e = inSp(x, y), i = y * W + x;
+        if (e > 1.62) continue;
+        if (e > 1) {                                                // the terraces
+          const far = y < cy - ry * .2;
+          let c = e < 1.12 ? (far ? Cr[3] : Cr[0]) : e < 1.26 ? Cr[1] : e < 1.4 ? Cr[2] : e < 1.52 ? Cr[3] : Cr[4];
+          if (e > 1.52 && maBayer(x, y) < (e - 1.52) / .1) continue;
+          if (e >= 1.12 && e < 1.4 && mnHash(x, y, s + 272) < .08) c = Cr[0];
+          put(i, c); continue;
+        }
+        let up = 0;
+        for (let k = 1; k <= 3; k++) if (inSp(x, y - k) > 1) { up = k; break; }
+        let b = 4 - maBand(1 - e, [.16, .42, .72], x, y, .05);
+        if (up === 1) b = 0; else if (up === 2) b = Math.min(b, 1);
+        put(i, Sp[b]);
+      }
+      for (let k = 0; k < p.w + 1; k++) {                            // a glint or two on the water
+        const len = 2 + Math.floor(mnHash(p.tx, k, s + 273) * 3), gx = Math.round(cx - rx * .55 + mnHash(p.tx, k, s + 274) * rx * 1.1), gy = Math.round(cy - ry * .2 + mnHash(p.ty, k, s + 275) * ry * .8);
+        for (let d = 0; d < len; d++) if (inSp(gx + d, gy) < .7) put(gy * W + gx + d, Sp[d === 0 || d === len - 1 ? 4 : 5]);
+      }
+      m.glows.push([cx, cy + 1, Math.max(pw, ph) * .65 + 8, .16, '130,226,220']);
     }
   } else {
     // the deeper depths, still in their greybox clothes: a pebble or two, and their touch
@@ -1112,10 +1288,10 @@ function maTracks(m) {
 // The Crystal Caves: a pool or two lit from underneath, and two or three tall
 // crystals that ring when she taps them. Both stand where they won't shut off any
 // of the floor, out on open ground with no rock to break first.
-function maCaves(m) {
-  m.pools = [];
-  if (m.landing) return;
-  const {TW, TH, tiles, rocks} = m, R = mnRandom((m.seed ^ 0xc415) >>> 0);
+// Finding room on a floor for things that stand on it: a spot is good if it's open
+// ground and every bit of the floor can still be reached once it's taken.
+function maPlacer(m, salt) {
+  const {TW, TH, tiles, rocks} = m, R = mnRandom((m.seed ^ salt) >>> 0);
   const rx = m.rope % TW, ry = Math.floor(m.rope / TW), spawn = m.rope + TW, block = new Set(m.things.flatMap(t => t.tiles));
   const ok = i => tiles[i] === MN_FLOOR && !rocks.has(i) && !block.has(i) && i !== m.ladderAt && Math.abs(i % TW - rx) + Math.abs(Math.floor(i / TW) - ry) > 3;
   const whole = () => {
@@ -1126,7 +1302,7 @@ function maCaves(m) {
     }
     return true;
   };
-  if (!whole()) return;
+  if (!whole()) return null;
   const placed = [];
   const apart = (tx, ty, w, h, gap) => placed.every(p => tx + w + gap <= p.tx || p.tx + p.w + gap <= tx || ty + h + gap <= p.ty || p.ty + p.h + gap <= ty);
   const tryPut = (w, h, gap) => {
@@ -1145,6 +1321,14 @@ function maCaves(m) {
     }
     return null;
   };
+  return {R, ok, block, tryPut};
+}
+function maCaves(m) {
+  m.pools = [];
+  if (m.landing) return;
+  const P = maPlacer(m, 0xc415);
+  if (!P) return;
+  const {R, tryPut} = P;
   // the pools: as big as there's room for
   for (let k = 0, want = R() < .3 ? 1 : 2; k < want; k++) {
     const p = tryPut(3, 2, 2) || tryPut(2, 2, 2) || tryPut(2, 1, 2);
@@ -1165,12 +1349,37 @@ function maCaves(m) {
   let at = 3 + Math.floor(R() * 3);
   spires.sort((a, b) => b.sing.tall - a.sing.tall || R() - .5).forEach(t => { t.sing.note = scale[Math.min(scale.length - 1, at)]; at += 2; });
 }
+// The Ember Deep: a hot spring or two, as big as there's room for, and two to four
+// steam vents, little cones of crust that puff every few seconds.
+const MA_VENT_TOP = [10, 12];                            // how far above its foot a vent's crater is, small and big
+function maEmber(m) {
+  m.springs = []; m.vents = [];
+  if (m.landing) return;
+  const P = maPlacer(m, 0xe3b1);
+  if (!P) return;
+  const {R, ok, block, tryPut} = P, {TW} = m;
+  for (let k = 0, want = R() < .45 ? 1 : 2; k < want; k++) {
+    const p = tryPut(3, 2, 2) || tryPut(2, 2, 2);
+    if (!p) break;
+    m.things.push({id: 'spring', flat: 1, tiles: p.cells, x: p.tx * MN_T + p.w * 8, base: (p.ty + p.h) * MN_T - 2, hit: [p.w * MN_T, p.h * MN_T], spring: p});
+    m.springs.push(p);
+  }
+  for (let k = 0, want = 2 + Math.floor(R() * 3); k < want; k++) {
+    const p = tryPut(1, 1, 3);
+    if (!p) break;
+    const big = R() < .5 ? 1 : 0, base = p.ty * MN_T + 13;
+    const v = {tx: p.tx, ty: p.ty, x: p.tx * MN_T + 8, y: base - MA_VENT_TOP[big], gy: base - 2, ph: R() * 6, every: 3.2 + R() * 2.6};
+    m.things.push({id: `vent${big}`, tiles: p.cells, x: v.x, base, shadow: 9, vent: v});
+    m.vents.push(v);
+  }
+}
 const _mnBuildMA = mnBuild;
 mnBuild = function (n, seed) {
   const m = _mnBuildMA(n, seed);
   const A = maArt(m.depth);
   if (A.works) maTracks(m);
   if (A.crystal) maCaves(m);
+  if (A.ember) maEmber(m);
   return m;
 };
 
@@ -1431,7 +1640,7 @@ drawMineFx = function (t) {
   for (let i = MA_RIPPLES.length - 1; i >= 0; i--) {
     const r = MA_RIPPLES[i], u = (G.t - r.t) / 1.1;
     if (u >= 1) { MA_RIPPLES.splice(i, 1); continue; }
-    ctx.fillStyle = '#d8fbff';
+    ctx.fillStyle = r.col || '#d8fbff';
     for (const [lag, al] of [[0, .8], [.3, .5]]) {
       const v = u - lag;
       if (v <= 0) continue;
@@ -1498,4 +1707,203 @@ FX.plip = (o = {}) => {
   const {pan, k} = spotOf(o), t = SND.now(), f = rr(820, 980);
   SND.tone({t, f, f2: f * 1.7, glide: .05, d: .09, peak: .045 * k, pan, send: .55});
   SND.tone({t: t + .02, f: f * 2.1, f2: f * 2.6, glide: .04, d: .06, peak: .012 * k, pan, send: .6});
+};
+
+// ------------------------------------------------------------------ the Ember Deep: steam, sparks and hot springs
+// Each vent breathes out a puff of steam every few seconds, with a thin wisp between;
+// steam drifts up off the springs all the time, and now and then a bubble comes up.
+// Sparks rise off the hot seams and cracks and wink out. (Steam is drawn with the
+// floor, so the cave's dark covers it; the sparks and cinders glow through.)
+const MA_STEAM = [], MA_SPARKS = [];
+let MA_EMT = null;
+// a steam vent: a little cone of crust, lit from the upper left, cream at the lip of its
+// crater and streaked with sulphur below it; drawn in two sizes
+{
+  const CR = ['#eadcbc', '#cdb46c', '#a37a4e', '#7e5638', '#5a3a2c'], OUT = '#2e1a1c', HOLE = '#170c0e', IN = '#3e2224', IN2 = '#6a3a2c';
+  const make = (R0, hgt, top, streaks) => {
+    const W = 24, Ht = 19, cx = W / 2 - .5, cy = 13, px = [];
+    for (let y = 0; y < Ht; y++) px.push(new Array(W).fill(null));
+    for (let z = 0; z <= hgt; z++) {
+      const r = R0 * (1 - (1 - top) * z / hgt), ry = r * .5;
+      for (let y = 0; y < Ht; y++) for (let x = 0; x < W; x++) {
+        const dx = (x - cx) / r, dy = (y - (cy - z)) / ry;
+        if (dx * dx + dy * dy > 1) continue;
+        const v = 1.6 + (-dx * .85 - dy * .35 + z / hgt * .5) * 1.3, f = v - Math.floor(v);
+        const k = Math.floor(v) + (f > .8 || (f > .55 && (f - .55) / .25 > maBayer(x, y)) ? 1 : 0);
+        px[y][x] = CR[Math.max(0, Math.min(4, 4 - k))];
+      }
+    }
+    const rt = R0 * top * .8, ryt = rt * .5, ty = cy - hgt;
+    for (let y = 0; y < Ht; y++) for (let x = 0; x < W; x++) {
+      const dx = (x - cx) / rt, dy = (y - ty) / ryt, e = dx * dx + dy * dy;
+      if (e <= 1) px[y][x] = y - ty > -ryt * .1 ? HOLE : e > .5 ? IN2 : IN;
+      else if (e <= 1.9 && px[y][x]) px[y][x] = y - ty > 0 || dx < -.3 ? CR[0] : CR[1];
+    }
+    for (const sx of streaks) {
+      const x = Math.round(cx + sx), y0 = Math.floor(ty + (Math.abs(sx) < 3 ? 1 : 0)) + 1;
+      for (let y = y0; y < y0 + 3 + Math.abs(sx) % 2; y++) if (px[y] && px[y][x] && ![HOLE, IN, IN2].includes(px[y][x])) px[y][x] = sx < 0 ? CR[1] : CR[2];
+    }
+    const marks = [];
+    for (let y = 0; y < Ht; y++) for (let x = 0; x < W; x++) {
+      if (!px[y][x]) continue;
+      for (const [dx, dy] of [[1, 0], [0, 1], [-1, 0]]) {
+        const X = x + dx, Y = y + dy;
+        if (X >= 0 && Y >= 0 && X < W && Y < Ht && !px[Y][X] && (y > cy - 2 || dx > 0)) marks.push([X, Y]);
+      }
+    }
+    for (const [X, Y] of marks) px[Y][X] = OUT;
+    const c = document.createElement('canvas'); c.width = W; c.height = Ht;
+    const g = c.getContext('2d');
+    for (let y = 0; y < Ht; y++) for (let x = 0; x < W; x++) if (px[y][x]) { g.fillStyle = px[y][x]; g.fillRect(x, y, 1, 1); }
+    return c;
+  };
+  MN_PROPS.vent0 = make(7.5, 5, .45, [-2, 3]);
+  MN_PROPS.vent1 = make(9.5, 7, .4, [-4, -1, 3]);
+}
+function maPuff(x, y, n, big) {
+  for (let k = 0; k < n; k++) MA_STEAM.push({x: x + (Math.random() - .5) * (big ? 6 : 3), y: y - Math.random() * 2, vx: (Math.random() - .5) * (big ? 7 : 3),
+    vy: -(big ? 12 + Math.random() * 9 : 6 + Math.random() * 4), r0: big ? 1.2 : .8, grow: big ? 2.6 : 1.6, t: G.t + k * .05, life: big ? 1.3 + Math.random() * .6 : 1.6 + Math.random() * .8});
+}
+const _drawMineFxEM = drawMineFx;
+drawMineFx = function (t) {
+  _drawMineFxEM(t);
+  const m = mm();
+  if (!m || !maArt(m.depth).ember) { MA_EMT = null; return; }
+  const dt = MA_EMT === null ? 0 : Math.min(.1, Math.max(0, G.t - MA_EMT));
+  MA_EMT = G.t;
+  for (const v of m.vents || []) {
+    if (!inView(v.x, v.y, 40)) continue;
+    const ph = (G.t + v.ph) % v.every;
+    if (v.last !== undefined && ph < v.last) {                    // a puff
+      maPuff(v.x, v.y, 9, true);
+      if (Math.hypot(witch.x - v.x, witch.y - v.y) < 130) mnFX('vent', {x: v.x, y: v.y, reach: 120});
+    }
+    v.last = ph;
+    if (Math.random() < dt * 1.4) maPuff(v.x, v.y, 1, false);
+  }
+  for (const p of m.springs || []) {
+    const x0 = p.tx * MN_T, y0 = p.ty * MN_T, pw = p.w * MN_T, ph = p.h * MN_T;
+    if (!inView(x0 + pw / 2, y0 + ph / 2, 40)) continue;
+    if (Math.random() < dt * p.w * 1.6) maPuff(x0 + 6 + Math.random() * (pw - 12), y0 + 5 + Math.random() * (ph - 10), 1, false);
+    if (Math.random() < dt * .7) {                                // a bubble comes up and pops
+      const bx = x0 + 8 + Math.random() * (pw - 16), by = y0 + 6 + Math.random() * (ph - 12);
+      MA_RIPPLES.push({x: bx, y: by, t: G.t, rx: 4, col: '#e8fbf4'});
+      if (Math.hypot(witch.x - bx, witch.y - by) < 110 && Math.random() < .5) mnFX('bubble', {x: bx, y: by, reach: 90, k: .6});
+    }
+  }
+  for (const [x, y, ph, kind] of m.twinkles || []) {               // sparks up off the hot seams
+    if (kind !== 'seam' || !inView(x, y, 20) || Math.random() > dt * .35) continue;
+    MA_SPARKS.push({x: x + (Math.random() - .5) * 2, y, vx: (Math.random() - .5) * 5, vy: -9 - Math.random() * 8, t: G.t, life: .9 + Math.random() * .8});
+  }
+  ctx.fillStyle = '#f8efe8';
+  for (let i = MA_STEAM.length - 1; i >= 0; i--) {
+    const p = MA_STEAM[i], a = G.t - p.t;
+    if (a >= p.life) { MA_STEAM.splice(i, 1); continue; }
+    if (a < 0) continue;
+    const u = a / p.life, r = p.r0 + p.grow * u, R = Math.ceil(r);
+    const x = Math.round(p.x + p.vx * a + Math.sin(a * 2.2 + p.x) * 1.4), y = Math.round(p.y + p.vy * a * (1 - u * .35));
+    ctx.globalAlpha = (u < .15 ? u / .15 : 1 - (u - .15) / .85) * .38;
+    for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) if (dx * dx + dy * dy <= r * r + .4) ctx.fillRect(x + dx, y + dy, 1, 1);
+  }
+  ctx.globalAlpha = 1;
+};
+// the light: cinders and seams flickering, sparks rising, and the springs' soft glow
+const _caveSkyEM = caveSky;
+caveSky = function () {
+  _caveSkyEM();
+  const m = Z.mine;
+  if (!m || !maArt(m.depth).ember) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  for (const [x, y, ph, kind] of m.twinkles || []) {
+    if (!inView(x, y, 6)) continue;
+    if (kind === 'cinder') {                                      // a cinder: a slow warm pulse
+      const a = .35 + .35 * Math.sin(G.t * (1.4 + ph) + ph * 40);
+      if (a < .1) continue;
+      ctx.globalAlpha = a; ctx.fillStyle = '#ff9a48'; ctx.fillRect(q(x), q(y), 1, 1);
+    } else if (kind === 'seam') {                                 // the hottest bit of a seam, flickering like a hearth
+      const a = .5 + .25 * Math.sin(G.t * 7.3 + ph * 30) * Math.sin(G.t * 2.1 + ph * 9);
+      ctx.globalAlpha = a; ctx.fillStyle = '#ffd890'; ctx.fillRect(q(x), q(y), 1, 1);
+      ctx.globalAlpha = a * .4; ctx.fillStyle = '#ff8a40';
+      ctx.fillRect(q(x - 1), q(y), 1, 1); ctx.fillRect(q(x + 1), q(y), 1, 1); ctx.fillRect(q(x), q(y - 1), 1, 1); ctx.fillRect(q(x), q(y + 1), 1, 1);
+    }
+  }
+  for (let i = MA_SPARKS.length - 1; i >= 0; i--) {
+    const p = MA_SPARKS[i], a = G.t - p.t;
+    if (a >= p.life) { MA_SPARKS.splice(i, 1); continue; }
+    const u = a / p.life;
+    ctx.globalAlpha = (1 - u) * .95; ctx.fillStyle = u < .4 ? '#ffe0a0' : '#ff8a40';
+    ctx.fillRect(q(p.x + p.vx * a + Math.sin(a * 6 + p.y) * .8), q(p.y + p.vy * a), 1, 1);
+  }
+  for (const v of m.vents || []) {                                // a vent's breath catches the light a little
+    if (!inView(v.x, v.y, 30)) continue;
+    const u = ((G.t + v.ph) % v.every) / v.every, k = .06 + .1 * Math.max(0, 1 - u * 4);
+    const gg = ctx.createRadialGradient(v.x, v.y - 6, 0, v.x, v.y - 6, 22);
+    gg.addColorStop(0, `rgba(255,236,214,${k})`); gg.addColorStop(1, 'rgba(255,236,214,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = gg; ctx.fillRect(v.x - 22, v.y - 28, 44, 44);
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+};
+// she sits on the warm crust and dips her toes in: it mends a heart (once a spring)
+function maSpring(t) {
+  const p = t.spring, x0 = p.tx * MN_T, y0 = p.ty * MN_T, x1 = x0 + p.w * MN_T, y1 = y0 + p.h * MN_T, my = (y0 + y1) / 2;
+  const go = maNearest([[t.x, y1 + 8, 'up'], [t.x, y0 - 3, 'down'], [x0 - 9, my + 5, 'side', true], [x1 + 9, my + 5, 'side', false]]);
+  if (!go) return;
+  walkTo(go[0], go[1], () => {
+    witch.dir = go[2];
+    if (go[2] === 'side') witch.flip = go[3];
+    MA_RIPPLES.push({x: t.x + (Math.random() - .5) * 6, y: my, t: G.t, rx: p.w * 5, col: '#e8fbf4'});
+    mnFX('soak', {x: t.x, y: my});
+    const S = mineS(), max = glMax(), hp = glHp();
+    if (!t.soaked && hp < max) {
+      t.soaked = 1;
+      S.hp = Math.min(max, hp + 2); S.soaks = (S.soaks || 0) + 1; persist();
+      setTimeoutGame(() => { mnFX('mend', {}); hearts.push({x: witch.x, y: witch.y - 50, t: G.t}); }, .5);
+      bubble(S.soaks === 1 ? 'She sits on the warm crust and dips her toes in. Warm as a bath! A heart, mended.'
+        : ['Toes in the warm water. Ahh. A heart, mended.', 'A good soak. That’s better.', 'Warm right through. A heart, mended.'][Math.floor(Math.random() * 3)], witch.x, witch.y - 60, 3.2);
+      if (S.soaks === 1) setTimeoutGame(() => toast('Hot springs', 'A dip in a hot spring mends a heart. Each spring has one good soak in it.', 'heart'), 3.6);
+      return;
+    }
+    const line = !S.spring ? 'A hot spring, milky blue and warm as a bath. A soak would mend a heart, if she needed it.'
+      : t.soaked ? 'Still warm, but she’s had her soak in this one.'
+      : ['The steam smells of warm stone.', 'Little bubbles wobble up from the bottom.', 'Warm as a bath. Her hearts are already full, though.'][Math.floor(Math.random() * 3)];
+    if (!S.spring) { S.spring = 1; persist(); }
+    bubble(line, witch.x, witch.y - 60, 3.2);
+  });
+}
+// she holds her hands over a vent: it puffs, and her hair goes frizzy
+function maVent(t) {
+  const go = maNearest([[t.x - 15, t.base + 1, 'side'], [t.x + 15, t.base + 1, 'side'], [t.x, t.base + 10, 'up']]);
+  if (!go) return;
+  walkTo(go[0], go[1], () => {
+    if (go[2] === 'side') { witch.dir = 'side'; witch.flip = t.x > witch.x; } else witch.dir = 'up';
+    const v = t.vent;
+    v.ph = (v.every - (G.t % v.every)) % v.every;                 // it puffs now, and keeps time from here
+    v.last = v.every;
+    const S = mineS();
+    const line = !S.vent ? 'A steam vent, puffing away like a kettle. Warm on her hands, and it smells of hot stone.'
+      : ['Puff! Her hair’s gone all frizzy.', 'Toasty hands.', 'It breathes out, slow and warm, like a sleeping dragon.'][Math.floor(Math.random() * 3)];
+    if (!S.vent) { S.vent = 1; persist(); }
+    bubble(line, witch.x, witch.y - 60, 3);
+  });
+}
+const _mnThingEM = mnThing;
+mnThing = function (t) {
+  if (t.spring) return maSpring(t);
+  if (t.vent) return maVent(t);
+  return _mnThingEM(t);
+};
+// the sounds: a vent's warm breath (low and soft, all whoosh and no hiss), a spring's
+// bubble, and the soak: a slow swirl of warm water and a contented bubble or two
+FX.vent = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.hiss({kind: 'pink', t, type: 'bandpass', f: 520, f2: 300, q: .8, a: .14, hold: .15, d: .8, peak: .05 * k, pan, send: .3});
+  SND.hiss({kind: 'pink', t, type: 'lowpass', f: 380, a: .08, d: .5, peak: .03 * k, pan});
+  SND.tone({t: t + .05, f: 92, f2: 70, glide: .5, a: .1, d: .5, peak: .012 * k, pan, lp: 300});
+};
+FX.soak = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.hiss({kind: 'pink', t, type: 'lowpass', f: 900, f2: 500, a: .12, hold: .2, d: .6, peak: .05 * k, pan, send: .3});
+  for (let i = 0; i < 4; i++) { const at = t + .15 + i * rr(.12, .22), f = rr(170, 280); SND.tone({t: at, f, f2: f * 2.1, glide: .05, d: .06, peak: .045 * k, pan, lp: 900}); }
 };
