@@ -1401,7 +1401,7 @@ function maTracks(m) {
   runs.forEach(r => r.score = r.len + R() * 3);
   runs.sort((p, q) => q.score - p.score);
   m.tracks = [];
-  const want = m.plan ? 1 : R() < .3 ? 1 : 2;
+  const want = m.den && MN_DEN[m.den].tracks != null ? MN_DEN[m.den].tracks : m.plan ? 1 : R() < .3 ? 1 : 2;
   for (const dir of R() < .7 ? ['h', 'v'] : ['v', 'h']) {
     if (m.tracks.length >= want) break;
     for (const r of runs) {

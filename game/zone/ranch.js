@@ -557,7 +557,7 @@ function orderClearing(k, kind) {
 const TRUST_LINES = ['Still a little shy with you.', 'Happy to see you.', 'Comes running when it sees you.', 'Thinks you\'re wonderful.',
                      'Adores you.', 'Would follow you anywhere.'];
 let perkLine = (k, n) => '';            // what a new heart brings (gifts.js)
-const isFood = item => { const I = ITEMS[item]; return I && (['harvest', 'dish', 'lure'].includes(I.kind) || ['berries', 'honey', 'apple', 'pear', 'plum', 'peach'].includes(item) || FOOD_FISH.includes(item)); };
+const isFood = item => { const I = ITEMS[item]; return I && (['harvest', 'dish', 'lure'].includes(I.kind) || ['berries', 'honey', 'apple', 'pear', 'plum', 'peach', 'truffle'].includes(item) || FOOD_FISH.includes(item)); };
 const favOf = k => (CARE[k] || NC[k]).fav;
 const loves = (k, item) => favOf(k).includes(item) || (favOf(k).includes('anyfish') && FOOD_FISH.includes(item));
 function takeFood(item, n) {
