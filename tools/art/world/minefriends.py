@@ -8,6 +8,10 @@ journal, and whatever poses its rescue needs.
     the mole             floor 17, tunnelling under a ring of molehills: sitting,
                          popped up out of a hill (and munching a worm), scurrying;
                          its molehill, the ridge it pushes up, the soft earth, worms
+    the axolotl          floor 27, lost in a crystal pool: sitting; bobbing up with
+                         just its head out of the water; side on, swimming (tail
+                         swishing) and hanging in the water to look; tiny, for the
+                         kitchen aquarium; bloodworms; her jar, empty and with it in
 
 Drawn to sit with the fox kit and the newcomers: black outline, big head, small
 body, 1x2 eyes, moods from critters.moods (open, teary, joy, closed).
@@ -470,6 +474,239 @@ def mole_up(mood='open', worm_in=False):
     return out
 
 
+# ------------------------------------------------------------------ the axolotl
+# A baby axolotl, the pale pink kind: a wide flat head, a big soft smile, tiny dark
+# eyes set wide apart, and three frilly gills each side of its head, a deeper pink.
+# A small body under it, stubby little hands, and a tail with a fin, curled round.
+# Keys: k outline, B pink, b its shade, s deeper shade, h sheen, G gills, g their
+# frills, m mouth, p blush, F fin, e eyes
+AXO_PAL = {"k": K, "B": (255, 208, 218), "b": (242, 172, 192), "s": (218, 138, 166), "h": (255, 238, 242),
+           "G": (232, 82, 130), "g": (250, 132, 168), "m": (150, 66, 98), "p": (255, 146, 170),
+           "F": (255, 228, 234), "e": K, "x": C.WET, "t": C.TEAR}
+# its gills, on its left (mirrored for its right): three plump frilly fronds
+# fanning up, out and down, their roots hidden behind its head
+AXO_GILLS = ["kk......",
+             "kgkk....",
+             ".kgGkk..",
+             "..kkGGk.",
+             "....kGGk",
+             "..kkkGGk",
+             ".kggGGGk",
+             "..kgGGGk",
+             "..kkkGGk",
+             "....kGGk",
+             "..kkGGk.",
+             ".kgGkk..",
+             "kgkk....",
+             "kk......"]
+# its tail, curled up at its side, a pale fin along the top
+AXO_TAIL = [".....kk",
+            "....kFk",
+            "....kFk",
+            "...kBFk",
+            "kkkBBFk",
+            "BBBBbk.",
+            "kkkkk.."]
+
+
+def axo_head(g, cx, top, cut=None):
+    """Its head and gills, its middle at cx and its top at top; the eyes, for moods."""
+    rx, ry = 7.8, 5.0
+    cy = top + ry
+    stamp(g, AXO_GILLS, int(cx - 13.5), int(cy) - 6)
+    stamp(g, AXO_GILLS, int(cx + 5.5), int(cy) - 6, flip=True)
+    def skin(x, y):
+        dx, dy = (x + .5 - cx) / rx, (y + .5 - cy) / ry
+        if dy < -.45 and -.75 < dx < .1:
+            return 'h'
+        if dy > .62 or dx > .8:
+            return 'b'
+        return 'B'
+    inside = ell(cx, cy, rx, ry)
+    g.part((lambda x, y: inside(x, y) and y < cut) if cut else inside, skin)
+    ex, ey = int(cx), int(top + 4)
+    for x in range(ex - 1, ex + 2):                     # its smile, wide and soft
+        g.put(x, ey + 3, 'm')
+    g.put(ex - 2, ey + 2, 'm'); g.put(ex + 2, ey + 2, 'm')
+    g.put(ex - 5, ey + 3, 'p'); g.put(ex + 5, ey + 3, 'p')
+    return [(ex - 4, ey), (ex + 4, ey)]
+
+
+def axo_rows():
+    g = Grid(27, 17)
+    cx = 13.5
+    stamp(g, AXO_TAIL, 16, 10)
+    g.part(ell(cx, 12.8, 4.6, 3.4), lambda x, y: 'h' if 12 < x < 15 and y > 12 else 'b' if y > 14 or x < 11 else 'B')
+    eyes = axo_head(g, cx, 1.2)
+    for x0 in (7, 16):                                   # stubby little hands, out at its sides
+        stamp(g, [".kk.", "kBBk", "kbbk", ".kk."], x0, 12)
+    return g.rows(), eyes
+
+
+def axo(mood='open'):
+    rows, eyes = axo_rows()
+    return C.moods(rows, eyes, mood, wet='x', fur='B')
+
+
+def axo_float_rows():
+    """Just its head and gills, up out of the water: the bottom row is the waterline."""
+    g = Grid(27, 10)
+    eyes = axo_head(g, 13.5, 1.2, cut=10)
+    return g.rows(), eyes
+
+
+def axo_float(mood='open'):
+    rows, eyes = axo_float_rows()
+    return C.moods(rows, eyes, mood, wet='x', fur='B')
+
+
+def fronds(g, root, tips, thick=True):
+    """Gill fronds, two pixels thick, from a root out to each tip: outlined all
+    round, deep pink, frilled paler towards the tips."""
+    fills = []
+    for tx, ty in tips:
+        rx, ry = root
+        n = int(max(abs(tx - rx), abs(ty - ry))) * 2 + 1
+        steep = abs(ty - ry) > abs(tx - rx)
+        m = {}
+        for i in range(n + 1):
+            k = i / n
+            x, y = int(round(rx + (tx - rx) * k)), int(round(ry + (ty - ry) * k))
+            for px, py in ((x, y), (x + 1, y) if steep else (x, y + 1))[:2 if thick else 1]:
+                m[(px, py)] = max(m.get((px, py), 0), 1 - k)
+        fills.append(m)
+    for m in fills:
+        for (x, y) in m:
+            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                if 0 <= x + dx < g.w and 0 <= y + dy < g.h and g.g[y + dy][x + dx] == '.':
+                    g.g[y + dy][x + dx] = 'k'
+    for m in fills:
+        for (x, y), k in m.items():
+            g.put(x, y, 'g' if k < .3 else 'G')
+
+
+# side on, facing right: for the pool, where it swims (tail swishing, legs tucked)
+# or hangs in the water and looks (legs out), and for the aquarium. Its near gills
+# fan back from behind its head, like the front view's.
+def axo_side_rows(tail=0, legs=False):
+    g = Grid(29, 18)
+    cy = 11.0
+    bend = [0, -1.4, 1.4][tail]
+    mid = lambda x: cy + .3 + bend * max(0, (9 - x) / 9) ** 2
+    # the tail: pink down the middle, a pale fin above and below, swishing at its tip
+    g.part(lambda x, y: 0.4 <= x + .5 < 11 and abs(y + .5 - mid(x + .5)) <= .8 + 1.6 * min(1, (x + .5) / 7),
+           lambda x, y: 'B' if abs(y + .5 - mid(x + .5)) < .9 and x > 2 else 'F')
+    if legs:                                             # little legs hanging down (tucked away when it swims)
+        stamp(g, ["kBk", "kbk", ".k."], 9, 13)
+        stamp(g, ["kBk", "kbk", ".k."], 17, 14)
+    g.part(ell(12.6, 11.4, 6.6, 3.0), lambda x, y: 'h' if y < 10 and 8 < x < 16 else 'b' if y > 12.5 else 'B')
+    fronds(g, (19, 7), [(18, 0), (13, 1), (11, 5)], thick=False)     # the near gills, fanning up and back
+    g.part(ell(22.6, 9.8, 5.9, 5.0), lambda x, y: 'h' if y < 7 and x < 23 else 'b' if y > 12.6 or x < 18 and y > 11 else 'B')
+    g.put(27, 11, 'm'); g.put(26, 12, 'm'); g.put(25, 12, 'm')
+    g.put(23, 12, 'p')
+    return g.rows(), [(24, 8)]
+
+
+def axo_swim(tail=0, legs=False, mood='open'):
+    rows, eyes = axo_side_rows(tail, legs)
+    return render(C.moods(rows, eyes, mood, wet='x', fur='B'), AXO_PAL)
+
+
+# and tiny, for the little tank by the kitchen table: no outline, a pink smudge
+# with frills
+AXO_MINI = [[".g.g...",
+             "gGBBBh.",
+             ".BBBBeB",
+             "F.bBBb."],
+            [".g.g...",
+             "gGBBBh.",
+             ".BBBBeB",
+             ".FbBbB."]]
+
+
+def axo_mini(f=0):
+    return render(AXO_MINI[f], AXO_PAL)
+
+
+# a bloodworm: tiny, red, wriggling
+BLOOD_PAL = {"k": (96, 22, 34), "R": (214, 52, 62), "r": (168, 34, 48)}
+BLOODWORM = [["...kk.",
+              ".kkRRk",
+              "kRRkk.",
+              ".kk..."],
+             [".kk...",
+              "kRRkk.",
+              ".kkRRk",
+              "...kk."]]
+
+
+def bloodworm(f=0):
+    return render(BLOODWORM[f], BLOOD_PAL)
+
+
+def _rgba(rows, pal):
+    w, h = len(rows[0]), len(rows)
+    im = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    for y, r in enumerate(rows):
+        for x, ch in enumerate(r):
+            if ch != '.':
+                c = pal[ch]
+                im.putpixel((x, y), tuple(c) if len(c) == 4 else tuple(c) + (255,))
+    return im
+
+
+# her jar: a big glass jar, a cork in it, half full of water, and in the
+# finale, the axolotl looking out of it
+JAR_PAL = {"o": (64, 96, 112), "c": (198, 150, 98), "C": (160, 112, 70), "G": (214, 240, 246, 96),
+           "W": (130, 214, 230, 170), "w": (180, 236, 244, 200), "H": (255, 255, 255, 230), "R": (96, 150, 168)}
+JAR = ["...occo...",
+       "...oCCo...",
+       "..oRRRRo..",
+       "..oGGGGo..",
+       ".oGGGGGGo.",
+       "oHGGGGGGGo",
+       "oHGGGGGGGo",
+       "oHwwwwwwwo",
+       "oHWWWWWWWo",
+       "oHWWWWWWWo",
+       "oWWWWWWWWo",
+       "oWWWWWWWWo",
+       ".oWWWWWWo.",
+       "..oooooo.."]
+
+
+def jar(full=False):
+    im = _rgba(JAR, JAR_PAL)
+    if full:                                             # its face at the glass, gills and all
+        a = _rgba(["g.kkkk.g",
+                   "GkBBBBkG",
+                   "kBeBBeBk",
+                   "GkBmmBkG",
+                   "..kkkk.."], dict(AXO_PAL, k=AXO_PAL['s']))
+        im.alpha_composite(a, (1, 7))
+        im.alpha_composite(_rgba(JAR, {k: (v if k in 'oH' else (0, 0, 0, 0)) for k, v in JAR_PAL.items()}))
+    return im
+
+
+def axo_extra():
+    out = {}
+    for m in MOODS:
+        out[f'axo_float_{m}'] = render(axo_float(m), AXO_PAL)
+    for t in (0, 1, 2):
+        out[f'axo_swim_{t}'] = axo_swim(t)
+    out['axo_look'] = axo_swim(0, True)
+    out['axo_look_closed'] = axo_swim(0, True, 'closed')
+    out['axo_look_joy'] = axo_swim(0, True, 'joy')
+    out['axo_look_teary'] = axo_swim(0, True, 'teary')
+    for f in (0, 1):
+        out[f'axo_mini_{f}'] = axo_mini(f)
+    for f in (0, 1):
+        out[f'mf_bloodworm_{f}'] = bloodworm(f)
+    out['mf_jar'] = jar(False)
+    out['mf_jar_axo'] = jar(True)
+    return out
+
+
 def slot_sprite(name):
     """What stands in a habitat's art for where a mine friend lives: lifted out
     by the map export, so only its size and foot matter. The ones not drawn yet
@@ -478,6 +715,8 @@ def slot_sprite(name):
         return render(bat_hang('closed'), BAT_PAL)
     if name == 'mole':
         return render(mole('open'), MOLE_PAL)
+    if name == 'axolotl':
+        return render(axo_float('open'), AXO_PAL)
     return Image.new('RGBA', {'mole': (15, 13), 'axolotl': (19, 11), 'tortoise': (17, 12), 'snowleopard': (17, 18)}[name], (0, 0, 0, 0))
 
 
@@ -505,17 +744,21 @@ def sprites():
     out['mole_patch'] = mole_patch()
     for f in (0, 1):
         out[f'mf_worm_{f}'] = worm(f)
+    for m in MOODS:
+        out[f'axo_{m}'] = render(axo(m), AXO_PAL)
+    out.update(axo_extra())
     from world import items
     out['mf_blanket'] = items.blanket()
     return out
 
 
 # its face for the journal, the care card and the picker, at 3x like the newcomers'
-FRIENDS = ['batpup', 'mole']
+FRIENDS = ['batpup', 'mole', 'axolotl']
 
 
 def icons():
-    return {'a_batpup': render(bat('open'), BAT_PAL), 'a_mole': render(mole('open'), MOLE_PAL)}
+    return {'a_batpup': render(bat('open'), BAT_PAL), 'a_mole': render(mole('open'), MOLE_PAL),
+            'a_axolotl': render(axo('open'), AXO_PAL)}
 
 
 def save_icons(root):

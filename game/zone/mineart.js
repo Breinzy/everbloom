@@ -1480,7 +1480,7 @@ function maPlacer(m, salt) {
   return {R, ok, block, tryPut};
 }
 function maCaves(m) {
-  m.pools = [];
+  m.pools = m.things.filter(t => t.pool).map(t => t.pool);       // a den's own pool, laid by hand (minefriends.js)
   if (m.plan) return;
   const P = maPlacer(m, 0xc415);
   if (!P) return;
