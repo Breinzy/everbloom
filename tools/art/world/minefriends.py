@@ -12,6 +12,9 @@ journal, and whatever poses its rescue needs.
                          just its head out of the water; side on, swimming (tail
                          swishing) and hanging in the water to look; tiny, for the
                          kitchen aquarium; bloodworms; her jar, empty and with it in
+    the tortoise         floor 37, stuck in a warm nook behind rocks: sitting, its
+                         head out under the rim; tucked into its shell (and peeking
+                         out from the dark); side on, plodding
 
 Drawn to sit with the fox kit and the newcomers: black outline, big head, small
 body, 1x2 eyes, moods from critters.moods (open, teary, joy, closed).
@@ -707,6 +710,191 @@ def axo_extra():
     return out
 
 
+# ------------------------------------------------------------------ the tortoise hatchling
+# A tortoise hatchling no bigger than a plum: a tall honey-and-olive dome of a shell,
+# each scute a warm patch with a dark seam round it, a scalloped rim along the bottom;
+# and under the rim a big round sage-green head, blushing, and two stumpy front legs
+# with cream toenails. Tucked in, there's only the shell, a dark gap under its rim
+# and (peeking) two shiny eyes in the dark. Keys: k outline, S scute, s its edge,
+# H its sheen, d seams, R rim, r rim shade, G skin, g its shade, l its light,
+# N toenails, P plastron (its belly plate), p blush, o the dark under the rim,
+# e eyes, x shine, t tear
+TORT_PAL = {"k": K, "S": (226, 178, 90), "s": (184, 134, 66), "H": (252, 224, 152), "d": (104, 70, 42),
+            "R": (160, 118, 62), "r": (120, 86, 50), "G": (188, 188, 116), "g": (148, 146, 86),
+            "l": (222, 222, 160), "N": (250, 238, 206), "P": (236, 212, 150), "p": (244, 150, 140),
+            "o": (58, 40, 36), "e": K, "x": C.WET, "t": C.TEAR}
+# the shell, drawn by hand as a map of its scutes (its left half, the middle column
+# last; mirrored for the right): a the top of the middle row, b below it, c and e
+# the scutes down the side, d the seams, R and r the scalloped rim. Each scute is
+# coloured in afterwards: a darker edge, honey inside, a bright spot at its heart
+# (on the far side, in shade, no bright spot)
+TORT_SCUTES_L = ["......kkkkk",
+                 "....kkcdaaa",
+                 "...kcccdaaa",
+                 "..kccccdaaa",
+                 "..kccccdddd",
+                 ".kddddddbbb",
+                 ".keeeeedbbb",
+                 "keeeeeedbbb",
+                 "kdddddddddd",
+                 "kRRdRRRdRRR",
+                 "krrdrrrdrrr",
+                 ".kkkkkkkkkk"]
+
+
+def tort_colour(rows, lit):
+    """Scutes coloured in from a map of them: each a letter of its own; its bottom and
+    far edges in shade, honey inside, and (for the lit ones) a bright spot at its heart."""
+    w, h = len(rows[0]), len(rows)
+    g = [list(r) for r in rows]
+    out = [row[:] for row in g]
+    for key in sorted({c for r in rows for c in r if c.isalpha() and c not in 'kdRrGglNPpoe'}):
+        px = [(x, y) for y in range(h) for x in range(w) if g[y][x] == key]
+        mx = sum(x for x, _ in px) / len(px); my = sum(y for _, y in px) / len(px)
+        far = 1 if key in lit else -1
+        for (x, y) in px:
+            shade = any(not (0 <= x + dx < w and 0 <= y + dy < h) or g[y + dy][x + dx] != key for dx, dy in ((0, 1), (far, 0)))
+            out[y][x] = 's' if shade or key not in lit and (x + y) % 3 == 0 else 'S'
+        if key in lit:
+            inner = [(x, y) for (x, y) in px if out[y][x] == 'S']
+            if inner:
+                cx, cy = min(inner, key=lambda p: (p[0] - mx + .6) ** 2 + (p[1] - my + .6) ** 2)
+                out[cy][cx] = 'H'
+                if (cx - 1, cy) in inner: out[cy][cx - 1] = 'H'
+    return [''.join(r) for r in out]
+
+
+def tort_shell_rows():
+    rows = [r + r[:-1][::-1].replace('a', 'A').replace('b', 'B').replace('c', 'C').replace('e', 'E') for r in TORT_SCUTES_L]
+    return tort_colour(rows, set('abce'))
+
+
+def tort_head(g, cx, top, rx=5.6, ry=4.7):
+    """The head: round and big, lit from the top left, a tiny smile and pink cheeks."""
+    cy = top + ry
+    def skin(x, y):
+        u, v = (x + .5 - cx) / rx, (y + .5 - cy) / ry
+        if u < -.05 and v < -.4: return 'l'
+        if v > .55 or u > .6: return 'g'
+        return 'G'
+    g.part(ell(cx, cy, rx, ry), skin)
+    c, ey = int(cx), int(top + 3)
+    my = ey + 3                                         # the smile, a little u
+    g.put(c - 1, my, 'k'); g.put(c, my + 1, 'k'); g.put(c + 1, my, 'k')
+    for s_ in (-1, 1):
+        g.put(c + s_ * 4, my, 'p')
+    return [(c - 3, ey), (c + 3, ey)]
+
+
+TORT_LEG = [".kkk.",
+            "kGlGk",
+            "kGGgk",
+            "kgGgk",
+            "kNkNk"]
+
+
+def tort_rows(head=True, peek=False):
+    g = Grid(21, 17)
+    cx = 10.5
+    stamp(g, tort_shell_rows(), 0, 0)
+    bot = 10                                            # the rim's last row
+    stamp(g, TORT_LEG, 1, bot + 1)
+    stamp(g, TORT_LEG, 15, bot + 1)
+    for x in range(5, 16):                              # the plastron, its belly plate, under the rim
+        g.put(x, bot + 5, 'k')
+    if head:
+        for x in range(6, 15):
+            g.put(x, bot + 4, 'P')
+        eyes = tort_head(g, cx, bot - 2.6)
+        return g.rows(), eyes
+    # tucked in: under the rim a dark gap, and (peeking) two shiny eyes in it
+    for y, (x0, x1) in zip(range(bot + 1, bot + 5), ((5, 15), (5, 15), (6, 14), (7, 13))):
+        for x in range(x0, x1 + 1):
+            g.put(x, y, 'o')
+    if peek:
+        for x in (8, 12):
+            g.put(x, bot + 2, 'x'); g.put(x, bot + 3, 'e')
+    return g.rows(), []
+
+
+def tort(mood='open'):
+    rows, eyes = tort_rows()
+    return C.moods(rows, eyes, mood, wet='x', fur='G')
+
+
+def tort_in(peek=False):
+    return tort_rows(False, peek)[0]
+
+
+# side on, plodding to the right: the dome in profile (three scutes along the top,
+# a row down the side, the scalloped rim), its head out on a little neck, two
+# stumpy elephant feet stepping and a stub of a tail. The scutes are mapped by hand:
+# a b c along the top, f j h i down the side.
+TORT_SIDE = [".....kkkkkkkkk......",
+             "...kkaaadbbbdcckk...",
+             "..kaaaaadbbbdcccck..",
+             ".kfaaaaadbbbdccccik.",
+             ".kffddddddddddddiik.",
+             "kfffdjjjjdhhhhdiiik.",
+             "kfffdjjjjdhhhhdiiik.",
+             "kdddddddddddddddddk.",
+             "kRRdRRRdRRRdRRRdRRk.",
+             "krrdrrrdrrrdrrrdrrk.",
+             ".kkkkkkkkkkkkkkkkk.."]
+
+
+def tort_foot(g, x, top, ground):
+    """A stumpy elephant foot from under the rim down to the ground: outlined, a
+    cream toenail at its front."""
+    for y in range(top, ground):
+        g.put(x, y, 'k'); g.put(x + 4, y, 'k')
+        for i, c in enumerate('GGg'):
+            g.put(x + 1 + i, y, c)
+    g.put(x + 3, ground - 1, 'N')
+    for i in range(5):
+        g.put(x + i, ground, 'k')
+
+
+def tort_side_rows(step=0, mood='open'):
+    g = Grid(25, 14)
+    shell = tort_colour(TORT_SIDE, set('abcfjhi'))
+    lift = 1 if step == 1 else 0
+    ground = 13
+    for (x, up) in {0: [(2, 0), (13, 0)], 1: [(4, 1), (11, 0)]}[step]:
+        tort_foot(g, x, 8, ground - up)                 # the feet, one a step ahead
+    stamp(g, ["k.", "gk", "kk"], 0, 8 - lift)           # the stub of a tail
+    for y in range(6, 9):                               # the neck, out from under the rim
+        for x in range(18, 21):
+            g.put(x, y - lift, 'G' if y < 8 else 'g')
+    stamp(g, shell, 1, 0 - lift)
+    cx, cy = 21.8, 6.2 - lift                           # the head, round, nose up
+    def skin(x, y):
+        u, v = (x + .5 - cx) / 3.6, (y + .5 - cy) / 3.3
+        if u < .1 and v < -.3: return 'l'
+        if v > .45: return 'g'
+        return 'G'
+    g.part(ell(cx, cy, 3.6, 3.3), skin)
+    c, m = int(cx), int(cy)
+    eyes = [(c + 1, m - 1)]
+    g.put(c + 2, m + 1, 'k'); g.put(c + 3, m + 1, 'k')  # the smile, at the tip of its nose
+    g.put(c - 1, m + 1, 'p')
+    return C.moods(g.rows(), eyes, mood, wet='x', fur='G')
+
+
+def tort_walk(step=0, mood='open'):
+    return tort_side_rows(step, mood)
+
+
+def tort_extra():
+    out = {}
+    out['tort_in'] = render(tort_in(False), TORT_PAL)
+    out['tort_in_peek'] = render(tort_in(True), TORT_PAL)
+    for f in (0, 1):
+        out[f'tort_walk_{f}'] = render(tort_walk(f), TORT_PAL)
+    out['tort_walk_joy'] = render(tort_walk(0, 'joy'), TORT_PAL)
+    return out
+
+
 def slot_sprite(name):
     """What stands in a habitat's art for where a mine friend lives: lifted out
     by the map export, so only its size and foot matter. The ones not drawn yet
@@ -717,6 +905,8 @@ def slot_sprite(name):
         return render(mole('open'), MOLE_PAL)
     if name == 'axolotl':
         return render(axo_float('open'), AXO_PAL)
+    if name == 'tortoise':
+        return render(tort('closed'), TORT_PAL)
     return Image.new('RGBA', {'mole': (15, 13), 'axolotl': (19, 11), 'tortoise': (17, 12), 'snowleopard': (17, 18)}[name], (0, 0, 0, 0))
 
 
@@ -747,18 +937,21 @@ def sprites():
     for m in MOODS:
         out[f'axo_{m}'] = render(axo(m), AXO_PAL)
     out.update(axo_extra())
+    for m in MOODS:
+        out[f'tort_{m}'] = render(tort(m), TORT_PAL)
+    out.update(tort_extra())
     from world import items
     out['mf_blanket'] = items.blanket()
     return out
 
 
 # its face for the journal, the care card and the picker, at 3x like the newcomers'
-FRIENDS = ['batpup', 'mole', 'axolotl']
+FRIENDS = ['batpup', 'mole', 'axolotl', 'tortoise']
 
 
 def icons():
     return {'a_batpup': render(bat('open'), BAT_PAL), 'a_mole': render(mole('open'), MOLE_PAL),
-            'a_axolotl': render(axo('open'), AXO_PAL)}
+            'a_axolotl': render(axo('open'), AXO_PAL), 'a_tortoise': render(tort('open'), TORT_PAL)}
 
 
 def save_icons(root):

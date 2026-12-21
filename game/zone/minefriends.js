@@ -26,6 +26,14 @@
 // it swims right into her jar. It bobs about in the lily pond with just its smile
 // showing (or walks the sand in the kitchen aquarium); its gift is something pretty
 // from the bottom of the pond, and its help, a livelier pond: rarer fish bite there.
+//
+// The tortoise hatchling (floor 37, the Ember Deep): it crept into a warm nook after
+// the heat, and a fall of rocks shut it in. It pops its head in at the least thing.
+// She kneels at the rocks and eases them aside one at a time, but only while its head
+// is out and it can see she's helping; a rattle while it's tucked in only means a
+// longer wait. Five, and it plods out to her boot. It basks on the sand in the sunny
+// grove (or on the hearthstones by the fire); its gift is something warm it found
+// pottering about, and its help, it nibbles the weeds round the sunniest crops.
 // Loaded after mineart.js; shares the page's globals.
 
 // ------------------------------------------------------------------ the art (tools/art/world/minefriends.py)
@@ -61,12 +69,19 @@ const MF = {
     wait: 'Is staying in the kitchen aquarium, walking the sand, waiting for a lily pond of its own.',
     cabin: {x: 171, base: 307}, likes: 'Any little fish is its favourite.',
     todo: () => 'Lost in a crystal pool on floor 27. Drop a bloodworm in the water just in front of its nose, where it’s looking.'},
+  tortoise: {floor: 37, name: 'Tortoise hatchling', icon: 'a_tortoise', where: 'the mine, floor 37',
+    fav: ['strawberry', 'pumpkin', 'sunflower'], pet: 'It stretches its neck right out for a scratch under the chin, and shuts its eyes.',
+    home: 'Basks on the warm sand in the sunny grove, and potters about after the sun.',
+    wait: 'Basks on the warm hearthstones by the fire, waiting for a sunny grove of its own.',
+    cabin: {x: 178, base: 101}, likes: 'Strawberries are its favourite, and it would do anything for a bite of pumpkin or a sunflower.',
+    todo: () => 'Shut in a warm nook on floor 37. Ease the rocks aside one at a time, but only while its head is out, so it can see you’re helping.'},
 };
 for (const [k, F] of Object.entries(MF)) {
   ANIMALS[k] = {name: F.name, where: F.where, icon: F.icon};
   CARE[k] = {fav: F.fav, pet: F.pet};
 }
 VOICE.batpup = VOICE.mole = VOICE.axolotl = 'squeak';
+VOICE.tortoise = 'huff';
 const mfS = () => save.mf || (save.mf = {paid: {}});
 // what a bat pup likes on its blanket: anything sweet, cheapest first
 const BAT_SWEET = ['berries', 'apple', 'pear', 'strawberry', 'plum', 'peach', 'dewberry', 'honeymelon'];
@@ -821,6 +836,233 @@ function axoGame() {
   });
 }
 
+// ------------------------------------------------------------------ the tortoise's den: floor 37
+// A warm room in the Ember Deep round a great outcrop of rock, with a nook in its far
+// side. A hatchling crept in after the warmth, and a fall of rocks shut it in: three
+// across the mouth of the nook and two in front, with a gap between those. She kneels
+// a little way back, in line with the gap, where it can see her and she hides none of
+// the rocks (and, leaning in, she can reach them all). Rolled
+// aside, each comes to rest a little way along (an ordinary rock again), and the way
+// out is clear.
+const TORT = {nook: [120, 145], stand: [120, 206], side: [158, 214], boot: [148, 230]};
+const TORT_ROCKS = [150, 151, 152, 166, 168];                 // the tiles: across the mouth, then in front
+// where each rolls to: away from the middle. The middle one can only go once one of
+// its neighbours has, through the space it left
+const TORT_ROLL = {150: 148, 166: 164, 152: 154, 168: 170};
+// what she says goes under her here, not over her head: over her head is the nook
+const tortSay = (text, secs) => bubble(text, witch.x, witch.y + 74, secs);
+function tortMgSay(text, secs = 2.2) { if (G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; tortSay(text, secs); }
+const tortRock = (m, i) => TORT_ROCKS.includes(i) && m.rocks.has(i) && !m.rocks.get(i).moved ? m.rocks.get(i) : null;
+// set a rock down on a tile, or lift it off one: the floor under it solid or open again
+function tortSolid(m, i, on) {
+  const zs = zones.mine, per = MN_T / MN_C, GWm = m.TW * per, tx = i % m.TW, ty = Math.floor(i / m.TW);
+  if (!zs || zs.Z !== Z) return;
+  for (let y = 0; y < per; y++) for (let x = 0; x < per; x++) {
+    if ((x === 0 && m.tiles[i - 1] === MN_WALL) || (x === per - 1 && m.tiles[i + 1] === MN_WALL) || (y === per - 1 && m.tiles[i + m.TW] === MN_WALL)) continue;
+    zs.solid[(ty * per + y) * GWm + tx * per + x] = on ? 1 : 0;
+  }
+}
+// draw a rock somewhere other than its tile: as it rolls
+function tortRockAt(items, m, r, x, y, sort) {
+  const img = mnRockArt(m.depth, m.round, r);
+  items.push([sort, () => {
+    footShadow(x, y + 6, Math.min(7, img.width / 2 - 1), 1.6, 0, .22);
+    ctx.drawImage(img, q(x - Math.floor(img.width / 2)), q(y + 8 - img.height - 1));
+  }]);
+}
+// the hatchling, face on, at x, base; with a shiver when it's frightened
+function tortSit(items, look, x, base, shake) {
+  const sh = shake ? Math.round(Math.sin(G.t * 60) * .9) : 0;
+  items.push([base, () => { footShadow(x, base, 9, 1.8, 0, .22); feet(look, x + sh, base); }]);
+}
+// while she isn't with it: tucked in, then a peek, then its head out to look about,
+// and in again
+function tortIdle(t) {
+  const ph = t % 8;
+  if (ph < 3.6) return 'tort_in';
+  if (ph < 4.4) return 'tort_in_peek';
+  if (ph < 7.2) return (t % 2.3) < .15 ? 'tort_closed' : 'tort_open';
+  return 'tort_teary';
+}
+MN_DEN.tortoise = {
+  floor: 37, title: 'a little shell, shut in',
+  plan: [
+    '################',
+    '################',
+    '#####...R...####',
+    '###..........###',
+    '##...######....#',
+    '#...########...#',
+    '#..#########...#',
+    '#..#########..##',
+    '#...##...####..#',
+    '#.....ooo......#',
+    '##....o.o.....##',
+    '##............##',
+    '#..o...........#',
+    '#..............#',
+    '##.........o...#',
+    '###............#',
+    '##...o.....>...#',
+    '##.............#',
+    '###.....o....###',
+    '################',
+    '################',
+  ],
+  glows: [[120, 130, 28, .15, '255,150,80'], [120, 150, 46, .07, '255,170,110']],
+  hello(m) {
+    if (mgOn('tortoise')) return;
+    mnFX('rattle', {x: TORT.nook[0], y: TORT.nook[1], k: .5});
+    if (!save.met.includes('tortoise')) setTimeoutGame(() => { if (!mgOn('tortoise')) tortSay('A rattle of pebbles, somewhere round the far side of that great rock… and a tiny, frightened huff.', 3.2); }, 1.4);
+  },
+  tap(m, x, y) {
+    if (rescued('tortoise')) return false;
+    if (!(Math.abs(x - TORT.nook[0]) < 30 && y > TORT.nook[1] - 22 && y < TORT.nook[1] + 33)) return false;
+    tortMeet();
+    return true;
+  },
+  items(m, items, t) {
+    if (!mfArt(Z) || rescued('tortoise')) return;
+    if (mgOn('tortoise')) { MG.items(items, t); return; }
+    const look = tortIdle(t);
+    tortSit(items, look, TORT.nook[0], TORT.nook[1], look === 'tort_teary');
+  },
+};
+// she taps the nook: up to the gap in the rocks, and kneels
+function tortMeet() {
+  if (mgOn('tortoise')) return;
+  const first = !save.met.includes('tortoise');
+  walkTo(TORT.stand[0], TORT.stand[1], () => {
+    witch.dir = 'up';
+    if (first) tracked('tortoise', 'A tortoise hatchling on floor 37 of the mine, shut in a warm nook behind a fall of rocks.');
+    mnFX('tuck', {x: TORT.nook[0], y: TORT.nook[1]});
+    tortSay(first ? 'A tortoise hatchling! It pops its head in the moment it sees her. The rocks would roll, if she went gently… but it has to see that she’s helping.'
+              : 'She kneels at the gap in the rocks again, very quietly.', first ? 4.6 : 2.4);
+    setTimeoutGame(() => tortGame(), first ? 3.8 : 1.4);
+  });
+}
+function tortGame() {
+  const OUT = 2.5, WARN = .8, PEEK = .9, ROLL = .75, JOY = 1.1;
+  [[pup, -24], [tag, 24]].forEach(([d, dx]) => {            // the pups sit back, out of the way of the rocks
+    if (!d || d.hidden) return;
+    const at = nearestFree(witch.x + dx, witch.y + 18);
+    if (at) { d.x = at[0]; d.y = at[1]; d.path = []; d.v = 0; d.dir = 'up'; }
+  });
+  mgStart({k: 'tortoise', need: 5, how: 'When its head is all the way out, tap a rock to ease it aside.',
+    a: {mode: 'in', t0: G.t, dur: 1.8, shake: -9},
+    roll: null, done: 0, bad: 0, nag: 0,
+    set(mode, dur) { const a = this.a; a.mode = mode; a.t0 = G.t; a.dur = dur; },
+    // back in its shell: for a while, less as it gets braver, longer if she's rattled it
+    hide(extra = 0) {
+      this.set('in', Math.max(1.2, 2.6 - this.n * .3) + Math.random() * .8 + extra);
+      mnFX('tuck', {x: TORT.nook[0], y: TORT.nook[1], k: .7});
+    },
+    tap(x, y) {
+      if (this.done || this.roll) return;
+      const m = mm(), a = this.a;
+      let r = null, bd = 13;
+      for (const i of TORT_ROCKS) { const q = tortRock(m, i); if (!q) continue; const d = Math.hypot(x - (q.tx * MN_T + 8), y - (q.ty * MN_T + 9)); if (d < bd) { bd = d; r = q; } }
+      if (!r) { if (Math.abs(x - TORT.nook[0]) < 40 && y < TORT.stand[1] - 2) tortMgSay('Tap one of the rocks, when its head is out.', 2); return; }
+      if (a.mode !== 'out') {                                // it can't see she's helping: the rattle frightens it
+        a.shake = G.t; this.bad++;
+        mnFX('wobble', {x: TORT.nook[0], y: TORT.nook[1], k: .6});
+        const was = a.mode;
+        this.hide(1.5);
+        tortMgSay(was === 'peek' ? 'Nearly… wait till its whole head is out, so it can see what you’re doing.'
+            : was === 'warn' ? 'Too late: it was just going back in. Wait for it to look out again.'
+            : 'Shh… it’s tucked in tight. Wait till its head is out, so it can see you’re helping.', 3);
+        return;
+      }
+      const dest = r.i !== 151 ? TORT_ROLL[r.i] : !m.rocks.has(150) ? 149 : !m.rocks.has(152) ? 153 : -1;
+      if (dest < 0) { tortMgSay('That one’s wedged in by the rocks either side. Ease one of those away first.', 2.8); return; }
+      // it rolls: off its tile, along the floor, and down on its new one
+      m.rocks.delete(r.i); tortSolid(m, r.i, false);
+      const tx = dest % m.TW, ty = Math.floor(dest / m.TW);
+      this.roll = {r, from: [r.tx * MN_T + 8, r.ty * MN_T + 8], to: [tx * MN_T + 8, ty * MN_T + 8], dest, t: G.t};
+      witch.patAt = G.t;
+      faceToward(witch, r.tx * MN_T + 8 - witch.x, r.ty * MN_T + 8 - witch.y);
+      if (witch.dir === 'down') witch.dir = 'up';
+      this.set('watch', ROLL);
+      mnFX('roll', {x: r.tx * MN_T + 8, y: r.ty * MN_T + 8, k: .8});
+    },
+    tick(dt) {
+      if (this.done) { this.finaleTick(dt); return; }
+      const a = this.a, m = mm(), age = G.t - a.t0;
+      if (!this.nag && this.n === 0 && !this.bad && G.t - this.t > 12) { this.nag = 1; tortMgSay('Watch it: it peeks, and then its head comes all the way out. That’s when.', 3.2); }
+      if (this.roll && G.t - this.roll.t > ROLL) {             // down it comes, an ordinary rock again
+        const R = this.roll, r = R.r, d = R.dest;
+        r.i = d; r.tx = d % m.TW; r.ty = Math.floor(d / m.TW); r.moved = true;
+        m.rocks.set(d, r); tortSolid(m, d, true);
+        mnFX('thump', {x: R.to[0], y: R.to[1], k: .6});
+        this.roll = null;
+        this.n++; mgHint();
+        heartsAt(TORT.nook[0], TORT.nook[1] - 18, 1);
+        this.set('joy', JOY);
+        mnFX('squeak', {x: TORT.nook[0], y: TORT.nook[1], k: .35});
+        if (this.n >= this.need) { setTimeoutGame(() => this.finale(), .7); return; }
+        tortMgSay(['It watched the whole time. It looks a little less frightened.', 'Another! It cranes its neck to see where that one went.', 'It’s watching you now, not the rocks.', 'One more, and the way out is clear.'][this.n - 1], 2.6);
+        return;
+      }
+      if (a.mode === 'in' && age > a.dur) { this.set('peek', PEEK); mnFX('tuck', {x: TORT.nook[0], y: TORT.nook[1], k: .35}); }
+      else if (a.mode === 'peek' && age > a.dur) this.set('out', OUT + this.n * .3);
+      else if (a.mode === 'out' && age > a.dur) this.set('warn', WARN);
+      else if (a.mode === 'warn' && age > a.dur) this.hide();
+      else if (a.mode === 'joy' && age > a.dur) this.hide(-.6);
+    },
+    // all clear: she backs off to one side, and out it comes, step by careful step
+    finale() {
+      if (this.done) return;
+      this.done = G.t;
+      this.a = {mode: 'wait', t0: G.t, x: TORT.nook[0], y: TORT.nook[1]};
+      walkTo(TORT.side[0], TORT.side[1], () => { faceToward(witch, -1, 0); this.a.mode = 'down'; this.a.t0 = G.t; });
+      tortSay('The way is clear. She shuffles back to give it room, and waits…', 3.4);
+    },
+    finaleTick(dt) {
+      const a = this.a;
+      if (a.mode === 'wait' && G.t - this.done > 4) { a.mode = 'down'; a.t0 = G.t; }        // in case she couldn't get there
+      if (a.mode === 'down') {                               // out of the nook, face on, down past the pups
+        a.y = Math.min(TORT.boot[1] - 2, a.y + 22 * dt);
+        if (a.y >= TORT.boot[1] - 2) { a.mode = 'turn'; a.t0 = G.t; }
+      } else if (a.mode === 'turn' && G.t - a.t0 > .6) { a.mode = 'plod'; a.t0 = G.t; }
+      else if (a.mode === 'plod') {                          // and side on, plodding over to her boot
+        const dx = TORT.boot[0] - a.x, dy = TORT.boot[1] - a.y, d = Math.hypot(dx, dy);
+        if (d < .6) {
+          a.mode = 'home'; a.t0 = G.t;
+          witch.dir = 'down';
+          heartsAt(a.x, a.y - 18, 2);
+          mnFX('squeak', {x: a.x, y: a.y, k: .5});
+          tortSay('It plods right up to her toes, and bumps its nose against her boot. Found you.', 3);
+          setTimeoutGame(() => { mgEnd(); mfRescue('tortoise'); }, 2.8);
+        } else { a.x += dx / d * Math.min(d, 11 * dt); a.y += dy / d * Math.min(d, 11 * dt); }
+      }
+    },
+    items(items, t) {
+      const a = this.a, m = mm();
+      if (this.roll) {                                       // a rock on its way, with a little hop as it turns over
+        const R = this.roll, k = Math.min(1, (G.t - R.t) / ROLL), e = k * k * (3 - 2 * k);
+        const x = R.from[0] + (R.to[0] - R.from[0]) * e, y = R.from[1] + (R.to[1] - R.from[1]) * e - Math.abs(Math.sin(k * Math.PI * 2)) * 1.5;
+        tortRockAt(items, m, R.r, x, y, Math.max(R.from[1], R.to[1]) + 6);
+      }
+      if (this.done) {
+        if (a.mode === 'wait') { tortSit(items, 'tort_open', a.x, a.y); return; }
+        if (a.mode === 'down') { tortSit(items, 'tort_open', a.x, a.y - Math.floor(t * 4) % 2); return; }
+        if (a.mode === 'turn') { tortSit(items, 'tort_joy', a.x, a.y); return; }
+        const step = a.mode === 'plod' ? Math.floor(t * 4) % 2 : 0, look = a.mode === 'home' ? 'tort_walk_joy' : 'tort_walk_' + step;
+        items.push([a.y, () => { footShadow(a.x, a.y, 11, 1.8, 0, .22); feet(look, a.x, a.y); }]);
+        return;
+      }
+      const age = G.t - a.t0, shake = G.t - a.shake < .5 || a.mode === 'warn';
+      let look = 'tort_in';
+      if (a.mode === 'peek') look = age > .2 ? 'tort_in_peek' : 'tort_in';
+      else if (a.mode === 'out') look = (t % 2.6) < .14 ? 'tort_closed' : 'tort_open';
+      else if (a.mode === 'warn') look = 'tort_teary';
+      else if (a.mode === 'watch') look = 'tort_open';
+      else if (a.mode === 'joy') look = age < JOY - .3 ? 'tort_joy' : 'tort_open';
+      tortSit(items, look, TORT.nook[0], TORT.nook[1], shake);
+    },
+  });
+}
+
 // ------------------------------------------------------------------ a friend found: the card
 const MFC = {card: null};
 function mfRescue(k) {
@@ -890,6 +1132,7 @@ mineSniff = function () {
   const m = mm();
   if (m && m.den === 'batpup' && !rescued('batpup')) { pawSay('Pika points her nose at the roots, very still. Something up there smells of fluff and fright.', 3); return true; }
   if (m && m.den === 'mole' && !rescued('mole')) { pawSay('Pika follows the ridge round the ring with her nose to the ground, round and round, until she’s dizzy.', 3.2); return true; }
+  if (m && m.den === 'tortoise' && !rescued('tortoise')) { pawSay('Pika puts her nose to the gap in the rocks and sniffs. Something in there sniffs back, very small.', 3.2); return true; }
   if (m && m.den === 'axolotl' && !rescued('axolotl')) { pawSay('Pika sniffs all along the edge of the pool, very carefully, and gets the tip of her nose wet. She is not impressed.', 3.2); return true; }
   return _mineSniffMF();
 };
@@ -897,6 +1140,7 @@ mineSniff = function () {
 const _mineDigMF = mineDig;
 mineDig = function () {
   const m = mm();
+  if (m && m.den === 'tortoise') { pawSay(rescued('tortoise') ? 'Yuuki digs in the warm grit where the nook was, and lies down in the hole. It’s lovely and warm.' : 'Yuuki tries to dig the rocks out for it, and sends a pebble rattling. Somebody pops its head in. Gently, Yuuki.', 3.2); mnFX('dig', {x: pup.x, y: pup.y}); return true; }
   if (m && m.den === 'axolotl') { pawSay('Yuuki dips one paw in the pool, thinks better of it, and digs a little hole in the grit instead.', 3); mnFX('dig', {x: pup.x, y: pup.y}); return true; }
   if (m && m.den === 'mole') { pawSay(rescued('mole') ? 'Yuuki digs a very proud hole in the soft earth. Nobody’s home.' : 'Yuuki digs in the soft earth and turns up a worm. She is enormously proud of it.', 3); mnFX('dig', {x: pup.x, y: pup.y}); return true; }
   return _mineDigMF();
@@ -906,6 +1150,7 @@ mineDig = function () {
 function mfDraw(k, s, items, t, cabin) {
   if (k === 'mole') { moleDraw(s, items, t, cabin); return; }
   if (k === 'axolotl') { axoDraw(s, items, t, cabin); return; }
+  if (k === 'tortoise') { tortDraw(s, items, t, cabin); return; }
   if (k !== 'batpup') return;
   const blink = (t % 3.7) < .15, near = Math.hypot(witch.x - s.x, witch.y - s.base) < 46;
   if (!cabin && night()) {                                       // out and about: loops round the grotto
@@ -949,12 +1194,33 @@ function axoDraw(s, items, t, cabin) {
   else if (near && (t % 4.4) > 3.2) look = 'axo_float_joy';
   axoUp(items, s.x, s.base + Math.round(Math.sin(t * 1.6) * .7), look, t);
 }
+// the tortoise: basking on the warm sand with its eyes shut, and every so often off on
+// a slow potter along the patch and back; tucked into its shell at night. By the fire
+// in the cabin it only basks. When she comes close, it looks up, pleased.
+const TORTH = {x: 0};
+function tortDraw(s, items, t, cabin) {
+  const near = Math.hypot(witch.x - TORTH.x, witch.y - s.base) < 40, blink = (t % 3.6) < .15;
+  let x = s.x, look = 'tort_in', walk = 0, flip = false;
+  if (!night()) {
+    const ph = (t + s.x * .13) % 36, W = 18, d = s.flip ? -1 : 1;
+    if (!cabin) {                                                // 0-14 basking; 14-20 off along the sand; 20-30 basking there; 30-36 back
+      if (ph >= 14 && ph < 20) { x = s.x + d * W * (ph - 14) / 6; walk = 1; flip = d < 0; }
+      else if (ph >= 20 && ph < 30) x = s.x + d * W;
+      else if (ph >= 30) { x = s.x + d * W * (1 - (ph - 30) / 6); walk = 1; flip = d > 0; }
+    }
+    look = walk ? 'tort_walk_' + Math.floor(t * 3) % 2 : near ? ((t % 4.2) > 3.2 ? 'tort_joy' : blink ? 'tort_closed' : 'tort_open') : 'tort_closed';
+  }
+  TORTH.x = x = Math.round(x);
+  items.push([s.base, () => { footShadow(x, s.base, walk ? 11 : 9, 1.8, 0, .22); feetFlip(look, x, s.base, flip); }]);
+}
 // where she stands to see to it: the habitat's own spot, but beside the axolotl, which
-// is only a face at the waterline and would be hidden behind her
-const mfStand = (k, s) => k === 'axolotl' ? [s.x + (s.flip ? -24 : 24), s.stand[1]] : s.stand;
+// is only a face at the waterline and would be hidden behind her (and the tortoise,
+// which is small, and wherever it's pottered off to)
+const mfStand = (k, s) => k === 'axolotl' ? [s.x + (s.flip ? -24 : 24), s.stand[1]] : k === 'tortoise' ? [TORTH.x + (s.flip ? -22 : 22), s.base + 6] : s.stand;
 // where to tap it: its body, hanging, or wherever it's flying
 function mfHit(k, s, x, y, cabin) {
   if (k === 'mole') return Math.abs(x - s.x) < 12 && y > s.base - 18 && y < s.base + 4;
+  if (k === 'tortoise') return Math.abs(x - TORTH.x) < 13 && y > s.base - 18 && y < s.base + 4;
   if (k === 'axolotl') return cabin ? Math.abs(x - AXH.x) < 9 && Math.abs(y - AXH.y + 2) < 7 : Math.abs(x - s.x) < 14 && y > s.base - 13 && y < s.base + 5;
   if (!cabin && night()) return Math.hypot(x - s.x, y - (s.base - 4)) < 34;
   return Math.abs(x - s.x) < 10 && y > s.base - 24 && y < s.base + 3;
@@ -1023,7 +1289,7 @@ cabinTap = function (x, y) {
   if (G.zone === 'cabin' && save) for (const k of mineFriends()) {
     const s = mfHere(k);
     if (!s || !mfHit(k, s, x, y, true)) continue;
-    const [sx, sy] = nearestFree(s.x + 6, s.base + 12);
+    const [sx, sy] = k === 'tortoise' ? nearestFree(s.x - 20, s.base + 7) : nearestFree(s.x + 6, s.base + 12);   // the little tortoise: beside it, not over it
     walkTo(sx, sy, () => { faceToward(witch, s.x - witch.x, s.base - 10 - witch.y); if (witch.dir === 'down') witch.dir = 'up'; setTimeoutGame(() => openCare(k), .2); });
     return true;
   }
@@ -1047,24 +1313,28 @@ friendsHtml = function () {
 // tunnels under the garden loosen the soil, and the radishes and carrots grow faster.
 // The axolotl: something pretty it brought up from the bottom of the pond (a crystal,
 // mostly); then the pond is livelier, and rarer fish bite there more often.
-const BAT_SEEDS = ['strawberry', 'dewberry', 'honeymelon'], MOLE_ROOTS = ['radish', 'carrot'];
+// The tortoise: something warm it found pottering about (sunflower seeds, mostly, or a
+// bead of amber); then it nibbles the weeds round the sunniest crops, which grow faster.
+const BAT_SEEDS = ['strawberry', 'dewberry', 'honeymelon'], MOLE_ROOTS = ['radish', 'carrot'], TORT_SUN = ['sunflower', 'lavender', 'pumpkin'];
 const MF_PERKS = {
   batpup: {gift: 'Seeds, from its midnight feasts', help: 'Visits the garden at night: your fruit grows a little faster'},
   mole: {gift: 'Whatever it pushes up out of a fresh molehill', help: 'Tunnels under the garden: radishes and carrots grow a little faster'},
   axolotl: {gift: 'Something pretty it brought up from the bottom of the pond', help: 'Keeps the pond lively: rarer fish bite at home more often'},
+  tortoise: {gift: 'Something warm it found, pottering about', help: 'Nibbles the weeds in the garden: sunflowers, lavender and pumpkins grow a little faster'},
 };
-const MF_GIFT_DX = {batpup: [17, 7], mole: [16, 4], axolotl: [-14, 4]};       // the axolotl's on the far side from her
+const MF_GIFT_DX = {batpup: [17, 7], mole: [16, 4], axolotl: [-14, 4], tortoise: [-22, -6]};       // the axolotl's and the tortoise's on the far side from her
 for (const k in MF_PERKS) {
   Object.defineProperty(PERKS, k, {enumerable: true, get: () => save && rescued(k) && mfSlot(k) ? MF_PERKS[k] : undefined});
   Object.defineProperty(GIFT_AT, k, {enumerable: true, get: () => { const s = save && mfSlot(k); return s ? [s.stand[0] + MF_GIFT_DX[k][0] * (s.flip ? -1 : 1), s.stand[1] + MF_GIFT_DX[k][1]] : [-99, -99]; }});
 }
 BAT_SEEDS.forEach(c => giftImg('seed_' + c));
-['m_geode', 'm_copper', 'm_iron', 'm_quartz', 'm_amethyst', 'm_shellfossil'].forEach(giftImg);
+['m_geode', 'm_copper', 'm_iron', 'm_quartz', 'm_amethyst', 'm_shellfossil', 'seed_sunflower', 'm_amber', 'm_fireopal'].forEach(giftImg);
 const _giftForMF = giftFor;
 giftFor = function (k) {
   if (k === 'batpup') return {['seed_' + BAT_SEEDS[hashStr(dayKey() + ':batpup') % BAT_SEEDS.length]]: 2};
   if (k === 'mole') { const h = hashStr(dayKey() + ':mole') % 6; return h < 3 ? {geode: 1} : h < 5 ? {copper: 3} : {iron: 2}; }
   if (k === 'axolotl') { const h = hashStr(dayKey() + ':axolotl') % 6; return h < 3 ? {quartz: 2} : h < 5 ? {amethyst: 1} : {shellfossil: 1}; }
+  if (k === 'tortoise') { const h = hashStr(dayKey() + ':tortoise') % 6; return h < 3 ? {seed_sunflower: 2} : h < 5 ? {amber: 1} : {fireopal: 1}; }
   return _giftForMF(k);
 };
 const _giftLineMF = giftLine;
@@ -1072,6 +1342,8 @@ giftLine = function (k, g) {
   if (k === 'batpup') return `Two ${lc(itemName(Object.keys(g)[0], 2))}, dropped by the grotto. Someone had a midnight feast.`;
   if (k === 'axolotl') return g.quartz ? 'Two little quartz crystals, left on the bank by the pond. It must have brought them up from the bottom.'
     : g.amethyst ? 'An amethyst, left on the bank by the pond, still wet. Where did it find that?' : 'A spiral shell turned to stone, left on the bank by the pond. A present from the bottom.';
+  if (k === 'tortoise') return g.seed_sunflower ? 'Two sunflower seeds, set down on the warm sand by the grove. It must have saved them for you.'
+    : g.amber ? 'A bead of amber, warm from the sun, left on the sand by the grove. Where does it find these?' : 'A fire opal, glowing like a coal on the warm sand by the grove. It looks very pleased with itself.';
   if (k === 'mole') return g.geode ? 'A geode, pushed up out of a fresh molehill. It rattles!' : `${g.copper ? 'Three lumps of copper ore' : 'Two lumps of iron ore'}, pushed up out of a fresh molehill. Somebody’s been tunnelling deep.`;
   return _giftLineMF(k, g);
 };
@@ -1083,6 +1355,9 @@ drawGift = function (k, t) {
   if (k === 'axolotl') {                               // on the bank, in a little wet patch
     ctx.fillStyle = 'rgba(120,190,210,.45)'; ctx.fillRect(Math.round(x) - 6, Math.round(y) - 1, 12, 2); ctx.fillRect(Math.round(x) - 4, Math.round(y) - 2, 8, 1);
     if (g.quartz) { giftIcon(s, x - 3, y); giftIcon(s, x + 4, y + 1); } else giftIcon(s, x, y - 1);
+  } else if (k === 'tortoise') {                       // in a little scuff in the warm sand
+    ctx.fillStyle = 'rgba(176,132,70,.5)'; ctx.fillRect(Math.round(x) - 6, Math.round(y) - 1, 12, 2); ctx.fillRect(Math.round(x) - 4, Math.round(y) - 2, 8, 1);
+    if (g.seed_sunflower) { giftIcon(s, x - 3, y); giftIcon(s, x + 4, y + 1); } else giftIcon(s, x, y - 1);
   } else if (k === 'mole') {                           // on a little heap of fresh earth
     ctx.fillStyle = '#6e5040'; ctx.fillRect(Math.round(x) - 6, Math.round(y) - 1, 12, 2); ctx.fillStyle = '#8e6a50'; ctx.fillRect(Math.round(x) - 4, Math.round(y) - 2, 8, 1);
     giftIcon(s, x, y - 1);
@@ -1094,10 +1369,12 @@ const _perkLineMF = perkLine;
 perkLine = (k, n) => n === 3 && MF_PERKS[k] && PERKS[k]
   ? (giftsOf(), {batpup: ' Now it helps out: it visits the garden at night, so your fruit grows a little faster.',
                  mole: ' Now it helps out: it tunnels under the garden, so your radishes and carrots grow a little faster.',
-                 axolotl: ' Now it helps out: it keeps the pond lively, so rarer fish bite at home more often.'}[k])
+                 axolotl: ' Now it helps out: it keeps the pond lively, so rarer fish bite at home more often.',
+                 tortoise: ' Now it helps out: it potters round the garden nibbling the weeds, so your sunflowers, lavender and pumpkins grow a little faster.'}[k])
   : _perkLineMF(k, n);
 const _growBoostMF = growBoost;
-growBoost = crop => _growBoostMF(crop) * (save && save.rescued ? (BAT_SEEDS.includes(crop) && save.rescued.includes('batpup') && helps('batpup') ? 1.15 : 1) * (MOLE_ROOTS.includes(crop) && save.rescued.includes('mole') && helps('mole') ? 1.2 : 1) : 1);
+growBoost = crop => _growBoostMF(crop) * (save && save.rescued ? (BAT_SEEDS.includes(crop) && save.rescued.includes('batpup') && helps('batpup') ? 1.15 : 1) * (MOLE_ROOTS.includes(crop) && save.rescued.includes('mole') && helps('mole') ? 1.2 : 1)
+  * (TORT_SUN.includes(crop) && save.rescued.includes('tortoise') && helps('tortoise') ? 1.2 : 1) : 1);
 // the axolotl's pond: when it helps, the fish that aren't everyday ones bite at home twice as often
 const _pickFishMF = pickFish;
 pickFish = function (water) {
