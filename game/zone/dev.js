@@ -37,15 +37,13 @@ function devRipen() {
   persist();
   return n;
 }
-// everything the friends she's met are waiting on, so a rescue can be tried at once
+// everything for every treat at the cauldron (rescues need nothing now)
 function devKit() {
   const got = [];
   for (const l of LURES) {
-    if (!lureReady(l) || !save.met.includes(l.animal) || save.rescued.includes(l.animal)) continue;
+    if (!lureReady(l)) continue;
     for (const [item, n] of Object.entries(l.needs)) if (!has(item, n)) { gain(item, n - (save.bag[item] || 0)); got.push(ITEMS[item].plural.toLowerCase()); }
   }
-  if (save.met.includes('goat') && !save.rescued.includes('goat') && !has('carrot', 3)) { gain('carrot', 3 - (save.bag.carrot || 0)); got.push('carrots'); }
-  if (save.met.includes('owl') && !save.rescued.includes('owl') && !hasSalve()) { owlS().salve = true; gain('salve', 1); got.push('Nora’s wing salve'); }
   return got;
 }
 function openDev() {
@@ -54,7 +52,7 @@ function openDev() {
   openSheet('dev', 'Playtest tools', 'sun',
     `<p class="lede">For trying things out. The valley's clock reads ${now.toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.</p>` +
     `<h4>Time</h4><div class="devrow">${b('h1', '+1 hour')}${b('h6', '+6 hours')}${b('morning', 'Next morning')}${b('night', 'Tonight')}</div>` +
-    `<h4>Farm and bag</h4><div class="devrow">${b('ripen', 'Ripen all beds')}${b('coins', '+250 coins')}${b('kit', 'Lure items')}</div>` +
+    `<h4>Farm and bag</h4><div class="devrow">${b('ripen', 'Ripen all beds')}${b('coins', '+250 coins')}${b('kit', 'Treat ingredients')}</div>` +
     `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Finish clearing')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
     `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('minehurt', 'Down to 1 heart')}</div>` +
@@ -62,7 +60,7 @@ function openDev() {
     `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}.${nextStep() ? ` Next clearing: ${nextStep()[0]} hearts and ${nextStep()[1]} coins.` : ''} Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
     `<h4>Pets</h4><div class="devrow">${b('zoomies', 'Yuuki’s zoomies')}${b('goof', 'Yuuki being silly')}${b('fit', 'Queso’s fit')}${b('bark', 'Pika barks at nothing')}${b('rub', 'Pika’s happy rub')}</div>` +
     `<h4>Start over</h4><div class="devrow">${b('new', 'New game')}</div>` +
-    '<p class="lede">"Lure items" fills your bag with whatever the friends you\'ve met are waiting for.</p>');
+    '<p class="lede">"Treat ingredients" fills your bag with everything for every treat at the cauldron.</p>');
   $('#sheet-body').querySelectorAll('[data-dev]').forEach(el => el.addEventListener('click', () => devDo(el.dataset.dev, el)));
 }
 function devDo(id, el) {
@@ -73,7 +71,7 @@ function devDo(id, el) {
   if (id === 'night') { devSkip(untilHour(21)); return done('Good evening', 'It\'s 9 pm. Night friends are about.', 'moon'); }
   if (id === 'ripen') { const n = devRipen(); return done(n ? 'All ripe!' : 'Nothing growing', n ? `${n} bed${n > 1 ? 's are' : ' is'} ready to pick.` : 'Plant something first.'); }
   if (id === 'coins') { coins(250); return done('+250 coins', 'Spend them at Felix\'s.', 'coin'); }
-  if (id === 'kit') { const got = devKit(); return done(got.length ? 'Lure items' : 'Nothing needed', got.length ? `Added ${got.join(', ')}.` : 'Meet a friend first, or you already have everything.', 'pot'); }
+  if (id === 'kit') { const got = devKit(); return done(got.length ? 'Treat ingredients' : 'Nothing needed', got.length ? `Added ${got.join(', ')}.` : 'You already have everything for every treat.', 'pot'); }
   if (id === 'mineopen') { mineS().open = 1; persist(); return done('The mine is open', 'Tap the mossy cave on Mistpine Ridge, bottom left.', 'm_copper'); }
   if (id === 'minelift') {
     const S = mineS(); S.open = 1;
@@ -161,15 +159,11 @@ function devDo(id, el) {
     const who = Object.keys(PERKS).filter(k => giftFriend(k) && friendHearts(k) >= 2).map(friendName);
     return done(who.length ? 'Gifts again' : 'No gifts yet', who.length ? `Today's gifts and help are back: ${who.join(', ')}.` : 'A rescued friend gives gifts at 2 hearts.', 'heart');
   }
-  if (id === 'stag') {                         // everything for the white stag, and a clear night (stag.js)
+  if (id === 'stag') {                         // the story heard, so the mist parts (stag.js)
     if (!stagHere()) return done('Not yet', rescued('stag') ? 'The white stag is already home.' : 'Rescue the owl and the red panda first.', 'a_stag');
-    for (const k of stagFriends()) { const tr = trustOf(k); if (heartsOfTrust(tr.pts) < 3) tr.pts = TRUST[2]; }
     stagS().legend = true; meet('stag');
-    if (!afford('stag')) gain('wreath', 1);
-    wxFixed = 'sunny';
-    if (!night()) devSkip(untilHour(21));
     persist();
-    return done('The white stag', 'Every friend trusts you, the wreath is in your bag, and tonight is clear. Go to the star stones above the Old Oak.', 'a_stag');
+    return done('The white stag', 'The mist has parted. Go to the star stones above the Old Oak.', 'a_stag');
   }
   if (id === 'dmswap') { const d = dmOf(); d.trade = null; persist(); return done('A new swap', `${dmName()} has something new to swap.`, 'dm_joy'); }
   if (id === 'visitor') { save.glimpseDay = null; G.visitor = null; persist(); return done('A visitor', 'Someone may be peeking out of the woods (7 am to 7 pm).', 'paw'); }

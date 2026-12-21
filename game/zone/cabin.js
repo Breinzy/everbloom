@@ -552,13 +552,16 @@ function endRub(m) {
 function unpack(b) {
   const n = b.box, s = cabinSave();
   if (s.unpacked.includes(n)) return;
-  s.unpacked.push(n); persist();
+  s.unpacked.push(n);
+  const blanket = n === 2 && !has('blanket');
+  if (blanket) save.bag.blanket = 1;                              // in the bag the moment the box is open; only the flight waits
+  persist();
   bubble(BOXES[n], witch.x, witch.y - 60, 3.6);
   const [, , w, h] = Z.sprites[b.sprite];
   for (let k = 0; k < 8; k++) glimmers.push({x: b.x + w * (k + .5) / 8, y: b.y + h / 2 + (k % 2) * 3, t: 0, life: 1 + k % 3 * .3, vx: (k - 3.5) * 3, vy: -12, ph: k, c: k % 2 ? '#fff6d8' : '#ffd6e4'});
   unbox(zones.cabin);
   if (n === 3) { const m = mates.find(m => m.key === 'blonde'); if (m) mateHello(m); }
-  if (n === 2 && !has('blanket')) setTimeoutGame(() => { gain('blanket', 1, witch.x, witch.y - 40); toast('Your pink blanket', 'Into your bag. Every rescue needs somewhere cosy.', 'blanket'); }, 1.4);
+  if (blanket) setTimeoutGame(() => { flyToBag('blanket', witch.x, witch.y - 40); toast('Your pink blanket', 'Into your bag. Soft and warm, for cosy rescues.', 'blanket'); }, 1.4);
   if (s.unpacked.length === 3) setTimeoutGame(() => { toast('All unpacked', 'The cabin feels like home now.', 'blanket'); hearts.push({x: witch.x, y: witch.y - 58, t: G.t}); }, 3.8);
 }
 

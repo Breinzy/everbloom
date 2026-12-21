@@ -93,7 +93,8 @@ img { image-rendering: pixelated; }
 .mplace { display: inline-flex; align-items: center; gap: .3em; }
 .mpin { width: 1.15em; height: 1.15em; animation: pinbob 1.3s ease-in-out infinite; }
 @keyframes pinbob { 50% { transform: translateY(-2px); } }
-#map-note { margin: 8px 2px 0; min-height: 34px; font-size: 13px; line-height: 17px; font-weight: 800; color: var(--muted); }
+#map-note { width: 0; min-width: calc(100% - 4px); margin: 8px 2px 0; min-height: 34px; font-size: 13px; line-height: 17px; font-weight: 800; color: var(--muted); }   /* as wide as the map, never wider */
+#map-leave { display: flex; margin: 8px auto 0; }
 .chapter { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 2px dashed #ead8cc; }
 .chapter:last-child { border-bottom: 0; }
 .chapter .pic { flex: 0 0 64px; display: flex; justify-content: center; align-items: flex-end; height: 58px; }
@@ -398,13 +399,10 @@ body.hearts-on #toast { top: 112px; }
     <div class="head">
       <div class="tile" style="width: 70px; height: 64px; background: var(--paper)"><img src="icons/fox.png" alt="" width="54" height="48"></div>
       <div><div class="kicker">THE HOLLOW LOG HIDER</div><div id="reveal-title" class="title" style="font-size: 25px; line-height: 28px">A fox kit!</div>
-      <div style="font-size: 14px; line-height: 18px; font-weight: 700; color: var(--soft)">On its own, a little scared, and very hungry.</div></div>
+      <div style="font-size: 14px; line-height: 18px; font-weight: 700; color: var(--soft)">On its own, a little scared, and hiding in the log.</div></div>
     </div>
-    <div style="margin-top: 14px; font: 400 15px/18px 'Pixelify Sans', sans-serif; color: var(--rose)">To win its trust</div>
-    <div class="need"><img src="icons/tart.png" alt="" width="36" height="21"><div style="flex: 1">Honey-berry tart<small>Brew it from strawberries and honey</small></div></div>
-    <div class="need"><img src="icons/blanket.png" alt="" width="48" height="19"><div style="flex: 1">Somewhere warm<small>Your pink blanket will do. It’s packed in the cabin</small></div></div>
-    <div class="hint"><img src="icons/moon.png" alt="" width="27" height="27"><div>Foxes come out at dusk. Leave the lure after sunset.</div></div>
-    <div class="row" style="justify-content: flex-end"><button id="reveal-ok" class="btn">Track this rescue</button></div>
+    <div class="hint"><img src="icons/paw.png" alt="" width="33" height="33"><div>It keeps peeking out to see if you’re friendly. Tap it when it peeks, and share a crumb.</div></div>
+    <div class="row" style="justify-content: flex-end"><button id="reveal-ok" class="btn">Help it out</button></div>
   </div>
 
   <div id="gift" class="panel hide" role="dialog" aria-labelledby="gift-title">

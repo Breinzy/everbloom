@@ -2,16 +2,17 @@
 // The white stag: the valley's oldest friend, and the last of Hazel's. Once the owl
 // and the red panda are home, Hazel's dormouse tells her the story: above the Old
 // Oak in Whisperwood two stones with stars carved on them stand either side of a
-// deer path, and a silver mist hangs in it that never lifts, except on a clear
-// night, for someone every animal trusts. Past it is the Moonlit Glade. Every year
-// Hazel wove the stag a starlight wreath (star lilies, moonblooms, sunflowers).
-// So: three hearts from every friend at the ranch, a starlight wreath, a clear night.
-// The mist parts, and in the glade he waits across the moon pool, in a ring of six
+// deer path, and a silver mist hangs in it that never lifts, except for someone
+// who has helped every lost friend in the valley. Past it is the Moonlit Glade.
+// Every year Hazel wove the stag a starlight wreath. Once she's heard the story,
+// the mist parts for her (nothing to bring, no weather to wait for), and in the
+// glade he waits across the moon pool, in a ring of six
 // star stones. The game: stars light on the stones in turn, and she taps them back
 // in the same order: three, then four, then five. Each round he steps closer, and
 // two of her friends from the ranch come to watch. A miss shows it again, slower
 // (and after two, with numbers). Then he walks to her across the water, bows his
-// head for the wreath, and from then on he comes to the ranch on clear nights, to
+// head for a wreath she weaves from the glade's star lilies, and from then on he
+// comes to the ranch on clear nights, to
 // stand by the Everbloom. The glade stays open.
 // save.stag: {legend}. Loaded after owl.js; shares the page's globals.
 
@@ -39,8 +40,7 @@ function watchArt() {
 }
 
 delete ANIMALS.stag.soon;
-ANIMALS.stag.where = 'the Moonlit Glade, on a clear night';
-COST.stag = ['wreath', 1];
+ANIMALS.stag.where = 'the Moonlit Glade';
 RESCUE_MEET.stag = 'Hazel’s dormouse, in the Everbloom, has a story to tell you. Tap him and say hello.';
 // the six digits the numbers need, once it's showing them (owl.js has 1 to 3)
 GLYPH[4] = ['x.x', 'x.x', 'xxx', '..x', '..x'];
@@ -56,13 +56,9 @@ const clearNight = () => night() && weatherNow() === 'sunny';
 // trust won), after two nights any dry night will do, and after four, any night at all.
 const SKY_IS = {sunny: 'clear', cloudy: 'cloudy', rain: 'raining', storm: 'stormy', fog: 'foggy', snow: 'snowing'};
 const nightNum = () => { const d = new Date(clockNow() - 6 * 3600e3); return Math.round(new Date(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
-const stagReady = () => stagHere() && stagS().legend && !shyOnes().length;
+const stagReady = () => stagHere() && stagS().legend;            // the story heard: that's all
 const waited = () => stagS().ready == null ? 0 : nightNum() - stagS().ready;
-function stagSky() {
-  if (!night()) return false;
-  const w = weatherNow(), n = waited();
-  return w === 'sunny' || (n >= 2 && !['rain', 'storm', 'snow'].includes(w)) || n >= 4;
-}
+const stagSky = () => true;                                       // any sky, any hour: he's waiting for her
 // he's awake and waiting: everything she needs, but the wreath
 const stagAwake = () => stagReady() && stagSky();
 const veilOpen = () => !!save && (rescued('stag') || stagAwake());
@@ -113,15 +109,11 @@ exitTick = function () { if (save && !G.intro) veilSync(); _exitTickStag(); };
 function stonesText() {
   const s = zones.whisperwood && zones.whisperwood.Z.spots.find(s => s.id === 'moonstones');
   if (!s) return;
-  const S = save.stag || {}, shy = stagHere() ? shyOnes() : [];
+  const S = save.stag || {};
   s.text = rescued('stag') ? 'The star stones, either side of the deer path to the Moonlit Glade. The mist has gone for good.'
-    : veilOpen() ? (weatherNow() === 'sunny' ? 'The mist has parted! The stars on the stones are glowing, and the deer path shines silver. Go on through.'
-      : 'The clouds have opened over the deer path, just for tonight, and the mist has parted! Go on through.')
+    : veilOpen() ? 'The mist has parted! The stars on the stones are glowing, and the deer path shines silver. Go on through.'
     : stagHere() && !S.legend && dmOf().name ? `Two old stones with a star carved on each, and a cold silver mist between them, thick as a curtain. ${dmName()} might know about them.`
-    : !stagHere() || !S.legend ? 'Two old stones with a star carved on each, either side of a deer path. A cold silver mist hangs in it, thick as a curtain.'
-    : shy.length ? `The mist doesn’t stir. Not every friend trusts you yet: ${listAnd(shy.map(k => 'the ' + lc(friendName(k))))} ${shy.length > 1 ? 'still need' : 'still needs'} three hearts.`
-    : !night() ? 'Cold silver mist, thick as a curtain. It only parts on a clear night.'
-    : `The mist is as thick as ever. Not tonight: it has to be a clear night, and it’s ${SKY_IS[weatherNow()]}. He won’t make you wait long.`;
+    : 'Two old stones with a star carved on each, either side of a deer path. A cold silver mist hangs in it, thick as a curtain.';
 }
 // a tap on the stones before she's heard the story: Hazel's own note, if the dormouse is still asleep
 const _lookAtStag = lookAt;
@@ -131,8 +123,8 @@ lookAt = function (s) {
     if (stagHere() && !stagS().legend && !dmOf().name) {
       witch.dir = 'up';
       stagS().legend = true; persist();
-      say('A note in Hazel’s recipe book: “The star stones. On a clear night they part for one every animal trusts. Bring him a starlight wreath.”', 5);
-      tracked('stag', 'Three hearts from every friend at the ranch, a starlight wreath, and a clear night.');
+      say('A note in Hazel’s recipe book: “The star stones. They part for one who has helped every lost friend in the valley.” The mist stirs…', 5);
+      meet('stag');
       return;
     }
   }
@@ -147,15 +139,13 @@ dmTalk = function () {
 };
 function stagLegend() {
   const next = (face, line, label, on) => dmCard({face, line, intro: true, btns: [{label, on}]});
-  const shy = shyOnes(), need = shy.length ? ` Right now ${listAnd(shy.map(k => 'the ' + lc(friendName(k))))} ${shy.length > 1 ? 'need' : 'needs'} a few more cuddles.` : ' And every one of them already adores you.';
   next('open', 'Oh, sit with me a moment. There’s one more friend I should tell you about. The oldest one of all.', 'Go on', () =>
     next('talk', 'Above the Old Oak in Whisperwood there are two stones with stars carved on them, and a deer path between, full of silver mist. It never lifts.', 'Never?', () =>
-      next('open', 'Well. Hardly ever. Hazel said it parts on a clear night, for someone every animal trusts. Past it is the Moonlit Glade. And the white stag.', 'A white stag?', () =>
-        next('joy', 'White as frost, with little stars on his antlers! Every year Hazel wove him a starlight wreath, from star lilies, moonblooms and sunflowers.', 'And then?', () =>
-          next('talk', `So: three hearts from every friend at the ranch, a starlight wreath, and a clear night.${need}`, 'I’ll find him', () => {
-            stagS().legend = true; persist();
+      next('open', 'Well. Hardly ever. Hazel said it parts for someone who’s helped every lost friend in the valley. Past it is the Moonlit Glade. And the white stag.', 'A white stag?', () =>
+        next('joy', 'White as frost, with little stars on his antlers! Every year Hazel wove him a starlight wreath, from the glade’s own star lilies.', 'And then?', () =>
+          next('talk', 'Well, you’ve helped every one of them. I’d say that mist is parting for you right now. Go and say hello!', 'I’ll find him', () => {
+            stagS().legend = true; meet('stag'); persist();
             dmClose();
-            tracked('stag', 'Three hearts from every friend at the ranch, a starlight wreath, and a clear night.');
           })))));
 }
 
@@ -183,13 +173,7 @@ const _wildTapStag = wildTap;
 wildTap = function (x, y) { return stagTap(x, y) || ranchStagTap(x, y) || _wildTapStag(x, y); };
 function stagApproach() {
   if (G.busy || MG || !stagHere() || Z.id !== 'moonglade') return;
-  if (!stagAwake()) {
-    say(!night() ? 'He’s asleep on his bed of moss, white as frost. He wakes on clear nights.'
-      : 'He’s watching you, very still. Not tonight…', 3.4);
-    return;
-  }
-  if (!afford('stag')) { say('He’s watching you across the pool, ears up, waiting… Hazel always brought him a starlight wreath.', 3.8); return; }
-  pay('stag');
+  if (!stagAwake()) { say('He’s watching you, very still…', 3); return; }
   stagGame();
 }
 
@@ -277,7 +261,7 @@ function stagFinale(from) {
   at(.6 + CROSS, () => {
     S.walk = null; S.pos = STAG_END.slice(); S.look = 'stag_open';
     witch.dir = 'side'; witch.flip = true;
-    say('Hello, you. Hazel sent me… in a way. This is for you.', 3);
+    say('Hello, you. Hazel sent me… in a way. I made you this, from the glade’s star lilies.', 3.2);
   });
   at(3.8 + CROSS, () => { S.hold = G.t; });
   at(4.8 + CROSS, () => { S.look = 'stag_bow'; });
@@ -304,7 +288,7 @@ rescue = function (animal) {
   if (animal !== 'stag') return;
   STAG_.card = true;
   $('#gift-title').textContent = 'The white stag will come home!';
-  $('#gift-text').textContent = 'He bowed his head for Hazel’s wreath. On clear nights he’ll come to the ranch, and stand by the Everbloom.';
+  $('#gift-text').textContent = 'He bowed his head for a wreath of star lilies, the way Hazel made them. On clear nights he’ll come to the ranch, and stand by the Everbloom.';
   $('#gift-list').innerHTML = `<div class="need">${img('moon', .75)}<div style="flex: 1">The Moonlit Glade stays open<small>The mist has gone for good. Come any time.</small></div></div>`;
 };
 $('#gift-ok').addEventListener('click', () => {
@@ -357,7 +341,7 @@ function stagGladeItems(items, t) {
   const [x, y] = stagHome(), blink = (t % 4.3) < .14;
   let look;
   if (rescued('stag')) look = !night() && (t % 9) < 3.2 ? 'stag_graze' : blink ? 'stag_wreath_closed' : 'stag_wreath';
-  else if (!night()) look = 'stag_closed';
+  else if (!night() && !stagAwake()) look = 'stag_closed';
   else look = stagAwake() ? (blink ? 'stag_closed' : 'stag_open') : (t % 11) < 4 ? 'stag_graze' : 'stag_open';
   items.push([y, () => feet(look, x, y)]);
 }
@@ -535,7 +519,7 @@ const _hintForStag = hintFor;
 hintFor = function () {
   if (Z.id === 'moonglade' && !MG && !STAG_.scene) {
     if (rescued('stag')) return [stagAtRanch() && !STAG_.after ? 'His bed of moss is empty.<br>He’s at the ranch tonight.' : 'The white stag is home<br>in his glade.', false];
-    if (stagAwake()) return [afford('stag') ? 'Tap a star stone<br>when you’re ready.' : 'He’s waiting for<br>a starlight wreath.', true];
+    if (stagAwake()) return ['Tap a star stone<br>when you’re ready.', true];
   }
   if (Z.id === 'whisperwood' && veilOpen() && !rescued('stag')) return ['The mist has parted<br>above the Old Oak.', true];
   return _hintForStag();
@@ -543,14 +527,7 @@ hintFor = function () {
 
 // ------------------------------------------------------------------ the journal, Up next, the dormouse's tips
 HOME_LINE.stag = 'In his Moonlit Glade. On clear nights he comes to stand by the Everbloom.';
-RESCUE_LINE.stag = () => {
-  if (!stagS().legend) return 'Hazel’s dormouse knows a story about the last friend.';
-  const need = [], shy = shyOnes();
-  if (!afford('stag')) need.push('a starlight wreath');
-  if (shy.length) need.push(`three hearts from ${listAnd(shy.map(k => 'the ' + lc(friendName(k))))}`);
-  if (need.length) return `Past the star stones above the Old Oak, on a clear night. Still to do: ${need.join(', and ')}.`;
-  return stagSky() ? 'The mist has parted! Go to the star stones above the Old Oak.' : 'All ready. Wait for a clear night, then go to the star stones above the Old Oak.';
-};
+RESCUE_LINE.stag = () => stagS().legend ? 'The mist has parted! Go to the star stones above the Old Oak.' : 'Hazel’s dormouse knows a story about the last friend.';
 const STONES_AT = [69, 76];
 function stagIdea() {
   const S = stagS(), dm = dmOf();
@@ -563,22 +540,10 @@ function stagIdea() {
     return {key: 'stag:stones', icon: 'paw', text: 'Look at the star stones above the Old Oak', zone: 'whisperwood', at: STONES_AT,
       plain: 'Two old stones in the top corner of Whisperwood, with mist between them. Tap them.'};
   }
-  if (!afford('stag')) return lureIdea(LURES.find(l => l.animal === 'stag'), 'stag');
-  const shy = shyOnes();
-  if (shy.length) {
-    const k = shy[0], n = heartsOfTrust(trustOf(k).pts);
-    return {key: 'stag:trust:' + k, icon: friendIcon(k), text: `Win the ${lc(friendName(k))}’s trust: ${n} of 3 hearts`, zone: 'home', at: nxWhere(k),
-      plain: `The mist only parts for someone every friend trusts. Still short of three hearts: ${listAnd(shy.map(k => 'the ' + lc(friendName(k))))}. A cuddle and a favourite treat every day.`};
-  }
-  if (G.zone === 'moonglade' && stagAwake()) return {key: 'stag:play', icon: 'a_stag', text: 'Tap a star stone', zone: 'moonglade', at: Z.stand,
+  if (G.zone === 'moonglade') return {key: 'stag:play', icon: 'a_stag', text: 'Tap a star stone', zone: 'moonglade', at: Z.stand,
     plain: 'Watch the stars light on the stones, then tap them in the same order.'};
-  if (stagSky()) return {key: 'stag:go', icon: 'a_stag', text: 'Go through the mist to the Moonlit Glade', zone: 'whisperwood', at: [STONES_AT[0], 40],
-    plain: `${weatherNow() === 'sunny' ? 'It’s a clear night' : 'The clouds have opened, just for tonight'}, and the mist between the star stones has parted. Take the starlight wreath.`};
-  const clear = tonightWx() === 'sunny';
-  return {key: 'stag:wait', icon: 'moon', text: night() ? 'Wait for a clear night' : clear ? 'Tonight looks clear!' : 'Wait for a clear night', zone: 'whisperwood', at: STONES_AT,
-    plain: night() ? `Not tonight: it’s ${SKY_IS[weatherNow()]}. Sleep, and try another night. He won’t make you wait long.`
-      : clear ? 'After dark, go to the star stones above the Old Oak. To skip ahead to evening, nap in your bed in the cabin.'
-      : 'Tonight won’t be clear. Tap the clock for the forecast, and go on a clear night.'};
+  return {key: 'stag:go', icon: 'a_stag', text: 'Go through the mist to the Moonlit Glade', zone: 'whisperwood', at: [STONES_AT[0], 40],
+    plain: 'The mist between the star stones, above the Old Oak, has parted for you. Go on through.'};
 }
 const _rescueIdeaStag = rescueIdea;
 rescueIdea = function () {
@@ -590,10 +555,7 @@ dmRescueTip = function () {
   const k = SPINE.filter(k => !ANIMALS[k].soon).find(k => !rescued(k));
   if (k !== 'stag' || !stagHere()) return _dmRescueTipStag();
   if (!stagS().legend) return {text: 'There’s one more friend. The oldest. Ask me about him!'};
-  if (!afford('stag')) return _dmRescueTipStag();
-  const shy = shyOnes();
-  if (shy.length) return {text: `The mist won’t part till every friend trusts you. Give ${listAnd(shy.map(k => 'the ' + lc(friendName(k))))} a few more cuddles.`, at: nxWhere(shy[0])};
-  return {text: stagSky() ? 'The mist will be parting right now. Go, go!' : 'Everything’s ready. Wait for a clear night, then up past the Old Oak you go.'};
+  return {text: 'The mist has parted for you. Up past the Old Oak you go!'};
 };
 
 // ------------------------------------------------------------------ news of him

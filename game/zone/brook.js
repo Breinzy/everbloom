@@ -1,22 +1,20 @@
 'use strict';
 // Two friends from the town's stories: Bram's otter pup and the something
 // under Theo's bridge.
-//   the otter pup   at dawn it bobs about the mill pond by Bram's boathouse,
-//                   thin as a reed, pinching his bait. Once Bram has left it his
-//                   minnows (his second favour), she can bring it a fish of her
-//                   own, three dawns running, each a little closer: the first it
-//                   snatches and dives; the second it eats on the stones while
-//                   she watches; the third it takes from her hand, and comes
-//                   home to the ranch pond, where it does loops all day and
-//                   leaves her pretty shells.
-//   the bridge pup  two eyes in the dark hollow under the stone bridge. Once
-//                   Theo has left it his berries (his second favour), she can
-//                   play: roll Yuuki's ball to it when it peeks out, three
+//   the otter pup   it bobs about the mill pond by Bram's boathouse, thin as a
+//                   reed. When it pops up and looks at her, she tosses it a
+//                   little fish (she keeps a few minnows in her pocket for it),
+//                   three times, each a little closer: the first it snatches and
+//                   dives; the second it eats on the stones while she watches;
+//                   the third it takes from her hand, and comes home to the
+//                   ranch pond, where it does loops all day and leaves her
+//                   pretty shells. All in one go, any time of day.
+//   the bridge pup  two eyes in the dark hollow under the stone bridge. She
+//                   plays: roll Yuuki's ball to it when it peeks out, three
 //                   times, a little further each time, till it brings the ball
-//                   right to her feet. Then Theo begs, she puts in a good word
-//                   with his mum, Ada, and the pup goes home with Theo. He calls
-//                   it Dragon, because he said he'd seen a dragon under the
-//                   bridge, and he was right.
+//                   right to her feet. Theo comes running, Ada gives in, and
+//                   the pup goes home with Theo. He calls it Dragon, because he
+//                   said he'd seen a dragon under the bridge, and he was right.
 // save.brook: {fed, fedDay, minnowDay, berryDay, pup: null | 'out' | 'ask' | 'home', named, bramThanked}
 // Loaded after quests.js; shares the page's globals.
 
@@ -34,12 +32,12 @@ const brook = () => save.brook || (save.brook = {fed: 0, fedDay: '', minnowDay: 
 const brookHour = () => { const d = new Date(clockNow()); return d.getHours() + d.getMinutes() / 60; };
 const pupStage = () => save && save.brook ? save.brook.pup : null;
 
-ANIMALS.otter = {name: 'Otter pup', where: 'Bramblebrook, at dawn', icon: 'a_otter', side: true};
+ANIMALS.otter = {name: 'Otter pup', where: 'Bramblebrook, by Bram’s boathouse', icon: 'a_otter', side: true};
 ANIMALS.dragon = {where: 'under the stone bridge', icon: 'a_dragon', side: true};
 Object.defineProperty(ANIMALS.dragon, 'name', {get: () => save && save.brook && save.brook.named ? 'Dragon' : 'Bridge pup', enumerable: true});
 FOOD_FISH.forEach(f => giftImg('f_' + f));
 
-// ------------------------------------------------------------------ the otter pup, at dawn by the boathouse
+// ------------------------------------------------------------------ the otter pup, by the boathouse
 const OTR = {
   stand: [182, 641],      // on the bank by the boathouse, looking out over the mill pond
   back: [194, 639],       // a few steps back, so it dares come up
@@ -49,8 +47,8 @@ const OTR = {
   feet: [171, 648],       // right by her
   loop: [160, 670, 11, 4],   // where it bobs about, out on the water: centre, rx, ry
 };
-const otterReady = () => questOf('bram').i >= 2 && brook().minnowDay !== dayKey();
-const otterAbout = () => Z.id === 'town' && !rescued('otter') && brookHour() >= 5 && brookHour() < 10 && brook().fedDay !== dayKey();
+const otterReady = () => true;                                     // it used to wait on Bram's minnows; not any more
+const otterAbout = () => Z.id === 'town' && !rescued('otter');
 // round and round, and now and then a dive (rings where it goes down and comes up)
 function swimAt(time, [cx, cy, rx, ry], speed, key) {
   const a = time * speed, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry, ph = time % 10, cyc = Math.floor(time / 10);
@@ -64,37 +62,62 @@ const bobAt = time => swimAt(time, OTR.loop, .55);
 const fishInBag = () => FOOD_FISH.slice().sort((a, b) => FISH[a].price - FISH[b].price).find(id => (save.bag[id] || 0) > 0);
 
 function otterMeet() {
-  if (G.busy || BRK.scene || !otterAbout()) return;
-  const first = !save.met.includes('otter'), q = questOf('bram').i;
-  if (!otterReady()) {
-    BRK.ducked = G.t;
-    const [ox, oy] = bobAt(G.t);
-    rings.push({x: ox, y: oy - 2, t: G.t});
-    say(first ? 'An otter pup! Thin as a reed… It ducks under the moment it sees you.'
-      : q >= 2 ? 'It’s still full of Bram’s minnows. Come back at dawn tomorrow, with a fish.'
-      : q === 1 && asked('bram') ? 'It’s eyeing Bram’s bait bucket. Three minnows from the brook, he said.'
-      : 'It watches you from the water, then dives. Bram knows it. Maybe he knows what it needs.', 3.8);
-    tracked('otter', 'An otter pup at dawn, by Bram’s boathouse. Make friends with Bram: he’ll know how to help.');
-    return;
-  }
-  const fish = fishInBag();
-  if (!fish) {
-    say(first ? 'An otter pup! It’s watching your hands. Have you got a fish? Any kind will do.' : 'It’s watching your hands. Have you got a fish? Any kind will do.', 3.4);
-    tracked('otter', 'Bring the otter pup a fish at dawn, by Bram’s boathouse.');
-    return;
-  }
+  if (G.busy || BRK.scene || MG || !otterAbout()) return;
+  const first = !save.met.includes('otter');
   meet('otter');
-  otterFeed(fish);
+  if (first) {
+    G.busy = true;
+    say('An otter pup! Thin as a reed… It’s watching your hands. Have a fish, little one?', 3);
+    setTimeoutGame(() => { G.busy = false; if (otterAbout() && !MG) otterGame(); }, 3);
+    return;
+  }
+  otterGame();
 }
 
-// Each dawn's little scene. While it plays, she's busy: taps wait.
-function otterFeed(fish) {
-  const b = brook(), n = Math.min(2, b.fed), S = {n, fish, t0: G.t};
-  take(fish, 1);
-  b.fed = n + 1; b.fedDay = dayKey();
+// The game: it swims its loop; now and then it pops up and looks at her (a "!"). Tap it
+// then, and she tosses it a fish: the scene for that step plays, and it swims off to
+// wait for the next. Miss it twice, and from then on it waits till she taps.
+function otterGame() {
+  witch.dir = 'side'; witch.flip = false;
+  mgStart({k: 'otter', need: 3, how: 'When it pops up and looks at you, tap it to toss it a fish.',
+    n: Math.min(2, brook().fed || 0), look: null, next: G.t + 1.6, misses: 0,
+    tick() {
+      if (BRK.scene) return;
+      const L = this.look;
+      if (L && G.t > L.t0 + L.dur) { this.look = null; this.misses++; this.next = G.t + 1.4 + rand(); if (this.misses === 2) mgSay('Next time it looks up, it’ll wait for you.', 2.6); }
+      if (!this.look && G.t > this.next) {
+        const [x, y, under] = bobAt(G.t);
+        if (!under) this.look = {t0: G.t, at: [x, y], dur: this.misses >= 2 ? Infinity : 2.6};
+      }
+    },
+    tap(x, y) {
+      if (BRK.scene) return;
+      const L = this.look;
+      if (!L) { mgSay('Wait till it pops up and looks at you…', 1.8); return; }
+      if (!near(x, y, [L.at[0], L.at[1] - 5], 20) && !near(x, y, OTR.fish, 14)) { mgSay('Tap the otter pup!', 1.4); return; }
+      this.look = null;
+      const n = this.n;
+      if (n === 2 && Math.hypot(witch.x - OTR.stand[0], witch.y - OTR.stand[1]) > 4)
+        goTo(OTR.stand[0], OTR.stand[1], () => { witch.dir = 'side'; witch.flip = false; otterFeed(n); });
+      else otterFeed(n);
+    },
+    items(items) {
+      const L = this.look;
+      if (!L || BRK.scene) return;
+      const [x, y] = L.at;
+      items.push([y, () => { feet('otter_swim0', x, y); if ((G.t % .6) < .42) drawBang(x + 4, y - 22); }]);
+    },
+    abort() { BRK.scene = null; },
+  });
+}
+
+// Each step's little scene. While it plays, taps wait.
+function otterFeed(n) {
+  const b = brook(), S = {n, fish: 'minnow', t0: G.t};
+  b.fed = n + 1;
   if (n === 2 && !rescued('otter')) { save.rescued.push('otter'); meet('otter'); }
   persist();
-  G.busy = true; BRK.scene = S;
+  BRK.scene = S;
   witch.dir = 'side'; witch.flip = false;
   const at = (s, f) => setTimeoutGame(() => { if (BRK.scene === S) f(); }, s);
   const bram = () => { const m = npc('bram'); return m && !m.inside && Math.hypot(m.x - OTR.stand[0], m.y - OTR.stand[1]) < 90 ? m : null; };
@@ -102,10 +125,10 @@ function otterFeed(fish) {
     at(.2, () => say('There you go, little one. I’ll step back…', 2));
     at(1, () => walkTo(OTR.back[0], OTR.back[1], () => { witch.dir = 'side'; witch.flip = false; }));
     at(4.1, () => rings.push({x: OTR.edge[0], y: OTR.edge[1], t: G.t}));
-    at(4.7, () => { heartsAt(OTR.edge[0], OTR.edge[1] - 18, 2); say('It snatched it and dived! Same time tomorrow?', 3); });
+    at(4.7, () => { heartsAt(OTR.edge[0], OTR.edge[1] - 18, 2); say('It snatched it and dived! It’ll be back…', 2.6); });
   }
   if (n === 1) {
-    at(.2, () => say('Another fish. I’ll stay right here, very still…', 2.2));
+    at(.2, () => say('Another one. I’ll stay right here, very still…', 2.2));
     at(2.9, () => say('It’s eating! Right there on the stones…', 2.4));
     at(5.2, () => { const m = bram(); if (m) bubble('Well, I never.', m.x, m.y - 52, 2, FOLK.bram.name); });
     at(7.1, () => rings.push({x: OTR.edge[0], y: OTR.edge[1], t: G.t}));
@@ -118,9 +141,11 @@ function otterFeed(fish) {
     at(7.4, () => heartsAt(witch.x, witch.y - 58, 2));
   }
   at([5.4, 8, 8.8][n], () => {
-    BRK.scene = null; G.busy = false;
-    if (n < 2) toast(`Otter pup: ${n + 1} of 3`, n ? 'It ate right in front of you! One more dawn, and it might trust you.' : 'It took your fish! Come back at dawn tomorrow with another.', 'a_otter');
-    else otterHome();
+    BRK.scene = null;
+    if (n < 2) { if (mgOn('otter')) { MG.n = n + 1; mgHint(); MG.next = G.t + 1.2; } return; }
+    if (mgOn('otter')) { MG.n = 3; mgEnd(); }
+    G.busy = false;
+    otterHome();
   });
 }
 function otterHome() {
@@ -136,6 +161,7 @@ function otterTownItems(items) {
   const S = BRK.scene;
   if (S) { otterSceneItems(items, S); return; }
   if (!otterAbout()) return;
+  if (mgOn('otter') && MG.look) { MG.items(items); return; }       // popped up, looking at her
   const [x, y, under] = bobAt(G.t);
   if (under || G.t - BRK.ducked < 3.5) return;
   items.push([y, () => otterSwim(x, y)]);
@@ -181,7 +207,7 @@ const BPUP = {
   feet: [322, 347],       // right in front of her
   sit: [327, 369],        // out in the open, once it's brave
 };
-const pupReady = () => questOf('theo').i >= 2 && brook().berryDay !== dayKey();
+const pupReady = () => true;                                       // it used to wait on Theo's berries; not any more
 // the hollow itself: a dark arch in the bank, drawn once
 let denArt = null;
 function drawDen() {
@@ -207,16 +233,8 @@ function drawEyes() {
 }
 function pupMeet() {
   if (G.busy || MG || pupStage()) return;
-  const first = !save.met.includes('dragon'), q = questOf('theo').i;
+  const first = !save.met.includes('dragon');
   BRK.peekUntil = G.t + 2.2;
-  if (!pupReady()) {
-    say(first ? 'Two eyes, glinting in the dark under the bridge… They blink, and they’re gone.'
-      : q >= 2 ? 'Something’s licking its lips in there. Theo’s berries, every one. Come back tomorrow.'
-      : q === 1 && asked('theo') ? 'A little nose twitches in the dark. Berries, Theo said. Three.'
-      : 'Two eyes, then nothing. Theo’s always about the bridge. He might know what it is.', 3.8);
-    tracked('dragon', 'Something is hiding under the stone bridge in Bramblebrook. Theo might know what it is.');
-    return;
-  }
   meet('dragon');
   G.busy = true;
   say(first ? 'A puppy! Under the bridge! It’s watching Yuuki’s ball…' : 'It’s watching Yuuki’s ball. Let’s play…', 2.4);
@@ -247,10 +265,7 @@ function pupGame() {
       } else if (this.phase === 'out' && k > 3.4 && !this.ended) {
         this.ended = true;
         mgEnd();
-        const b = brook();
-        b.pup = 'out'; persist();
-        BRK.outAt = G.t;
-        toast('The bridge pup came out!', 'Go and tell Theo. He’s been feeding it for weeks.', 'a_dragon');
+        pupAdopted();
       }
     },
     tap(x, y) {
@@ -453,6 +468,23 @@ function adaYes() {
   if (n) heartsAt(n.x, n.y - 52, 4);
   BRK.pendingCard = 'dragon';
 }
+// Out it comes, and Theo (who's heard everything) comes running, and Ada gives in: it's his
+function pupAdopted() {
+  const b = brook();
+  b.pup = 'home';
+  if (!rescued('dragon')) save.rescued.push('dragon');
+  meet('dragon');
+  friend('ada').pts += 6; friend('theo').pts += 8;
+  persist();
+  BRK.outAt = G.t;
+  const th = npc('theo');
+  if (th && !th.inside) bubble('Can I keep him? MUM! Can I keep him?!', th.x, th.y - 52, 2.4, FOLK.theo.name);
+  setTimeoutGame(() => {
+    brookCard('dragon', 'The bridge pup has a home!', 'Theo came running, and begged, and Ada said yes (with conditions). The pup is Theo’s now. Go and ask him what it’s called.',
+      `<div class="need">${img('heart', .75)}<div style="flex: 1">Theo ♥ ${heartsOf(friend('theo').pts)}<small>The happiest boy in Bramblebrook.</small></div></div>` +
+      `<div class="need">${img('heart', .75)}<div style="flex: 1">Ada ♥ ${heartsOf(friend('ada').pts)}<small>She’s already planning its bed. Don’t tell Theo.</small></div></div>`);
+  }, 1.6);
+}
 // the card for Theo's new dog waits till the talk's done
 function brookAfterTalk() {
   if (BRK.pendingCard !== 'dragon' || G.talk) return;
@@ -490,6 +522,23 @@ handOver = function (k) {
   if (k === 'ada' && i === 1) setTimeoutGame(() => toast('A doghouse!', 'Ada built it in Theo’s garden, by the hen run. It has a little porch.', 'a_dragon'), 5.8);
   persist();
 };
+// Bram's minnows and Theo's berries used to be how the otter and the pup got fed before she
+// could help them. Now she can help them first, so the favours make sense either way round.
+(() => {
+  const alt = (k, i, when, ask, done) => {
+    const q = QUESTS[k] && QUESTS[k][i];
+    if (!q) return;
+    const a0 = q.ask, d0 = q.done;
+    Object.defineProperty(q, 'ask', {get: () => when() ? ask : a0});
+    Object.defineProperty(q, 'done', {get: () => when() ? done : d0});
+  };
+  alt('bram', 1, () => rescued('otter'),
+    "That otter pup of yours. Bet it misses the brook minnows. Bring me three, and I'll send them up to the ranch for it.",
+    "There. That's for the pup. Don't tell it they're from me.");
+  alt('theo', 1, () => pupStage() === 'home',
+    "Dragon LOVES berries. Like, more than me. Can you bring three? For him. And maybe one for me.",
+    "He ate them ALL. Then he sneezed. A DRAGON sneeze. Here, thank you!");
+})();
 (() => {                                                          // if the pup's already Theo's, Ada's doghouse is for Dragon
   const q = QUESTS.ada && QUESTS.ada[1];
   if (!q) return;
@@ -649,15 +698,11 @@ friendsHtml = function () {
   const lineOf = k => {
     if (k === 'otter') {
       if (rescued('otter')) return 'Home in the ranch pond. Fish are its favourite.';
-      if (questOf('bram').i < 2) return 'Bobbing about by Bram’s boathouse at dawn, thin as a reed. Bram knows it.';
-      if (b.minnowDay === dayKey()) return 'Bram has left it his minnows. From tomorrow, bring it a fish at dawn.';
-      return `Bring it a fish at dawn, by Bram’s boathouse. ${b.fed || 0} of 3 mornings so far.`;
+      return `Bobbing about by Bram’s boathouse, thin as a reed. Go and help it!${b.fed ? ` ${b.fed} of 3 fish so far.` : ''}`;
     }
     if (b.pup === 'home') return b.named ? 'Theo’s dog now. He follows Theo everywhere.' : 'Theo’s now! Ask him what it’s called.';
     if (b.pup === 'ask') return 'It came out! Theo wants to keep it. Put in a good word with Ada.';
     if (b.pup === 'out') return 'It came out from under the bridge! Go and tell Theo.';
-    if (questOf('theo').i < 2) return 'Two eyes under the stone bridge. Theo knows something about it.';
-    if (b.berryDay === dayKey()) return 'Theo’s left it berries. Try again tomorrow.';
     return 'Roll Yuuki’s ball to it when it peeks out from under the bridge.';
   };
   return out + ['otter', 'dragon'].filter(k => save.met.includes(k) || rescued(k)).map(k => {
@@ -673,11 +718,9 @@ readyIdeas = function () {
   const out = _readyIdeasBK();
   if (!save || !zones.town || !nxReach('town')) return out;
   const b = brook(), add = [];
-  if (save.met.includes('otter') && !rescued('otter') && otterReady() && b.fedDay !== dayKey()) {
-    const fish = !!fishInBag();
-    add.push({key: 'otter', icon: 'a_otter', text: `Feed the otter pup at dawn${b.fed ? ` (${b.fed} of 3)` : ''}`, zone: 'town', at: OTR.stand,
-      plain: fish ? 'Be on the bank by Bram’s boathouse between 5 and 10 in the morning, with a fish in your bag. Tap the otter.' : 'Catch a fish, any kind, then be on the bank by Bram’s boathouse at dawn.'});
-  }
+  if (save.met.includes('otter') && !rescued('otter'))
+    add.push({key: 'otter', icon: 'a_otter', text: b.fed ? `Finish helping the otter pup (${b.fed} of 3)` : 'Help the otter pup', zone: 'town', at: OTR.stand,
+      plain: 'On the bank by Bram’s boathouse. Tap the otter, then toss it a fish each time it pops up and looks at you.'});
   const st = b.pup;
   if (!st && save.met.includes('dragon') && pupReady()) add.push({key: 'bridgepup', icon: 'a_dragon', text: 'Coax the bridge pup out', zone: 'town', at: BPUP.den,
     plain: 'Tap the dark hollow under the stone bridge, then roll Yuuki’s ball to it when it peeks out.'});
@@ -708,7 +751,7 @@ window.addEventListener('load', () => {
       meet('otter'); meet('dragon');
       if (!fishInBag()) gain('minnow', 3);
       persist();
-      return done('Ready to rescue', 'Bram’s minnows and Theo’s berries are down. Feed the otter at dawn; play ball at the bridge.', 'a_otter');
+      return done('Ready to rescue', 'Tap the otter by the boathouse, or the hollow under the bridge.', 'a_otter');
     }
     if (id === 'bkdawn') { devSkip(untilHour(6)); return done('Dawn', 'It’s 6 am. The otter pup is about.', 'a_otter'); }
     if (id === 'bkreset') {

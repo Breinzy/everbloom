@@ -993,7 +993,7 @@ function draw(t) {
   drawMineFx(t);
   drawBallFx(t);
   for (const c of Z.clues || []) if (!G.found.includes(c.id)) drawSparkle(c.spark[0], c.spark[1], t + c.spark[0] * .01);
-  if (G.logSpark && Z.log) drawSparkle(Z.log[0] + 6, Z.log[1] - 3, t, true);
+  if (Z.log && (G.logSpark || (G.done && save && !save.rescued.includes('fox') && !MG))) drawSparkle(Z.log[0] + 6, Z.log[1] - 3, t, true);
   drawScent(t);
   drawLeaves();
   drawPetals();
@@ -1111,7 +1111,9 @@ function onLog(x, y) {
   return x > lx - 8 && x < lx + w + 4 && y > ly - 12 && y < ly + h + 6;
 }
 function openClue(c) {
+  if (G.found.includes(c.id)) return;                              // a second tap on the same sparkle
   G.found.push(c.id);
+  persist();                                                       // kept the moment it's found
   const n = G.found.length;
   $('#card-icon').src = `icons/${c.icon}.png`;
   const [iw, ih] = c.icon === 'stripped' ? [44, 26] : c.icon === 'paw' ? [33, 33] : [30, 27];
@@ -1136,7 +1138,7 @@ function closeClue() {
 }
 function startScent() {
   G.busy = true;
-  toast('Yuuki’s found the trail!', 'Follow her across the stream.', 'paw');
+  toast(`${P.pets[pup.key].name}’s found the trail!`, 'Follow her across the stream.', 'paw');
   G.bangUntil = G.t + 1.2;
   pup.mode = 'scent';
   const start = Z.scent[0];
@@ -1164,14 +1166,35 @@ function peek() {
   setTimeoutGame(() => { G.eyes = false; G.logBangUntil = G.t + 1.1; }, .5);
   setTimeoutGame(() => { show('#toast', false); show('#reveal', true); }, 1.7);
 }
+// "Help it out": the peekaboo starts right there, nothing to fetch and nothing to wait for
 function finish() {
   show('#reveal', false);
   G.done = true;
   meet('fox');
+  persist();
   pup.mode = 'follow'; pup.pose = null;
-  toast('Rescue tracked', 'Brew a honey-berry tart at home, then come back after sunset.', 'book');
-  setHint('Rescue in your journal.', 8);
   G.busy = false;
+  witch.dir = 'side'; witch.flip = true;
+  foxGame();                                                       // peekaboo (games.js)
+}
+// Back in Whisperwood with the three clues found and the fox not yet home (after a
+// reload, say): the log sparkles again and Yuuki trots back to it, so it's one tap away.
+function foxResume() {
+  if (Z.id !== 'whisperwood' || !save || save.rescued.includes('fox') || MG) return;
+  if (new Set(G.found).size < 3) return;
+  G.eyes = true;
+  if (!G.done) G.logSpark = true;
+  G.busy = false;
+  const spot = Z.logMouth, path = spot && findPath([pup.x, pup.y], spot);
+  if (path) {
+    pup.mode = 'lead'; pup.path = path;                            // a trot, not the slow sniffing walk
+    pup.arrive = () => {
+      pup.mode = 'sit'; pup.pose = 'sniff'; pup.flip = true; pup.dir = 'side';
+      if (!G.done && Z.id === 'whisperwood' && !MG) setTimeoutGame(() => { if (G.logSpark && Z.id === 'whisperwood') bubble('two eyes… in the log?', Z.log[0] - 4, Z.log[1] - 16); }, .5);
+    };
+    if (!path.length) { const f = pup.arrive; pup.arrive = null; f(); }
+  }
+  setTimeoutGame(() => { if (Z.id === 'whisperwood' && !MG && !save.rescued.includes('fox')) setHint('The fox kit is in the hollow log.<br>Tap the log to help it out.', 0); }, 1.2);
 }
 const timers = [];
 function setTimeoutGame(f, s) { timers.push({at: G.t + s, f}); }

@@ -5,6 +5,9 @@
 // and she goes straight there: a fade, and she's at its edge (or at the cabin
 // door). A place still behind the brambles says what's in the way instead. A pink
 // pin marks where she is. The clock stands still while the map is open.
+// Down in the mine the map works too: "Climb out" takes her up to the cave
+// mouth, and any place she could reach from the ridge takes her straight there,
+// with everything she found.
 // Loaded after sleep.js; shares the page's globals.
 
 // where each place sits on the 160 x 240 map: its name's spot, and the patch a tap can land on
@@ -21,11 +24,14 @@ const MAP_PLACES = [
 const MAP_W = 160, MAP_H = 240;
 const placeName = p => p.name || (zones[p.zone] ? zones[p.zone].Z.name : p.zone);
 const placeHere = p => p.zone === G.zone;
+const inMine = () => G.zone === 'mine';
+const mapFrom = () => inMine() ? 'ridge' : Z.id;           // the mine's way out is the cave mouth on the ridge
 
 // what's in the way, or null when she can go
 function placeLock(p) {
   if (placeHere(p) || !zones[p.zone]) return null;
-  if (nxReach(p.zone)) return null;
+  const from = mapFrom();
+  if (p.zone === from || nxRoute(from, p.zone)) return null;
   const south = ['town', 'meadow', 'cove'].includes(p.zone), north = ['lake', 'ridge'].includes(p.zone);
   if (south && !save.rescued.includes('fox')) return 'Brambles block the lane south of the ranch, for now. Something small might find a way through…';
   if (north && !has('rod')) return 'Brambles block the trail north of Whisperwood. Bram the fisherman goes up that way. He might know how to get through.';
@@ -42,6 +48,14 @@ function mapHtml() {
   return `<img class="mapimg" src="map/valley.png" alt="">${labels}`;
 }
 function mapNote(text) { $('#map-note').textContent = text; }
+// down in the mine, the note always keeps its way out
+function mineNote(text) {
+  $('#map-note').textContent = text + ' ';
+  const b = document.createElement('button');
+  b.className = 'btn sm'; b.id = 'map-leave'; b.textContent = 'Climb out';
+  b.addEventListener('click', leaveMine);
+  $('#map-note').appendChild(b);
+}
 function openMap() {
   if (!save || G.intro || G.fade || G.sleeping) return;
   if (sheetOpen()) closeSheet();
@@ -52,24 +66,33 @@ function openMap() {
   sizeMap();
   const here = MAP_PLACES.find(placeHere);
   const where = here && ({cabin: 'at home in your cabin', home: 'at the ranch', ridge: 'up on Mistpine Ridge', cove: 'at Gull Cove'}[here.zone] || `in ${placeName(here)}`);
-  mapNote(here ? `You’re ${where}. Tap a place to go there.` : 'Tap a place to go there.');
+  if (inMine()) mineNote('You’re down in the mine, under Mistpine Ridge. Tap a place to climb out and go straight there, with everything you found.');
+  else mapNote(here ? `You’re ${where}. Tap a place to go there.` : 'Tap a place to go there.');
   show('#map', true);
+}
+// up the rope to the cave mouth (mine.js)
+function leaveMine() {
+  if (!inMine() || G.fade) return;
+  closeMap();
+  setTimeoutGame(() => mineUp('rope'), .15);
 }
 function closeMap() { show('#map', false); }
 // the map at the game's own pixel size where it fits, smaller where it doesn't
 function sizeMap() {
   const w = stage.offsetWidth, h = stage.offsetHeight;
-  const m = Math.min(3, (w - 40) / MAP_W, (h - 92 - 150) / MAP_H);
+  const m = Math.min(3, (w - 40) / MAP_W, (h - 92 - 150 - (inMine() ? 150 : 0)) / MAP_H);   // in the mine, room for the Climb out button and the hearts
   const art = $('#map-art');
   art.style.width = `${Math.floor(MAP_W * m)}px`; art.style.height = `${Math.floor(MAP_H * m)}px`;
   art.style.fontSize = `${Math.max(10, Math.round(5.4 * m))}px`;
 }
 function goPlace(p) {
   const lock = placeLock(p);
-  if (lock) { mapNote(lock); return; }
+  if (lock) { (inMine() ? mineNote : mapNote)(lock); return; }
+  if (inMine() && p.zone === 'ridge') { leaveMine(); return; }
   closeMap();
   if (placeHere(p)) return;
   save.tut.mapped = 1;
+  if (inMine()) { MN.up = false; MN.swing = MN.queue = null; }
   setTimeoutGame(() => travel({to: p.zone, entry: p.entry}), .15);
 }
 // a tap anywhere on a place counts, not just on its name

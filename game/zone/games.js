@@ -3,20 +3,20 @@
 // waiting. None can be lost: a miss just means another go, and if it's taking a
 // while the game quietly makes it easier.
 //   the fox kit   peekaboo: it peeks out of the hollow log, its eyes in the dark
-//                 mouth or its ears over the top; tap it to toss it a crumb of
-//                 tart. Three crumbs and it trots out to the blanket.
+//                 mouth or its ears over the top; tap the log while it's out to
+//                 toss it a crumb. Three crumbs and it trots out to her.
 //   the bunny     snip the knots in the netting, but only while it's still:
 //                 when it wriggles the net pulls tight
 //   the hedgehog  hum along with its breathing: a soft glow swells and settles
 //                 round it; tap as it settles, and it uncurls a little each time
 //   the goat kid  a safe way down: toss a carrot onto a rock it can hop to. A
 //                 rock with a crack, trickling grit, wobbles, and it won't go
-//   the red panda shush the pups: it creeps down the pine to the parfait, but
+//   the red panda shush the pups: it creeps down the pine towards her, but
 //                 Yuuki and Pika are so excited; tap whichever is about to bark
 //   the fawn      hide-and-seek in the reeds at the lake (fawn.js, with its art)
 // While a game is on, every tap in the world goes to it (she stays put), and
 // the hint bar says what to do, with a pip for each step. Leaving the place
-// puts it away; what she brought stays paid for (wild.js), so she can come back.
+// puts it away; she can come back and start again whenever she likes.
 // Loaded after wild.js; shares the page's globals.
 
 let MG = null;          // the game under way: {k, zone, need, n, how, tap(x, y), tick(dt), items(items, t), fx(t), abort()}
@@ -69,33 +69,33 @@ function foxSpots() {
 function foxGame() {
   const spots = foxSpots();
   G.lure = true;
-  mgStart({k: 'fox', need: 3, how: 'It’s peeking out! Tap it, quick, to toss it a crumb of tart.',
+  mgStart({k: 'fox', need: 3, how: 'Tap the log when it peeks out, to share a crumb.',
     peek: null, next: G.t + 1.4, last: -1, missed: 0, crumb: null, out: false,
     tick() {
       const p = this.peek;
       if (this.out) return;
       if (p && G.t > p.t0 + p.dur) {                               // it ducks back in
-        if (!p.fed) { this.missed++; if (this.missed === 2) mgSay('So quick! It’ll peek out again.', 2.4); }
+        if (!p.fed) {
+          this.missed++;
+          if (this.missed === 1) mgSay('So quick! It’ll peek out again.', 2.4);
+          if (this.missed === 2) mgSay('Next time it peeks, it’ll stay till you tap.', 2.8);
+        }
         this.peek = null; G.eyes = false;
         this.next = G.t + .8 + rand() * .7;
       }
-      if (!this.peek && !this.crumb && G.t > this.next) {
+      if (!this.peek && !this.crumb && G.t > this.next && this.n < this.need) {
         let i;
         do i = Math.floor(rand() * spots.length); while (i === this.last && spots.length > 1);
         this.last = i;
-        const dur = Math.min(3.6, (this.n === 0 && !this.missed ? 2.4 : 1.6) + this.missed * .35);
+        // after two misses it peeks out and waits for her, however long she takes
+        const dur = this.missed >= 2 ? Infinity : this.n === 0 && !this.missed ? 2.6 : 2;
         this.peek = {i, t0: G.t, dur, fed: false};
         if (spots[i].kind === 'eyes') G.eyes = true;
       }
       const c = this.crumb;
-      if (c && G.t - c.t0 > .38 && !c.landed) {                    // the crumb lands
+      if (c && G.t - c.t0 > .38 && !c.landed) {                    // the crumb lands: a nibble, and a heart
         c.landed = true;
-        if (c.hit && this.peek) {
-          this.peek.fed = true; this.peek.dur = G.t - this.peek.t0 + .8;     // a nibble, then back in
-          this.n++; mgHint();
-          heartsAt(c.to[0], c.to[1] - 10, 1);
-          if (this.n >= this.need) this.peek.dur = G.t - this.peek.t0 + .5;
-        }
+        heartsAt(c.to[0], c.to[1] - 10, 1);
       }
       if (c && G.t - c.t0 > .9) this.crumb = null;
       if (this.n >= this.need && !this.peek && !this.crumb && !this.out) this.comeOut();
@@ -103,13 +103,19 @@ function foxGame() {
     tap(x, y) {
       if (this.out || this.crumb) return;
       const p = this.peek, s = p && spots[p.i];
-      const hit = s && G.t - p.t0 > .15 && !p.fed && (s.kind === 'eyes' ? Math.hypot(x - s.x, y - s.y) < 11 : Math.abs(x - s.x) < 11 && y > s.y - 16 && y < s.y + 8);
-      if (!hit) { mgSay(p ? 'Tap the fox kit while it’s peeking!' : 'Shh… watch the log. It’ll peek out.'); return; }
-      this.crumb = {t0: G.t, from: hand(), to: [s.x, s.kind === 'eyes' ? s.y + 2 : s.y - 3], hit: true};
+      // while it's out, a tap anywhere on the log counts, and it counts the moment she taps
+      const hit = s && !p.fed && G.t - p.t0 > .05 &&
+        (onLog(x, y) || (s.kind === 'eyes' ? Math.hypot(x - s.x, y - s.y) < 16 : Math.abs(x - s.x) < 16 && y > s.y - 20 && y < s.y + 10));
+      if (!hit) { mgSay(p ? 'Tap the log while it’s peeking!' : 'Shh… watch the log. It’ll peek out.'); return; }
+      p.fed = true;
+      this.n++; mgHint();
+      const stay = this.n >= this.need ? .38 + .5 : .38 + .8;    // it waits for the crumb, has a nibble, then ducks
+      p.dur = G.t - p.t0 + stay;
+      this.crumb = {t0: G.t, from: hand(), to: [s.x, s.kind === 'eyes' ? s.y + 2 : s.y - 3]};
     },
     comeOut() {
       this.out = true; G.eyes = false;
-      say('A whole tart, and somewhere warm to curl up…', 3);
+      say('There you are. Come on, little one, let’s get you somewhere warm.', 3);
       setTimeoutGame(() => { if (!mgOn('fox')) return; G.eyes = true; }, 1.2);
       setTimeoutGame(() => { if (!mgOn('fox')) return; G.eyes = false; G.foxOut = G.t; }, 2.4);
       setTimeoutGame(() => { if (!mgOn('fox')) return; heartsAt(Z.logMouth[0] + 2, Z.logMouth[1] - 18); }, 3.4);
@@ -139,7 +145,7 @@ function foxGame() {
     },
     abort() { G.lure = false; G.eyes = false; G.foxOut = 0; },
   });
-  say('A tart, and the soft blanket… Now, little one, where are you?', 3);
+  say('Shh… here it comes. Have a crumb, little one.', 3);
 }
 
 // ------------------------------------------------------------------ the bunny: snip while it's still
@@ -162,7 +168,7 @@ function bunnyGame() {
     },
     abort() { delete W_.bunny; },
   });
-  say('It’s nibbling the carrot crunch… Gently now.', 3);
+  say('Shh, it’s all right. Let’s get you out of there… Gently now.', 3);
 }
 
 // ------------------------------------------------------------------ the hedgehog: hum with its breathing
@@ -210,7 +216,7 @@ function hogGame() {
     },
     abort() { delete W_.hedgehog; },
   });
-  say('A warm pie, and your soft blanket… Shh. Listen to it breathe.', 3.4);
+  say('Shh… you’re safe now. Listen to it breathe.', 3.4);
 }
 const NOTE = ['..kk.', '..k.k', '..k..', '.kk..', 'kkk..', '.k...'];
 function noteAt(x, y, good) {
@@ -321,7 +327,7 @@ function goatGame() {
     },
     abort() { delete W_.goat; },
   });
-  say('Here, little one! Carrots! Let’s find you a safe way down.', 3.4);
+  say('Here, little one! Carrots from the garden! Let’s find you a safe way down.', 3.4);
 }
 
 // ------------------------------------------------------------------ the red panda: shush the pups
@@ -378,7 +384,7 @@ function pandaGame() {
       const tree = props.find(q => q.sprite === 'old_pine');
       let [x, y] = pos(this.p), name = this.done ? 'panda_joy' : G.t < this.scare ? 'panda_teary' : G.t < this.pause ? 'panda_open' : 'panda_open';
       if (!this.done && G.t > this.pause && Math.floor(t * 6) % 2) y -= 1;          // the little shuffle of climbing
-      items.push([tree ? tree.base + 1 : y, () => { feet('treat_parfait', fx + 14, fy); feet(name, x, y); }]);
+      items.push([tree ? tree.base + 1 : y, () => { if (has('blanket')) feet('blanket', fx + 14, fy + 2); feet(name, x, y); }]);
     },
     fx(t) {
       const e = this.ex;
@@ -389,5 +395,5 @@ function pandaGame() {
     },
     abort() { delete W_.redpanda; for (const d of dogs()) { d.act = null; d.actUntil = 0; } },
   });
-  say('A melon parfait, right here at the bottom… Shh, everyone.', 3.2);
+  say('Come on down, it’s safe down here… Shh, everyone.', 3.2);
 }

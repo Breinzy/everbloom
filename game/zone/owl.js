@@ -1,18 +1,18 @@
 'use strict';
 // The owl: a little tawny owlet at the foot of the Old Oak in Whisperwood, one
-// wing hanging limp. It fell from the hollow and can't fly back up. It's there
-// once the fawn is home: asleep among the roots by day, awake and frightened at
-// night. Nora the vet gives her a wing salve ("dab it on, wrap it snug, three
-// nights, and no fuss"), and a moon tea settles it. Then three nights of care,
-// each won by hooting back: it hoots, and she taps the same number of times. Get
-// it wrong and it tilts its head and says it again, slower, while she counts
-// along. Night one, it drinks the tea and she wraps the wing; night two, it's
-// stronger and hops right up to her; night three the bandage comes off, it flies
-// a loop over the oak and lands by her feet, and comes home to the nest box at
-// the ranch: asleep in the hole by day, up on the roof at night, hooting. At two
-// hearts it leaves a soft feather each morning; at three it keeps watch over the
-// garden at night, so moonblooms and star lilies grow faster.
-// save.owl: {salve, nights, last}. Loaded after mail.js; shares the page's globals.
+// wing drooping. It bumped a branch in the wind, fell from the hollow, and can't
+// fly back up. It's there once the fawn is home: dozing among the roots by day,
+// awake and frightened at night, and it wakes when she comes either way. She
+// helps it there and then, in three rounds of hooting back: it hoots, and she
+// taps the same number of times. Get it wrong and it tilts its head and says it
+// again, slower, while she counts along. After the first, she wraps the wing
+// snug; after the second, it's stronger and hops right up to her; after the
+// third the wrap comes off, it flies a loop over the oak and lands by her feet,
+// and comes home to the nest box at the ranch: asleep in the hole by day, up on
+// the roof at night, hooting. If she leaves partway, it picks up where they got to.
+// At two hearts it leaves a soft feather each morning; at three it keeps watch
+// over the garden at night, so moonblooms and star lilies grow faster.
+// save.owl: {salve, nights (rounds done), last}. Loaded after mail.js; shares the page's globals.
 
 // ------------------------------------------------------------------ the art: a sheet of its own (tools/art/world/owl.py)
 const OWL_ = {rects: null, sheet: -1, scene: null, calls: 0, callAt: 9};
@@ -33,17 +33,16 @@ const OWL_LOOP = [66, 214, 40, 20];
 const OWL_ROOF = [548, 421], OWL_HOLE = [546, 432], OWL_HOME = [548, 430];
 
 delete ANIMALS.owl.soon;
-ANIMALS.owl.where = 'Whisperwood, by the Old Oak at night';
-COST.owl = ['moontea', 1];
+ANIMALS.owl.where = 'Whisperwood, by the Old Oak';
 ITEMS.salve = {name: 'Wing salve', plural: 'Wing salve', kind: 'keep', icon: 'salve',
   note: 'Nora the vet made it for the owl’s hurt wing. A dab each night, and wrap it snug. There’s enough left for other wings, one day.'};
-RESCUE_MEET.owl = 'Something small is hooting by the Old Oak, in the top corner of Whisperwood. Go at night, when it’s awake.';
+RESCUE_MEET.owl = 'Something small is hooting by the Old Oak, in the top corner of Whisperwood. Go and see!';
 
 const owlS = () => save.owl || (save.owl = {salve: false, nights: 0, last: ''});
 // one key per night, evening to morning (night is 6 pm to 6 am)
 const nightKey = () => new Date(clockNow() - 6 * 3600e3).toDateString();
 const owlHere = () => !!save && rescued('fawn') && !rescued('owl');
-const owlTonight = () => owlS().last === nightKey();               // she's already been tonight
+const owlTonight = () => false;                                    // it used to need its sleep between nights; not any more
 const hasSalve = () => owlS().salve || has('salve');
 
 function owlInit() {
@@ -127,27 +126,13 @@ wildTap = function (x, y) { return owlTap(x, y) || _wildTapOwl(x, y); };
 function owlMeet() {
   if (G.busy || MG || !owlHere() || Z.id !== 'whisperwood') return;
   const S = owlS(), first = !save.met.includes('owl');
-  if (!night()) {
-    say(first ? 'A little owl, fast asleep among the roots. One wing is held all wrong… Owls wake at night.'
-      : S.nights ? 'Asleep, its wing wrapped up snug. Come back tonight.' : 'Still asleep among the roots, its poor wing drooping. It wakes at night.', 3.8);
-    tracked('owl', 'A little owl with a hurt wing, at the Old Oak. Ask Nora the vet what it needs, and go back at night.');
+  meet('owl');
+  if (first) {
+    OWL_.scene = {k: 'hello', t0: G.t}; G.busy = true;
+    say(night() ? 'A little owl! It fell out of the hollow… Its wing is hurt. It can’t fly back up.'
+      : 'A little owl, dozing among the roots… It blinks awake. Its wing is hurt, and it can’t fly back up.', 3.4);
+    setTimeoutGame(() => { OWL_.scene = null; G.busy = false; if (owlHere() && Z.id === 'whisperwood' && !MG) owlGame(Math.min(2, S.nights)); }, 3.4);
     return;
-  }
-  if (owlTonight()) {
-    say(S.nights === 1 ? 'It’s dozing after its moon tea. Same time tomorrow night.' : 'It’s fast asleep, its wing tucked in. One more night!', 3);
-    return;
-  }
-  if (!S.nights) {
-    if (first) {
-      OWL_.scene = {k: 'hello', t0: G.t}; G.busy = true;
-      say('A little owl! It fell out of the hollow… Its wing is hurt. It can’t fly back up.', 3.6);
-      setTimeoutGame(() => { OWL_.scene = null; G.busy = false; }, 3.4);
-      tracked('owl', 'A little owl with a hurt wing, at the Old Oak. Ask Nora the vet what it needs, and brew it a moon tea.');
-      return;
-    }
-    if (!hasSalve()) { say('Its wing needs more than a cuddle. Nora the vet would know what to do.', 3.4); return; }
-    if (!afford('owl')) { say('It’s too frightened to let you near. Something warm and calming… a moon tea, from the cauldron?', 3.6); return; }
-    pay('owl');
   }
   owlGame(Math.min(2, S.nights));
 }
@@ -236,8 +221,8 @@ function owlGame(night) {
     },
     abort() { G.busy = false; },
   });
-  say(['Shh… it’s frightened. Owls talk in hoots. Listen, and hoot back.', 'It hooted when it saw you! Hoot back, same as last night.',
-       'Last night of three. Hoot back, nice and clear.'][night], 3.2);
+  say(['Shh… it’s frightened. Owls talk in hoots. Listen, and hoot back.', 'It’s hooting again! Hoot back, same as before.',
+       'One more time. Hoot back, nice and clear.'][night], 3.2);
 }
 
 // ------------------------------------------------------------------ after each night's game
@@ -247,28 +232,22 @@ function owlScene(night) {
   const at = (s, f) => setTimeoutGame(() => { if (OWL_.scene === S) f(); }, s);
   st.nights = night + 1; st.last = nightKey();
   persist();
+  const next = () => { OWL_.scene = null; G.busy = false; if (owlHere() && Z.id === 'whisperwood' && !MG) owlGame(night + 1); };
   if (night === 0) {
-    S.tea = true;
-    at(.2, () => say('There… you’re safe now. A little moon tea, to settle you.', 2.6));
-    at(1.8, () => { S.look = 'owl_hurt_joy'; heartsAt(ox, oy - 22, 2); });
-    at(3.2, () => { S.tea = false; S.look = 'owl_hurt_open'; say('Now Nora’s salve… and wrap it, nice and snug.', 2.6); });
-    at(3.6, () => { S.dab = G.t; });
-    at(4.8, () => { S.dab = 0; S.look = 'owl_band_open'; fx.puffs.push({x: ox - 5, y: oy - 6, t: G.t, c: '#ffffff'}); heartsAt(ox, oy - 22); });
-    at(6, () => { S.look = 'owl_band_closed'; say('Same time tomorrow night, little one.', 2.4); });
-    at(7.6, () => {
-      OWL_.scene = null; G.busy = false;
-      toast('Owl: 1 of 3', 'Its wing is wrapped, and its tummy’s full of moon tea. Come back tomorrow night.', 'a_owl');
-    });
+    at(.2, () => say('There… you’re safe now.', 2));
+    at(1.4, () => { S.look = 'owl_hurt_joy'; heartsAt(ox, oy - 22, 2); });
+    at(2.6, () => { S.look = 'owl_hurt_open'; say('Let’s wrap that wing, nice and snug.', 2.4); });
+    at(3, () => { S.dab = G.t; });
+    at(4.2, () => { S.dab = 0; S.look = 'owl_band_open'; fx.puffs.push({x: ox - 5, y: oy - 6, t: G.t, c: '#ffffff'}); heartsAt(ox, oy - 22); });
+    at(5.2, () => say('It’s perking up already…', 2));
+    at(6.6, next);
   }
   if (night === 1) {
     at(.2, () => say('Let’s see that wing…', 1.8));
     at(1.4, () => { S.hop = G.t; S.look = 'owl_band_joy'; heartsAt(ox, oy - 24, 2); });
-    at(2.6, () => say('It’s so much stronger!', 2));
-    at(4.4, () => { S.look = 'owl_band_closed'; });
-    at(5, () => {
-      OWL_.scene = null; G.busy = false;
-      toast('Owl: 2 of 3', 'It hopped right up to your boots! One more night, and the bandage can come off.', 'a_owl');
-    });
+    at(2.6, () => say('It’s so much stronger! Just a bump, not a break.', 2.4));
+    at(4.4, () => { S.look = 'owl_band_open'; });
+    at(5, next);
   }
   if (night === 2) owlFlight(S);
 }
@@ -324,15 +303,13 @@ function owlWoodItems(items, t) {
     if (S.landed) { const [x, y] = S.land; items.push([y, () => feet(S.look, x, y)]); return; }
     const hop = S.hop ? Math.round(Math.abs(Math.sin(Math.min(Math.PI * 2, (G.t - S.hop) * 7))) * 3) : 0;
     items.push([oy, () => {
-      if (S.tea) giftIcon('moontea', ox + 14, oy + 1);
       feet(S.look, ox, oy - hop);
     }]);
     return;
   }
   const dark = night(), blink = (t % 4.1) < .14;
   let look;
-  if (!dark) look = 'owl_sleep';
-  else if (owlTonight()) look = st.nights ? 'owl_band_closed' : 'owl_hurt_open';
+  if (!dark) look = st.nights ? 'owl_band_closed' : 'owl_sleep';
   else if (!st.nights) look = G.t - OWL_.hootT < .38 ? 'owl_hurt_hoot' : 'owl_hurt_teary';
   else look = G.t - OWL_.hootT < .38 ? 'owl_band_hoot' : blink ? 'owl_band_closed' : 'owl_band_open';
   items.push([oy, () => feet(look, ox, oy)]);
@@ -399,15 +376,15 @@ wildEntered = function (id) {
   if (id === 'whisperwood') {
     const s = Z.spots.find(s => s.id === 'oak');
     if (s && rescued('owl')) s.text = 'The Old Oak. There’s a soft little feather caught in the bark by the hollow. The owl lives at the ranch now.';
-    if (owlHere() && night() && !save.met.includes('owl') && !save.tut.owlCall) {
+    if (owlHere() && !save.met.includes('owl') && !save.tut.owlCall) {
       save.tut.owlCall = 1; persist();
-      setTimeoutGame(() => toast('Whisperwood, by night', 'A small, wobbly hoot from up by the Old Oak… Somebody needs you.', 'a_owl'), 3);
+      setTimeoutGame(() => toast('Whisperwood', 'A small, wobbly hoot from up by the Old Oak… Somebody needs you.', 'a_owl'), 3);
     }
   }
 };
 const _hintForOwl = hintFor;
 hintFor = function () {
-  if (Z.id === 'whisperwood' && owlHere() && !owlTonight()) return [night() ? 'Something small is hooting<br>by the Old Oak.' : 'Something sleeps among<br>the Old Oak’s roots.', true];
+  if (Z.id === 'whisperwood' && owlHere()) return [night() ? 'Something small is hooting<br>by the Old Oak.' : 'Something is dozing among<br>the Old Oak’s roots.', true];
   return _hintForOwl();
 };
 // the pup's nose leads to it, once it's there
@@ -420,8 +397,9 @@ wildSniff = function () {
 };
 
 // ------------------------------------------------------------------ Nora's salve
-const NORA_SALVE = 'An owl with a drooping wing? Poor thing, it’ll have bumped a branch in the wind. Here: my wing salve. ' +
-  'A dab each night, and wrap it snug. Three nights, and no fuss: owls hate a fuss. Moon tea settles them, if you can brew one.';
+// Nora used to send her for a wing salve first. Now she just has a kind word for the owl, once.
+const NORA_SALVE = 'An owl with a drooping wing? Poor thing, it’ll have bumped a branch in the wind. ' +
+  'Wrap it snug, talk to it softly, and no fuss: owls hate a fuss. Hoot to it! They like that.';
 const _openTalkOwl = openTalk;
 openTalk = function (n, said, mood) {
   if (said || !save || n.key !== 'mari' || !friend('mari').met || !save.met.includes('owl') || hasSalve() || rescued('owl')) { _openTalkOwl(n, said, mood); return; }
@@ -431,30 +409,18 @@ openTalk = function (n, said, mood) {
   owlS().salve = true;
   persist();
   _openTalkOwl(n, NORA_SALVE, 'open');
-  setTimeoutGame(() => { gain('salve', 1, n.x, n.y - 30); toast('Wing salve', 'From Nora, for the owl. Now a moon tea, and go to it at night.', 'salve'); }, .6);
 };
 
 // ------------------------------------------------------------------ the journal, Up next, the dormouse
 RESCUE_LINE.owl = () => {
-  const S = owlS(), n = S.nights;
-  if (n) return owlTonight() ? `Night ${n} of 3 done. Go back tomorrow night.` : `Night ${n} of 3 done. Go back to the Old Oak tonight.`;
-  if (!hasSalve()) return 'A hurt wing. Ask Nora the vet what it needs.';
-  if (paid('owl') || has('moontea')) return 'You have Nora’s salve and a moon tea. Go to the Old Oak at night.';
-  return 'You have Nora’s salve. Now brew a moon tea at the cauldron.';
+  const n = owlS().nights;
+  return n ? `By the Old Oak. ${n} of 3 hoot-backs done: go back and finish!` : 'A hurt wing, by the Old Oak in Whisperwood. Go and help it!';
 };
 function owlIdea() {
-  const S = owlS(), r = zones.whisperwood.Z.rescues.owl, tonight = night() ? 'tonight' : 'after dark';
-  const nap = night() ? '' : ' To skip ahead to evening, nap in your bed in the cabin.';
+  const S = owlS(), r = zones.whisperwood.Z.rescues.owl;
   if (!save.met.includes('owl')) return {key: 'meet:owl', icon: 'paw', text: 'Someone needs help in Whisperwood', zone: 'whisperwood', at: r.at, plain: RESCUE_MEET.owl};
-  if (!S.nights && !hasSalve()) return {key: 'owl:nora', icon: 'salve', text: 'Ask Nora about the owl’s wing', zone: 'town', at: folkSpot('mari'),
-    plain: 'Nora the vet will know what a hurt wing needs. Find her in Bramblebrook and say hello.'};
-  if (!S.nights && !paid('owl') && !has('moontea')) return lureIdea(LURES.find(l => l.animal === 'owl'), 'owl');
-  if (owlTonight()) return {key: 'owl:wait' + S.nights, icon: 'a_owl', text: 'Back to the owl tomorrow night', zone: 'whisperwood', at: r.at,
-    plain: `Night ${S.nights} of 3 done. It needs its sleep. Go back to the Old Oak tomorrow night.`};
-  if (!S.nights) return {key: 'take:owl', icon: 'moontea', text: `Take the moon tea to the owl, ${tonight}`, zone: 'whisperwood', at: r.at,
-    plain: `It’s at the foot of the Old Oak. Tap it at night, then hoot back as many times as it hoots.${nap}`};
-  return {key: 'back:owl' + S.nights, icon: 'a_owl', text: `Go back to the owl ${tonight}`, zone: 'whisperwood', at: r.at,
-    plain: `Night ${S.nights + 1} of 3. Hoot back when it hoots.${nap}`};
+  return {key: 'back:owl' + S.nights, icon: 'a_owl', text: S.nights ? 'Finish helping the owl' : 'Help the little owl', zone: 'whisperwood', at: r.at,
+    plain: `It’s at the foot of the Old Oak. Tap it, then hoot back as many times as it hoots.${S.nights ? ` ${S.nights} of 3 done.` : ''}`};
 }
 const _rescueIdeaOwl = rescueIdea;
 rescueIdea = function () {
@@ -468,12 +434,7 @@ const _dmRescueTipOwl = dmRescueTip;
 dmRescueTip = function () {
   const k = SPINE.filter(k => !ANIMALS[k].soon).find(k => !rescued(k));
   if (k !== 'owl' || !save.met.includes('owl')) return _dmRescueTipOwl();
-  const S = owlS();
-  if (S.nights) return {text: owlTonight() ? 'The owl’s sleeping it off. Tomorrow night, go back and hoot to it again.'
-    : `The owl at the Old Oak is waiting for you. Night ${S.nights + 1} of 3! Hoot back when it hoots.`};
-  if (!hasSalve()) return {text: 'That poor owl\'s wing… Nora the vet in Bramblebrook will know what to do. Go and ask her.'};
-  if (paid('owl')) return {text: 'The owl at the Old Oak is waiting for its moon tea. Go at night, and hoot back when it hoots!'};
-  return _dmRescueTipOwl();
+  return {text: 'That poor little owl by the Old Oak… Go and see it. Hoot back when it hoots: owls love that.'};
 };
 
 // ------------------------------------------------------------------ at the ranch: what it loves, and what it gives back

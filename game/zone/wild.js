@@ -1,22 +1,21 @@
 'use strict';
-// The wild friends after the fox kit, each rescued a different way:
-//   the bunny     (Clover Meadow)   untangle: a carrot crunch calms it, then
-//                                   she snips the knots in the old netting,
-//                                   while it's still
-//   the hedgehog  (Clover Meadow,   comfort: out on the cold grass after dark,
-//                  after dark)      curled tight; a blanket and a pumpkin pie,
-//                                   and she hums along with its breathing
-//   the goat kid  (Mistpine Ridge)  coax: stuck up on the rocks; three carrots,
-//                                   tossed onto steady rocks, and it hops down
-//                                   ledge by ledge, then trots home to Nora
+// The wild friends after the fox kit, each rescued a different way. There's
+// nothing to fetch, brew or wait for: she finds a friend in trouble, taps it,
+// and helps it there and then.
+//   the bunny     (Clover Meadow)   untangle: she snips the knots in the old
+//                                   netting, while it's still
+//   the hedgehog  (Clover Meadow)   comfort: curled tight and cold by the leaf
+//                                   pile; she hums along with its breathing
+//   the goat kid  (Mistpine Ridge)  coax: stuck up on the rocks; carrots tossed
+//                                   onto steady rocks, and it hops down ledge
+//                                   by ledge, then trots home to Nora
 //   the red panda (Mistpine Ridge)  climb: clinging to a bough of the old
-//                                   pine; a melon parfait at the foot of the
-//                                   tree, and the pups kept quiet, and down it comes
+//                                   pine; the pups kept quiet, and down it comes
 // Each rescue's little game is in games.js (the fawn's, with its reeds, in fawn.js).
 // Rescued friends live at the ranch (the goat kid in Nora's paddock).
 // Loaded after farm.js and town.js; shares the page's globals.
 
-ANIMALS.hedgehog.where = 'Clover Meadow, after dark';
+ANIMALS.hedgehog.where = 'Clover Meadow';
 ANIMALS.goat = {name: "Nora's goat kid", where: 'Mistpine Ridge', icon: 'a_goat', side: true};
 const SPINE = ['fox', 'bunny', 'hedgehog', 'fawn', 'owl', 'redpanda', 'stag'];
 const W_ = {};                    // the rescue under way, per friend: {phase, t, ...}
@@ -43,14 +42,11 @@ function wildItems(items, t) {
         items.push([y + 1, () => feet('bunny_joy', x + f * 12, y + f * 2 - hop)]);
       } else {
         const shiver = !st.phase ? (Math.floor(t * 5) % 7 === 0 ? 1 : 0) : bunnyWriggling(st) ? Math.round(Math.sin(t * 40)) : 0;
-        items.push([y, () => {
-          if (st.phase === 'eat') feet('treat_crunch', x + 13, y + 1);
-          feet('bunny_tangled', x + shiver, y);
-        }]);
+        items.push([y, () => feet('bunny_tangled', x + shiver, y)]);
       }
     }
     const h = R('hedgehog');
-    if (h && !rescued('hedgehog') && (night() || W_.hedgehog)) {
+    if (h && !rescued('hedgehog')) {                               // curled up by the leaf pile, day or night
       const st = W_.hedgehog || {}, [x, y] = h.at;
       let name = 'hog_ball', dx = Math.floor(t * 6) % 2;             // shivering
       if (st.phase === 'game') {                                     // uncurling as she hums (games.js)
@@ -59,7 +55,7 @@ function wildItems(items, t) {
         name = n < 2 ? 'hog_ball' : n < 3 ? 'hog_teary' : n < 4 ? 'hog_open' : 'hog_joy';
       }
       items.push([y, () => {
-        if (st.phase) { feet('blanket', x, y + 3); feet('treat_pie', x + (h.face === 'right' ? 15 : -15), y + 2); }
+        if (st.phase && has('blanket')) feet('blanket', x, y + 3);
         feet(name, x + dx, y - (name === 'hog_open' ? Math.round(Math.abs(Math.sin(G.t * 5))) : 0));
       }]);
     }
@@ -130,24 +126,16 @@ function wildTap(x, y) {
   for (const k of ['bunny', 'hedgehog', 'goat', 'redpanda']) {
     const r = R(k);
     if (!r || rescued(k)) continue;
-    if (k === 'hedgehog' && !night() && !W_.hedgehog) continue;    // asleep in the leaves by day (that's a spot)
     if (!near(x, y, [r.at[0], r.at[1] - 8], r.r) && !(k === 'redpanda' && near(x, y, [r.trunk[0], r.trunk[1] - 16], 16))) continue;
     if (W_[k] && W_[k].phase) return true;
     walkTo(r.stand[0], r.stand[1], () => { faceTo(r); setTimeoutGame(() => approach(k), .2); });
     return true;
   }
-  if (Z.id === 'meadow' && !rescued('hedgehog') && !night()) {     // the leaf pile, by day
+  if (Z.id === 'meadow' && !rescued('hedgehog') && !W_.hedgehog) {  // the leaf pile it's curled up beside
     const lp = props.find(p => p.sprite === 'leaf_pile');
     if (lp && x > lp.x - 4 && x < lp.x + 30 && y > lp.y - 8 && y < lp.y + 16) {
       const h = R('hedgehog');
-      walkTo(h.stand[0], h.stand[1], () => {
-        faceTo(h);
-        setTimeoutGame(() => {
-          say(save.met.includes('hedgehog') ? 'Still snoring under the leaves. It wakes after dark.'
-            : 'A little hedgehog, fast asleep under the leaves! It wakes after dark, cold and hungry.', 3.6);
-          tracked('hedgehog', 'Brew a pumpkin pie at home, and come back after dark.');   // so she can brew its pie by day
-        }, .2);
-      });
+      walkTo(h.stand[0], h.stand[1], () => { faceTo(h); setTimeoutGame(() => approach('hedgehog'), .2); });
       return true;
     }
   }
@@ -164,41 +152,27 @@ function tracked(k, how) {
   setTimeoutGame(() => toast('Rescue tracked', how, ANIMALS[k].icon), 3.6);
 }
 
-// what each rescue costs; once paid it stays paid, even across a reload
-const COST = {fox: ['tart', 1], bunny: ['crunch', 1], hedgehog: ['pie', 1], goat: ['carrot', 3], redpanda: ['parfait', 1]};
+// Rescues used to cost a lure (a tart, a pie…); an old save may still say one was paid.
+// Nothing costs anything now: these stay so old saves and old calls still make sense.
+const COST = {};
 const paid = k => (save.tut.paid || []).includes(k);
-function pay(k) {
-  if (paid(k)) return;
-  take(...COST[k]);
-  (save.tut.paid = save.tut.paid || []).push(k);
-  persist();
-}
-const afford = k => paid(k) || has(...COST[k]);
+function pay() {}
+const afford = () => true;
+// she's found it: the little game starts there and then
+const FIRST_LINE = {
+  bunny: 'A bunny, all tangled up in old garden netting! Shh, it’s all right…',
+  hedgehog: 'A little hedgehog, curled up tight and shivering by the leaves. Poor thing, it’s so cold…',
+  goat: 'A goat kid, stuck up on the rocks! It hopped up, and now it daren’t hop down.',
+  redpanda: 'A red panda, clinging to a branch way up high! It’s too scared to climb down.',
+};
 function approach(k) {
-  if (k === 'bunny') {
-    tracked('bunny', 'Brew a carrot crunch at home to calm it.');
-    if (!afford('bunny')) { say(save.tut.bunnySeen ? "It's still too frightened to let you close. A carrot crunch might calm it." : "A bunny, all tangled up in old garden netting! It's too frightened to let you near."); save.tut.bunnySeen = 1; persist(); return; }
-    pay('bunny');
-    bunnyGame();
-  }
-  if (k === 'hedgehog') {
-    tracked('hedgehog', 'Brew a pumpkin pie at home, and come back after dark.');
-    if (!afford('hedgehog')) { say(save.tut.hogSeen ? "It's too cold to uncurl. A warm pumpkin pie and something soft might help." : "A hedgehog, curled up tight and shivering. It's cold, and very shy."); save.tut.hogSeen = 1; persist(); return; }
-    pay('hedgehog');
-    hogGame();
-  }
-  if (k === 'goat') {
-    tracked('goat', "Goats love carrots. Bring three, and coax it down.");
-    if (!afford('goat')) { say(save.tut.goatSeen ? "It daren't jump. Goats love carrots: three might tempt it down." : "A goat kid, stuck up on the rocks! It hopped up, and now it daren't hop down."); save.tut.goatSeen = 1; persist(); return; }
-    pay('goat');
-    goatGame();
-  }
-  if (k === 'redpanda') {
-    tracked('redpanda', 'Brew a melon parfait at home: Felix has the seeds now. Leave it at the foot of the old pine.');
-    if (!afford('redpanda')) { say(save.tut.pandaSeen ? "It's too scared to climb down. Something sweet at the foot of the tree, maybe a melon parfait?" : "A red panda, clinging to a branch way up high! It's too scared to climb down."); save.tut.pandaSeen = 1; persist(); return; }
-    pay('redpanda');
-    pandaGame();
-  }
+  if (MG) return;
+  const first = !save.met.includes(k);
+  meet(k);
+  const go = {bunny: bunnyGame, hedgehog: hogGame, goat: goatGame, redpanda: pandaGame}[k];
+  if (!go) return;
+  if (first) { G.busy = true; say(FIRST_LINE[k], 2.6); setTimeoutGame(() => { G.busy = false; if (Z.rescues && R(k) && !rescued(k) && !MG) go(); }, 2.4); }
+  else go();
 }
 function snip(i) {
   const st = W_.bunny;
@@ -244,9 +218,10 @@ $('#gift-ok').addEventListener('click', () => {
 });
 
 // ------------------------------------------------------------------ the pup knows where they are
+const RESCUE_HERE = {};           // a friend who's only about some of the time says so here (owl.js, stag.js…)
 function wildSniff() {
   if (!Z.rescues) return false;
-  const left = Object.keys(Z.rescues).filter(k => !rescued(k) && !(k === 'hedgehog' && !night()));
+  const left = Object.keys(Z.rescues).filter(k => !rescued(k) && (!RESCUE_HERE[k] || RESCUE_HERE[k]()));
   if (!left.length) return false;
   const r = Z.rescues[left.sort((a, b) => Math.hypot(Z.rescues[a].at[0] - pup.x, Z.rescues[a].at[1] - pup.y) - Math.hypot(Z.rescues[b].at[0] - pup.x, Z.rescues[b].at[1] - pup.y))[0]];
   const spot = nearestFree(r.stand[0] - 10, r.stand[1] + 6), path = spot && findPath([pup.x, pup.y], spot);
@@ -259,19 +234,23 @@ function wildSniff() {
 // ------------------------------------------------------------------ the journal's rescue page
 const RESCUE_LINE = {};           // a friend's own line while it's being won round (the owl's, owl.js)
 const HOME_LINE = {goat: "Home in Nora's paddock."};   // where a friend lives, if not at the ranch (the stag's, stag.js)
+// what to do for a friend she's met: go to it, and help
+const HOW_LINE = {
+  bunny: 'Tangled in old netting in Clover Meadow. Go and snip it free!',
+  hedgehog: 'Curled up cold by the leaf pile in Clover Meadow. Go and warm it up!',
+  fawn: 'Hide-and-seek in the Misty Reeds. Watch for its ears!',
+  goat: 'Stuck on the rocks on Mistpine Ridge. Go and help her down!',
+  redpanda: 'Up the old pine on Mistpine Ridge. Go and help it down!',
+};
 function friendsHtml() {
   const row = k => {
     const A = ANIMALS[k], done = rescued(k), met = save.met.includes(k);
-    const lure = LURES.find(l => l.animal === k);
     let line;
     if (done) line = HOME_LINE[k] || 'Home at the ranch.';
     else if (k === 'fox') line = rescueLine();
     else if (!met) line = `Someone in ${A.where}…`;
     else if (RESCUE_LINE[k]) line = RESCUE_LINE[k]();
-    else if (paid(k)) line = `Nearly there! Go back to ${A.where.split(',')[0]} and finish.`;
-    else if (k === 'fawn') line = 'Hide-and-seek in the Misty Reeds. Watch for its ears!';
-    else if (k === 'goat') line = has('carrot', 3) ? 'You have three carrots. Go and coax her down!' : 'Bring three carrots to Mistpine Ridge.';
-    else line = has(lure.id) ? `You have a ${lure.name.toLowerCase()}! Take it to ${A.where}.` : `Brew a ${lure.name.toLowerCase()} at the cauldron.`;
+    else line = HOW_LINE[k] || `In ${A.where}. Go and help it!`;
     return `<div class="friend${met || done ? '' : ' locked'}"><div class="tile sm">${img(A.icon, .75, met || done ? '' : 'sil')}</div>` +
       `<div><b>${met || done ? A.name : '???'}</b>${done ? ' <span class="tag">Home</span>' : ''}<small>${line}</small></div></div>`;
   };
@@ -299,11 +278,11 @@ function wildEntered(id) {
 function wildHint() {
   if (Z.id === 'meadow') {
     if (!rescued('bunny')) return ['Someone small is caught<br>in the bramble corner.', true];
-    if (!rescued('hedgehog')) return [night() ? 'Something is shivering<br>by the hedgerow.' : 'Something sleeps by the hedge.<br>It wakes after dark.', true];
+    if (!rescued('hedgehog')) return ['Something is shivering<br>by the leaf pile.', true];
     return ['Bees, berries and a windmill.<br>Tap the skeps for honey.'];
   }
   if (Z.id === 'ridge') {
-    if (!rescued('goat')) return ['A goat kid is stuck<br>on the rocks. Carrots!', true];
+    if (!rescued('goat')) return ['A goat kid is stuck<br>on the rocks. Tap her!', true];
     if (!rescued('redpanda')) return ['Look up in the old pine.<br>Somebody is stuck.', true];
     return ['Tap the pool to fish.<br>The falls are full of trout.'];
   }

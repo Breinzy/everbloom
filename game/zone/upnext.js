@@ -97,14 +97,15 @@ function nxGet(item) {
 // ------------------------------------------------------------------ the ideas
 const RESCUE_MEET = {
   bunny: 'Someone is caught in old garden netting, in the bramble corner of Clover Meadow, south of town.',
-  hedgehog: 'Out on the cold grass in Clover Meadow, after dark. By day it sleeps under a leaf pile by the hedge.',
+  hedgehog: 'Something is curled up and shivering by the leaf pile in Clover Meadow. Tap the leaves.',
   fawn: 'Small hoofprints by the Misty Reeds at the lake, going into the reeds. Tap them.',
   redpanda: 'Look up in the old pine on Mistpine Ridge, east of the lake. Somebody\'s stuck!',
 };
-const RESCUE_LURE = {
-  bunny: 'Tap the bunny, then snip the knots in the netting, one by one.',
-  hedgehog: 'Go after dark, with your blanket in your bag. Tap it, then stay very still.',
-  redpanda: 'Leave it at the foot of the old pine, and wait.',
+// how to help a friend she's met (there's nothing to fetch first)
+const RESCUE_HOW = {
+  bunny: 'Tap the bunny in Clover Meadow, then snip the knots in the netting while it’s still.',
+  hedgehog: 'It’s by the leaf pile in Clover Meadow. Tap it, then tap each time the glow settles round it.',
+  redpanda: 'Tap the old pine on Mistpine Ridge, then hush the pups so it can climb down.',
 };
 function lureIdea(L, key) {
   const who = lc(ANIMALS[L.animal].name), lure = lc(L.name);
@@ -130,23 +131,17 @@ function rescueIdea() {
   if (!save.rescued.includes('fox')) {
     const W = zones.whisperwood.Z, clue = (W.clues || []).find(c => !G.found.includes(c.id));
     if (!G.done && clue) return {key: 'fox:clue:' + clue.id, icon: 'paw', text: `Look for clues in Whisperwood`, zone: 'whisperwood', at: clue.spark,
-      plain: `${G.found.length} of 3 found. Tap anything that looks out of place. Stuck? Tap the paw and Yuuki will lead you to something.`};
-    if (!G.done) return {key: 'fox:follow', icon: 'paw', text: 'Follow Yuuki in Whisperwood', zone: 'whisperwood', at: W.logStand, plain: 'All three clues found. Yuuki knows where they lead!'};
-    if (has('tart') && !has('blanket')) return {key: 'fox:blanket', icon: 'blanket', text: 'Fetch your pink blanket', zone: 'cabin', at: blanketBox(),
-      plain: 'The fox kit will want somewhere soft to curl up. Your pink blanket is packed in one of the moving boxes in the cabin.'};
-    if (has('tart')) return {key: 'fox:log', icon: 'tart', text: 'Leave the tart by the hollow log', zone: 'whisperwood', at: W.logStand,
-      plain: night() ? 'It\'s dark now. Tap the hollow log in Whisperwood with the tart in your bag, then wait quietly.' : 'After sunset, tap the hollow log in Whisperwood with the tart in your bag, then wait quietly. To skip ahead to evening, nap in your bed in the cabin.'};
-    return lureIdea(LURES.find(l => l.animal === 'fox'), 'fox');
+      plain: `${G.found.length} of 3 found. Tap anything that sparkles or looks out of place. Stuck? Tap the paw and Pika will sniff one out.`};
+    return {key: 'fox:log', icon: 'fox', text: 'Help the fox kit in the hollow log', zone: 'whisperwood', at: W.logStand,
+      plain: 'It’s hiding in the hollow log in Whisperwood. Tap the log, then tap it again each time the fox kit peeks out.'};
   }
   const k = SPINE.filter(k => !ANIMALS[k].soon).find(k => !rescued(k)), zone = k && rescueZone(k);
   if (!k || !zone || !nxReach(zone)) return null;
-  const A = ANIMALS[k], L = LURES.find(l => l.animal === k), r = zones[zone].Z.rescues[k], who = lc(A.name), dark = k === 'hedgehog' && !night() ? ', after dark' : '';
-  if (!save.met.includes(k)) return {key: 'meet:' + k, icon: 'paw', text: `Someone needs help in ${nxPlace(zone)}${dark}`, zone, at: r.at, plain: RESCUE_MEET[k]};
+  const A = ANIMALS[k], r = zones[zone].Z.rescues[k], who = lc(A.name);
+  if (!save.met.includes(k)) return {key: 'meet:' + k, icon: 'paw', text: `Someone needs help in ${nxPlace(zone)}`, zone, at: r.at, plain: RESCUE_MEET[k]};
   if (k === 'fawn') return {key: 'play:fawn', icon: A.icon, text: 'Find the fawn in the reeds', zone, at: r.at,
     plain: 'Tap its hoofprints by the Misty Reeds. Watch for its ears over the reeds, and tap that clump. Lose it? Pika will sniff it out.'};
-  if (paid(k)) return {key: 'back:' + k, icon: A.icon, text: `Go back to the ${who}`, zone, at: r.at, plain: `The ${who} in ${nxPlace(zone)} is nearly ready to come home.`};
-  if (has(L.id)) return {key: 'take:' + k, icon: L.id, text: `Take the ${lc(L.name)} to the ${who}${dark}`, zone, at: r.at, plain: RESCUE_LURE[k]};
-  return lureIdea(L, k);
+  return {key: 'help:' + k, icon: A.icon, text: `Help the ${who}`, zone, at: r.at, plain: RESCUE_HOW[k] || `It’s in ${nxPlace(zone)}. Tap it, and help it there and then.`};
 }
 // everything ready right now, most pressing first
 function readyIdeas() {
@@ -165,9 +160,9 @@ function readyIdeas() {
   if (dry >= 0) add({key: 'dry', icon: 'w_rain', text: 'Water the garden', zone: 'home', at: bedXY(dry), plain: 'Thirsty crops stop growing. Tap a dry bed to water it.'});
   for (const w of save.ncOrder) {
     const n = save.nc[w], N = NC[w];
-    if (n.stage !== 'shy' || countOf(N.want[0]) < N.want[1]) continue;
-    add({key: 'shy:' + w, icon: 'a_' + w, text: `Win over the shy ${lc(N.name)}`, zone: 'home', at: nxWhere(w),
-      plain: `It's in your ${lc(HAB[N.kind].name)}, and you have just what it's hoping for. Tap it and say hello.`});
+    if (n.stage !== 'shy') continue;
+    add({key: 'shy:' + w, icon: 'a_' + w, text: `Say hello to the shy ${lc(N.name)}`, zone: 'home', at: nxWhere(w),
+      plain: `It's in your ${lc(HAB[N.kind].name)}. Tap it and say hello, gently.`});
   }
   const lonely = ranchFriends().find(k => trustOf(k).pet !== today);
   if (lonely) add({key: 'pet:' + lonely, icon: friendIcon(lonely), text: `Give the ${lc(friendName(lonely))} a cuddle`, zone: 'home', at: nxWhere(lonely),
@@ -216,8 +211,8 @@ function newIdeas() {
     if (stranger) add({key: 'meetfolk', icon: 'heart', text: 'Say hello to someone new', zone: 'town', at: folkSpot(stranger), plain: 'There\'s someone in Bramblebrook you haven\'t met yet. Tap them to chat.'});
     if (!has('rod') && scheduled('bram')) add({key: 'rod', icon: 'rod', text: 'Ask Bram about his old rod', zone: 'town', at: folkSpot('bram'), plain: 'Bram the fisherman has a rod he never uses. Chat with him in Bramblebrook.'});
   }
-  if (save.met.includes('goat') && !rescued('goat')) add({key: 'goat', icon: 'a_goat', text: 'Coax the goat kid down', zone: 'ridge', at: zones.ridge.Z.rescues.goat.at,
-    plain: countOf('carrot') >= 3 ? 'You have three carrots. Tap the goat kid on the rocks.' : 'Goats love carrots. Bring three, and tap the goat kid on the rocks.'});
+  if (save.met.includes('goat') && !rescued('goat')) add({key: 'goat', icon: 'a_goat', text: 'Help the goat kid down', zone: 'ridge', at: zones.ridge.Z.rescues.goat.at,
+    plain: 'Tap the goat kid on the rocks on Mistpine Ridge, then toss carrots onto the steady rocks.'});
   // a fish she hasn't caught that only bites in this weather, at this time of day: a legend goes to the top
   const rare = has('rod') && weatherFishNow().filter(id => !caught(id)).sort((a, b) => !!FISH[b].special - !!FISH[a].special)[0];
   if (rare) {

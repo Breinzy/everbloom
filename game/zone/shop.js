@@ -61,21 +61,12 @@ function purse(bump) {
 // the door (a seed rack, a coin tin), so the store is never shut to her.
 function shopOpen() { const h = new Date(clockNow()).getHours(); return h >= 8 && h < 18; }
 let shopHonest = false;
-// what the friends she's met still need for their lures, so selling warns her first
-function wanted(item) {
-  const by = [];
-  let n = 0;
-  for (const l of LURES) {
-    if (!lureReady(l) || !l.needs[item] || !save.met.includes(l.animal) || save.rescued.includes(l.animal) || has(l.id) || paid(l.animal)) continue;
-    n += l.needs[item]; by.push(l.name.toLowerCase());
-  }
-  if (item === 'carrot' && save.met.includes('goat') && !save.rescued.includes('goat') && !paid('goat')) { n += 3; by.push("Nora's goat kid"); }
-  return {n, by};
-}
-// seeds Felix stocks: any crop she's grown or had seeds for, and any crop a friend she's met is waiting on
+// what she needs to keep back when selling: nothing now (rescues used to need lure crops)
+function wanted() { return {n: 0, by: []}; }
+// seeds Felix stocks: any crop she's grown or had seeds for, and any crop in a treat for a friend at home
 function stocked() {
   const need = new Set();
-  for (const l of LURES) if (lureReady(l) && save.met.includes(l.animal) && !save.rescued.includes(l.animal)) Object.keys(l.needs).forEach(i => CROPS[i] && need.add(i));
+  for (const l of LURES) if (lureReady(l) && save.rescued.includes(l.animal)) Object.keys(l.needs).forEach(i => CROPS[i] && need.add(i));
   return Object.keys(CROPS).filter(c => cropKnown(c) || has('seed_' + c) || (save.everSeed || {})[c] || need.has(c));
 }
 function openShop(tab = 'sell', keep, honest = shopHonest) {
@@ -100,8 +91,8 @@ function openShop(tab = 'sell', keep, honest = shopHonest) {
     body = `${lede}<div class="picks">${body}</div>`;
   } else {
     const seeds = stocked().map(c => {
-      const p = SEED_PRICE[c], who = LURES.find(l => lureReady(l) && l.needs[c] && save.met.includes(l.animal) && !save.rescued.includes(l.animal));
-      const note = who ? `<small class="keep">For the ${who.name.toLowerCase()}</small>` : '';
+      const p = SEED_PRICE[c], who = LURES.find(l => lureReady(l) && l.needs[c] && save.rescued.includes(l.animal) && !cropKnown(c));
+      const note = who ? `<small class="keep">For a ${who.name.toLowerCase()}</small>` : '';
       return `<div class="pick row-sell">${img('seed_' + c, .75)}<div><b>${CROPS[c].name} seeds</b><small>${img('coin', .4)} ${p} · ${span(CROPS[c].grow)} · you have ${save.bag['seed_' + c] || 0}</small>${note}</div>` +
         `<button class="btn sm" data-buy="${c}" data-n="1"${save.coins >= p ? '' : ' disabled'}>Buy</button>` +
         `<button class="btn sm ghost" data-buy="${c}" data-n="5"${save.coins >= p * 5 ? '' : ' disabled'}>Buy 5</button></div>`;
@@ -194,15 +185,7 @@ function cook(id) {
   }
   save.cooked = save.cooked || {};
   save.cooked[id] = (save.cooked[id] || 0) + 1;
-  fx.brew = G.t;
-  G.acting = true;
-  const [bx, by] = Z.cauldron.bubble;
-  setTimeoutGame(() => {
-    gain(id, 1, bx - 6, by - 10);
-    G.acting = false;
-    hearts.push({x: witch.x, y: witch.y - 58, t: G.t});
-    toast(`${d.name}, cooked!`, `Sell it at Felix's for ${d.price}, or give it to a friend.`, id);
-  }, 1.5);
+  cauldronMake(id, () => toast(`${d.name}, cooked!`, `Sell it at Felix's for ${d.price}, or give it to a friend.`, id));
 }
 
 // ------------------------------------------------------------------ the aquarium

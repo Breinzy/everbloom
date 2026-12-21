@@ -304,16 +304,10 @@ function dmHints() {
 function dmRescueTip() {
   const k = SPINE.filter(k => !ANIMALS[k].soon).find(k => !rescued(k));
   if (!k) return null;
-  const A = ANIMALS[k], L = LURES.find(l => l.animal === k), where = A.where;
+  const A = ANIMALS[k], where = A.where;
   if (!save.met.includes(k)) return {text: `I keep hearing about someone small who needs help, in ${where}. Maybe go and have a look?`};
   if (k === 'fawn') return {text: 'The fawn in the Misty Reeds wants to play hide-and-seek. Watch for its ears! Pika will help.'};
-  if (paid(k)) return {text: `The ${lower2(A.name)} in ${where} is nearly ready to come home. Go back and see!`};
-  if (has(L.id)) return {text: `You've got a ${lower2(L.name)}! Take it to the ${lower2(A.name)} in ${where}.`};
-  const miss = Object.entries(L.needs).filter(([i, n]) => countOf(i) < n);
-  if (!miss.length) return {text: `You've everything for a ${lower2(L.name)}, for the ${lower2(A.name)}. The cauldron's waiting!`, at: Z.cauldron.stand};
-  const list = miss.map(([i, n]) => `${n - countOf(i)} more ${lower2(itemName(i, n - countOf(i)))}`);
-  return {text: `The ${lower2(A.name)} in ${where.split(',')[0]} would love a ${lower2(L.name)}. ` +
-                `You'll need ${list.length > 1 ? list.slice(0, -1).join(', ') + ' and ' + list.slice(-1) : list[0]}.`};
+  return {text: `The ${lower2(A.name)} in ${where} is waiting for you. Go and help it! You won't need to bring a thing.`};
 }
 const lower2 = s => s.toLowerCase();
 

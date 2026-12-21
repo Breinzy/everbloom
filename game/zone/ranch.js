@@ -6,8 +6,8 @@
 // pays the neighbours, and by morning it's that habitat, with 20 wood to keep.
 //
 // Each habitat calls the friends who love it, one new friend a day at most:
-// tracks in it first, then a shy newcomer the next morning, won over with
-// something it likes to eat.
+// tracks in it first, then a shy newcomer the next morning. She says hello,
+// very gently, and it's won over: nothing to bring.
 //
 // The game never says which habitat brings whom. It nudges:
 //   - a visitor peeks out at the woods' edge most days: someone who'd come if
@@ -496,16 +496,13 @@ function meetNewcomer(w) {
   const n = save.nc[w], N = NC[w];
   if (n.stage === 'tracks') { say(N.tracks, 4.4); return; }
   if (n.stage === 'home') { openCare(w); return; }
-  const [item, k] = N.want;
-  if (countOf(item) < k) { say(N.shy, 4.8); return; }
-  takeFood(item, k);
   n.stage = 'home'; n.joy = G.t + 2;
   const tr = trustOf(w);
-  tr.pts += 2; tr.fed = dayKey(); (tr.fav = tr.fav || {})[item] = 1;
+  tr.pts += 2;
   persist();
   const s = slotOf(w);
   for (let i = 0; i < 3; i++) hearts.push({x: s.x - 4 + i * 4, y: s.base - 22, t: G.t + i * .2});
-  say(N.welcome, 4);
+  say(`You crouch down and hold out your hand, very still. The ${N.name.toLowerCase()} creeps closer, sniffs… ${N.pet} It’s staying!`, 4.4);
   setTimeoutGame(() => {
     $('#gift .kicker').textContent = 'NEW FRIEND';
     $('#gift-icon').innerHTML = img(friendIcon(w), 1.2);
@@ -643,7 +640,7 @@ friendsHtml = function () {
   const here = save.ncOrder.map(w => {
     const n = save.nc[w], hab = HAB[NC[w].kind].name.toLowerCase();
     if (n.stage === 'home') return row(w, ` <span class="tag">Home</span><div class="hearts">${trustRow(trustOf(w).pts)}</div><small>Lives in your ${hab}.</small>`);
-    if (n.stage === 'shy') return row(w, `<small>Shy, in your ${hab}. It would like ${NC[w].want[1] > 1 ? NC[w].want[1] + ' ' : 'a '}${NC[w].want[0] === 'anyfish' ? (NC[w].want[1] > 1 ? 'fish' : 'fish') : itemName(NC[w].want[0], NC[w].want[1]).toLowerCase()}.</small>`);
+    if (n.stage === 'shy') return row(w, `<small>Shy, in your ${hab}. Go and say hello!</small>`);
     return `<div class="friend locked"><div class="tile sm">${img('paw', .75)}</div><div><b>Tracks!</b><small>Someone has been visiting your ${hab} at night…</small></div></div>`;
   }).join('');
   const seen = NC_KEYS.filter(w => save.glimpsed[w] && !save.nc[w]).map(w => row(w, `<small>Seen at the woods' edge. ${NC[w].note}</small>`, ' locked')).join('');

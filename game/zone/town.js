@@ -39,7 +39,7 @@ const FOLK = {
       ['Hm. Bram. I fish.', "New, are you? Mind my lines."],
       ['Caught a perch this big yesterday. Let it go. It had a family.',
        'Fog rolls in off the pond most mornings. Good for thinking.',
-       "There's an otter pup about at dawn. Thin little thing. Keeps pinching my bait.",
+       "There's an otter pup about by my boathouse. Thin little thing. Keeps pinching my bait.",
        'My husky Juniper went up the ridge after the snow hares. Old girl. She always comes back. Mostly.'],
       ["You're alright, you know. For a landlubber.",
        "My Dumpling's older than I am. The boat, I mean.",
@@ -641,9 +641,8 @@ function give(k, item) {
 function rescueLine() {
   const n = G.found.length;
   if (save.rescued.includes('fox')) return 'The fox kit lives with you now. More friends are out there, waiting.';
-  if (G.done && typeof paid === 'function' && paid('fox')) return 'Nearly there! Go back to the hollow log after sunset and finish.';
-  if (G.done) return 'Brew a honey-berry tart at home, then leave it by the hollow log after sunset.';
-  return n === 3 ? 'All three clues found. Follow Yuuki!' : `${n} of 3 clues found in Whisperwood.`;
+  if (G.done || n >= 3) return 'Hiding in the hollow log in Whisperwood. Tap the log to help it out.';
+  return `${n} of 3 clues found in Whisperwood.`;
 }
 function whereNow(k) {
   const want = scheduled(k);

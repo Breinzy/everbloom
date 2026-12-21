@@ -13,9 +13,8 @@
 
 const MAIL = {
   welcome: {from: 'Nora', icon: 'seed_radish',
-    text: 'Good morning, and welcome home!\n\nThose little eyes last night? Hazel’s fox kit, I’d bet. It won’t let anyone near, ' +
-          'but Hazel won it round with honey-berry tarts. Her strawberries and bees are by the house, and her recipe book’s ' +
-          'with the cauldron.\n\nSeeds from June at the flower cart!',
+    text: 'Good morning, and welcome home!\n\nThose little eyes last night? Hazel’s fox kit, I’d bet. It’s been hiding in Whisperwood, ' +
+          'just north of the house, scared and on its own. Go gently, and it’ll come to you, I’m sure of it.\n\nSeeds from June at the flower cart!',
     ps: 'P.S. The lane to town is all brambles. Once it’s clear, come and find me at the clinic.',
     gifts: {seed_radish: 3, seed_carrot: 3}},
   fox: {from: 'Nora', icon: 'honey', after: () => rescued('fox'),

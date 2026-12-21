@@ -1,6 +1,6 @@
 'use strict';
 // Everbloom's farm: sixteen beds in the garden at home, ten crops that grow on
-// the valley's clock, one big bag, and the cauldron that turns crops into lures.
+// the valley's clock, one big bag, and the cauldron that turns crops into treats.
 // Every action is a tap, with no tools: tap an empty bed to plant, a dry one
 // to water, a ripe one to harvest.
 //
@@ -10,9 +10,10 @@
 // grow while the sun is up; moonblooms and star lilies only at night.
 //
 // Progress: each friend she rescues brings seeds she can't get any other way
-// and digs two new beds, and each friend's lure needs the crops the friend
-// before them brought. So the rarer the friend, the longer and fussier the
-// crops. Every harvest gives a seed or two back, so she can never get stuck.
+// and digs two new beds. Rescues never need a crop: she finds a friend and
+// helps it there and then. The crops go into Hazel's treats (each friend's
+// favourite, brewed as often as she likes), dishes, gifts and the market.
+// Every harvest gives a seed or two back, so she can never get stuck.
 // Loaded after game.js; both share the page's globals.
 
 const MIN = 60, HOUR = 3600;
@@ -38,9 +39,10 @@ const ANIMALS = {
   stag:     {name: 'White stag', where: 'the Moonlit Glade', icon: 'a_stag', soon: true},
 };
 // friends whose rescue isn't built yet stay out of the cauldron and the journal, and so
-// does a friend won round by playing, not by a lure (game: the fawn, fawn.js)
+// does the fawn's posy, which was never brewed (game: fawn.js)
 const lureReady = l => !ANIMALS[l.animal].soon && !l.game;
-// Each lure wins one friend's trust; each friend's gift unlocks the next lure's crops.
+// Each friend's favourite treat, and what the friend brings when it's rescued (gift, beds).
+// The treats used to be lures, needed before a rescue; now they're just treats, brewed any time.
 const LURES = [
   {id: 'tart', name: 'Honey-berry tart', animal: 'fox', needs: {strawberry: 3, honey: 1}, gift: {seed_strawberry: 3}, beds: 2},
   {id: 'crunch', name: 'Carrot crunch', animal: 'bunny', needs: {carrot: 3, radish: 2}, gift: {seed_pumpkin: 2}, beds: 2},
@@ -58,11 +60,11 @@ for (const [id, c] of Object.entries(CROPS)) {
 Object.assign(ITEMS, {
   berries: {name: 'Wild berry', plural: 'Wild berries', kind: 'found', icon: 'berry', note: 'From the bushes at home and in Whisperwood. They grow back every day.'},
   honey: {name: 'Honey', plural: 'Honey', kind: 'found', icon: 'honey', note: 'The bees share a little every day.'},
-  blanket: {name: 'Pink blanket', plural: 'Pink blanket', kind: 'keep', icon: 'blanket', note: 'Soft and warm. Every rescue needs somewhere cosy.'},
+  blanket: {name: 'Pink blanket', plural: 'Pink blanket', kind: 'keep', icon: 'blanket', note: 'Soft and warm. Lovely to curl up in, for you or a rescued friend.'},
 });
 for (const l of LURES) ITEMS[l.id] = {name: l.name, plural: l.name + 's', kind: 'lure', icon: l.id,
-                                      note: `A lure for the ${ANIMALS[l.animal].name.toLowerCase()}.`};
-const KINDS = [['seeds', 'Seeds'], ['harvest', 'Harvest'], ['found', 'Found'], ['lure', 'Lures'], ['keep', 'Keepsakes']];
+                                      note: `Hazel’s recipe. The ${ANIMALS[l.animal].name.toLowerCase()}’s favourite treat.`};
+const KINDS = [['seeds', 'Seeds'], ['harvest', 'Harvest'], ['found', 'Found'], ['lure', 'Treats'], ['keep', 'Keepsakes']];
 let ICON_SIZES = {};   // icon art sizes at 4x (icons/sizes.json), so the UI can show them at a clean 3x
 const iconSize = name => ICON_SIZES[name] || [40, 40];
 const img = (name, k = .75, cls = '') => { const [w, h] = iconSize(name); return `<img class="${cls}" src="icons/${name}.png" alt="" width="${w * k}" height="${h * k}">`; };
@@ -78,7 +80,7 @@ function freshSave() {
   // an empty bag: the seeds come in the post (mail.js), and the blanket is packed in a box in the cabin
   const s = {v: 1, zone: 'home', bag: {}, beds: f.beds.map(() => null),
              open: f.open, met: [], rescued: [], daily: {}, lastSeed: 'radish', tut: {}, story: {found: [], done: false}, folk: {}};
-  // Hazel's old strawberry patch is still growing: one bed ripe (enough for the fox kit's tart), one thirsty
+  // Hazel's old strawberry patch is still growing: one bed ripe, one thirsty
   s.beds[f.order[0]] = {crop: 'strawberry', g: CROPS.strawberry.grow, wet: false, ripe: true, last: now, hazel: 1};
   s.beds[f.order[1]] = {crop: 'strawberry', g: CROPS.strawberry.grow / 2, wet: false, last: now, hazel: 1};
   return s;
@@ -102,7 +104,9 @@ function loadSave() {
   save.tut.tips = 1;
   fishSave();
   purse();
-  G.found = save.story.found.slice(); G.done = save.story.done;
+  // an old save opened box 2 and was closed before the blanket landed in the bag: it's there now
+  if (save.cabin && (save.cabin.unpacked || []).includes(2) && !has('blanket')) save.bag.blanket = 1;
+  G.found = [...new Set(save.story.found)]; G.done = save.story.done;     // each clue once, however it was tapped
   $('#found').textContent = `${G.found.length}/3`;
   const now = clockNow();
   for (const b of save.beds) tickBed(b, now);
@@ -244,9 +248,9 @@ function farmItems(items, t) {
     const [bx, by] = Z.basket;
     items.push([by + 1, () => { sprite('basket', bx, by); sprite(night() ? 'fox_curl' : 'fox_open', bx + 1, by - (night() ? 5 : 14)); sprite('basket_rim', bx, by + 5); }]);
   }
-  if (Z.id === 'whisperwood' && G.lure) {                         // the tart and the blanket by the log
+  if (Z.id === 'whisperwood' && G.lure) {                         // the blanket by the log, if she's unpacked it
     const [lx, ly] = Z.logMouth;
-    items.push([ly + 10, () => { sprite('blanket', lx - 30, ly + 2); sprite('tart', lx - 20, ly + 1); }]);
+    if (has('blanket')) items.push([ly + 10, () => sprite('blanket', lx - 30, ly + 2)]);
     if (G.foxOut) items.push([ly + 11, () => sprite(G.t - G.foxOut > 1.2 ? 'fox_joy' : 'fox_open', lx - 6, ly - 14)]);
     if (mgOn('fox')) MG.items(items, t);                           // peeking over the log (games.js)
   }
@@ -402,13 +406,10 @@ function pupFarmHint() {
   pup.arrive = () => { G.bangUntil = G.t + 1.6; setTimeoutGame(() => { pup.mode = 'follow'; }, 1.8); };
 }
 
-// ------------------------------------------------------------------ the fox kit, lured out at dusk
+// ------------------------------------------------------------------ the fox kit: back at the log, the peekaboo starts again
 function lureAtLog() {
-  const say = txt => bubble(txt, witch.x, witch.y - 60, 3.4);
-  if (!paid('fox') && !has('tart')) { say("It's hiding. A honey-berry tart might coax it out."); return; }
-  if (!has('blanket')) { say('It needs somewhere soft to curl up, too. Your pink blanket is still packed in a box in the cabin.'); return; }
-  if (!night()) { say('Foxes come out at dusk. Come back after sunset, or nap in your bed till then.'); return; }
-  pay('fox');
+  if (MG || save.rescued.includes('fox')) return;
+  pup.mode = 'follow'; pup.pose = null;
   foxGame();                                                       // peekaboo (games.js)
 }
 function rescue(animal) {
@@ -469,7 +470,7 @@ function openSeeds(i) {
   G.seedBed = i;
 }
 function usedIn(item) {
-  return LURES.filter(l => lureReady(l) && l.needs[item]).map(l => save.met.includes(l.animal) ? `${l.name} (for the ${ANIMALS[l.animal].name.toLowerCase()})` : `${l.name} (for someone in ${ANIMALS[l.animal].where})`)
+  return LURES.filter(l => lureReady(l) && l.needs[item]).map(l => l.name)
     .concat(DISHES.filter(d => d.needs[item] || (d.needs.anyfish && FOOD_FISH.includes(item))).map(d => d.name));
 }
 function itemDetail(item) {
@@ -504,36 +505,42 @@ function openBag(sel) {
 }
 function openBrew() {
   const rows = LURES.filter(lureReady).map(l => {
-    const met = save.met.includes(l.animal), done = save.rescued.includes(l.animal), A = ANIMALS[l.animal];
+    const A = ANIMALS[l.animal], known = save.met.includes(l.animal) || save.rescued.includes(l.animal);
     const chips = Object.entries(l.needs).map(([item, n]) => {
-      const have = save.bag[item] || 0, known = met || ITEMS[item].kind !== 'harvest' || has('seed_' + item) || have || cropKnown(item);
-      return `<span class="chip${have >= n ? ' ok' : ''}${known ? '' : ' unknown'}" title="${ITEMS[item].plural}">${img(ITEMS[item].icon, .5)}${Math.min(have, n)}/${n}</span>`;
+      const have = save.bag[item] || 0, seen = ITEMS[item].kind !== 'harvest' || has('seed_' + item) || have || cropKnown(item);
+      return `<span class="chip${have >= n ? ' ok' : ''}${seen ? '' : ' unknown'}" title="${ITEMS[item].plural}">${img(ITEMS[item].icon, .5)}${Math.min(have, n)}/${n}</span>`;
     }).join('');
-    const can = met && !done && Object.entries(l.needs).every(([item, n]) => has(item, n));
-    const right = done ? '<span class="tag">Home</span>' : !met ? '<span class="tag lock">Not met</span>' :
-      `<button class="btn sm" data-brew="${l.id}"${can ? '' : ' disabled'}>Brew</button>`;
-    return `<div class="recipe${met ? '' : ' locked'}"><div class="tile sm">${img(A.icon, .75, met ? '' : 'sil')}</div>` +
-      `<div class="rbody"><b>${l.name}</b><small>${met ? `for the ${A.name.toLowerCase()}` : `for someone in ${A.where}`}</small><div class="chips">${chips}</div></div>${right}</div>`;
+    const can = Object.entries(l.needs).every(([item, n]) => has(item, n));
+    return `<div class="recipe"><div class="tile sm">${img(l.id, Math.min(.75, 42 / iconSize(l.id)[0]))}</div>` +
+      `<div class="rbody"><b>${l.name}</b><small>${known ? `The ${A.name.toLowerCase()}’s favourite` : 'Someone’s favourite'}${save.bag[l.id] ? ` · you have ${save.bag[l.id]}` : ''}</small><div class="chips">${chips}</div></div>` +
+      `<button class="btn sm" data-brew="${l.id}"${can ? '' : ' disabled'}>Brew</button></div>`;
   }).join('');
-  openSheet('brew', 'Cauldron', 'pot', `${kitchenHtml()}<h4>Lures</h4><p class="lede">Hazel's recipes. Lures win a shy friend's trust; rarer friends need rarer crops.</p>${rows}`);
+  openSheet('brew', 'Cauldron', 'pot', `${kitchenHtml()}<h4>Treats</h4><p class="lede">Hazel's recipes. Every friend at the ranch has a favourite: it's the quickest way to its heart.</p>${rows}`);
   $('#sheet-body').querySelectorAll('[data-brew]').forEach(el => el.addEventListener('click', () => brew(el.dataset.brew)));
   $('#sheet-body').querySelectorAll('[data-cook]').forEach(el => el.addEventListener('click', () => cook(el.dataset.cook)));
 }
 const cropKnown = crop => save.beds.some(b => b && b.crop === crop) || has(crop);
+// Something made at the cauldron is in the bag (and the save) the same moment its
+// ingredients leave it: only the bubbling, the flight to the bag and the toast wait.
+function cauldronMake(id, then) {
+  save.bag[id] = (save.bag[id] || 0) + 1;
+  persist();
+  fx.brew = G.t;
+  G.acting = true;
+  const [bx, by] = Z.cauldron.bubble;
+  setTimeoutGame(() => {
+    flyToBag(ITEMS[id].icon, bx - 6, by - 10);
+    G.acting = false;
+    hearts.push({x: witch.x, y: witch.y - 58, t: G.t});
+    then();
+  }, 1.5);
+}
 function brew(id) {
   const l = LURES.find(x => x.id === id);
   if (!Object.entries(l.needs).every(([item, n]) => has(item, n))) return;
   closeSheet();
   for (const [item, n] of Object.entries(l.needs)) take(item, n);
-  fx.brew = G.t;
-  G.acting = true;
-  const [bx, by] = Z.cauldron.bubble;
-  setTimeoutGame(() => {
-    gain(id, 1, bx - 6, by - 10);
-    G.acting = false;
-    hearts.push({x: witch.x, y: witch.y - 58, t: G.t});
-    toast(`${l.name}, brewed!`, l.animal === 'fox' ? 'Leave it by the hollow log in Whisperwood, after sunset.' : `Take it to ${ANIMALS[l.animal].where}.`, ITEMS[id].icon);
-  }, 1.5);
+  cauldronMake(id, () => toast(`${l.name}, brewed!`, `The ${ANIMALS[l.animal].name.toLowerCase()}’s favourite. Any friend would love it.`, ITEMS[id].icon));
 }
 
 // ------------------------------------------------------------------ things flying into the bag
@@ -572,10 +579,10 @@ function flyTick() {
 // [what the bar says about this place, and whether it's the story's next step]
 function hintFor() {
   if (Z.indoor) return ['Tap things to look closer.<br>The front door leads outside.'];
-  if (Z.farm) return ['Tap a bed to tend it.<br>Tap the cauldron to brew.'];
+  if (Z.farm) return ['Tap a bed to tend it.<br>Tap the cauldron to cook.'];
   if (Z.id === 'whisperwood') {
-    if (!G.done) return ['Tap anywhere to walk.<br>Tap things to look closer.'];
-    if (!save.rescued.includes('fox')) return ['Leave a honey-berry tart by<br>the hollow log after sunset.', true];
+    if (!G.done && G.found.length < 3) return ['Tap anywhere to walk.<br>Tap things to look closer.'];
+    if (!save.rescued.includes('fox')) return ['The fox kit is in the hollow log.<br>Tap the log to help it out.', true];
     return ['Whisperwood is quiet. For now.'];
   }
   if (Z.id === 'town') return ['Tap someone to say hello.<br>Gifts make friends faster.'];
@@ -597,6 +604,8 @@ function areaHint(entering) {
   setHint(html);
 }
 function zoneEntered(id) {
+  if (pup.mode === 'sit' && pup.pose === 'sniff') { pup.mode = 'follow'; pup.pose = null; }   // she was waiting by the fox's log
+  foxResume();
   cabinEntered(id);
   ballEntered(id);
   quirkEntered(id);
@@ -618,8 +627,7 @@ function emptyBed() {
   });
   return best;
 }
-const brewable = () => LURES.some(l => lureReady(l) && save.met.includes(l.animal) && !save.rescued.includes(l.animal) && !has(l.id) && !paid(l.animal) &&
-                                       Object.entries(l.needs).every(([item, n]) => has(item, n)));
+const brewable = () => false;                                       // treats are never needed for a rescue now, so no nudge
 const TIPS = [
   {key: 'walk', text: 'Tap anywhere to walk', at: () => [witch.x, witch.y - 58], when: () => idleFor(1.5), done: () => G.walked, secs: 9},
   {key: 'pick', text: 'Ripe! Tap it to pick', at: () => { const p = ripeBed(); return p && [p[0], p[1] - 16]; }, when: () => Z.farm, done: () => save.tut.picked, secs: 9},
@@ -629,8 +637,8 @@ const TIPS = [
    when: () => Z.farm && save.tut.water && !G.done && !G.found.length && idleFor(5), done: () => G.found.length > 0 || G.done},
   {key: 'sniff', text: 'Stuck? Tap the paw for a little help', at: '#sniff',
    when: () => Z.id === 'whisperwood' && !G.done && G.t - G.enteredAt > 20 && idleFor(6), done: () => save.tut.sniffed},
-  {key: 'journal', text: 'Ideas and rescues are kept in here', at: '#journal', when: () => G.done && !uiOn('#toast'), done: () => save.tut.journal},
-  {key: 'brew', text: 'Brew a lure at the cauldron', at: () => Z.cauldron && [Z.cauldron.bubble[0], Z.cauldron.bubble[1] - 6],
+  {key: 'journal', text: 'Ideas and rescues are kept in here', at: '#journal', when: () => G.done && !MG && !uiOn('#toast'), done: () => save.tut.journal},
+  {key: 'brew', text: 'Brew a treat at the cauldron', at: () => Z.cauldron && [Z.cauldron.bubble[0], Z.cauldron.bubble[1] - 6],
    when: () => Z.farm && brewable(), done: () => save.rescued.length > 0},
   {key: 'forecast', text: 'Tap the sky for the forecast', at: '#sky', when: () => G.t > 240 && idleFor(3), done: () => save.tut.forecast},
 ];

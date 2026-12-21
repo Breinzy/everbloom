@@ -8,7 +8,8 @@
 // The bat pup (floor 7, the Mossy Hollows): it hangs from a root, shaking, too
 // scared to come down. She lays the blanket with something sweet on it, turns
 // her lantern down low, and keeps still: each quiet moment it flutters a little
-// lower, and a fidget sends it back up a step. On the blanket it eats, and comes
+// lower, and a fidget sends it back up a step. (Nothing to bring: a handful of
+// berries from her pocket will do.) On the blanket it eats, and comes
 // home in her hood. By day it sleeps upside down in the grotto's hollow; at night
 // it flits about. Its gift is seeds from its midnight feasts; its help, the fruit
 // in the garden grows a little faster.
@@ -63,8 +64,7 @@ const MF = {
     home: 'Sleeps upside down in the grotto’s hollow, and flits about at night.',
     wait: 'Hangs among the drying herbs in the kitchen, waiting for a grotto of its own.',
     cabin: {x: 142, base: 229}, likes: 'Fruit is its favourite.',
-    todo: () => mfS().paid.batpup ? 'Its blanket is ready. Go back down to floor 7, turn your lantern down, and keep still.'
-      : BAT_SWEET.some(i => has(i)) ? 'You have something sweet for it. Go back down to floor 7.' : 'Too scared to come down. Something sweet might coax it: a plum, a peach, berries…'},
+    todo: () => 'Too scared to come down off its root on floor 7. Lay the blanket, turn your lantern down, and keep still.'},
   mole: {floor: 17, name: 'Mole', icon: 'a_mole', where: 'the mine, floor 17',
     fav: ['truffle', 'carrot', 'radish'], pet: 'It sniffs your hand all over with its pink nose, then leans its whole weight on your thumb.',
     home: 'Lives in the grotto’s molehills, and pops up to say hello.',
@@ -196,16 +196,10 @@ MN_DEN.batpup = {
 function batMeet() {
   if (mgOn('batpup')) return;
   const first = !save.met.includes('batpup'), paid = mfS().paid.batpup;
-  const fruit = paid || BAT_SWEET.find(i => has(i));
+  const fruit = paid || 'berries';                                 // a handful of berries from her pocket: nothing's spent
   walkTo(BAT.lay[0], BAT.lay[1], () => {
     witch.dir = 'up';
     if (first) tracked('batpup', 'A bat pup on floor 7 of the mine, too scared to come down off its root.');
-    if (!fruit) {
-      say(first ? 'A bat pup! All alone, hanging on by its toes, and shaking like a leaf. Its tummy rumbles. Something sweet might coax it down: a plum, a peach, some berries…'
-                : 'The bat pup’s tummy rumbles. Something sweet might coax it down: a plum, a peach, some berries…', 4.6);
-      return;
-    }
-    if (!paid) { take(fruit, 1); mfS().paid.batpup = fruit; persist(); }
     MFB.laid = fruit;
     mnFX('rustle', {x: BAT.blanket[0], y: BAT.blanket[1], k: .6});
     say(`${first ? 'A bat pup, hanging on by its toes! ' : ''}She spreads the blanket under it, with ${fruit === 'berries' ? 'a handful of berries' : (/^[aeiou]/.test(fruit) ? 'an ' : 'a ') + lc(itemName(fruit, 1))} in the middle. Then, quietly, a few steps back.`, 3.6);
@@ -1659,7 +1653,7 @@ for (const k in MF_PERKS) {
   Object.defineProperty(GIFT_AT, k, {enumerable: true, get: () => { const s = save && mfSlot(k); return s ? [s.stand[0] + MF_GIFT_DX[k][0] * (s.flip ? -1 : 1), s.stand[1] + MF_GIFT_DX[k][1]] : [-99, -99]; }});
 }
 BAT_SEEDS.forEach(c => giftImg('seed_' + c));
-['m_geode', 'm_copper', 'm_iron', 'm_quartz', 'm_amethyst', 'm_shellfossil', 'seed_sunflower', 'm_amber', 'm_fireopal', 'snowdrop', 'm_moonsteel', 'm_frostpearl'].forEach(giftImg);
+['berry', 'm_geode', 'm_copper', 'm_iron', 'm_quartz', 'm_amethyst', 'm_shellfossil', 'seed_sunflower', 'm_amber', 'm_fireopal', 'snowdrop', 'm_moonsteel', 'm_frostpearl'].forEach(giftImg);
 const _giftForMF = giftFor;
 giftFor = function (k) {
   if (k === 'batpup') return {['seed_' + BAT_SEEDS[hashStr(dayKey() + ':batpup') % BAT_SEEDS.length]]: 2};
