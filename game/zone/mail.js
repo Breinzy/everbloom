@@ -23,7 +23,7 @@ const MAIL = {
           'Here’s some honey from the hives behind the clinic. Hazel’s bees, once upon a time.',
     gifts: {honey: 2}},
   bunny: {from: 'Felix', icon: 'coin', after: () => rescued('bunny'),
-    text: 'Dear customer,\n\nFelix here, of the General Store & Post. Heard you got that bunny out of the netting in Clover Meadow. ' +
+    text: 'Dear customer,\n\nFelix here, of the General Store & Post. Heard you got that bunny out of the old berry cage in Clover Meadow. ' +
           'The whole town’s talking about it. Well, I am.\n\nEnclosed: a neighbour’s discount. Spend it at Felix’s, obviously.',
     ps: 'P.S. Don’t tell Theo. He’ll want one too.',
     gifts: {coins: 60}},

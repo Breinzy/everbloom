@@ -151,7 +151,8 @@ Report which encounters you completed, what changed, which tests you actually ra
 
 Kept up to date as each encounter lands, so an interrupted session can pick up from the first unchecked item.
 
-- [ ] 1. Bunny · Follow the thread
+- [x] Shared: camera close-up (zoomTo), drags beside taps (mgPointer), the dog help button and second-mistake offer (mgMiss), saved steps (save.rx), card after the ending (rescue(k, later)), pups given parts (dogGo)
+- [x] 1. Bunny · Follow the thread (rescues.js, art in tools/art/world/rescues.py; played through at 390×844 in emulated Chromium: normal path, two misses, help, tracing, reloads midway and in the ending, double taps, old and fresh saves, ranch ribbon)
 - [ ] 2. Owl · Your own call
 - [ ] 3. Red panda · Give it a quiet way down
 - [ ] 4. Otter · The log jam

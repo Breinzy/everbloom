@@ -2,8 +2,9 @@
 // The wild friends after the fox kit, each rescued a different way. There's
 // nothing to fetch, brew or wait for: she finds a friend in trouble, taps it,
 // and helps it there and then.
-//   the bunny     (Clover Meadow)   untangle: she snips the knots in the old
-//                                   netting, while it's still
+//   the bunny     (Clover Meadow)   untangle: caught in the old berry cage's
+//                                   ties; she follows each rope from one knot to
+//                                   the other (rescues.js)
 //   the hedgehog  (Clover Meadow)   comfort: curled tight and cold by the leaf
 //                                   pile; she hums along with its breathing
 //   the goat kid  (Mistpine Ridge)  coax: stuck up on the rocks; carrots tossed
@@ -35,15 +36,9 @@ function wildItems(items, t) {
   if (Z.rescues && night() !== W_.dark) { const was = W_.dark; W_.dark = night(); if (was !== undefined) areaHint(); }
   if (Z.rescues) {
     const b = R('bunny');
-    if (b && !rescued('bunny')) {
-      const st = W_.bunny || {}, [x, y] = b.at;
-      if (st.phase === 'free') {
-        const k = G.t - st.t, f = Math.min(1, k / 1.4), hop = Math.abs(Math.sin(f * Math.PI * 3)) * 5;
-        items.push([y + 1, () => feet('bunny_joy', x + f * 12, y + f * 2 - hop)]);
-      } else {
-        const shiver = !st.phase ? (Math.floor(t * 5) % 7 === 0 ? 1 : 0) : bunnyWriggling(st) ? Math.round(Math.sin(t * 40)) : 0;
-        items.push([y, () => feet('bunny_tangled', x + shiver, y)]);
-      }
+    if (b && !threadItems(items, t) && !rescued('bunny')) {         // the ties and all (rescues.js); till its art's in, as she was
+      const [x, y] = b.at;
+      items.push([y, () => feet('bunny_tangled', x + (Math.floor(t * 5) % 7 === 0 ? 1 : 0), y)]);
     }
     const h = R('hedgehog');
     if (h && !rescued('hedgehog')) {                               // curled up by the leaf pile, day or night
@@ -81,7 +76,7 @@ function wildItems(items, t) {
     const dark = night(), blink = (t % 3.4) < .14;
     if (rescued('bunny')) {
       const [x, y] = Z.homes.bunny;
-      items.push([y, () => feet(dark ? 'bunny_loaf' : blink ? 'bunny_closed' : 'bunny_open', x, y)]);
+      if (!ribbonItems(items, x, y, t)) items.push([y, () => feet(dark ? 'bunny_loaf' : blink ? 'bunny_closed' : 'bunny_open', x, y)]);   // now and then, a gift ribbon (rescues.js)
     }
     if (rescued('hedgehog')) {
       const [x, y] = Z.homes.hedgehog, dx = dark ? Math.round(Math.sin(t * .7) * 6) : 0;
@@ -110,13 +105,8 @@ function wildItems(items, t) {
   }
 }
 
-// sparkles on the knots she still has to snip
+// a game's own sparkles and things in flight
 function drawWildFx(t) {
-  const st = W_.bunny;
-  if (st && st.phase === 'eat' && Z.id === 'meadow') {
-    if (bunnyWriggling(st)) for (const [x, y] of st.knots) { dot(x - 1, y, '#e05a6a'); dot(x + 1, y, '#e05a6a'); dot(x, y - 1, '#e05a6a'); dot(x, y + 1, '#e05a6a'); dot(x, y, '#ffffff'); }
-    else for (const [x, y] of st.knots) drawSparkle(x, y, t + x * .1, true);
-  }
   if (MG && MG.fx && Z.id === MG.zone) MG.fx(t);
 }
 
@@ -160,7 +150,7 @@ function pay() {}
 const afford = () => true;
 // she's found it: the little game starts there and then
 const FIRST_LINE = {
-  bunny: 'A bunny, all tangled up in old garden netting! Shh, it’s all right…',
+  bunny: 'A bunny, caught in the old berry cage’s ropes! Shh, it’s all right…',
   hedgehog: 'A little hedgehog, curled up tight and shivering by the leaves. Poor thing, it’s so cold…',
   goat: 'A goat kid, stuck up on the rocks! It hopped up, and now it daren’t hop down.',
   redpanda: 'A red panda, clinging to a branch way up high! It’s too scared to climb down.',
@@ -169,24 +159,10 @@ function approach(k) {
   if (MG) return;
   const first = !save.met.includes(k);
   meet(k);
-  const go = {bunny: bunnyGame, hedgehog: hogGame, goat: goatGame, redpanda: pandaGame}[k];
+  const go = {bunny: threadGame, hedgehog: hogGame, goat: goatGame, redpanda: pandaGame}[k];
   if (!go) return;
   if (first) { G.busy = true; say(FIRST_LINE[k], 2.6); setTimeoutGame(() => { G.busy = false; if (Z.rescues && R(k) && !rescued(k) && !MG) go(); }, 2.4); }
   else go();
-}
-function snip(i) {
-  const st = W_.bunny;
-  if (!st || st.phase !== 'eat' || !st.knots[i]) return;
-  const [x, y] = st.knots.splice(i, 1)[0];
-  fx.puffs.push({x, y, t: G.t, c: '#a8d8a8'});
-  if (st.knots.length) { say(st.knots.length > 1 ? 'Snip!' : 'Snip! One more…', 1.4); return; }
-  W_.bunny = {phase: 'free', t: G.t};
-  mgEnd();
-  G.busy = true;
-  say('Snip! Free!', 1.8);
-  const [bx, by] = R('bunny').at;
-  for (let k = 0; k < 3; k++) hearts.push({x: bx - 4 + k * 4, y: by - 22, t: G.t + .3 + k * .2});
-  setTimeoutGame(() => { G.busy = false; rescue('bunny'); }, 2);
 }
 
 // ------------------------------------------------------------------ the goat kid goes home to Nora
@@ -236,7 +212,7 @@ const RESCUE_LINE = {};           // a friend's own line while it's being won ro
 const HOME_LINE = {goat: "Home in Nora's paddock."};   // where a friend lives, if not at the ranch (the stag's, stag.js)
 // what to do for a friend she's met: go to it, and help
 const HOW_LINE = {
-  bunny: 'Tangled in old netting in Clover Meadow. Go and snip it free!',
+  bunny: 'Caught in the old berry cage’s ropes in Clover Meadow. Follow each rope from knot to knot!',
   hedgehog: 'Curled up cold by the leaf pile in Clover Meadow. Go and warm it up!',
   fawn: 'Hide-and-seek in the Misty Reeds. Watch for its ears!',
   goat: 'Stuck on the rocks on Mistpine Ridge. Go and help her down!',

@@ -5,8 +5,7 @@
 //   the fox kit   peekaboo: it peeks out of the hollow log, its eyes in the dark
 //                 mouth or its ears over the top; tap the log while it's out to
 //                 toss it a crumb. Three crumbs and it trots out to her.
-//   the bunny     snip the knots in the netting, but only while it's still:
-//                 when it wriggles the net pulls tight
+//   the bunny     follow the thread: its own file, with its art (rescues.js)
 //   the hedgehog  hum along with its breathing: a soft glow swells and settles
 //                 round it; tap as it settles, and it uncurls a little each time
 //   the goat kid  a safe way down: toss a carrot onto a rock it can hop to. A
@@ -17,24 +16,89 @@
 // While a game is on, every tap in the world goes to it (she stays put), and
 // the hint bar says what to do, with a pip for each step. Leaving the place
 // puts it away; she can come back and start again whenever she likes.
+//
+// What the newer puzzles (animal_rescue.md) add, all optional per game:
+//   zoom, focus   the camera leans in on the scene (zoomTo, game.js) and back out after
+//   pips: false   no counter: the scene itself shows how far she's got
+//   drag, drop    a finger that moves: drag(x, y) as it goes, drop(x, y) where it lifts.
+//                 It's a tap first, where it went down, so a tap always works too
+//   help, helper  a dog who can help (helper: her key), on a button in the hint bar
+//                 any time; after a second mistake (mgMiss) the button nudges and the
+//                 game's offer() has her say so. help() shows the way but leaves the
+//                 last step to her, and helping changes nothing about the reward
 // Loaded after wild.js; shares the page's globals.
 
 let MG = null;          // the game under way: {k, zone, need, n, how, tap(x, y), tick(dt), items(items, t), fx(t), abort()}
 const mgOn = k => MG && MG.k === k;
 function mgStart(game) {
-  MG = Object.assign({t: G.t, n: 0, zone: Z.id, sayAt: 0}, game);
+  MG = Object.assign({t: G.t, n: 0, zone: Z.id, sayAt: 0, misses: 0, helped: 0, offered: false}, game);
   G.busy = true;
+  if (MG.zoom) zoomTo(MG.zoom);
+  if (MG.focus) G.camFocus = MG.focus;
   mgHint();
 }
+const PUP_NAME = key => (P.pets[key] && P.pets[key].name) || (key === 'grey' ? 'Yuuki' : 'Pika');
 function mgHint() {
   if (!MG) return;
-  const pips = Array.from({length: MG.need}, (_, i) => `<i class="${i < MG.n ? 'on' : ''}"></i>`).join('');
+  const pips = MG.pips === false ? '' : `<span class="pips">${Array.from({length: MG.need}, (_, i) => `<i class="${i < MG.n ? 'on' : ''}"></i>`).join('')}</span>`;
+  const help = MG.help ? `<button id="mg-help" class="${MG.offered ? 'nudge' : ''}"><img src="icons/paw.png" alt="" width="18" height="18">Ask ${PUP_NAME(MG.helper || 'blonde')}</button>` : '';
   // shown even with tips off (asks.js): it's how the game is played, not a tip
-  $('#hintbar').innerHTML = `${MG.how}<span class="pips">${pips}</span>`;
+  $('#hintbar').innerHTML = `${MG.how}${pips}${help}`;
+  const b = $('#mg-help');
+  if (b) b.addEventListener('click', mgHelp);
   G.hintUntil = Infinity;
   show('#hintbar', true);
 }
-function mgEnd() { if (!MG) return; MG = null; G.busy = false; hideHint(); }
+function mgHelp() {
+  if (!MG || !MG.help) return;
+  MG.helped++; MG.offered = false;
+  mgHint();
+  MG.help();
+}
+// a mistake: the first, the scene shows her why (the game does that); the second, a dog offers
+function mgMiss() {
+  if (!MG) return 0;
+  MG.misses++;
+  if (MG.misses === 2 && MG.help && !MG.helped) { MG.offered = true; mgHint(); if (MG.offer) MG.offer(); }
+  return MG.misses;
+}
+function mgEnd() {
+  if (!MG) return;
+  const g = MG;
+  MG = null; MGP = null; G.busy = false; hideHint();
+  if (g.zoom) zoomTo(1);
+  if (g.focus) G.camFocus = null;
+  if (typeof dogsFree === 'function') dogsFree();
+}
+// A finger on the world while a game takes drags (game.js asks before the joystick
+// does): a tap where it lands, then drag() as it moves, drop() where it lifts.
+let MGP = null;
+function mgPointer(e, x, y) {
+  if (!MG || !MG.drag || Z.id !== MG.zone || G.fade || G.card || sheetOpen() || G.talk || uiOn('#gift') || uiOn('#loot')) return false;
+  MGP = {id: e.pointerId, x0: x, y0: y, x, y, moved: false};
+  try { stage.setPointerCapture(e.pointerId); } catch (err) { /* a finger already gone */ }
+  tapWorld(x, y);
+  return true;
+}
+stage.addEventListener('pointermove', e => {
+  if (!MGP || e.pointerId !== MGP.id) return;
+  if (!MG) { MGP = null; return; }
+  const [x, y] = toWorld(e);
+  if (!MGP.moved && Math.hypot(x - MGP.x0, y - MGP.y0) * PXK() < 9) return;     // a wobble is still a tap
+  MGP.moved = true; MGP.x = x; MGP.y = y;
+  MG.drag(x, y);
+});
+for (const ev of ['pointerup', 'pointercancel']) stage.addEventListener(ev, e => {
+  if (!MGP || e.pointerId !== MGP.id) return;
+  const p = MGP; MGP = null;
+  if (MG && p.moved && MG.drop && ev === 'pointerup') MG.drop(p.x, p.y);
+});
+// What's done of a rescue, kept the moment it's done (save.rx[k]), so a reload picks
+// up where she left off: only lasting things (which ropes are gone, what she chose),
+// never timers. save.mem[k]: what a friend remembers of its rescue, for later.
+const rxOf = k => { const r = save.rx || (save.rx = {}); return r[k] || (r[k] = {}); };
+function rxKeep(k, patch) { Object.assign(rxOf(k), patch); persist(); }
+const memOf = k => (save.mem || (save.mem = {}))[k];
 function mgAbort() { const g = MG; if (!g) return; mgEnd(); if (g.abort) g.abort(); }
 // a gentle word, not too often
 function mgSay(text, secs = 2.2) { if (G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; say(text, secs); }
@@ -146,29 +210,6 @@ function foxGame() {
     abort() { G.lure = false; G.eyes = false; G.foxOut = 0; },
   });
   say('Shh… here it comes. Have a crumb, little one.', 3);
-}
-
-// ------------------------------------------------------------------ the bunny: snip while it's still
-// It wriggles every few seconds and the net pulls tight; between times it nibbles, calm.
-const BUNNY_WRIGGLE = 4.2, BUNNY_STILL = 2.9;
-const bunnyWriggling = st => st && st.phase === 'eat' && (G.t - st.t + 1.2) % BUNNY_WRIGGLE > BUNNY_STILL;
-function bunnyGame() {
-  W_.bunny = {phase: 'eat', t: G.t, knots: R('bunny').knots.map(p => p.slice())};
-  heartsAt(R('bunny').at[0] + 4, R('bunny').at[1] - 22, 1);
-  mgStart({k: 'bunny', need: W_.bunny.knots.length, how: 'Snip the knots, but only while it’s still. It wriggles when it’s scared.',
-    tap(x, y) {
-      const st = W_.bunny;
-      if (!st || st.phase !== 'eat') return;
-      let i = -1, bd = 10;
-      st.knots.forEach(([kx, ky], j) => { const d = Math.hypot(x - kx, y - ky); if (d < bd) { bd = d; i = j; } });
-      if (i < 0) { mgSay('Tap a sparkly knot to snip it.'); return; }
-      if (bunnyWriggling(st)) { mgSay('Wait till it’s still…', 1.6); return; }
-      this.n++; mgHint();
-      snip(i);
-    },
-    abort() { delete W_.bunny; },
-  });
-  say('Shh, it’s all right. Let’s get you out of there… Gently now.', 3);
 }
 
 // ------------------------------------------------------------------ the hedgehog: hum with its breathing

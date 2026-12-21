@@ -716,6 +716,7 @@ def meadow(out):
     pond = extra["pond"]
     grid = walk_grid(MD.W, MD.H, blockers, meadow_ground(pond))
     bx, by = MD.BUNNY
+    nx, ny = MD.NET
     hx, hy = MD.HOG
     kx, ky = extra["hive"]
     mx, my = MD.MILL
@@ -737,8 +738,12 @@ def meadow(out):
         "water": water_grid(MD.W, MD.H, [("p", pond)]),
         "ring": list(MD.RING),
         "rescues": {
-            "bunny": {"at": [bx, by], "stand": [bx + 22, by + 6], "face": "left", "r": 18,
-                      "knots": [[bx - 4, by - 12], [bx + 5, by - 7], [bx - 3, by - 3]]},
+            # caught in the old berry cage's three ties (rescues.js): a knot on each
+            # post for each tie, 11 px apart so each is a fingertip's width (44 CSS px)
+            # once the camera leans in; she stands back by the right-hand post
+            "bunny": {"at": [bx, by], "stand": [bx + 46, by + 13], "face": "left", "r": 18,
+                      "knots": [[[nx + 6 + round((32 - ky) * .12) + .5, ny + ky] for ky in (10, 21, 32)],
+                                [[nx + 49 - round((32 - ky) * .12) + .5, ny + ky] for ky in (10, 21, 32)]]},
             "hedgehog": {"at": [hx, hy], "stand": [hx - 22, hy + 6], "face": "right", "r": 18},
         },
         "spots": [

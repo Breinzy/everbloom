@@ -412,7 +412,9 @@ function lureAtLog() {
   pup.mode = 'follow'; pup.pose = null;
   foxGame();                                                       // peekaboo (games.js)
 }
-function rescue(animal) {
+// later: it's saved (home, gifts, beds) right now, but the card waits for the
+// rescue's own ending to play out (rescueCard)
+function rescue(animal, later) {
   if (save.rescued.includes(animal)) return;
   const lure = LURES.find(l => l.animal === animal), before = save.open;
   save.rescued.push(animal); meet(animal);
@@ -427,8 +429,10 @@ function rescue(animal) {
   $('#gift-text').textContent = 'It brought you a present, and it will help dig the garden.';
   $('#gift-list').innerHTML = gifts + (save.open > before ? `<div class="need">${img('bag', .75)}<div style="flex: 1">${save.open - before} new garden beds<small>Dug and ready at home.</small></div></div>` : '') +
     (animal === 'fox' ? `<div class="need">${img('paw', .75)}<div style="flex: 1">The path south is clear<small>The fox kit nibbled through the brambles. Bramblebrook is that way!</small></div></div>` : '');
+  if (later) { G.giftLater = true; return; }
   show('#gift', true);
 }
+function rescueCard() { if (!G.giftLater) return; G.giftLater = false; show('#gift', true); }
 $('#gift-ok').addEventListener('click', () => {
   show('#gift', false);
   G.busy = false; G.lure = false; G.foxOut = 0;
@@ -550,7 +554,7 @@ function flyToBag(icon, wx, wy, delay = 0) {
   el.src = `icons/${icon}.png`; el.className = 'fly'; el.width = w * .5; el.height = h * .5; el.alt = '';
   el.style.opacity = 0;
   stage.appendChild(el);
-  flying.push({el, t0: G.t + delay, from: [(wx - cam.x) * 2, (wy - cam.y) * 2], w: w * .5, h: h * .5});
+  flying.push({el, t0: G.t + delay, from: [(wx - cam.x) * PXK(), (wy - cam.y) * PXK()], w: w * .5, h: h * .5});
 }
 function flyTick() {
   let tx = 350, ty = 40;                       // to the bag, wherever the screen's shape has put it

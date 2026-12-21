@@ -96,14 +96,14 @@ function nxGet(item) {
 
 // ------------------------------------------------------------------ the ideas
 const RESCUE_MEET = {
-  bunny: 'Someone is caught in old garden netting, in the bramble corner of Clover Meadow, south of town.',
+  bunny: 'Someone is caught in an old berry cage, in the bramble corner of Clover Meadow, south of town.',
   hedgehog: 'Something is curled up and shivering by the leaf pile in Clover Meadow. Tap the leaves.',
   fawn: 'Small hoofprints by the Misty Reeds at the lake, going into the reeds. Tap them.',
   redpanda: 'Look up in the old pine on Mistpine Ridge, east of the lake. Somebody\'s stuck!',
 };
 // how to help a friend she's met (there's nothing to fetch first)
 const RESCUE_HOW = {
-  bunny: 'Tap the bunny in Clover Meadow, then snip the knots in the netting while it’s still.',
+  bunny: 'Tap the bunny in Clover Meadow. Tap a knot, then the knot at the other end of the same rope.',
   hedgehog: 'It’s by the leaf pile in Clover Meadow. Tap it, then tap each time the glow settles round it.',
   redpanda: 'Tap the old pine on Mistpine Ridge, then hush the pups so it can climb down.',
 };

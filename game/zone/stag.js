@@ -283,8 +283,8 @@ function stagFinale(from) {
   });
 }
 const _rescueStag = rescue;
-rescue = function (animal) {
-  _rescueStag(animal);
+rescue = function (animal, later) {
+  _rescueStag(animal, later);
   if (animal !== 'stag') return;
   STAG_.card = true;
   $('#gift-title').textContent = 'The white stag will come home!';

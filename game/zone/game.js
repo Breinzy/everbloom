@@ -35,6 +35,21 @@ const cam = {x: 0, y: 0}, camV = {x: 0, y: 0}, lead = {x: 0, y: 0};
 // instead of a whole art pixel at a time, which is what makes it smooth.
 let S = 4;
 const q = v => Math.round(v * S) / S;     // snap to a device pixel
+// A close-up: for a rescue's small knots and tracks the camera leans in, 2x, and
+// back out after (zoomTo). VIEW keeps the screen's own size (CSS px) and density;
+// VW, VH and S follow the zoom, so taps, the camera and drawing need nothing else.
+// PXK: CSS px per art pixel right now (2, or 4 close up).
+const VIEW = {w: 390, h: 844, s: 4, z: 1, to: 1};
+const PXK = () => 2 * VIEW.z;
+function applyView() { VW = VIEW.w / 2 / VIEW.z; VH = VIEW.h / 2 / VIEW.z; S = VIEW.s * VIEW.z; }
+function zoomTo(z, snap) { VIEW.to = z; if (snap) { VIEW.z = z; applyView(); } }
+function zoomTick(dt) {
+  if (VIEW.z === VIEW.to) return;
+  const k = 1 - Math.exp(-dt * 5.5);
+  VIEW.z += (VIEW.to - VIEW.z) * k;
+  if (Math.abs(VIEW.to - VIEW.z) < .006) VIEW.z = VIEW.to;      // at rest exactly, so S is whole and the pixels square
+  applyView();
+}
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // ------------------------------------------------------------------ the witch's look (shared with the creator)
@@ -1098,9 +1113,9 @@ function placeBubble() {
   const b = $('#bubble');
   if (b.classList.contains('hide')) return;
   const w = b.offsetWidth, h = b.offsetHeight;
-  const x = Math.max(8, Math.min(VW * 2 - 11 - w, (G.bubbleAt[0] - cam.x) * 2 - w / 2));   // room for the drop shadow
+  const x = Math.max(8, Math.min(VIEW.w - 11 - w, (G.bubbleAt[0] - cam.x) * PXK() - w / 2));   // room for the drop shadow
   b.style.left = x + 'px';
-  b.style.top = Math.max(74, (G.bubbleAt[1] - cam.y) * 2 - h - 5) + 'px';
+  b.style.top = Math.max(74, (G.bubbleAt[1] - cam.y) * PXK() - h - 5) + 'px';
 }
 function clueAt(x, y) {
   return (Z.clues || []).find(c => !G.found.includes(c.id) && Math.abs(x - c.spark[0]) < 13 && Math.abs(y - c.spark[1]) < 13);
@@ -1422,6 +1437,7 @@ function update(dt) {
   tipTick();
 }
 function frame(dt) {
+  zoomTick(dt);
   let left = dt;
   while (left > 1e-6) { const d = Math.min(left, 1 / 60); update(d); left -= d; }
   draw(G.t);
@@ -1449,11 +1465,13 @@ function fit() {
   }
   stage.style.width = w + 'px'; stage.style.height = h + 'px';
   stage.style.transform = `scale(${s})`;
-  VW = w / 2; VH = h / 2; VIEWK = VW * VH / (195 * 422);
+  VIEWK = (w / 2) * (h / 2) / (195 * 422);
   let want = RECORD ? 4 : clamp(Math.round(2 * s * (window.devicePixelRatio || 1)), 2, 8);
-  while (want > 2 && VW * VH * want * want > 8e6) want--;                // a huge screen: a little less sharp, still quick
-  if (want !== S || cv.width !== VW * want || cv.height !== VH * want) {
-    S = want; cv.width = VW * S; cv.height = VH * S;
+  while (want > 2 && (w / 2) * (h / 2) * want * want > 8e6) want--;      // a huge screen: a little less sharp, still quick
+  VIEW.w = w; VIEW.h = h; VIEW.s = want;
+  applyView();
+  if (cv.width !== w / 2 * want || cv.height !== h / 2 * want) {
+    cv.width = w / 2 * want; cv.height = h / 2 * want;
     ctx.imageSmoothingEnabled = false;
   }
 }
@@ -1469,6 +1487,7 @@ stage.addEventListener('pointerdown', e => {
   if (G.card && e.target.closest('#card')) return;
   if (e.target.closest('#pawmenu') || e.target.closest('#iteminfo') || e.target.closest('#sheet') || e.target.closest('#gift') || e.target.closest('#talk') || e.target.closest('#catch') || e.target.closest('#loot')) return;
   const [x, y] = toWorld(e);
+  if (mgPointer(e, x, y)) return;      // a rescue puzzle that takes drags has the finger (games.js)
   if (stickDown(e, x, y)) return;      // out roaming, a press waits: held, it's the joystick; let go quickly, a tap (stick.js)
   tapWorld(x, y);
 });
@@ -1483,8 +1502,8 @@ window.EB = {
   step: ms => frame(ms / 1000),
   // x, y in world pixels; like a finger, it can only touch what's on screen
   tap(x, y) {
-    const sx = (x - cam.x) * 2, sy = (y - cam.y) * 2;
-    if (sx < 0 || sx > VW * 2 || sy < 90 || sy > VH * 2 - 84) EB.offscreen.push([x, y, Math.round(sx), Math.round(sy)]);
+    const sx = (x - cam.x) * PXK(), sy = (y - cam.y) * PXK();
+    if (sx < 0 || sx > VIEW.w || sy < 90 || sy > VIEW.h - 84) EB.offscreen.push([x, y, Math.round(sx), Math.round(sy)]);
     const t = $('#touch'); t.style.left = sx + 'px'; t.style.top = sy + 'px'; t.classList.remove('hide'); G.touchAt = G.t || .001;
     tapWorld(x, y);
   },
@@ -1560,15 +1579,15 @@ function tipPoint(t) {
   const a = typeof t.at === 'function' ? t.at() : t.at;
   if (!a) return null;
   if (typeof a === 'string') {                 // a button: below it at the top of the screen, above it at the bottom
-    const r = $(a).getBoundingClientRect(), s = stage.getBoundingClientRect(), k = s.width / (VW * 2);
+    const r = $(a).getBoundingClientRect(), s = stage.getBoundingClientRect(), k = s.width / VIEW.w;
     const x = (r.left + r.width / 2 - s.left) / k, top = (r.top - s.top) / k, bottom = (r.bottom - s.top) / k;
-    return top < VH ? {x, y: bottom + 6, up: true} : {x, y: top - 6, up: false};
+    return top < VIEW.h / 2 ? {x, y: bottom + 6, up: true} : {x, y: top - 6, up: false};
   }
-  const x = (a[0] - cam.x) * 2, y = (a[1] - cam.y) * 2;
-  return x < 20 || x > VW * 2 - 20 || y < 120 || y > VH * 2 - 104 ? null : {x, y, up: !!a[2]};     // a third value: the tip hangs below it
+  const x = (a[0] - cam.x) * PXK(), y = (a[1] - cam.y) * PXK();
+  return x < 20 || x > VIEW.w - 20 || y < 120 || y > VIEW.h - 104 ? null : {x, y, up: !!a[2]};     // a third value: the tip hangs below it
 }
 function placeTip(p) {
-  const el = $('#tip'), w = el.offsetWidth, h = el.offsetHeight, x = clamp(p.x - w / 2, 10, VW * 2 - 10 - w);
+  const el = $('#tip'), w = el.offsetWidth, h = el.offsetHeight, x = clamp(p.x - w / 2, 10, VIEW.w - 10 - w);
   el.style.left = x + 'px';
   el.style.top = (p.up ? p.y + 9 : p.y - h - 9) + 'px';
   el.classList.toggle('up', p.up);

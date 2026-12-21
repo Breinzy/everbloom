@@ -116,8 +116,8 @@ tagGoal = function () {
 };
 // its card: no digging for an owl, it keeps watch
 const _rescueOwl = rescue;
-rescue = function (animal) {
-  _rescueOwl(animal);
+rescue = function (animal, later) {
+  _rescueOwl(animal, later);
   if (animal === 'owl') $('#gift-text').textContent = 'It brought you a present, and it will keep watch over the garden at night.';
 };
 const _wildTapOwl = wildTap;
