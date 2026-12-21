@@ -313,9 +313,10 @@ FX.bleat = (o = {}) => {              // the goat kid: "meh-eh-eh"
   const {pan, k} = spotOf(o), t = SND.now(), f0 = rr(430, 500);
   voiced({t, pts: [[0, f0], [.35, f0 * .92]], formants: [[1100, 2.5, 1], [2500, 3.5, .5]], a: .03, hold: .25, d: .15, peak: .1 * k, pan, vib: .07, vibHz: 7.5, send: .1});
 };
-FX.hoot = (o = {}) => {               // the owl (her own hoot back is o.her: a little higher, breathier)
-  const {pan, k} = spotOf(o), t = o.t ?? SND.now(), f = (o.her ? 430 : 365) * rr(.98, 1.02);
-  whistle({t, pts: [[0, f * .94], [.06, f], [.32, f * .93]], peak: (o.her ? .07 : .09) * k, pan, bus: o.bus || 'sfx', harm: .05, send: .35, a: .05, rel: .12});
+FX.hoot = (o = {}) => {               // the owl (her own hoot back is o.her: a little higher, breathier; o.n: a note it sings)
+  const {pan, k} = spotOf(o), t = o.t ?? SND.now(), f = o.n ? SND.midi(o.n) : (o.her ? 430 : 365) * rr(.98, 1.02);
+  const pts = o.n ? [[0, f * .97], [.05, f], [.34, f * .985]] : [[0, f * .94], [.06, f], [.32, f * .93]];   // a sung note holds its pitch
+  whistle({t, pts, peak: (o.her ? .07 : .09) * k, pan, bus: o.bus || 'sfx', harm: .05, send: .35, a: .05, rel: .12});
   SND.hiss({kind: 'pink', t, f: f * 1.2, q: 2, a: .05, d: .3, peak: (o.her ? .05 : .03) * k, pan, bus: o.bus || 'sfx'});
 };
 FX.yap = (o = {}) => {                // the fox kit's little yap
@@ -384,6 +385,11 @@ FX.stone = (o = {}) => {              // a star stone's note (o.i: which stone)
   bell(n, t, .07, 2.6, {send: .6});
   bell(n + 12, t + .01, .02, 1.6, {send: .6});
   SND.hiss({t, type: 'highpass', f: 7000, a: .05, d: .5, peak: .008, send: .5});
+};
+FX.cap = (o = {}) => {                // a singing mushroom (owl.js): a soft bell, with a little round bop under it
+  const {pan, k} = spotOf(o), t = o.t ?? SND.now(), n = o.n ?? 72;
+  bell(n, t, .05 * k, 1.5, {send: .4, pan});
+  SND.tone({f: SND.midi(n - 12), f2: SND.midi(n - 12) * .92, t, d: .16, peak: .03 * k, pan, send: .15});
 };
 FX.chime = (o = {}) => {              // a step of a little game done right
   const t = SND.now(), n = o.note ?? pickOne([84, 86, 88, 91]);

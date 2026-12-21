@@ -153,7 +153,7 @@ Kept up to date as each encounter lands, so an interrupted session can pick up f
 
 - [x] Shared: camera close-up (zoomTo), drags beside taps (mgPointer), the dog help button and second-mistake offer (mgMiss), saved steps (save.rx), card after the ending (rescue(k, later)), pups given parts (dogGo)
 - [x] 1. Bunny · Follow the thread (rescues.js, art in tools/art/world/rescues.py; played through at 390×844 in emulated Chromium: normal path, two misses, help, tracing, reloads midway and in the ending, double taps, old and fresh saves, ranch ribbon)
-- [ ] 2. Owl · Your own call
+- [x] 2. Owl · Your own call (owl.js; singing mushrooms in tools/art/world/rescues.py, head tilt in owl.py; played through at 390×844 in emulated Chromium, day and night: normal path, two misses, help, replaying the call, reloads mid-echo, mid-wrap, mid-song and in the ending, double taps, old (hoot-back) and fresh saves, her song at the nest box on a later night and from the care card; sound checked for errors and level only, not by ear)
 - [ ] 3. Red panda · Give it a quiet way down
 - [ ] 4. Otter · The log jam
 - [ ] 5. Fox kit · Let it choose you

@@ -10,6 +10,7 @@ A small sheet of its own (game/zone/wild/owl.png + owl.json), like the fawn's:
   owl_band_<mood>   the wing wrapped in Nora's bandage (open, joy, closed, hoot)
                     (hoot: eyes shut, beak open, its white throat puffed out)
   owl_fly0/1        wings out: up and down
+  owl_hurt_tilt, owl_band_tilt  its head cocked: "that's not it…" (a wrong note)
   owl_sleep         fluffed round, eyes shut, head sunk in
   owl_hole          its sleepy face, just fitting the nest box's hole (by day)
 And Nora's wing salve, a bag icon (ICONS, exported by zone_export).
@@ -152,6 +153,17 @@ def hoot():
     })
 
 
+def tilt(rows, p=0):
+    """Its head cocked, puzzled: the left half of its head, tuft and all, a
+    pixel higher than the right, so one eye sits above the other."""
+    W = len(rows[0])
+    g = [list('.' * W)] + [list(r) for r in rows]
+    for x in range(p, p + 6):
+        for y in range(0, 12):
+            g[y][x] = g[y + 1][x]
+    return [''.join(r) for r in g]
+
+
 def wing_shape(poly, W, H):
     """A wing from a polygon: filled brown, its pale underside by the body,
     darker long feathers at the far end, notched between, outlined."""
@@ -283,6 +295,8 @@ def sprites():
         out[f'owl_hurt_{m}'] = render(hurt(m), PAL)
     for m in ('open', 'joy', 'closed', 'hoot'):
         out[f'owl_band_{m}'] = render(bandaged(m), PAL)
+    out['owl_hurt_tilt'] = render(tilt(hurt('open'), 4), PAL)
+    out['owl_band_tilt'] = render(tilt(bandaged('open')), PAL)
     out['owl_fly0'] = render(fly(True), PAL)
     out['owl_fly1'] = render(fly(False), PAL)
     out['owl_sleep'] = render(sleep(), PAL)

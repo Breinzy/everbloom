@@ -12,6 +12,13 @@ The bunny, caught in the old berry cage's ties (Clover Meadow):
   bunny_ribbon[_w]     at the ranch: a loose gift ribbon round her (and wriggling)
   ribbon_loose         the ribbon left on the grass once she's hopped out
 
+The owl's singing mushrooms, at the foot of the Old Oak (Whisperwood):
+  song_<kind>[_lit|_down]  a cluster that rings a note when tapped, marked on its
+                           big cap with one, two or three cream dots: red (low,
+                           squat and wide), blue (middle), pink (high, tall and
+                           slim). _lit: glowing as it sings; _down: squashed, as
+                           it's tapped
+
     python3 tools/art/world/rescues.py [--preview out.png]
 """
 import json
@@ -27,6 +34,8 @@ from world.critters import BUNNY_PAL, bunny
 from world.paint import rgba
 from world.town import Sprite, PLANK, PLANK_OUT
 from world.meadow import NET_C
+from world import forest as F
+from world.fish import outline
 
 TWINE = {"T": (214, 176, 118), "t": (176, 136, 88), "u": (240, 214, 160), "k": (92, 58, 40)}
 LIT = {"T": (255, 226, 150), "t": (246, 190, 104), "u": (255, 250, 214), "k": (150, 92, 40)}
@@ -170,6 +179,79 @@ RIBBON_LOOSE = check([
 ], "ribbon loose")
 
 
+# ------------------------------------------------------------------ the owl's singing mushrooms
+# kind: (dots, cap width, cap height, stem width, stem height, colours, outline)
+SONG = {
+    "red": (1, 14, 6, 4, 2, F.TOAD_RED, F.TOAD_OUT),
+    "blue": (2, 12, 6, 4, 4, F.TOAD_BLUE, F.TOAD_BLUE_OUT),
+    "pink": (3, 12, 7, 3, 6, F.TOAD_PINK, F.TOAD_PINK_OUT),
+}
+
+
+def litup(c, k=.45):
+    return tuple(round(v + (255 - v) * k) for v in c)
+
+
+def song_cap(kind, down=False):
+    """One big cap on its stem (fills only: outline() rings it). The dots sit
+    in a row across its middle, two by two, never touching the rim."""
+    n, w, h, sw, sh, _, _ = SONG[kind]
+    if down:
+        h, sh, w = h - 1, sh - 1, w + 2
+    cx = (w - 1) / 2
+    rows = []
+    for y in range(h):
+        if y == h - 1:                                          # the underside, in shade
+            rows.append("".join("g" if 1 <= x <= w - 2 else "." for x in range(w)))
+            continue
+        k = (h - 1.4 - y) / (h - 1.2)
+        hw = w / 2 * max(0, 1 - k * k) ** .5 + .35
+        row = ""
+        for x in range(w):
+            if abs(x - cx) > hw:
+                row += "."
+                continue
+            v = (x - cx) / w * 2 + y / h
+            left = x - (cx - hw)                                 # how far in from its left edge
+            shine = (y == 1 and 1 <= left < 4.5) or (y == 2 and 1 <= left < 2.5)
+            row += "C" if shine else "d" if v > .85 or (y == h - 2 and x > cx + 2) else "c"
+        rows.append(row)
+    g = [list(r) for r in rows]
+    dy = h // 2 - 1
+    span = n * 2 + (n - 1)
+    x0 = round(cx - (span - 1) / 2)
+    for i in range(n):
+        for yy in (dy, dy + 1):
+            for xx in (x0 + i * 3, x0 + i * 3 + 1):
+                g[yy][xx] = "w"
+    s0 = round(cx - (sw - 1) / 2)
+    for y in range(sh):
+        g.append(["S" if s0 <= x < s0 + sw - 1 else "s" if x == s0 + sw - 1 else "." for x in range(w)])
+    g[h][s0:s0 + sw] = ["s"] * sw                                # the cap's shadow on the stem's top
+    return ["".join(r) for r in g]
+
+
+def song_cluster(kind, mode=""):
+    """The big singing cap and a little one tucked by its foot (no dots on that)."""
+    n, w, h, sw, sh, cap, out = SONG[kind]
+    lit = mode in ("lit", "down")
+    capc = [litup(cap[0], .5), cap[0], cap[1], cap[2]] if lit else cap    # lit from within: each shade a step up
+    pal = {"k": litup(out, .25) if lit else out, "o": litup(out, .25) if lit else out,
+           "C": capc[0], "c": capc[1], "d": capc[2], "g": capc[3],
+           "w": (255, 255, 255) if lit else (255, 250, 236), "S": F.STEM[0], "s": F.STEM[2]}
+    big = render(outline(song_cap(kind, mode == "down"), m=1), pal)
+    small = render([r.replace("w", "C") for r in F.SHROOM_SMALL], pal)
+    W, H = 22, 18
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    side = {"red": 1, "blue": -1, "pink": 1}[kind]
+    tuck = 2 if kind == "red" else 4                            # the wide red cap would hide it
+    bx = (W - big.width) // 2 + (-2 if side > 0 else 2)
+    sx = bx + big.width - tuck if side > 0 else bx - small.width + tuck
+    img.alpha_composite(small, (sx, H - small.height))
+    img.alpha_composite(big, (bx, H - big.height))
+    return img
+
+
 # ------------------------------------------------------------------ the sheet
 def sprites():
     pal = BUNNY_PAL
@@ -185,6 +267,10 @@ def sprites():
     out["bunny_ribbon"] = render(check(bunny_ribbon()), pal | RIBBON)
     out["bunny_ribbon_w"] = render(check(bunny_ribbon(True)), pal | RIBBON)
     out["ribbon_loose"] = render(RIBBON_LOOSE, RIBBON)
+    for kind in SONG:
+        out[f"song_{kind}"] = song_cluster(kind)
+        out[f"song_{kind}_lit"] = song_cluster(kind, "lit")
+        out[f"song_{kind}_down"] = song_cluster(kind, "down")
     return out
 
 
