@@ -865,8 +865,9 @@ def ridge(out):
         "mist": True,
         "rescues": {
             "goat": {"ledges": ledges, "at": [ledges[0][0], ledges[0][1] - 10], "stand": [gx + 14, gy + 4], "face": "up", "r": 24},
-            "redpanda": {"bough": [bx, by], "foot": [px - 8, pb + 4], "trunk": [px, pb], "at": [bx, by - 10],
-                         "stand": [px - 22, pb + 40], "face": "up", "r": 22},
+            # (steps: where it sits on each lower bough, coming down: rescues.js)
+            "redpanda": {"bough": [bx, by], "steps": [list(p) for p in extra["steps"]], "foot": [px - 8, pb + 4], "trunk": [px, pb], "at": [bx, by - 10],
+                         "stand": [px - 10, pb + 50], "face": "up", "r": 22},
         },
         "spots": [
             {"id": "sign_w", "at": [RG.SIGN_W[0], RG.SIGN_W[1] - 8], "r": 11, "stand": [RG.SIGN_W[0] + 16, RG.SIGN_W[1] + 6],

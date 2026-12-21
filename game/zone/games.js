@@ -10,8 +10,7 @@
 //                 round it; tap as it settles, and it uncurls a little each time
 //   the goat kid  a safe way down: toss a carrot onto a rock it can hop to. A
 //                 rock with a crack, trickling grit, wobbles, and it won't go
-//   the red panda shush the pups: it creeps down the pine towards her, but
-//                 Yuuki and Pika are so excited; tap whichever is about to bark
+//   the red panda a quiet way down: its own file, with its art (panda.js)
 //   the fawn      hide-and-seek in the reeds at the lake (fawn.js, with its art)
 // While a game is on, every tap in the world goes to it (she stays put), and
 // the hint bar says what to do, with a pip for each step. Leaving the place
@@ -375,70 +374,3 @@ function goatGame() {
   say('Here, little one! Carrots from the garden! Let’s find you a safe way down.', 3.4);
 }
 
-// ------------------------------------------------------------------ the red panda: shush the pups
-function pandaGame() {
-  const r = R('redpanda'), [bx, by] = r.bough, [fx, fy] = r.foot, tx = r.trunk[0] - 8;
-  const pos = p => p < .35 ? [bx + (tx - bx) * ease(p / .35), by] : [tx + (fx - tx) * ease((p - .35) / .65), by + (fy - by) * ease((p - .35) / .65)];
-  W_.redpanda = {phase: 'game', t: G.t};
-  const dogs = () => [pup].concat(tag.on ? [tag] : []);
-  const nameOf = d => d.key === 'grey' ? 'Yuuki' : 'Pika';
-  mgStart({k: 'redpanda', need: 3, how: 'It’s creeping down! Keep the pups quiet: tap whichever one is about to bark.',
-    p: 0, pause: G.t + 1.2, ex: null, next: G.t + 2.2, scare: 0, hushed: 0, barks: 0, who: 0,
-    tick(dt) {
-      if (this.done) return;
-      if (G.t > this.pause) this.p = Math.min(1, this.p + dt / 11);
-      const e = this.ex;
-      if (e && !e.hushed && G.t > e.t0 + e.dur) {                     // too late: a yip, and it scrambles back up
-        e.d.act = 'down_bark'; e.d.actUntil = G.t + .9; e.barked = true;
-        bubble(nameOf(e.d) === 'Yuuki' ? 'Yip yip!' : 'Yip!', e.d.x, e.d.y - 26, 1.2, nameOf(e.d));
-        this.p = Math.max(0, this.p - .22); this.pause = G.t + 1.2; this.scare = G.t + 1.4; this.barks++;
-        setTimeoutGame(() => { if (mgOn('redpanda')) mgSay(this.barks > 1 ? 'Watch for the one wiggling with a “!”.' : 'Oh! It scrambled back up. Tap a pup before it barks.', 2.8); }, 1);
-        this.ex = null; this.next = G.t + 2.4 + this.barks * .4;
-      }
-      if (e && e.hushed && G.t > e.hushed + .3) { this.ex = null; this.next = G.t + 1.8 + rand() * 1.4 + this.barks * .4; }
-      if (!this.ex && G.t > this.next && this.p < .93 && this.hushed + this.barks < 6) {
-        const ds = dogs(), d = ds[this.who++ % ds.length];
-        this.ex = {d, t0: G.t, dur: 1.9 + this.barks * .35};
-        d.act = 'down_happy'; d.actUntil = G.t + 9;
-      }
-      for (const d of dogs()) if (d.act && d.actUntil > G.t + 8 && (!this.ex || this.ex.d !== d)) { d.act = null; d.actUntil = 0; }
-      if (this.p >= 1 && !this.done) {
-        this.done = true; this.n = this.need; mgHint();
-        say('It made it! Good girls, both of you.', 2.6);
-        const [x, y] = r.foot;
-        setTimeoutGame(() => { if (!mgOn('redpanda')) return; heartsAt(x, y - 24); }, .8);
-        setTimeoutGame(() => { if (!mgOn('redpanda')) return; mgEnd(); for (const d of dogs()) { d.act = null; d.actUntil = 0; } G.busy = true; rescue('redpanda'); }, 2);
-      }
-      const n = Math.min(this.need - 1, Math.floor(this.p * this.need));
-      if (n !== this.n && !this.done) { this.n = n; mgHint(); }
-    },
-    tap(x, y) {
-      const e = this.ex;
-      const d = dogs().find(d => Math.abs(x - d.x) < 11 && y > d.y - 22 && y < d.y + 5);
-      if (e && !e.hushed && (d === e.d || (!d && Math.hypot(x - e.d.x, y - e.d.y + 9) < 20))) {
-        e.hushed = G.t;
-        e.d.act = e.d.key === 'blonde' ? 'down_poise' : 'down_blep'; e.d.actUntil = G.t + 2.2;
-        say(`Shh, ${nameOf(e.d)}!`, 1.4);
-        this.hushed++;
-        return;
-      }
-      if (d) { mgSay(`${nameOf(d)} is being very good. Watch for the wiggly one.`); return; }
-      mgSay('Keep an eye on the pups. If one wiggles, shush her!');
-    },
-    items(items, t) {
-      const tree = props.find(q => q.sprite === 'old_pine');
-      let [x, y] = pos(this.p), name = this.done ? 'panda_joy' : G.t < this.scare ? 'panda_teary' : G.t < this.pause ? 'panda_open' : 'panda_open';
-      if (!this.done && G.t > this.pause && Math.floor(t * 6) % 2) y -= 1;          // the little shuffle of climbing
-      items.push([tree ? tree.base + 1 : y, () => { if (has('blanket')) feet('blanket', fx + 14, fy + 2); feet(name, x, y); }]);
-    },
-    fx(t) {
-      const e = this.ex;
-      if (e && !e.hushed) {
-        const left = e.t0 + e.dur - G.t, blink = left > .7 || Math.floor(t * 8) % 2;
-        if (blink) drawBang(e.d.x, e.d.y - 34 - Math.round(Math.abs(Math.sin(t * 9))));
-      }
-    },
-    abort() { delete W_.redpanda; for (const d of dogs()) { d.act = null; d.actUntil = 0; } },
-  });
-  say('Come on down, it’s safe down here… Shh, everyone.', 3.2);
-}

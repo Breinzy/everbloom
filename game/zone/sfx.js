@@ -853,6 +853,6 @@ after('mgStart', () => {
   const tap = MG.tap, k = MG.k;
   if (!tap) return;
   const sound = {fox: () => FX.toss({k: .8}), hedgehog: () => FX.hum({note: pickOne([64, 67, 69, 72])}),
-                 goat: () => FX.toss(), redpanda: () => FX.shush(), fawn: (x, y) => FX.rustle({x, y}), dragon: () => FX.squeak({k: .6})}[k];
+                 goat: () => FX.toss(), fawn: (x, y) => FX.rustle({x, y}), dragon: () => FX.squeak({k: .6})}[k];
   if (sound) MG.tap = function (x, y) { if (sfxOn()) sound(x, y); return tap.call(this, x, y); };
 });

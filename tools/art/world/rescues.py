@@ -32,6 +32,7 @@ from PIL import Image
 
 from pixel import check, render, zoom
 from world.critters import BUNNY_PAL, bunny
+from world import critters as CR
 from world.paint import rgba
 from world.town import Sprite, PLANK, PLANK_OUT
 from world.meadow import NET_C
@@ -260,6 +261,156 @@ def song_cluster(kind, mode=""):
     return img
 
 
+# ------------------------------------------------------------------ the red panda (Mistpine Ridge)
+def panda_grid(mood="open"):
+    return grid(CR.redpanda(mood))
+
+
+def panda_gaze(g, look):
+    """Eyes to one side (l or r): each eye pixel steps over, rust fills in behind."""
+    if not look:
+        return g
+    d = -1 if look == "l" else 1
+    eyes = [(x, y) for y in range(8, 12) for x in range(len(g[0])) if g[y][x] in "ex"]
+    keep = {(x, y): g[y][x] for x, y in eyes}
+    for x, y in eyes:
+        g[y][x] = "R"
+    for (x, y), ch in keep.items():
+        g[y][x + d] = ch
+    return g
+
+
+# one ear flicked back and down, listening (the left one, in the picture)
+EAR_FLICK = [
+    "..........",
+    "..........",
+    "..kkk.....",
+    ".kWWWkk...",
+    "kWIIIWkkkk",
+]
+
+
+def panda_flick(g, side):
+    w = len(g[0])
+    for y, r in enumerate(EAR_FLICK):
+        for x, ch in enumerate(r):
+            if side == "l":
+                g[y][x] = ch
+            else:
+                g[y][w - 1 - x] = ch
+    return g
+
+
+def with_tail(rows):
+    body, tail = render(check(rows_of(rows) if isinstance(rows[0], list) else rows), CR.PANDA_PAL), render(CR.PANDA_TAIL, CR.PANDA_PAL)
+    im = Image.new("RGBA", (body.width + 4, body.height), (0, 0, 0, 0))
+    im.alpha_composite(tail, (body.width - 4, body.height - tail.height - 1))
+    im.alpha_composite(body, (0, 0))
+    return im
+
+
+def panda_look(look, flick=False):
+    """Looking at one of the pups, an ear flicking her way when it's she who's
+    the trouble."""
+    g = panda_gaze(panda_grid("open"), look)
+    if flick:
+        g = panda_flick(g, look)
+    return with_tail(g)
+
+
+# the soft bed of old needles under the lowest bough, where it means to land
+NEEDLES = {"k": (92, 52, 40), "n": (196, 120, 70), "N": (226, 160, 96), "m": (160, 90, 56), "g": F.MOSS[1]}
+NEEDLE_BED = check([
+    "....kkkkkkkkkk....",
+    "..kkNnNmnNNmnNkk..",
+    ".kNnmNNnNmgNnNnNk.",
+    "kmNnNgnNmNnNmNnmNk",
+    "kkmnmmnmmnmmnmnmkk",
+    "..kkkkkkkkkkkkkk..",
+], "needle bed")
+
+
+# a cushion of moss beside her: somewhere soft and flat for Pika
+MOSS_C = {"k": (44, 92, 60), "M": F.MOSS[0], "m": F.MOSS[1], "d": F.MOSS[2], "h": (196, 226, 140), "w": (255, 250, 236), "y": (255, 214, 96)}
+MOSS_PAD = check([
+    "....kkkkkkkk....",
+    "..kkhMhMMhMwkk..",
+    ".khMMmMhMMwyMhk.",
+    "kMMmMMMmMMhMmMMk",
+    "kdmMmdmMmMmdmMdk",
+    ".kddmddmdmddmdk.",
+    "..kkkkkkkkkkkk..",
+], "moss pad")
+
+
+def glow(im, k=.5, warm=(255, 244, 196)):
+    """Lit up, for when a pup's showing her the way (the outline stays put)."""
+    out = im.copy(); px = out.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            r, g, b, a = px[x, y]
+            if a and r + g + b > 260:
+                px[x, y] = (int(r + (warm[0] - r) * k), int(g + (warm[1] - g) * k), int(b + (warm[2] - b) * k), a)
+    return out
+
+
+# a tussock of long grass, far off down the slope: somewhere a ball could
+# vanish, and Yuuki would have to hunt for it. Drawn like the ridge's own
+# tall grass (no outline), only fuller, with seed heads; it leans in the wind
+def tussock(sway=0):
+    import random
+    W, H = 21, 16
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0)); px = im.load()
+    rnd = random.Random(31)
+    G = [c + (255,) for c in F.GRASS]
+    deep, shade, seed = F.LEAF[2] + (255,), F.LEAF[3] + (255,), (240, 228, 170, 255)
+    cx = (W - 1) / 2
+    for y in range(H - 5, H):                             # a dense, dark heart low down, so it reads as one clump
+        half = 7.5 - (H - 1 - y) * .4 if y < H - 1 else 6
+        for x in range(round(cx - half), round(cx + half) + 1):
+            px[x, y] = shade if y == H - 1 or abs(x - cx) > half - 1 else deep
+    blades = []
+    for i in range(22):
+        x0 = 3 + i * 14 / 21 + rnd.uniform(-.4, .4)
+        d = (x0 - cx) / 7                                 # -1 .. 1 across
+        hgt = round(14 - abs(d) ** 1.5 * 7 + rnd.choice((-1, 0, 0, 1)))
+        blades.append((x0, hgt, d * 3.2 + rnd.uniform(-.6, .6), i))
+    blades.sort(key=lambda b: -abs(b[0] - cx) - b[1] * .1)  # the outer ones behind
+    for x0, hgt, lean, i in blades:
+        body = G[3] if i % 3 == 0 else G[2] if i % 3 == 1 else deep
+        for k in range(hgt):
+            f = k / max(1, hgt - 1)
+            x = round(x0 + (lean + sway * (.7 + .3 * (i % 2))) * f * f)
+            y = H - 2 - k
+            if 0 <= x < W and y >= 0:
+                px[x, y] = G[0] if f > .82 and i % 3 != 0 else G[1] if f > .6 and i % 3 == 2 else body
+        if i % 5 == 2:                                    # a seed head on its tip
+            x = round(x0 + lean + sway * (.7 + .3 * (i % 2)))
+            y = H - 2 - hgt
+            for dy in (0, 1):
+                if 0 <= x < W and 0 <= y + dy < H:
+                    px[x, y + dy] = seed
+    return im
+
+
+# her pink blanket, held up by its two top corners, sagging between them
+BLANKET_HELD = check([
+    ".kk............kk.",
+    "kPPkkkkkkkkkkkkPPk",
+    "kpPppPpfpPppPfpPpk",
+    "kPPPPPPfPPPPPfPPPk",
+    "kppPppPfpPppPfpPpk",
+    "kppPppPfpPppPfpPpk",
+    "kPPPPPPfPPPPPfPPPk",
+    "kpPppPpfpPppPfpPpk",
+    "kpPppPpfpPppPfpPpk",
+    "kPPPPPPfPPPPPfPPPk",
+    "kffffffffffffffffk",
+    ".kkkkkkkkkkkkkkkk.",
+], "blanket held")
+BLANKET_C = {"k": (40, 28, 36), "p": (250, 220, 228), "P": (242, 156, 178), "f": (222, 120, 150)}
+
+
 # ------------------------------------------------------------------ the sheet
 def sprites():
     pal = BUNNY_PAL
@@ -275,6 +426,17 @@ def sprites():
     out["bunny_ribbon"] = render(check(bunny_ribbon()), pal | RIBBON)
     out["bunny_ribbon_w"] = render(check(bunny_ribbon(True)), pal | RIBBON)
     out["ribbon_loose"] = render(RIBBON_LOOSE, RIBBON)
+    for look in ("l", "r"):
+        out["panda_look_" + look] = panda_look(look)
+        out["panda_flick_" + look] = panda_look(look, True)
+    out["needle_bed"] = render(NEEDLE_BED, NEEDLES)
+    out["moss_pad"] = render(MOSS_PAD, MOSS_C)
+    out["moss_pad_lit"] = glow(out["moss_pad"], .32)
+    out["tussock"] = tussock()
+    out["tussock_l"] = tussock(-1)
+    out["tussock_r"] = tussock(1)
+    out["tussock_lit"] = glow(out["tussock"], .32)
+    out["blanket_held"] = render(BLANKET_HELD, BLANKET_C)
     for kind in SONG:
         out[f"song_{kind}"] = song_cluster(kind)
         out[f"song_{kind}_lit"] = song_cluster(kind, "lit")

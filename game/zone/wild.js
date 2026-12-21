@@ -10,8 +10,9 @@
 //   the goat kid  (Mistpine Ridge)  coax: stuck up on the rocks; carrots tossed
 //                                   onto steady rocks, and it hops down ledge
 //                                   by ledge, then trots home to Nora
-//   the red panda (Mistpine Ridge)  climb: clinging to a bough of the old
-//                                   pine; the pups kept quiet, and down it comes
+//   the red panda (Mistpine Ridge)  climb: up the old pine, and the pups right
+//                                   where it would land; each found somewhere
+//                                   better to be, and down it comes (panda.js)
 // Each rescue's little game is in games.js (the fawn's, with its reeds, in fawn.js).
 // Rescued friends live at the ranch (the goat kid in Nora's paddock).
 // Loaded after farm.js and town.js; shares the page's globals.
@@ -63,14 +64,7 @@ function wildItems(items, t) {
         items.push([rock ? rock.base + 1 : y, () => feet(name, x, y)]);
       }
     }
-    const p = R('redpanda');
-    if (p && !rescued('redpanda')) {
-      if (mgOn('redpanda')) MG.items(items, t);                     // creeping down (games.js)
-      else if (!W_.redpanda) {
-        const tree = props.find(q => q.sprite === 'old_pine'), [x, y] = p.bough;
-        items.push([tree ? tree.base + 1 : y, () => feet('panda_teary', x, y)]);
-      }
-    }
+    if (R('redpanda')) pdItems(items, t);                           // up the old pine, and its way down (panda.js)
   }
   if (Z.homes) {                                                   // friends at home on the ranch
     const dark = night(), blink = (t % 3.4) < .14;
@@ -84,7 +78,7 @@ function wildItems(items, t) {
     }
     if (rescued('redpanda')) {
       const [x, y] = Z.homes.redpanda;
-      items.push([y + 60, () => feet(dark ? 'panda_curl' : blink ? 'panda_closed' : 'panda_open', x, y)]);
+      if (!pdHomeItems(items, x, y, t)) items.push([y + 60, () => feet(dark ? 'panda_curl' : blink ? 'panda_closed' : 'panda_open', x, y)]);   // now and then, back to back with Pika (panda.js)
     }
   }
   if (Z.goatPen && rescued('goat')) {                              // Pip, home in Nora's paddock
@@ -116,7 +110,7 @@ function wildTap(x, y) {
   for (const k of ['bunny', 'hedgehog', 'goat', 'redpanda']) {
     const r = R(k);
     if (!r || rescued(k)) continue;
-    if (!near(x, y, [r.at[0], r.at[1] - 8], r.r) && !(k === 'redpanda' && near(x, y, [r.trunk[0], r.trunk[1] - 16], 16))) continue;
+    if (!near(x, y, [r.at[0], r.at[1] - 8], r.r) && !(k === 'redpanda' && (near(x, y, [r.trunk[0], r.trunk[1] - 16], 16) || pandaHit(x, y)))) continue;
     if (W_[k] && W_[k].phase) return true;
     walkTo(r.stand[0], r.stand[1], () => { faceTo(r); setTimeoutGame(() => approach(k), .2); });
     return true;
@@ -153,7 +147,7 @@ const FIRST_LINE = {
   bunny: 'A bunny, caught in the old berry cage’s ropes! Shh, it’s all right…',
   hedgehog: 'A little hedgehog, curled up tight and shivering by the leaves. Poor thing, it’s so cold…',
   goat: 'A goat kid, stuck up on the rocks! It hopped up, and now it daren’t hop down.',
-  redpanda: 'A red panda, clinging to a branch way up high! It’s too scared to climb down.',
+  redpanda: 'A red panda, way up the old pine! It keeps peeking down at the pups…',
 };
 function approach(k) {
   if (MG) return;
@@ -189,7 +183,7 @@ function mariThanks() {
 
 // the gift card's OK button (shared with the fox's) tidies up after any rescue
 $('#gift-ok').addEventListener('click', () => {
-  for (const k of ['bunny', 'hedgehog', 'goat', 'redpanda']) if (rescued(k)) delete W_[k];
+  for (const k of ['bunny', 'hedgehog', 'goat', 'redpanda']) if (rescued(k) && !(W_[k] && W_[k].ending)) delete W_[k];
   if (Z) areaHint();
 });
 

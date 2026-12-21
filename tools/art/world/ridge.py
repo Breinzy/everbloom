@@ -308,7 +308,30 @@ def old_pine():
                 s.put(x0 + dx, y, PINE_BLUE[0] if dy == 2 - abs(dx) // 2 else PINE_BLUE[1] if dx < 1 else PINE_BLUE[2])
         s.put(x0 - 4, by - (edge + 3 - x0) // 8 - 2, PINE_BLUE_OUT)
         s.put(x0 + 4, by - (edge + 3 - x0) // 8 - 2, PINE_BLUE_OUT)
-    s.info = {"bough": (14, by - 3), "trunk": tx}
+    # two shorter bare boughs lower down, a staircase for a red panda to come
+    # down by (rescues.js); info: boughs, where it sits on each
+    steps = []
+    for by2, reach in ((100, 13), (116, 10)):
+        edge2 = next(x for x in range(w) if s.get(x, by2)[3])
+        x0 = edge2 - reach
+        for x in range(x0, edge2 + 3):
+            y = by2 - (edge2 + 3 - x) // 8
+            if s.get(x, y)[3] and x > edge2:
+                continue
+            s.put(x, y - 1, F.BARK_OUT)
+            s.put(x, y, F.BARK[0] if x % 5 else F.BARK[1])
+            s.put(x, y + 1, F.BARK[2])
+            s.put(x, y + 2, F.BARK_OUT)
+        ty = by2 - (edge2 + 3 - x0) // 8
+        s.put(x0 - 1, ty, F.BARK_OUT)
+        s.put(x0 - 1, ty + 1, F.BARK_OUT)
+        x1 = x0 + reach // 2 + 2                          # a tuft of needles
+        for dx in range(-2, 3):
+            for dy in range(0, 2 - abs(dx) // 2):
+                y = by2 - (edge2 + 3 - x1 - dx) // 8 - 2 - dy
+                s.put(x1 + dx, y, PINE_BLUE[0] if dy == 1 - abs(dx) // 2 else PINE_BLUE[1] if dx < 1 else PINE_BLUE[2])
+        steps.append((x0 + 2, ty - 1))
+    s.info = {"bough": (14, by - 3), "trunk": tx, "boughs": steps}
     return s
 
 
@@ -681,6 +704,7 @@ def build():
     pine_p = prop("old_pine", op.img, ox - tx, ob - op.img.height + 1, ob, wind=(op.img.height - 30, .35, 5.2), fade=True)
     blockers.append(("ellipse", ox, ob - 1, 7, 3))
     bough = (pine_p["x"] + op.info["bough"][0], pine_p["y"] + op.info["bough"][1])
+    steps = [(pine_p["x"] + x, pine_p["y"] + y) for x, y in op.info["boughs"]]
 
     # the goat rocks
     gr = goat_rocks()
@@ -824,6 +848,6 @@ def build():
         prop(f"grass{i % 4}", g, x, y, wind=(g.height - 1, 1.0, 1.9))
 
     hut_smoke = [hx + hut.info["chimney"][0], hy + hut.info["chimney"][1]]
-    extra = {"water": water, "tarn": tarn, "spring": spring, "bough": bough, "ledges": ledges,
+    extra = {"water": water, "tarn": tarn, "spring": spring, "bough": bough, "steps": steps, "ledges": ledges,
              "steam": [[sx - 10, sy - 2], [sx + 4, sy - 4], [sx + 14, sy], hut_smoke]}
     return ground, sprites, props, blockers, extra

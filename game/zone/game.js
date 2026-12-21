@@ -1429,7 +1429,7 @@ function update(dt) {
   updateLeaves(dt, G.t);
   updatePetals(dt);
   updateGlimmers(dt);
-  if (G.toastAt && !G.card && !G.busy && G.t - G.toastAt > 7 && ui.get($('#toast'))?.on) show('#toast', false);
+  if (G.toastAt && !G.card && (!G.busy || MG) && G.t - G.toastAt > 7 && ui.get($('#toast'))?.on) show('#toast', false);   // a little game keeps her busy, but not the toast
   if (G.hintUntil && G.t > G.hintUntil) hideHint();
   if (G.touchAt && G.t - G.touchAt > .3) { $('#touch').classList.add('hide'); G.touchAt = 0; }
   if (witch.moving) { G.walked = true; G.movedAt = G.t; }

@@ -56,6 +56,7 @@ The panda looks down the trunk. Yuuki crouches, ready to play. Pika has settled 
 - Each dog that settles lets the panda descend one branch. Solved actions stay solved. If the player taps a dog again it wags or blinks.
 - Hold out the blanket with one tap. The panda clambers down, steps neatly past it and curls up beside Pika. The player's two dogs made the rescue possible.
 - Occasionally find the panda and Pika sleeping back to back.
+- **Harder (later request):** each pup has one right place among believable wrong ones, found by watching them. Yuuki's ball has to go into the long grass, where she can hunt for it and stay busy. Rolled into the open she fetches it straight back. Rolled under the tree she barks up the trunk and the panda flinches. Rolled onto the moss she just plays there, which is more Pika's sort of spot. Pika has to go to the moss patch. She won't sit on bare ground, and the long grass makes her sneeze. The panda's eyes and a flick of an ear point at whichever pup is still in its way. There are three boughs, and each settled pup lets it down one. Then comes the blanket. Saved as soon as each pup is sent to her place.
 
 ### 4. Otter · The log jam
 
@@ -156,7 +157,7 @@ Kept up to date as each encounter lands, so an interrupted session can pick up f
 - [x] Shared: camera close-up (zoomTo), drags beside taps (mgPointer), the dog help button and second-mistake offer (mgMiss), saved steps (save.rx), card after the ending (rescue(k, later)), pups given parts (dogGo)
 - [x] 1. Bunny · Follow the thread (rescues.js, art in tools/art/world/rescues.py; played through at 390×844 in emulated Chromium: normal path, two misses, help, tracing, reloads midway and in the ending, double taps, old and fresh saves, ranch ribbon). Made harder: four ropes, top one first (same tests again, plus a snag and a save from the three-rope layout)
 - [x] 2. Owl · Your own call (owl.js; singing mushrooms in tools/art/world/rescues.py, head tilt in owl.py; played through at 390×844 in emulated Chromium, day and night: normal path, two misses, help, replaying the call, reloads mid-echo, mid-wrap, mid-song and in the ending, double taps, old (hoot-back) and fresh saves, her song at the nest box on a later night and from the care card; sound checked for errors and level only, not by ear). Made a memory game: four growing rounds and the wrap between (played through with two slips, help, Hear it again; reloads after a round, mid-wrap, after it, mid-teach and in the ending; double taps; hoot-back, echoed and half-echoed older saves; about 67 s for a quick player)
-- [ ] 3. Red panda · Give it a quiet way down
+- [x] 3. Red panda · Give it a quiet way down (panda.js; two lower boughs on the old pine in tools/art/world/ridge.py, the panda's gaze and ear flick, moss, long grass and the held blanket in tools/art/world/rescues.py). Played through at 390×844 in emulated Chromium: the normal path, two misses and the offer, Ask Yuuki, each slip (the open, under the tree, the moss, Pika in the long grass, Pika on bare ground), a finger drag, tapping a settled pup, reloads midway and mid-hop, a triple tap on the blanket, a reload in the ending, old and fresh saves, nothing spent, the back-to-back nap by the ranch perch
 - [ ] 4. Otter · The log jam
 - [ ] 5. Fox kit · Let it choose you
 - [ ] 6. Hedgehog · A pocket of warmth
