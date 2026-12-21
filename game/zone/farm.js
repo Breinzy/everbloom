@@ -32,9 +32,9 @@ const CROPS = {
 const ANIMALS = {
   fox:      {name: 'Fox kit', where: 'Whisperwood', icon: 'fox'},
   bunny:    {name: 'Bunny', where: 'Clover Meadow', icon: 'a_bunny'},
-  hedgehog: {name: 'Hedgehog', where: 'Whisperwood, after dark', icon: 'a_hedgehog'},
+  hedgehog: {name: 'Hedgehog', where: 'Clover Meadow, by the leaf pile', icon: 'a_hedgehog'},
   fawn:     {name: 'Fawn', where: 'Lakeside', icon: 'a_fawn'},
-  owl:      {name: 'Owl', where: 'the Old Oak, at night', icon: 'a_owl', soon: true},
+  owl:      {name: 'Owl', where: 'the Old Oak', icon: 'a_owl', soon: true},
   redpanda: {name: 'Red panda', where: 'Mistpine Ridge', icon: 'a_redpanda'},
   stag:     {name: 'White stag', where: 'the Moonlit Glade', icon: 'a_stag', soon: true},
 };

@@ -39,8 +39,8 @@ const MAIL = {
     gifts: {coins: 60}},
   owl: {from: 'Nora', icon: 'seed_moonbloom', after: () => rescued('owl'),
     text: 'Nora here. Felix says he saw an owl fly over the store last night, low and sure, heading for Everbloom Ranch. I knew it was yours.\n\n' +
-          'Keep what’s left of the salve: you’ll have other wings to mend. And here are some moonbloom seeds. They open at night, same as owls.',
-    ps: 'P.S. Three nights, and you never once fussed it. Hazel would have been proud. I am.',
+          'You wrapped that wing just right: you’ll have other wings to mend, I’m sure. Here are some moonbloom seeds. They open at night, same as owls.',
+    ps: 'P.S. You hooted back and never once fussed it. Hazel would have been proud. I am.',
     gifts: {seed_moonbloom: 2}},
   redpanda: {from: 'Ada', icon: 'apple', after: () => rescued('redpanda'),
     text: 'Ada here, Theo’s mum. He came home with pine needles in his hair, talking about a red panda that came all the way down off Mistpine with you. He hasn’t stopped since.\n\n' +
