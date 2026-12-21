@@ -34,6 +34,14 @@
 // longer wait. Five, and it plods out to her boot. It basks on the sand in the sunny
 // grove (or on the hearthstones by the fire); its gift is something warm it found
 // pottering about, and its help, it nibbles the weeds round the sunniest crops.
+//
+// The snow leopard cub (floor 47, the Frost Vaults): playing hide-and-seek among five
+// pillars of ice, all on its own. Its fat spotty tail gives it away: she taps the pillar
+// it flicks out from, and it peeks out, thrilled, and dashes off to hide again (and,
+// from the third, sneaks between pillars, with a puff of snow). Five, and it creeps out
+// and pounces on her boots. It sits by the frost pool, pouncing at snowflakes (or curls
+// up on the rug in the cabin); its gift is something it found, batting about in the
+// snow, and its help, the frost wisps' breath can't chill her any more.
 // Loaded after mineart.js; shares the page's globals.
 
 // ------------------------------------------------------------------ the art (tools/art/world/minefriends.py)
@@ -75,6 +83,12 @@ const MF = {
     wait: 'Basks on the warm hearthstones by the fire, waiting for a sunny grove of its own.',
     cabin: {x: 178, base: 101}, likes: 'Strawberries are its favourite, and it would do anything for a bite of pumpkin or a sunflower.',
     todo: () => 'Shut in a warm nook on floor 37. Ease the rocks aside one at a time, but only while its head is out, so it can see you’re helping.'},
+  snowleopard: {floor: 47, name: 'Snow leopard cub', icon: 'a_snowleopard', where: 'the mine, floor 47',
+    fav: ['skewer', 'stew', 'anyfish'], pet: 'It wraps its enormous tail round your wrist, and chews your sleeve, very gently.',
+    home: 'Sits by the frost pool, pouncing at snowflakes, and curls up in its tail at night.',
+    wait: 'Curls up on the rug upstairs in the cabin, waiting for a frost pool of its own.',
+    cabin: {x: 92, base: 152}, likes: 'A skewer is its favourite, and it would never say no to a bowl of stew, or a fish.',
+    todo: () => 'Playing hide-and-seek among the ice pillars on floor 47. Watch for its tail flicking out, and tap that pillar.'},
 };
 for (const [k, F] of Object.entries(MF)) {
   ANIMALS[k] = {name: F.name, where: F.where, icon: F.icon};
@@ -82,6 +96,7 @@ for (const [k, F] of Object.entries(MF)) {
 }
 VOICE.batpup = VOICE.mole = VOICE.axolotl = 'squeak';
 VOICE.tortoise = 'huff';
+VOICE.snowleopard = 'mrrp';
 const mfS = () => save.mf || (save.mf = {paid: {}});
 // what a bat pup likes on its blanket: anything sweet, cheapest first
 const BAT_SWEET = ['berries', 'apple', 'pear', 'strawberry', 'plum', 'peach', 'dewberry', 'honeymelon'];
@@ -1063,6 +1078,295 @@ function tortGame() {
   });
 }
 
+// ------------------------------------------------------------------ the snow leopard cub's den: floor 47
+// A hall in the Frost Vaults with five pillars of ice in it, three at the back and two
+// in front. A cub has been playing hide-and-seek among them all on its own, for a long
+// time. She crouches in front of the pillars; it hides, and now and then its fat spotty
+// tail flicks out from behind one. Tap that pillar while the tail's out, and she's found
+// it: it peeks out, thrilled, and dashes off to hide behind another. A tap on the right
+// pillar too soon only sends it scampering off somewhere else; a wrong one, only snow.
+// From the third find it sneaks about while it's hidden: a puff of snow at the pillar it
+// leaves, and one at the pillar it comes to. Five, and it has had enough of hiding: it
+// creeps out, wiggles, and pounces on her boots.
+const LEO = {stand: [136, 233]};
+const LEO_ICE = [0, 2, 1, 1, 0];                              // which pillar art: the back three, then the front two
+const LEO_HW = [8, 8, 12];                                    // how far the ice reaches either side of the middle, at the bottom
+const leoPillars = m => m.things.filter(t => t.id === 'icepillar');
+// what she says goes under her here: over her head are the pillars
+const leoSay = (text, secs) => bubble(text, witch.x, witch.y + 74, secs);
+function leoMgSay(text, secs = 2.2, now) { if (!now && G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; leoSay(text, secs); }
+// the pillar under a tap, if any
+function leoPillarAt(m, x, y) {
+  let best = null, bd = 99;
+  for (const P of leoPillars(m)) {
+    const d = Math.abs(x - P.x);
+    if (d < LEO_HW[P.v] + 6 && y > P.base - 46 && y < P.base + 6 && d < bd) { bd = d; best = P; }
+  }
+  return best;
+}
+const leoTailX = (P, side) => P.x + side * (LEO_HW[P.v] + 6);
+// the pillar, its little drift of snow, and its shadow
+function leoIce(items, P) {
+  items.push([P.base, () => { footShadow(P.x, P.base, LEO_HW[P.v] + 3, 2, 0, .2); feet('leo_ice_' + P.v, P.x, P.base + 1); }]);
+}
+// its tail, out from behind a pillar (the pillar hides its root): frames 0, 1, 2, 1
+function leoTail(items, P, side, t) {
+  const f = [0, 1, 2, 1][Math.floor(t * 7) % 4];
+  items.push([P.base - 1, () => feetFlip('leo_tail_' + f, leoTailX(P, side), P.base - 2, side < 0)]);
+}
+// the cub sat peeking out round a pillar, half behind it
+function leoPeek(items, P, side, look) {
+  const x = P.x + side * 13;
+  items.push([P.base - 1, () => { footShadow(x + side * 3, P.base - 1, 8, 1.6, 0, .2); feetFlip(look, x, P.base - 1, side < 0); }]);
+}
+// side on: running, crouched, leaping. It faces right as drawn
+function leoSide(items, look, x, y, left, lift = 0) {
+  items.push([y, () => { footShadow(x, y, lift ? 7 : 10, 1.6, 0, lift ? .14 : .2); feetFlip(look, x, y - lift, left); }]);
+}
+// a puff of snow where it slipped away, or a sprinkle off the top of a pillar
+function leoPuffs(items, puffs) {
+  for (const p of puffs) {
+    const age = G.t - p.t, life = p.sift ? 1.1 : .9, n = p.small ? 6 : 13, r = p.small ? 11 : 22;
+    if (age < 0 || age > life) continue;
+    items.push([p.y + 2, () => {
+      for (let k = 0; k < n; k++) {
+        const a = k * 2.4 + p.x, fall = p.sift, x = fall ? p.x + (k - 6) * 1.6 + Math.sin(age * 6 + k) * 1.5 : p.x + Math.cos(a) * age * r * (.6 + (k % 3) * .25),
+              y = fall ? p.y + age * (26 + (k % 4) * 6) + (k % 3) * 2 : p.y - 2 - age * 10 + Math.sin(a) * age * r * .35;
+        ctx.globalAlpha = Math.max(0, 1 - age / life) * .95;
+        ctx.fillStyle = k % 3 ? '#eef4fc' : '#b7c5e0';
+        const big = k % 3 === 1 && age < life * .6;
+        ctx.fillRect(q(x), q(y), big ? 2 : 1, big ? 2 : 1);
+      }
+      ctx.globalAlpha = 1;
+    }]);
+  }
+}
+// while she isn't playing yet: its tail flicks out from one pillar, then another
+function leoIdle(m, items, t) {
+  const Ps = leoPillars(m), k = Math.floor(t / 4.2), ph = t % 4.2;
+  if (!Ps.length || ph < 2.8) return;
+  const P = Ps[[1, 3, 0, 4, 2][k % 5] % Ps.length];
+  leoTail(items, P, k % 2 ? 1 : -1, t);
+}
+MN_DEN.snowleopard = {
+  floor: 47, title: 'a flick of a spotty tail',
+  plan: [
+    '################',
+    '################',
+    '######..R..#####',
+    '####.........###',
+    '###...........##',
+    '##.............#',
+    '#..............#',
+    '#...I...I...I..#',
+    '#..............#',
+    '#..............#',
+    '#.....I...I....#',
+    '#..............#',
+    '##.............#',
+    '#..............#',
+    '#..............#',
+    '##.............#',
+    '#...o..........#',
+    '##.........>...#',
+    '###..o......o.##',
+    '################',
+    '################',
+  ],
+  // a cold light in the hall, and in each pillar, so a tail shows against the ice
+  glows: [[136, 150, 70, .08, '170,210,255'], ...[[72, 113], [136, 113], [200, 113], [104, 161], [168, 161]].map(([x, y]) => [x, y, 30, .13, '190,222,255'])],
+  // the pillars: each a thing on its tile, drawn here
+  mark(ch, i, x, y, things) {
+    if (ch !== 'I') return;
+    things.push({id: 'icepillar', flat: 1, tiles: [i], x: x * MN_T + 8, base: y * MN_T + 15, hit: [24, 44], v: LEO_ICE[things.filter(t => t.id === 'icepillar').length] || 0});
+  },
+  hello(m) {
+    if (mgOn('snowleopard')) return;
+    mnFX('mrrp', {x: 136, y: 140, k: .45});
+    if (!save.met.includes('snowleopard')) setTimeoutGame(() => { if (!mgOn('snowleopard')) leoSay('Something flicked out from behind an ice pillar, and whisked back again. A tail? A very fat, very spotty tail?', 3.4); }, 1.4);
+  },
+  tap(m, x, y) {
+    if (!leoPillarAt(m, x, y)) return false;
+    if (rescued('snowleopard')) { bubble('Ice, all the way through. Nobody hiding behind it now.', witch.x, witch.y - 60, 2.2); return true; }
+    leoMeet();
+    return true;
+  },
+  items(m, items, t) {
+    if (!mfArt(Z)) return;
+    for (const P of leoPillars(m)) leoIce(items, P);
+    if (rescued('snowleopard')) return;
+    if (mgOn('snowleopard')) { MG.items(items, t); return; }
+    leoIdle(m, items, t);
+  },
+};
+// she taps a pillar: into the middle of the hall, and crouches down
+function leoMeet() {
+  if (mgOn('snowleopard')) return;
+  const first = !save.met.includes('snowleopard');
+  walkTo(LEO.stand[0], LEO.stand[1], () => {
+    witch.dir = 'up';
+    if (first) tracked('snowleopard', 'A snow leopard cub on floor 47 of the mine, playing hide-and-seek among the ice pillars all on its own.');
+    mnFX('mrrp', {x: 136, y: 140, k: .6});
+    leoSay(first ? 'A snow leopard cub! It ducks behind the ice the moment it sees her… then its tail pokes out the other side. It wants to play.'
+             : 'She crouches down in front of the pillars again. Ready or not…', first ? 4.2 : 2.2);
+    setTimeoutGame(() => leoGame(), first ? 3.4 : 1.4);
+  });
+}
+function leoGame() {
+  const RUN = 95, FOUND = 1.3, GRACE = .25;
+  [[pup, -36], [tag, 36]].forEach(([d, dx]) => {            // the pups sit by her and watch, out of the way of a pounce
+    if (!d || d.hidden) return;
+    const at = nearestFree(witch.x + dx, witch.y + 16);
+    if (at) { d.x = at[0]; d.y = at[1]; d.path = []; d.v = 0; d.dir = 'up'; }
+  });
+  const Ps = leoPillars(mm());
+  mgStart({k: 'snowleopard', need: 5, how: 'When its tail flicks out from behind a pillar, tap that pillar.',
+    a: {mode: 'hide', p: 1, side: 1, t0: G.t, dur: 1.6, sneak: 0},
+    last: {p: -1, until: 0}, puffs: [], done: 0, miss: 0, nag: 0,
+    // behind a pillar, for a little while; once it's grown bold, it may creep to another while it's out of sight
+    hide(p) {
+      const a = this.a;
+      Object.assign(a, {mode: 'hide', p, t0: G.t, dur: 1.4 + Math.random() * 1.2, sneak: this.n >= 2 && Math.random() < .55 ? .35 + Math.random() * .3 : 0});
+    },
+    // off to hide behind another: from where it is, round to one side of that pillar
+    dash(from, x, y) {
+      const a = this.a, others = Ps.map((_, i) => i).filter(i => i !== a.p && i !== this.lastP);
+      const p = others[Math.floor(Math.random() * others.length)], side = Math.random() < .5 ? -1 : 1, P = Ps[p];
+      this.lastP = a.p;
+      Object.assign(a, {mode: 'dash', p, side, x0: x, y0: y, x1: P.x + side * 19, y1: P.base + 2, t0: G.t});
+      a.T = Math.hypot(a.x1 - x, a.y1 - y) / RUN;
+      mnFX('skitter', {x, y, k: .8});
+    },
+    tap(x, y) {
+      if (this.done) return;
+      const a = this.a, m = mm();
+      let P = leoPillarAt(m, x, y);
+      if (!P && a.mode === 'flick' && Math.abs(x - leoTailX(Ps[a.p], a.side)) < 10 && y > Ps[a.p].base - 16 && y < Ps[a.p].base + 3) P = Ps[a.p];
+      if (!P) { leoMgSay('Watch the pillars: its tail gives it away.', 2); return; }
+      const i = Ps.indexOf(P);
+      if (a.mode === 'found' || a.mode === 'dash' || a.mode === 'slip') return;     // it's in plain sight, off to hide
+      faceToward(witch, P.x - witch.x, P.base - witch.y);
+      if (witch.dir === 'down') witch.dir = 'up';
+      if (i !== a.p) {                                              // only snow
+        this.miss++;
+        this.puffs.push({x: P.x, y: P.base - 34, t: G.t, sift: 1});
+        mnFX('flump', {x: P.x, y: P.base, k: .3});
+        leoMgSay(['Only snow behind that one.', 'Nobody there… just a little drift of snow.', 'Not that one. Somewhere, something sniggers.'][this.miss % 3], 2);
+        return;
+      }
+      const flick = a.mode === 'flick' || (this.last.p === i && G.t < this.last.until);
+      if (!flick) {                                                 // it heard her coming, and it's off
+        this.puffs.push({x: P.x, y: P.base - 2, t: G.t});
+        this.dash(i, P.x + (Math.random() < .5 ? -1 : 1) * 12, P.base);
+        leoMgSay('It heard her coming, and it’s off! Wait for its tail to give it away.', 2.6);
+        return;
+      }
+      // found it!
+      const side = a.mode === 'flick' ? a.side : this.last.side;
+      Object.assign(a, {mode: 'found', side, t0: G.t});
+      this.last.until = 0;
+      this.n++; mgHint();
+      heartsAt(P.x + side * 13, P.base - 26, 1);
+      mnFX('mrrp', {x: P.x, y: P.base, k: .8});
+      if (this.n >= this.need) { setTimeoutGame(() => this.finale(), .9); leoMgSay('Found you again! It squirms all over with glee.', 2.2, 1); return; }
+      leoMgSay(['Found you! It squeaks with delight, and dashes off to hide again.', 'Found it again! It’s getting sneaky now: watch for little puffs of snow.',
+                'Found you! It wiggles all over, thrilled to bits.', 'One more! It can hardly keep still.'][this.n - 1], 2.6, 1);
+    },
+    tick(dt) {
+      if (this.done) { this.finaleTick(dt); return; }
+      const a = this.a, age = G.t - a.t0, P = Ps[a.p];
+      if (!this.nag && this.n === 0 && !this.miss && G.t - this.t > 12) { this.nag = 1; leoMgSay('Look for a fat spotty tail, flicking out from the side of a pillar.', 3.2); }
+      if (a.mode === 'hide') {
+        if (a.sneak && age > a.dur * a.sneak) {                     // creeping to the next pillar along, out of sight
+          a.sneak = 0;
+          let b = -1, bd = 1e9;
+          Ps.forEach((Q, i) => { const d = Math.hypot(Q.x - P.x, Q.base - P.base); if (i !== a.p && d < bd) { bd = d; b = i; } });
+          if (Math.random() < .5) { const alt = Ps.map((_, i) => i).filter(i => i !== a.p && i !== b); b = alt[Math.floor(Math.random() * alt.length)]; }
+          this.puffs.push({x: P.x + (Math.random() < .5 ? -9 : 9), y: P.base - 1, t: G.t}, {x: Ps[b].x + (Math.random() < .5 ? -9 : 9), y: Ps[b].base - 1, t: G.t + .45});
+          mnFX('skitter', {x: P.x, y: P.base, k: .45});
+          a.p = b; a.t0 = G.t; a.dur = Math.max(1.2, a.dur * .7);
+        } else if (age > a.dur) {
+          Object.assign(a, {mode: 'flick', side: Math.random() < .5 ? -1 : 1, t0: G.t, dur: Math.max(1, 1.9 - this.n * .18)});
+          this.puffs.push({x: leoTailX(P, a.side) + a.side * 5, y: P.base - 2, t: G.t, small: 1});
+          mnFX('flick', {x: leoTailX(P, a.side), y: P.base, k: .7});
+        }
+      } else if (a.mode === 'flick' && age > a.dur) {               // in again: a moment's grace for a tap that was on its way
+        this.last = {p: a.p, side: a.side, until: G.t + GRACE};
+        this.hide(a.p);
+      } else if (a.mode === 'found' && age > FOUND) {
+        this.dash(a.p, P.x + a.side * 13, P.base - 1);
+      } else if (a.mode === 'dash' && age > a.T) {                // and round behind the pillar it goes
+        a.mode = 'slip'; a.t0 = G.t;
+      } else if (a.mode === 'slip' && age > .3) {
+        this.puffs.push({x: P.x + a.side * 9, y: P.base - 1, t: G.t, small: 1});
+        mnFX('flump', {x: P.x, y: P.base, k: .25});
+        this.hide(a.p);
+      }
+      if (this.puffs.length > 12) this.puffs = this.puffs.filter(p => G.t - p.t < .8);
+    },
+    // five: out it creeps, low to the snow, wiggles, and pounces
+    finale() {
+      if (this.done) return;
+      const P = Ps[this.a.p], x0 = P.x + this.a.side * 13, side = x0 < witch.x ? -1 : 1;
+      this.done = G.t;
+      this.a = {mode: 'out', x0, y0: P.base + 2, x1: witch.x + side * 42, y1: witch.y - 8, side, t0: G.t};
+      this.a.T = Math.hypot(this.a.x1 - x0, this.a.y1 - this.a.y0) / 60;
+      mnFX('skitter', {x: x0, y: P.base, k: .6});
+      leoSay('It has had enough of hiding. Out it creeps, low to the snow, its eyes on her boots…', 3.2);
+    },
+    finaleTick(dt) {
+      const a = this.a, age = G.t - a.t0;
+      if (a.mode === 'out' && age > a.T) { a.mode = 'wiggle'; a.t0 = G.t; witch.dir = 'down'; }
+      else if (a.mode === 'wiggle' && age > 1.4) { a.mode = 'leap'; a.t0 = G.t; mnFX('hop', {x: a.x1, y: a.y1, k: .6}); }
+      else if (a.mode === 'leap' && age > .42) {
+        a.mode = 'home'; a.t0 = G.t;
+        mnFX('flump', {x: witch.x, y: witch.y, k: .6});
+        mnFX('purr', {x: witch.x, y: witch.y, secs: 2.4});
+        heartsAt(witch.x + a.side * 8, witch.y - 22, 2);
+        this.puffs.push({x: witch.x + a.side * 8, y: witch.y + 3, t: G.t});
+        leoSay('Pounce! It lands right on her boots, and hangs on tight, purring. Found you.', 3);
+        setTimeoutGame(() => { mgEnd(); mfRescue('snowleopard'); }, 2.8);
+      }
+    },
+    items(items, t) {
+      const a = this.a;
+      leoPuffs(items, this.puffs);
+      if (this.done) {
+        const left = a.side > 0;                                    // it faces her
+        if (a.mode === 'out') {
+          const k = Math.min(1, (G.t - a.t0) / a.T);
+          leoSide(items, 'leo_run_' + Math.floor(t * 9) % 2, a.x0 + (a.x1 - a.x0) * k, a.y0 + (a.y1 - a.y0) * k, a.x1 < a.x0);
+        } else if (a.mode === 'wiggle') leoSide(items, 'leo_crouch_' + Math.floor(t * 8) % 2, a.x1, a.y1, left);
+        else if (a.mode === 'leap') {
+          const k = Math.min(1, (G.t - a.t0) / .42), x = a.x1 + (witch.x + a.side * 8 - a.x1) * k, y = a.y1 + (witch.y + 3 - a.y1) * k;
+          leoSide(items, 'leo_leap', x, y, left, Math.round(Math.sin(k * Math.PI) * 10));
+        } else {
+          // sat on her boots, its tail curled round her ankle
+          const x = witch.x + a.side * 8, y = witch.y + 3, look = G.t - a.t0 < 2 ? 'leo_joy' : (t % 3) < .15 ? 'leo_closed' : 'leo_open';
+          items.push([y, () => { footShadow(x, y, 9, 1.8, 0, .22); feetFlip(look, x, y, a.side > 0); }]);
+        }
+        return;
+      }
+      const P = Ps[a.p];
+      if (a.mode === 'flick') leoTail(items, P, a.side, G.t - a.t0);
+      else if (a.mode === 'found') leoPeek(items, P, a.side, G.t - a.t0 < FOUND - .35 ? 'leo_joy' : 'leo_open');
+      else if (a.mode === 'dash') {
+        const k = Math.min(1, (G.t - a.t0) / a.T);
+        leoSide(items, 'leo_run_' + Math.floor(t * 10) % 2, a.x0 + (a.x1 - a.x0) * k, a.y0 + (a.y1 - a.y0) * k, a.x1 < a.x0);
+      } else if (a.mode === 'slip') {                              // round the back of it, the pillar in front
+        const k = Math.min(1, (G.t - a.t0) / .3), x = P.x + a.side * (19 - 15 * k);
+        items.push([P.base - 1, () => { feetFlip('leo_run_' + Math.floor(t * 10) % 2, x, P.base + 2 - Math.round(5 * k), a.side > 0); }]);
+      }
+    },
+  });
+}
+// its tail, flicked out from behind the ice: a soft "fft" of fur over snow, twice
+FX.flick = (o = {}) => {
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.hiss({kind: 'pink', t, type: 'bandpass', f: 520, f2: 880, q: 1.4, a: .02, d: .09, peak: .028 * k, pan, send: .1});
+  SND.hiss({kind: 'pink', t: t + .13, type: 'bandpass', f: 780, f2: 540, q: 1.4, a: .02, d: .08, peak: .02 * k, pan, send: .1});
+};
+
 // ------------------------------------------------------------------ a friend found: the card
 const MFC = {card: null};
 function mfRescue(k) {
@@ -1134,12 +1438,14 @@ mineSniff = function () {
   if (m && m.den === 'mole' && !rescued('mole')) { pawSay('Pika follows the ridge round the ring with her nose to the ground, round and round, until she’s dizzy.', 3.2); return true; }
   if (m && m.den === 'tortoise' && !rescued('tortoise')) { pawSay('Pika puts her nose to the gap in the rocks and sniffs. Something in there sniffs back, very small.', 3.2); return true; }
   if (m && m.den === 'axolotl' && !rescued('axolotl')) { pawSay('Pika sniffs all along the edge of the pool, very carefully, and gets the tip of her nose wet. She is not impressed.', 3.2); return true; }
+  if (m && m.den === 'snowleopard' && !rescued('snowleopard')) { pawSay('Pika sniffs her way from pillar to pillar, and sneezes at the snow. Behind one of them, something sneezes back.', 3.2); mnFX('sneeze', {x: pup.x, y: pup.y}); return true; }
   return _mineSniffMF();
 };
 // and in the mole's soft earth, at last, Yuuki has somewhere to dig
 const _mineDigMF = mineDig;
 mineDig = function () {
   const m = mm();
+  if (m && m.den === 'snowleopard') { pawSay(rescued('snowleopard') ? 'Yuuki digs a snow hole between the pillars, and sits in it, extremely pleased.' : 'Yuuki digs in the snow by the pillars and flings it everywhere. A spotty tail pokes out to see what all the fuss is about.', 3.2); mnFX('dig', {x: pup.x, y: pup.y}); return true; }
   if (m && m.den === 'tortoise') { pawSay(rescued('tortoise') ? 'Yuuki digs in the warm grit where the nook was, and lies down in the hole. It’s lovely and warm.' : 'Yuuki tries to dig the rocks out for it, and sends a pebble rattling. Somebody pops its head in. Gently, Yuuki.', 3.2); mnFX('dig', {x: pup.x, y: pup.y}); return true; }
   if (m && m.den === 'axolotl') { pawSay('Yuuki dips one paw in the pool, thinks better of it, and digs a little hole in the grit instead.', 3); mnFX('dig', {x: pup.x, y: pup.y}); return true; }
   if (m && m.den === 'mole') { pawSay(rescued('mole') ? 'Yuuki digs a very proud hole in the soft earth. Nobody’s home.' : 'Yuuki digs in the soft earth and turns up a worm. She is enormously proud of it.', 3); mnFX('dig', {x: pup.x, y: pup.y}); return true; }
@@ -1151,6 +1457,7 @@ function mfDraw(k, s, items, t, cabin) {
   if (k === 'mole') { moleDraw(s, items, t, cabin); return; }
   if (k === 'axolotl') { axoDraw(s, items, t, cabin); return; }
   if (k === 'tortoise') { tortDraw(s, items, t, cabin); return; }
+  if (k === 'snowleopard') { leoDraw(s, items, t, cabin); return; }
   if (k !== 'batpup') return;
   const blink = (t % 3.7) < .15, near = Math.hypot(witch.x - s.x, witch.y - s.base) < 46;
   if (!cabin && night()) {                                       // out and about: loops round the grotto
@@ -1213,14 +1520,35 @@ function tortDraw(s, items, t, cabin) {
   TORTH.x = x = Math.round(x);
   items.push([s.base, () => { footShadow(x, s.base, walk ? 11 : 9, 1.8, 0, .22); feetFlip(look, x, s.base, flip); }]);
 }
+// the snow leopard cub: sat by the frost pool, watching the snow; every so often its eyes
+// go wide, its bottom wiggles, and it pounces on a snowflake, sits a while where it
+// landed, and trots back. At night, curled up in its tail. On the rug in the cabin it
+// dozes, curled up, and sits up when she comes close.
+const LEOH = {x: 0};
+function leoDraw(s, items, t, cabin) {
+  const near = Math.hypot(witch.x - LEOH.x, witch.y - s.base) < 42, blink = (t % 3.5) < .15;
+  let x = s.x, lift = 0, look = 'leo_curl', flip = false;
+  if (!night() && !(cabin && !near)) {
+    const ph = cabin ? 0 : (t + s.x * .11) % 18, d = s.flip ? -1 : 1, J = 10;    // a short one, toward the pool
+    look = near && (t % 4.6) > 3.6 ? 'leo_joy' : blink ? 'leo_closed' : 'leo_open';
+    if (ph >= 10 && ph < 11.3) { look = 'leo_crouch_' + Math.floor(t * 8) % 2; flip = d < 0; }
+    else if (ph >= 11.3 && ph < 11.72) { const k = (ph - 11.3) / .42; x = s.x + d * J * k; lift = Math.round(Math.sin(k * Math.PI) * 8); look = 'leo_leap'; flip = d < 0; }
+    else if (ph >= 11.72 && ph < 14) { x = s.x + d * J; if (ph < 12.6) look = 'leo_joy'; }
+    else if (ph >= 14 && ph < 15.1) { x = s.x + d * J * (1 - (ph - 14) / 1.1); look = 'leo_run_' + Math.floor(t * 9) % 2; flip = d > 0; }
+  }
+  LEOH.x = x = Math.round(x);
+  items.push([s.base, () => { footShadow(x, s.base, lift ? 7 : 9, 1.7, 0, lift ? .14 : .2); feetFlip(look, x, s.base - lift, flip); }]);
+}
 // where she stands to see to it: the habitat's own spot, but beside the axolotl, which
 // is only a face at the waterline and would be hidden behind her (and the tortoise,
 // which is small, and wherever it's pottered off to)
-const mfStand = (k, s) => k === 'axolotl' ? [s.x + (s.flip ? -24 : 24), s.stand[1]] : k === 'tortoise' ? [TORTH.x + (s.flip ? -22 : 22), s.base + 6] : s.stand;
+const mfStand = (k, s) => k === 'axolotl' ? [s.x + (s.flip ? -24 : 24), s.stand[1]] : k === 'tortoise' ? [TORTH.x + (s.flip ? -22 : 22), s.base + 6]
+  : k === 'snowleopard' ? [LEOH.x + (s.flip ? 22 : -22), s.base + 6] : s.stand;
 // where to tap it: its body, hanging, or wherever it's flying
 function mfHit(k, s, x, y, cabin) {
   if (k === 'mole') return Math.abs(x - s.x) < 12 && y > s.base - 18 && y < s.base + 4;
   if (k === 'tortoise') return Math.abs(x - TORTH.x) < 13 && y > s.base - 18 && y < s.base + 4;
+  if (k === 'snowleopard') return Math.abs(x - LEOH.x) < 13 && y > s.base - 22 && y < s.base + 4;
   if (k === 'axolotl') return cabin ? Math.abs(x - AXH.x) < 9 && Math.abs(y - AXH.y + 2) < 7 : Math.abs(x - s.x) < 14 && y > s.base - 13 && y < s.base + 5;
   if (!cabin && night()) return Math.hypot(x - s.x, y - (s.base - 4)) < 34;
   return Math.abs(x - s.x) < 10 && y > s.base - 24 && y < s.base + 3;
@@ -1289,7 +1617,7 @@ cabinTap = function (x, y) {
   if (G.zone === 'cabin' && save) for (const k of mineFriends()) {
     const s = mfHere(k);
     if (!s || !mfHit(k, s, x, y, true)) continue;
-    const [sx, sy] = k === 'tortoise' ? nearestFree(s.x - 20, s.base + 7) : nearestFree(s.x + 6, s.base + 12);   // the little tortoise: beside it, not over it
+    const [sx, sy] = k === 'tortoise' || k === 'snowleopard' ? nearestFree(s.x - 20, s.base + 7) : nearestFree(s.x + 6, s.base + 12);   // the little ones: beside them, not over them
     walkTo(sx, sy, () => { faceToward(witch, s.x - witch.x, s.base - 10 - witch.y); if (witch.dir === 'down') witch.dir = 'up'; setTimeoutGame(() => openCare(k), .2); });
     return true;
   }
@@ -1315,26 +1643,30 @@ friendsHtml = function () {
 // mostly); then the pond is livelier, and rarer fish bite there more often.
 // The tortoise: something warm it found pottering about (sunflower seeds, mostly, or a
 // bead of amber); then it nibbles the weeds round the sunniest crops, which grow faster.
+// The snow leopard cub: something it found batting about in the snow (snowdrops, mostly,
+// or a lump of moonsteel); then the frost wisps' breath can't chill her any more.
 const BAT_SEEDS = ['strawberry', 'dewberry', 'honeymelon'], MOLE_ROOTS = ['radish', 'carrot'], TORT_SUN = ['sunflower', 'lavender', 'pumpkin'];
 const MF_PERKS = {
   batpup: {gift: 'Seeds, from its midnight feasts', help: 'Visits the garden at night: your fruit grows a little faster'},
   mole: {gift: 'Whatever it pushes up out of a fresh molehill', help: 'Tunnels under the garden: radishes and carrots grow a little faster'},
   axolotl: {gift: 'Something pretty it brought up from the bottom of the pond', help: 'Keeps the pond lively: rarer fish bite at home more often'},
   tortoise: {gift: 'Something warm it found, pottering about', help: 'Nibbles the weeds in the garden: sunflowers, lavender and pumpkins grow a little faster'},
+  snowleopard: {gift: 'Something it found, batting about in the snow', help: 'Keeps you cosy: the frost wisps’ breath can’t chill you any more'},
 };
-const MF_GIFT_DX = {batpup: [17, 7], mole: [16, 4], axolotl: [-14, 4], tortoise: [-22, -6]};       // the axolotl's and the tortoise's on the far side from her
+const MF_GIFT_DX = {batpup: [17, 7], mole: [16, 4], axolotl: [-14, 4], tortoise: [-22, -6], snowleopard: [6, 3]};       // the axolotl's and the tortoise's on the far side from her; the cub's at its paws
 for (const k in MF_PERKS) {
   Object.defineProperty(PERKS, k, {enumerable: true, get: () => save && rescued(k) && mfSlot(k) ? MF_PERKS[k] : undefined});
   Object.defineProperty(GIFT_AT, k, {enumerable: true, get: () => { const s = save && mfSlot(k); return s ? [s.stand[0] + MF_GIFT_DX[k][0] * (s.flip ? -1 : 1), s.stand[1] + MF_GIFT_DX[k][1]] : [-99, -99]; }});
 }
 BAT_SEEDS.forEach(c => giftImg('seed_' + c));
-['m_geode', 'm_copper', 'm_iron', 'm_quartz', 'm_amethyst', 'm_shellfossil', 'seed_sunflower', 'm_amber', 'm_fireopal'].forEach(giftImg);
+['m_geode', 'm_copper', 'm_iron', 'm_quartz', 'm_amethyst', 'm_shellfossil', 'seed_sunflower', 'm_amber', 'm_fireopal', 'snowdrop', 'm_moonsteel', 'm_frostpearl'].forEach(giftImg);
 const _giftForMF = giftFor;
 giftFor = function (k) {
   if (k === 'batpup') return {['seed_' + BAT_SEEDS[hashStr(dayKey() + ':batpup') % BAT_SEEDS.length]]: 2};
   if (k === 'mole') { const h = hashStr(dayKey() + ':mole') % 6; return h < 3 ? {geode: 1} : h < 5 ? {copper: 3} : {iron: 2}; }
   if (k === 'axolotl') { const h = hashStr(dayKey() + ':axolotl') % 6; return h < 3 ? {quartz: 2} : h < 5 ? {amethyst: 1} : {shellfossil: 1}; }
   if (k === 'tortoise') { const h = hashStr(dayKey() + ':tortoise') % 6; return h < 3 ? {seed_sunflower: 2} : h < 5 ? {amber: 1} : {fireopal: 1}; }
+  if (k === 'snowleopard') { const h = hashStr(dayKey() + ':snowleopard') % 6; return h < 3 ? {snowdrop: 2} : h < 5 ? {moonsteel: 1} : {frostpearl: 1}; }
   return _giftForMF(k);
 };
 const _giftLineMF = giftLine;
@@ -1344,6 +1676,8 @@ giftLine = function (k, g) {
     : g.amethyst ? 'An amethyst, left on the bank by the pond, still wet. Where did it find that?' : 'A spiral shell turned to stone, left on the bank by the pond. A present from the bottom.';
   if (k === 'tortoise') return g.seed_sunflower ? 'Two sunflower seeds, set down on the warm sand by the grove. It must have saved them for you.'
     : g.amber ? 'A bead of amber, warm from the sun, left on the sand by the grove. Where does it find these?' : 'A fire opal, glowing like a coal on the warm sand by the grove. It looks very pleased with itself.';
+  if (k === 'snowleopard') return g.snowdrop ? 'Two snowdrops, dropped in the snow by the frost pool. It must have carried them all the way down from the ridge.'
+    : g.moonsteel ? 'A lump of moonsteel ore, batted about the snow by the frost pool until it shines.' : 'A frost pearl, half buried in the snow by the frost pool. Somebody has been playing with it all night.';
   if (k === 'mole') return g.geode ? 'A geode, pushed up out of a fresh molehill. It rattles!' : `${g.copper ? 'Three lumps of copper ore' : 'Two lumps of iron ore'}, pushed up out of a fresh molehill. Somebody’s been tunnelling deep.`;
   return _giftLineMF(k, g);
 };
@@ -1358,6 +1692,9 @@ drawGift = function (k, t) {
   } else if (k === 'tortoise') {                       // in a little scuff in the warm sand
     ctx.fillStyle = 'rgba(176,132,70,.5)'; ctx.fillRect(Math.round(x) - 6, Math.round(y) - 1, 12, 2); ctx.fillRect(Math.round(x) - 4, Math.round(y) - 2, 8, 1);
     if (g.seed_sunflower) { giftIcon(s, x - 3, y); giftIcon(s, x + 4, y + 1); } else giftIcon(s, x, y - 1);
+  } else if (k === 'snowleopard') {                    // in a little scuff in the snow, where it was batted about
+    ctx.fillStyle = 'rgba(120,150,200,.45)'; ctx.fillRect(Math.round(x) - 6, Math.round(y) - 1, 12, 2); ctx.fillRect(Math.round(x) - 4, Math.round(y) - 2, 8, 1);
+    if (g.snowdrop) { giftIcon(s, x - 3, y); giftIcon(s, x + 4, y + 1); } else giftIcon(s, x, y - 1);
   } else if (k === 'mole') {                           // on a little heap of fresh earth
     ctx.fillStyle = '#6e5040'; ctx.fillRect(Math.round(x) - 6, Math.round(y) - 1, 12, 2); ctx.fillStyle = '#8e6a50'; ctx.fillRect(Math.round(x) - 4, Math.round(y) - 2, 8, 1);
     giftIcon(s, x, y - 1);
@@ -1370,7 +1707,8 @@ perkLine = (k, n) => n === 3 && MF_PERKS[k] && PERKS[k]
   ? (giftsOf(), {batpup: ' Now it helps out: it visits the garden at night, so your fruit grows a little faster.',
                  mole: ' Now it helps out: it tunnels under the garden, so your radishes and carrots grow a little faster.',
                  axolotl: ' Now it helps out: it keeps the pond lively, so rarer fish bite at home more often.',
-                 tortoise: ' Now it helps out: it potters round the garden nibbling the weeds, so your sunflowers, lavender and pumpkins grow a little faster.'}[k])
+                 tortoise: ' Now it helps out: it potters round the garden nibbling the weeds, so your sunflowers, lavender and pumpkins grow a little faster.',
+                 snowleopard: ' Now it helps out: it keeps you cosy, so the frost wisps’ breath can’t chill you any more.'}[k])
   : _perkLineMF(k, n);
 const _growBoostMF = growBoost;
 growBoost = crop => _growBoostMF(crop) * (save && save.rescued ? (BAT_SEEDS.includes(crop) && save.rescued.includes('batpup') && helps('batpup') ? 1.15 : 1) * (MOLE_ROOTS.includes(crop) && save.rescued.includes('mole') && helps('mole') ? 1.2 : 1)
@@ -1383,4 +1721,13 @@ pickFish = function (water) {
   let r = rand() * list.reduce((a, id) => a + wt(id), 0);
   for (const id of list) if ((r -= wt(id)) < 0) return id;
   return list[0];
+};
+// the cub's help: a frost wisp's breath can't chill her any more
+const _glChillMF = glChill;
+glChill = function (c) {
+  if (!(save && rescued('snowleopard') && mfSlot('snowleopard') && helps('snowleopard'))) return _glChillMF(c);
+  if (GL.faint || !mm()) return;
+  mnFX('thaw', {x: witch.x, y: witch.y});
+  const S = mineS();
+  if (!S.leoWarm) { S.leoWarm = 1; persist(); bubble('Brrr… no, not cold at all. Cosy as a snow leopard’s tail round my toes.', witch.x, witch.y - 60, 3.2); }
 };

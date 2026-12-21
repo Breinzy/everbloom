@@ -15,6 +15,11 @@ journal, and whatever poses its rescue needs.
     the tortoise         floor 37, stuck in a warm nook behind rocks: sitting, its
                          head out under the rim; tucked into its shell (and peeking
                          out from the dark); side on, plodding
+    the snow leopard     floor 47, playing hide-and-seek among ice pillars: sitting,
+                         its fat ringed tail curled up beside it; only its tail, out
+                         from behind something (flicking); side on, bounding,
+                         crouched for a pounce (wiggling), leaping; curled up asleep
+                         in its tail; the den's ice pillars
 
 Drawn to sit with the fox kit and the newcomers: black outline, big head, small
 body, 1x2 eyes, moods from critters.moods (open, teary, joy, closed).
@@ -895,6 +900,260 @@ def tort_extra():
     return out
 
 
+# ------------------------------------------------------------------ the snow leopard cub
+# A snow leopard cub: pale smoky fur, little round ears dark round the rim, small
+# black spots on its brow and rosettes on its back, a white chin and tummy, big
+# paws, and a tail nearly as long and fat as the rest of it, ringed all the way to
+# its dark tip. Keys: k outline, F fur, G its shade, W white, S spots and rings,
+# I inside its ears, n nose, p blush, e eyes
+LEO_PAL = {'k': K, 'F': (234, 230, 224), 'G': (184, 184, 196), 'W': (253, 252, 248), 'S': (64, 62, 76),
+           'I': (214, 206, 206), 'n': (230, 138, 156), 'p': (250, 186, 198), 'e': K,
+           'x': (255, 255, 255), 't': (150, 206, 240)}
+
+
+def leo_tail_part(g, pts, r, r_end=None, ring=3.1, band=1.1, tip=1.0):
+    """Its tail, as a fat tube along the points, thinning to r_end: pale, with a dark
+    ring every so often, and dark at the very tip."""
+    seg = []
+    for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+        n = max(1, int(math.hypot(x1 - x0, y1 - y0) / .25))
+        seg += [(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n) for i in range(n)]
+    seg.append(pts[-1])
+    L = [0.0]
+    for a, b in zip(seg, seg[1:]):
+        L.append(L[-1] + math.hypot(b[0] - a[0], b[1] - a[1]))
+    tot = L[-1]
+    rad = [r if r_end is None else r + (r_end - r) * d / tot for d in L]
+
+    def near(x, y):
+        return min(((x - px) ** 2 + (y - py) ** 2 - rad[k] ** 2, k) for k, (px, py) in enumerate(seg))
+
+    def col(x, y):
+        d = L[near(x + .5, y + .5)[1]]
+        if d > tot - tip:
+            return 'S'
+        return 'S' if d > 1.5 and d % ring < band else 'F'
+    g.part(lambda x, y: near(x, y)[0] <= 0, col)
+
+
+def leo_rosette(g, x, y):
+    for dx, dy in ((0, 0), (1, -1), (2, 0)):
+        g.put(x + dx, y + dy, 'S')
+
+
+def leo_head(g, cx, top):
+    """Face on: ears low and wide, a broad face with fluffy cheeks, a white muzzle, a
+    pink nose; spots on its brow and cheeks, but none crowding its eyes."""
+    for s in (-1, 1):
+        g.part(ell(cx + s * 6.8, top + 3.6, 2.1, 2.0), 'S')
+        g.part(ell(cx + s * 6.7, top + 3.9, 1.0, 1.0), 'I', None)
+    hy = top + 8.3
+    face = lambda x, y: ell(cx, hy, 8.4, 5.9)(x, y) or both(ell(cx - 7.3, hy + 2.5, 2.5, 1.9, .55), cx)(x, y)
+    g.part(face, lambda x, y: 'G' if y + .5 > hy + 3.6 and abs(x + .5 - cx) > 6 else 'F')
+    g.part(ell(cx, hy + 2.6, 3.3, 2.0), 'W', None)
+    c = int(cx)
+    for x, y in ((c - 1, hy + 1), (c, hy + 1), (c + 1, hy + 1), (c, hy + 2)):
+        g.put(x, int(y), 'n')
+    g.put(c - 1, int(hy + 3), 'k')
+    g.put(c + 1, int(hy + 3), 'k')
+    for s in (-1, 1):
+        g.put(int(cx + s * 6), int(hy + 2), 'p')
+    for x, y in ((c - 3, 4), (c - 1, 3), (c + 1, 4), (c + 3, 3), (c - 5, 5), (c + 5, 5), (c - 7, 8), (c + 7, 8), (c - 6, 10), (c + 6, 10)):
+        g.put(x, top + y, 'S')
+    return [(c - 4, int(hy - 1)), (c + 4, int(hy - 1))]
+
+
+def leo(mood='open'):
+    """Sitting, face on, its tail out round to the right and curling up."""
+    g = Grid(25, 21)
+    cx = 10.5
+    leo_tail_part(g, [(15.0, 18.0), (19.6, 18.3), (22.2, 16.2), (22.2, 12.8), (20.4, 11.2)], 2.6, 2.1, ring=3.2, band=1.0, tip=1.8)
+    g.part(ell(cx, 15.4, 6.4, 4.6), lambda x, y: 'G' if (x < 6 or x > 14) and y > 15 else 'F')
+    g.part(ell(cx, 14.6, 2.3, 3.2), 'W', None)
+    for s in (-1, 1):
+        g.part(ell(cx + s * 2.6, 18.9, 2.2, 1.5), 'W')
+    leo_rosette(g, 4, 15)
+    leo_rosette(g, 14, 15)
+    eyes = leo_head(g, cx, 0)
+    return C.moods(g.rows(), eyes, mood, wet='x', fur='F')
+
+
+LEO_FACE = {'open': [(0, 0), (0, 1)], 'teary': [(0, 0), (0, 1)], 'joy': [(0, 0), (-1, 1), (1, 1)], 'closed': [(0, 1), (-1, 1)]}
+LEO_EAR = [".kk.", "kSSk", "kSIk"]
+
+
+def leo_cub(g, bx, by, brx, bry, hx, hy, mood, tilt=0.0, spots=()):
+    """Side on, facing right: body and head in one, the head big and round, high on
+    the front of the body, with a white muzzle, fluff at the cheek and an ear on top."""
+    body, head = ell(bx, by, brx, bry, tilt), ell(hx, hy, 5.4, 4.9)
+    muz, cheek = ell(hx + 4.2, hy + 1.6, 2.2, 1.8), ell(hx - 3.4, hy + 3.2, 2.3, 1.7, -.3)
+
+    def fur(x, y):
+        X, Y = x + .5, y + .5
+        if muz(X, Y) and Y > hy + 1.6:
+            return 'W'
+        if head(X, Y) or muz(X, Y) or cheek(X, Y):
+            return 'F'
+        if Y > by + bry * .35:
+            return 'G' if X < bx - brx * .45 else 'W'
+        return 'F'
+    g.part(lambda x, y: body(x, y) or head(x, y) or muz(x, y) or cheek(x, y), fur)
+    stamp(g, LEO_EAR, int(hx - 3.4), int(hy - 6.4))
+    ex, ey = int(hx + 1.8), int(hy - 1.2)
+    for dx, dy in LEO_FACE[mood]:
+        g.put(ex + dx, ey + dy, 'e')
+    ny = int(hy + .9)                                       # a pink nose, on the tip of the profile
+    nx = max(x for x in range(g.w) if g.g[ny][x] == 'k')
+    g.put(nx, ny, 'n')
+    g.put(nx - 1, ny, 'n')
+    g.put(int(hx + 5.0), int(hy + 3.2), 'k')
+    g.put(int(hx + .4), int(hy + 1.6), 'p')
+    for x, y in ((-2, -3), (-4, -1), (-1, -4), (-3, 1), (0, -2)):
+        g.put(int(hx + x), int(hy + y), 'S')
+    for x, y in spots:
+        g.put(x, y, 'S')
+
+
+LEO_LEG, LEO_LEG_FAR = ["kFFk", "kFFk", "kWWk", ".kk."], ["kGGk", "kGGk", "kGGk", ".kk."]
+LEO_FWD, LEO_FWD_FAR = ["kFFk..", ".kFFk.", "..kWWk", "...kk."], ["kGGk..", ".kGGk.", "..kGGk", "...kk."]
+LEO_BACK, LEO_BACK_FAR = ["..kFFk", ".kFFk.", "kWWk..", ".kk..."], ["..kGGk", ".kGGk.", "kGGk..", ".kk..."]
+LEO_PAWS, LEO_PAWS_FAR = [".kkkkk.", "kFFFWWk", ".kkkkk."], [".kkkkk.", "kGGGGGk", ".kkkkk."]
+LEO_HAUNCH, LEO_HAUNCH_FAR = ["kFFk", "kWWk", ".kk."], ["kGGk", "kGGk", ".kk."]
+
+
+def leo_side(pose='run0', mood='open'):
+    """Side on, facing right: bounding along (run0 gathered, run1 stretched out), crouched
+    low with its rump up for a pounce (crouch0, and crouch1 with a wiggle), and leaping."""
+    g = Grid(29, 16)
+    T = lambda pts: leo_tail_part(g, pts, 2.5 if pose.startswith('run') else 2.4, 2.1 if pose.startswith('run') else 2.0)
+    if pose == 'run0':
+        T([(8.6, 9.2), (4.4, 8.4), (2.4, 6.2), (2.8, 3.6)])
+        stamp(g, LEO_LEG_FAR, 8, 11)
+        stamp(g, LEO_LEG_FAR, 15, 11)
+        leo_cub(g, 12.6, 9.6, 6.0, 3.4, 21.0, 6.6, mood, spots=[(10, 8), (11, 7), (12, 8), (14, 9), (15, 8), (16, 9), (8, 10)])
+        stamp(g, LEO_LEG, 10, 11)
+        stamp(g, LEO_LEG, 17, 11)
+    elif pose == 'run1':
+        T([(8.0, 8.4), (4.0, 7.2), (2.2, 5.0), (2.8, 2.4)])
+        stamp(g, LEO_BACK_FAR, 5, 10)
+        stamp(g, LEO_FWD_FAR, 19, 10)
+        leo_cub(g, 12.8, 8.8, 6.6, 3.2, 21.4, 5.8, mood, spots=[(9, 7), (10, 6), (11, 7), (13, 8), (14, 7), (15, 8), (7, 9)])
+        stamp(g, LEO_BACK, 7, 11)
+        stamp(g, LEO_FWD, 21, 11)
+    elif pose in ('crouch0', 'crouch1'):
+        w = 1 if pose == 'crouch1' else 0
+        T([(7.6 + w, 8.0), (4.0 + w, 11.6), (1.8, 12.4), (2.0, 10.2 - w * 1.6)])
+        stamp(g, LEO_HAUNCH_FAR, 7 + w, 12)
+        stamp(g, LEO_PAWS_FAR, 18, 12)
+        leo_cub(g, 12.4 + w * .5, 9.4, 6.0, 3.3, 21.6, 10.8, mood, tilt=-.45, spots=[(9 + w, 7), (10 + w, 6), (11 + w, 7), (13, 8), (14, 7), (15, 8)])
+        stamp(g, LEO_HAUNCH, 9 + w, 12)
+        stamp(g, LEO_PAWS, 20, 12)
+    elif pose == 'leap':
+        T([(7.4, 7.0), (3.8, 6.8), (1.8, 8.2), (1.6, 10.4)])
+        stamp(g, LEO_BACK_FAR, 3, 8)
+        stamp(g, LEO_FWD_FAR, 20, 8)
+        leo_cub(g, 12.6, 7.6, 7.0, 3.0, 21.6, 5.4, mood, tilt=-.12, spots=[(8, 6), (9, 5), (10, 6), (12, 7), (13, 6), (14, 7), (16, 6)])
+        stamp(g, LEO_BACK, 5, 9)
+        stamp(g, LEO_FWD, 22, 9)
+    return g.rows()
+
+
+def leo_tail_rows(f):
+    """Only its tail, coming out from behind something on its left: lying along the
+    ground with the tip up (0), the tip flicked up and over (1), and down again (2)."""
+    g = Grid(15, 12)
+    pts = {0: [(0, 8.8), (4.8, 8.9), (8.8, 8.3), (11.4, 6.4), (11.8, 3.8)],
+           1: [(0, 8.8), (4.8, 8.7), (8.4, 7.4), (10.2, 4.6), (8.8, 2.2)],
+           2: [(0, 8.8), (4.8, 8.9), (9.2, 8.7), (12.0, 8.0), (12.4, 5.8)]}[f]
+    leo_tail_part(g, pts, 2.5, 2.1)
+    return g.rows()
+
+
+def leo_curl():
+    """Asleep, curled up, its nose tucked down and its tail wrapped round its front."""
+    g = Grid(25, 14)
+    body, head = ell(13.6, 8.4, 9.4, 4.6), ell(7.0, 8.4, 5.2, 4.4)
+    g.part(lambda x, y: body(x, y) or head(x, y), lambda x, y: 'F' if head(x + .5, y + .5) else ('G' if y > 9 else 'F'))
+    stamp(g, LEO_EAR, 2, 2)
+    stamp(g, LEO_EAR, 8, 2)
+    for x, y in ((3, 8), (4, 8), (8, 8), (9, 8)):
+        g.put(x, y, 'e')
+    g.put(6, 9, 'n')
+    g.put(2, 9, 'p')
+    g.put(10, 9, 'p')
+    for x, y in ((5, 5), (7, 4), (9, 5), (6, 6), (13, 5), (14, 4), (15, 5), (18, 6), (19, 5), (20, 6), (16, 7), (21, 9)):
+        g.put(x, y, 'S')
+    leo_tail_part(g, [(21.6, 10.0), (20.0, 12.0), (14, 12.2), (8, 12.2), (3.6, 11.8), (1.6, 10.4)], 1.8, 1.6, tip=.8)
+    return g.rows()
+
+
+# The den's ice pillars: spires of frosted ice standing up off the floor, the Frost
+# Vaults' blues, lit down the left; one of them split into two points. Snow drifts
+# round each foot.
+ICE_PAL = {'k': (24, 38, 70), 'f': (46, 90, 140), 'd': (69, 128, 180), 'c': (119, 174, 214), 'b': (180, 220, 240),
+           'a': (239, 251, 255), 'w': (238, 244, 252), 'v': (214, 225, 242), 'u': (183, 197, 224), 'q': (151, 167, 200)}
+
+
+def ice_pillar(h=42, w=19, seed=0, twin=False):
+    import random
+    rnd = random.Random(seed)
+    W = w + 6
+    g = Grid(W, h)
+    cx = W / 2
+    wob = [rnd.choice((-.35, 0, 0, .35)) for _ in range(h // 3 + 2)]
+
+    def hw(y, top):
+        t = max(0.0, (y + .5 - top) / (h - 4 - top))
+        base = .7 + (w / 2 - .7) * min(1.0, t) ** .72
+        return base * (1 - .14 * math.exp(-((t - .55) / .2) ** 2)) + (wob[int(y) // 3] if t > .12 else 0)
+    tips = [(cx, 0)] if not twin else [(cx - 3.0, 0), (cx + 3.6, 8)]
+    inside = lambda x, y: y < h - 2 and any(y >= t and abs(x - c) <= hw(y, t) for c, t in tips)
+    lanes = [rnd.randint(0, 2) for _ in range(W)]
+
+    def col(x, y):
+        c0, t0 = min((p for p in tips if y + .5 >= p[1]), key=lambda p: abs(x + .5 - p[0]))
+        half = max(.8, hw(y, t0))
+        u = (x + .5 - (c0 - half)) / (2 * half)
+        s = 3 if u < .3 else 2 if u < .55 else 1 if u < .85 else 0
+        if lanes[x] == 0 and 0 < s < 4:
+            s -= 1                                          # long grooves down it
+        elif lanes[x] == 1 and u < .6:
+            s = min(4, s + 1)                               # and long streaks of light
+        if y < t0 + 4 and s < 4:
+            s += 1                                          # its tip catches the light
+        if u < .45 and rnd.random() < .05:
+            s = 4
+        return 'fdcba'[s]
+    g.part(inside, col)
+    # snow drifted round its foot, deeper on one side
+    lumps = [ell(cx - 4.4, h - 4.4, 4.8, 3.2), ell(cx + 4.8, h - 3.4, 4.6, 2.4), ell(cx, h - 2.4, w / 2 + 2.6, 1.8)]
+    if seed % 2:
+        lumps[:2] = [ell(cx + 4.4, h - 4.4, 4.8, 3.2), ell(cx - 4.8, h - 3.4, 4.6, 2.4)]
+    g.part(lambda x, y: any(f(x, y) for f in lumps), lambda x, y: 'w' if y < h - 4 else 'v' if y < h - 2 else 'u', 'q')
+    for x in range(W):                                      # a glint or two on the drift
+        if g.g[h - 4][x] == 'w' and rnd.random() < .12:
+            g.g[h - 4][x] = 'a'
+    return g.rows()
+
+
+def leo_extra():
+    out = {}
+    # side on, every pose on the same ground: the bottom row of the sprite
+    side = lambda pose, mood='open': render(leo_side(pose, mood)[:15], LEO_PAL)
+    for p in ('run0', 'run1'):
+        out[f'leo_{p[:3]}_{p[3]}'] = side(p)
+    out['leo_run_joy'] = side('run0', 'joy')
+    for p in ('crouch0', 'crouch1'):
+        out[f'leo_crouch_{p[-1]}'] = side(p)
+    out['leo_leap'] = side('leap', 'joy')
+    for f in (0, 1, 2):
+        out[f'leo_tail_{f}'] = render(leo_tail_rows(f)[:11], LEO_PAL)
+    out['leo_curl'] = render(leo_curl(), LEO_PAL)
+    for i, (h, w, sd, tw) in enumerate(((42, 19, 1, False), (36, 17, 2, False), (44, 21, 3, True))):
+        out[f'leo_ice_{i}'] = render(ice_pillar(h, w, sd, tw)[:h - 1], ICE_PAL)
+    return out
+
+
 def slot_sprite(name):
     """What stands in a habitat's art for where a mine friend lives: lifted out
     by the map export, so only its size and foot matter. The ones not drawn yet
@@ -907,6 +1166,8 @@ def slot_sprite(name):
         return render(axo_float('open'), AXO_PAL)
     if name == 'tortoise':
         return render(tort('closed'), TORT_PAL)
+    if name == 'snowleopard':
+        return render(leo('closed'), LEO_PAL)
     return Image.new('RGBA', {'mole': (15, 13), 'axolotl': (19, 11), 'tortoise': (17, 12), 'snowleopard': (17, 18)}[name], (0, 0, 0, 0))
 
 
@@ -940,18 +1201,22 @@ def sprites():
     for m in MOODS:
         out[f'tort_{m}'] = render(tort(m), TORT_PAL)
     out.update(tort_extra())
+    for m in MOODS:
+        out[f'leo_{m}'] = render(leo(m), LEO_PAL)
+    out.update(leo_extra())
     from world import items
     out['mf_blanket'] = items.blanket()
     return out
 
 
 # its face for the journal, the care card and the picker, at 3x like the newcomers'
-FRIENDS = ['batpup', 'mole', 'axolotl', 'tortoise']
+FRIENDS = ['batpup', 'mole', 'axolotl', 'tortoise', 'snowleopard']
 
 
 def icons():
     return {'a_batpup': render(bat('open'), BAT_PAL), 'a_mole': render(mole('open'), MOLE_PAL),
-            'a_axolotl': render(axo('open'), AXO_PAL), 'a_tortoise': render(tort('open'), TORT_PAL)}
+            'a_axolotl': render(axo('open'), AXO_PAL), 'a_tortoise': render(tort('open'), TORT_PAL),
+            'a_snowleopard': render(leo('open'), LEO_PAL)}
 
 
 def save_icons(root):
