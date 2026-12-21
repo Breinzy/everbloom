@@ -36,6 +36,7 @@ First line — "Tap both ends of the same rope."
 - Each removed strand reveals an ear, then a paw, then the full hop. After a wrong pairing, tug the other rope to show the crossing and highlight more of the selected one. Keep the correct selection.
 - Pika follows one strand all the way to its far knot. The player gets the satisfying final pull.
 - The bunny occasionally gets into a loose gift ribbon and hops out by itself.
+- **Harder (later request):** four ropes on taller, wider-set posts (four knots a side), and an order to it: where two ropes cross, the one on top has to come off first. Pairing a rope that's still pinned makes it lift and catch at the crossing while the rope over it gives a shake; the pair stays found. Here the top rope first, then the middle two in either order, then the last. First line — "Tap both ends of a rope. The one on top comes off first." Pika sniffs out a rope that's free to come off.
 
 ### 2. Owl · Your own call
 
@@ -45,6 +46,7 @@ First line — "Echo the dots from left to right."
 - The player echoes the call in order, at any pace. On an incorrect note, the owl tilts its head and the next matching cluster glows. Leave correct notes in place.
 - The owl hops closer and allows the wing wrap. Now switch roles. "Your turn. Teach me a song." Any three notes work, including repeats. The owl sings them back in its own lower voice and flies a loop.
 - Store the three note IDs. Play them once when she walks past the nest box on a later night. If muted, show the same dotted pattern above the owl. Let her replay it from the care screen.
+- **A memory game (later request), 1–2 minutes:** the owl sings and each mushroom lights with its note; the song shows over its head as stacks of one, two or three dots only while it sings, then she sings it back from memory. Four rounds, the same song growing: three notes, four (then it hops over for the wing wrap, a breather), five, six. A wrong note: it cocks its head and sings it all again, and her right notes stay. "Hear it again" beside "Ask Pika"; Pika noses each next note for the rest of the round. Then her own three-note song, as before. Saved: its whole song, rounds sung back, the wrap, her notes so far.
 
 ### 3. Red panda · Give it a quiet way down
 
@@ -152,8 +154,8 @@ Report which encounters you completed, what changed, which tests you actually ra
 Kept up to date as each encounter lands, so an interrupted session can pick up from the first unchecked item.
 
 - [x] Shared: camera close-up (zoomTo), drags beside taps (mgPointer), the dog help button and second-mistake offer (mgMiss), saved steps (save.rx), card after the ending (rescue(k, later)), pups given parts (dogGo)
-- [x] 1. Bunny · Follow the thread (rescues.js, art in tools/art/world/rescues.py; played through at 390×844 in emulated Chromium: normal path, two misses, help, tracing, reloads midway and in the ending, double taps, old and fresh saves, ranch ribbon)
-- [x] 2. Owl · Your own call (owl.js; singing mushrooms in tools/art/world/rescues.py, head tilt in owl.py; played through at 390×844 in emulated Chromium, day and night: normal path, two misses, help, replaying the call, reloads mid-echo, mid-wrap, mid-song and in the ending, double taps, old (hoot-back) and fresh saves, her song at the nest box on a later night and from the care card; sound checked for errors and level only, not by ear)
+- [x] 1. Bunny · Follow the thread (rescues.js, art in tools/art/world/rescues.py; played through at 390×844 in emulated Chromium: normal path, two misses, help, tracing, reloads midway and in the ending, double taps, old and fresh saves, ranch ribbon). Made harder: four ropes, top one first (same tests again, plus a snag and a save from the three-rope layout)
+- [x] 2. Owl · Your own call (owl.js; singing mushrooms in tools/art/world/rescues.py, head tilt in owl.py; played through at 390×844 in emulated Chromium, day and night: normal path, two misses, help, replaying the call, reloads mid-echo, mid-wrap, mid-song and in the ending, double taps, old (hoot-back) and fresh saves, her song at the nest box on a later night and from the care card; sound checked for errors and level only, not by ear). Made a memory game: four growing rounds and the wrap between (played through with two slips, help, Hear it again; reloads after a round, mid-wrap, after it, mid-teach and in the ending; double taps; hoot-back, echoed and half-echoed older saves; about 67 s for a quick player)
 - [ ] 3. Red panda · Give it a quiet way down
 - [ ] 4. Otter · The log jam
 - [ ] 5. Fox kit · Let it choose you

@@ -42,10 +42,14 @@ function mgHint() {
   if (!MG) return;
   const pips = MG.pips === false ? '' : `<span class="pips">${Array.from({length: MG.need}, (_, i) => `<i class="${i < MG.n ? 'on' : ''}"></i>`).join('')}</span>`;
   const help = MG.help ? `<button id="mg-help" class="${MG.offered ? 'nudge' : ''}"><img src="icons/paw.png" alt="" width="18" height="18">Ask ${PUP_NAME(MG.helper || 'blonde')}</button>` : '';
+  // a game can offer to show its puzzle again ({label, fn}): beside the dog, if there's one
+  const again = MG.again ? `<button id="mg-again">${MG.again.label}</button>` : '';
   // shown even with tips off (asks.js): it's how the game is played, not a tip
-  $('#hintbar').innerHTML = `${MG.how}${pips}${help}`;
+  $('#hintbar').innerHTML = `${MG.how}${pips}${again ? `<div class="mg-btns">${again}${help}</div>` : help}`;
   const b = $('#mg-help');
   if (b) b.addEventListener('click', mgHelp);
+  const a = $('#mg-again');
+  if (a) a.addEventListener('click', () => { if (MG && MG.again) MG.again.fn(); });
   G.hintUntil = Infinity;
   show('#hintbar', true);
 }
