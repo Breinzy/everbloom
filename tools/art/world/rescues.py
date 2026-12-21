@@ -6,8 +6,9 @@ The bunny, caught in the old berry cage's ties (Clover Meadow):
   bunny_ear[_l|_r]     one rope gone: one ear springs up, eyes open
   bunny_paw[_l|_r]     two gone: both ears up, a front paw out
   berry_posts          the old cage's two leaning posts and the heap of net at the
-                       foot, with the hanging net gone (it's the three ties now,
-                       drawn by the game so they can light up and fall away)
+                       foot, with the hanging net gone (it's the four ties now,
+                       drawn by the game so they can light up and fall away);
+                       the posts stand taller than the net's, for a fourth knot
   tie_knot, tie_lit    a twist of twine round a post, and lit up
   bunny_ribbon[_w]     at the ranch: a loose gift ribbon round her (and wriggling)
   ribbon_loose         the ribbon left on the grass once she's hopped out
@@ -117,16 +118,23 @@ def bunny_paw(look=""):
 
 
 # ------------------------------------------------------------------ the cage's posts, without the net
+POSTS_UP = 13          # the posts stand this much taller than the net's, for a fourth knot
+POSTS_OUT = 10         # and this much further out each side, so four ties have room
+
+
 def berry_posts():
     """meadow.berry_net() without the sagging net: the two leaning posts and the
-    heap at the foot, in the same place, so it can stand in for it."""
-    w, h = 56, 34
+    heap at the foot, in the same place, so it can stand in for it. The posts are
+    taller (POSTS_UP) and further apart (POSTS_OUT), so the sprite is drawn that
+    much higher and further left (rescues.js)."""
+    o = POSTS_OUT
+    w, h = 56 + 2 * o, 34 + POSTS_UP
     s = Sprite(w, h)
-    lpost, rpost = (6, 6), (49, 9)
+    lpost, rpost = (6, 4), (49 + 2 * o, 6)
     gy = h - 2
-    for x in range(26, 50):
+    for x in range(26 + o, 50 + o):
         for y in range(gy - 5, gy + 1):
-            d = ((x - 38) / 12) ** 2 + ((y - gy) / 5) ** 2
+            d = ((x - 38 - o) / 12) ** 2 + ((y - gy) / 5) ** 2
             if d <= 1 and ((x + y) % 3 == 0 or (x - y) % 3 == 0):
                 s.put(x, y, NET_C[0] if y < gy - 3 else NET_C[1])
     for (px, py), lean in ((lpost, 1), (rpost, -1)):

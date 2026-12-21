@@ -103,7 +103,7 @@ const RESCUE_MEET = {
 };
 // how to help a friend she's met (there's nothing to fetch first)
 const RESCUE_HOW = {
-  bunny: 'Tap the bunny in Clover Meadow. Tap a knot, then the knot at the other end of the same rope.',
+  bunny: 'Tap the bunny in Clover Meadow. Tap a knot, then the knot at the other end of the same rope. The rope on top has to come off first.',
   hedgehog: 'It’s by the leaf pile in Clover Meadow. Tap it, then tap each time the glow settles round it.',
   redpanda: 'Tap the old pine on Mistpine Ridge, then hush the pups so it can climb down.',
 };

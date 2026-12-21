@@ -212,7 +212,7 @@ const RESCUE_LINE = {};           // a friend's own line while it's being won ro
 const HOME_LINE = {goat: "Home in Nora's paddock."};   // where a friend lives, if not at the ranch (the stag's, stag.js)
 // what to do for a friend she's met: go to it, and help
 const HOW_LINE = {
-  bunny: 'Caught in the old berry cage’s ropes in Clover Meadow. Follow each rope from knot to knot!',
+  bunny: 'Caught in the old berry cage’s ropes in Clover Meadow. Follow each rope from knot to knot, top rope first!',
   hedgehog: 'Curled up cold by the leaf pile in Clover Meadow. Go and warm it up!',
   fawn: 'Hide-and-seek in the Misty Reeds. Watch for its ears!',
   goat: 'Stuck on the rocks on Mistpine Ridge. Go and help her down!',

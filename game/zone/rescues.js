@@ -63,11 +63,14 @@ packTick = function (dt) { if (tag.on && tag.mg && !G.intro) { runTick(dt); dogT
 // ================================================================== the bunny: follow the thread
 // Each tie: the knot it starts from on the left post, the one it ends at on the
 // right, and its curve's two pulls (from the bunny's feet). Drawn in this order,
-// so where two cross, the later one lies over the earlier with a dark edge.
+// so where two cross, the later one lies over the earlier with a dark edge, and
+// a tie can't come away while one that lies over it is still tied: top ones
+// first. Here: z first, then x and y in either order, then w.
 const TIE_WAYS = [
-  {id: 'b', l: 1, r: 2, c: [[-14, -3], [6, 3]]},       // round her middle
-  {id: 'c', l: 2, r: 0, c: [[-8, 10], [22, 8]]},       // under her feet and up her far side
-  {id: 'a', l: 0, r: 1, c: [[-12, -13], [8, -11]]},    // over her head, pinning her ears
+  {id: 'w', l: 1, r: 3, c: [[-20, 1], [10, 1]]},       // round her middle and down to the far post's foot
+  {id: 'x', l: 3, r: 1, c: [[-12, 11], [12, 11]]},     // under her feet and up her far side
+  {id: 'y', l: 2, r: 0, c: [[-14, -21], [8, -28]]},    // up over her head to the far post's top
+  {id: 'z', l: 0, r: 2, c: [[-12, -30], [10, -21]]},   // down over her head: crossed with y above her ears
 ];
 const TIE_SORT = 6.5;              // drawn just in front of her (and the flowers at her feet)
 function ties() {
@@ -75,7 +78,7 @@ function ties() {
   if (!b || !b.knots || !Array.isArray(b.knots[0][0])) return null;
   if (b._ties) return b._ties;
   const [bx, by] = b.at;
-  return (b._ties = TIE_WAYS.map(w => {
+  b._ties = TIE_WAYS.map(w => {
     const p0 = b.knots[0][w.l], p3 = b.knots[1][w.r], c1 = [bx + w.c[0][0], by + w.c[0][1]], c2 = [bx + w.c[1][0], by + w.c[1][1]];
     const pts = [];
     for (let i = 0; i <= 240; i++) {
@@ -86,10 +89,24 @@ function ties() {
       if (!last || last[0] !== px || last[1] !== py) pts.push([px, py]);
     }
     return {id: w.id, ends: [p0, p3], pts};
-  }));
+  });
+  // where each lies under another: the later tie's line meets (or touches) its own
+  const T_ = b._ties;
+  T_.forEach((T, i) => {
+    T.under = {};
+    const near = new Set(T.pts.map(([x, y]) => x + ',' + y));
+    for (const U of T_.slice(i + 1)) {
+      const hit = U.pts.filter(([x, y]) => [-1, 0, 1].some(dx => [-1, 0, 1].some(dy => near.has((x + dx) + ',' + (y + dy)))));
+      if (hit.length) T.under[U.id] = hit[hit.length >> 1];
+    }
+  });
+  return T_;
 }
 const tieById = id => (ties() || []).find(T => T.id === id);
-const tiesGone = () => (save && save.rx && save.rx.bunny && save.rx.bunny.gone) || [];
+// the ties she's undone, from this layout (an old save's three are a fresh start)
+const tiesGone = () => ((save && save.rx && save.rx.bunny && save.rx.bunny.gone) || []).filter(id => TIE_WAYS.some(w => w.id === id));
+// what still lies over a tie and holds it down
+const tieOver = T => { const gone = tiesGone(); return Object.keys(T.under).filter(id => !gone.includes(id)).map(tieById); };
 // every knot still tied: {T, end: 0 left / 1 right, x, y}
 function knots() {
   const out = [], gone = tiesGone();
@@ -112,13 +129,14 @@ const TWINE_TUG = {out: '#5a3828', base: '#e8cfa0', dark: '#c4a070', hi: '#fff6e
 // one tie. lit: how far along it's lit (0..1) from end `from`; drop: 0..1 as it falls
 // away; tug: 0..1 as it gives a shake
 function drawTie(T, o = {}) {
-  const n = T.pts.length, lit = o.lit || 0, drop = o.drop || 0, tug = o.tug || 0;
+  const n = T.pts.length, lit = o.lit || 0, drop = o.drop || 0, tug = o.tug || 0, lift = o.lift || 0;
   const litTo = Math.round(lit * (n - 1));
   const at = i => {
     const s = i / (n - 1), [x, y] = T.pts[i];
     let dx = 0, dy = 0;
     if (drop) dy += Math.round(drop * drop * 12 * Math.sin(Math.PI * s) + drop * 4);
     if (tug) dy += Math.round(Math.sin(G.t * 38 + s * 9) * 1.4 * tug * Math.sin(Math.PI * s));
+    if (lift) dy -= Math.round(lift * 2 * Math.sin(Math.PI * s));
     return [x + dx, y + dy];
   };
   const isLit = i => lit > 0 && (o.from ? i >= n - 1 - litTo : i <= litTo);
@@ -138,7 +156,7 @@ function drawTie(T, o = {}) {
 function drawKnot(x, y, lit) { sprite(lit ? 'tie_lit' : 'tie_knot', Math.round(x - 3.5), Math.round(y - 2)); }
 // her look: pinned and teary, then an ear up, then a paw out; and where she's looking
 function bunnyLook(st) {
-  const n = tiesGone().length, base = n === 0 ? 'bunny_pinned' : n === 1 ? 'bunny_ear' : 'bunny_paw';
+  const n = tiesGone().length, base = n < 2 ? 'bunny_pinned' : n === 2 ? 'bunny_ear' : 'bunny_paw';
   let look = '';
   if (st && st.help && st.help.dog) look = st.help.dog.x < R('bunny').at[0] ? '_l' : '_r';
   else if (st && st.sel) look = st.sel.end === 0 ? '_r' : '_l';          // following the light along her tie
@@ -149,11 +167,11 @@ function bunnyLook(st) {
 function threadItems(items, t) {
   const b = R('bunny');
   if (!b || !rxArt() || !ties()) return false;
-  if (!Z._posts) { for (const p of props) if (p.sprite === 'berry_net') p.sprite = 'berry_posts'; Z._posts = true; }
+  if (!Z._posts) { for (const p of props) if (p.sprite === 'berry_net') { p.sprite = 'berry_posts'; p.x -= 10; p.y -= 13; } Z._posts = true; }
   const st = W_.bunny, [x, y] = b.at;
   if (st && st.ending) { threadEndingItems(items, st, t); return true; }
   if (rescued('bunny')) return true;
-  const n = tiesGone().length, shake = st && st.tug && G.t - st.tug.t < .5;
+  const n = tiesGone().length, shake = st && ((st.tug && G.t - st.tug.t < .5) || (st.snag && G.t - st.snag.t < .5));
   const shiver = shake ? Math.round(Math.sin(t * 40)) : n === 0 && Math.floor(t * 5) % 7 === 0 ? 1 : 0;
   items.push([y, () => feet(bunnyLook(st), x + shiver, y)]);
   items.push([y + TIE_SORT, () => {
@@ -162,7 +180,8 @@ function threadItems(items, t) {
       const f = st && st.fall[T.id];
       if (gone.includes(T.id)) { if (f !== undefined && G.t - f < .8) drawTie(T, {drop: (G.t - f) / .8}); continue; }
       const sel = st && st.sel && st.sel.T === T, tug = st && st.tug && st.tug.T === T ? Math.max(0, 1 - (G.t - st.tug.t) / .6) : 0;
-      drawTie(T, {lit: sel ? st.litShow : 0, from: sel ? st.sel.end : 0, tug});
+      const snag = st && st.snag && st.snag.T === T && G.t - st.snag.t < .7 ? Math.sin(Math.PI * (G.t - st.snag.t) / .7) : 0;
+      drawTie(T, {lit: sel ? st.litShow : 0, from: sel ? st.sel.end : 0, tug, lift: snag});
     }
     for (const k of knots()) {
       const sel = st && st.sel && st.sel.T === k.T && st.sel.end === k.end;
@@ -174,6 +193,7 @@ function threadItems(items, t) {
 }
 function threadFx(t) {
   const st = W_.bunny;
+  if (st && st.snag && G.t - st.snag.t < 1.2) { const [x, y] = st.snag.at; drawSparkle(x + .5, y + .5, t * 2, false); }
   if (!st || !st.help || st.help.at !== 'far') return;
   const [x, y] = st.help.T.ends[st.help.end];
   drawSparkle(x + 4, y - 4, t * 1.2, true);
@@ -183,18 +203,18 @@ function threadFx(t) {
 function threadGame() {
   if (!rxArt() || !ties()) { setTimeoutGame(() => { if (!MG && Z.id === 'meadow' && !rescued('bunny')) threadGame(); }, .3); return; }
   const b = R('bunny'), st = BN();
-  Object.assign(st, {sel: null, tug: null, help: null, litShow: 0});
+  Object.assign(st, {sel: null, tug: null, snag: null, help: null, litShow: 0});
   const pika = dogKey('blonde'), yuuki = dogKey('grey');
-  mgStart({k: 'bunny', how: 'Tap both ends of the same rope.', pips: false, zoom: 2, focus: [b.at[0] + 8, b.at[1] - 2],
+  mgStart({k: 'bunny', how: 'Tap both ends of a rope. The one on top comes off first.', pips: false, zoom: 2, focus: [b.at[0] + 8, b.at[1] - 10],
     helper: pika ? 'blonde' : 'grey', help: threadHelp, offer: threadOffer,
     tap: threadTap, drag: threadDrag, drop: threadDrop, fx: threadFx,
     tick(dt) { st.litShow += ((st.sel ? st.lit[st.sel.T.id] || 0 : 0) - st.litShow) * Math.min(1, dt * 7); },
-    abort() { const s = W_.bunny; if (s) { s.sel = null; s.help = null; if (s.ending) { s.ending = null; rescueCard(); } } },
+    abort() { const s = W_.bunny; if (s) { s.sel = null; s.help = null; s.snag = null; if (s.ending) { s.ending = null; rescueCard(); } } },
   });
   // the pups sit back out of the way, below her, to watch
   dogGo(yuuki, [b.at[0] - 14, b.at[1] + 29], {pose: 'down_idle'});
   dogGo(pika, [b.at[0] + 20, b.at[1] + 33], {pose: 'down_poise'});
-  say('Shh, it’s all right. Let’s see which rope goes where…', 2.6);
+  say(tiesGone().length ? 'Shh, I’m back. Which rope’s on top now?' : 'Shh, it’s all right. Which rope’s on top?', 2.6);
 }
 function threadSelect(k) {
   const st = BN();
@@ -214,8 +234,22 @@ function threadTap(x, y) {
     return;
   }
   if (!st.sel || k.end === st.sel.end) { threadSelect(k); return; }     // a first knot, or another on the same post: that one, then
-  if (k.T === st.sel.T) { threadFree(k.T); return; }
+  if (k.T === st.sel.T) { if (tieOver(k.T).length) threadSnag(k.T); else threadFree(k.T); return; }
   threadWrong(k);
+}
+// the right two knots, but another tie lies over this one: it lifts and catches
+// where they cross, and the one on top gives a shake. It stays found: pick it
+// again later and it lights all the way along
+function threadSnag(T) {
+  const st = BN(), top = tieOver(T).pop();
+  st.snag = {T, at: T.under[top.id], t: G.t};
+  st.tug = {T: top, t: G.t + .15};
+  st.lit[T.id] = .96; st.sel = null; st.litShow = 0;
+  rxSound('rustle', {k: .9}); setTimeoutGame(() => rxSound('tick', {k: .5}), .2);
+  const n = mgMiss();
+  if (n === 1 || !st.snagged) mgSay('That’s the right pair, but it’s caught under another rope. Free the one on top first!', 3.4);
+  else if (n > 2) mgSay('Look where they cross: the one on top has to come off first.', 2.8);
+  st.snagged = true;
 }
 // the wrong knot on the far post: its own tie tugs, so she can see where the two
 // cross, and a little more of hers lights up (still hers, still chosen)
@@ -257,13 +291,13 @@ function threadFree(T) {
   rxKeep('bunny', {gone});                                        // kept the moment it's done
   st.fall[T.id] = G.t; st.sel = null; st.tug = null; st.litShow = 0;
   for (const [x, y] of T.ends) fx.puffs.push({x, y, t: G.t, c: '#f2d8a2'});
-  rxSound('snip'); rxSound('chime', {note: [84, 88, 91][gone.length - 1]});
+  rxSound('snip'); rxSound('chime', {note: [84, 86, 88, 91][gone.length - 1]});
   if (st.help && st.help.T === T) threadHelpDone();
   const [bx, by] = R('bunny').at;
-  if (gone.length >= 3) { threadEnd(); return; }
+  if (gone.length >= ties().length) { threadEnd(); return; }
   heartsAt(bx, by - 20, 1);
   st.peek = G.t + 1.4;
-  mgSay(gone.length === 1 ? 'There goes one! Look at that ear!' : 'And another! A paw’s free…', 2.2);
+  mgSay(['There goes one! Which one’s on top now?', 'An ear’s up! Look at her!', 'A paw’s free! Just one more…'][gone.length - 1], 2.2);
 }
 
 // ------------------------------------------------------------------ Pika sniffs one out
@@ -274,9 +308,9 @@ const THREAD_DOG_SPOT = [[-29, 19], [32, 9]];          // just outside each post
 function threadHelp() {
   const st = BN(), d = dogKey(MG.helper);
   if (st.ending || !d || st.help) return;                         // already on it
-  const left = knots();
-  if (!left.length) return;
-  const T = st.sel ? st.sel.T : left[0].T, from = st.sel ? st.sel.end : 0, [bx, by] = R('bunny').at;
+  const free = ties().filter(T => !tiesGone().includes(T.id) && !tieOver(T).length);
+  if (!free.length) return;
+  const mine = st.sel && free.includes(st.sel.T), T = mine ? st.sel.T : free[free.length - 1], from = mine ? st.sel.end : 0, [bx, by] = R('bunny').at;
   st.help = {T, end: from, at: 'near', dog: d};
   threadSelect({T, end: from});
   mgSay(`Go on, ${PUP_NAME(d.key)}. Which way does it go?`, 2.2);
