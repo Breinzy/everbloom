@@ -1,0 +1,172 @@
+# EverBloom — Animal Rescue Minigame Overhaul
+
+Repository: https://github.com/Breinzy/everbloom
+
+Work in the existing game. Inspect the active branch and any local changes before editing. The design was based on commit `4ed04b8`, which included the one-visit rescues and five mine animals. Check what has changed since then. Keep newer work, verify which features are already complete and avoid repeating them. If a previous attempt stopped midway, resume from the first incomplete task.
+
+## Goal
+
+I'm making EverBloom for my girlfriend as a Christmas gift. She enjoys games like Rummy and Bus Party Fever on her phone. Precise timing and repeated mechanical failures can get frustrating for her. Give her moments of discovery, meaningful choices and chances to solve problems at her own pace. Make each rescue feel like a miniature story she can remember when she sees that animal again.
+
+Once she finds an animal, she can rescue it on that visit. Supply all props within the scene. Never require inventory items, crafting, a certain time of day, waiting overnight, a separate quest or a return trip. Keep the mine optional for the main story, animal families and ranch progression.
+
+## Design rules
+
+- Aim for 15–45 seconds for a typical first attempt. More involved puzzles can take 60–90 seconds. These are design targets. There is no countdown.
+- Give each encounter a distinct action. Avoid consecutive puzzles that simply ask the player to wait and tap a moving target.
+- Each successful action visibly changes the scene. Each mistaken action teaches the player something useful. Keep every completed step.
+- Let each animal communicate through its gaze, ears, posture, expression and movements. Keep instructions short and contextual.
+- Give each rescue a memorable ending and a later behavior that recalls it. Preserve who the animal belongs to and where it lives.
+- Make every puzzle playable one-handed on a portrait iPhone with the sound muted. Support taps even when dragging, tracing or holding is available. Keep hit areas separated and aim for at least 44 CSS pixels per target.
+- Yuuki is the stockier grey-and-white Shih Tzu. She is playful, enthusiastic, affectionate and good at digging and physical tasks. Pika is the slimmer blonde-and-white Shih Tzu. She is composed, observant and good at sniffing out clues.
+- After the first mistake, show a useful reaction in the environment. After the second, offer a dog's help. Let the player request help at any time. Gradually reveal the solution while leaving the final action to the player. Give the same rewards with or without help.
+
+## Implementation order
+
+Build and test one complete encounter at a time. Unless I specify a smaller scope, work through the phases in order. Prioritize a polished first phase for Christmas. Preserve working interactions where the brief only calls for a refinement.
+
+## Phase 1 — Bunny, owl, red panda and otter
+
+### 1. Bunny · Follow the thread
+
+First line — "Tap both ends of the same rope."
+
+- Frame the bunny between two banks of three knots. Use broad curves and a dark edge where one rope passes over another. Leave the face visible. For a first layout, connect upper left to middle right, middle left to lower right, and lower left to upper right. Allow tracing with a finger as an alternative to tapping pairs.
+- Tap a knot to light its first short length. Tap the opposite end of that same strand to release it. Any strand can go first. Tapping another knot on the same side changes the selection.
+- Each removed strand reveals an ear, then a paw, then the full hop. After a wrong pairing, tug the other rope to show the crossing and highlight more of the selected one. Keep the correct selection.
+- Pika follows one strand all the way to its far knot. The player gets the satisfying final pull.
+- The bunny occasionally gets into a loose gift ribbon and hops out by itself.
+
+### 2. Owl · Your own call
+
+First line — "Echo the dots from left to right."
+
+- Three mushroom clusters produce low, middle and high notes. Give each one a persistent mark of one, two or three dots. The owl's first call appears as three visible groups of dots. For the first call use low, high, middle (one dot, three dots, two dots). Use red, blue and pink mushroom clusters for the low, middle and high notes. Let the player replay the call. Sound is optional.
+- The player echoes the call in order, at any pace. On an incorrect note, the owl tilts its head and the next matching cluster glows. Leave correct notes in place.
+- The owl hops closer and allows the wing wrap. Now switch roles. "Your turn. Teach me a song." Any three notes work, including repeats. The owl sings them back in its own lower voice and flies a loop.
+- Store the three note IDs. Play them once when she walks past the nest box on a later night. If muted, show the same dotted pattern above the owl. Let her replay it from the care screen.
+
+### 3. Red panda · Give it a quiet way down
+
+The panda looks down the trunk. Yuuki crouches, ready to play. Pika has settled directly on the soft landing spot. A twitch of the panda's ears draws attention to each problem.
+
+- Tap Yuuki, then roll her pink ball away from the tree. Tap Pika, then pat a patch of moss beside the player to invite her over. The two jobs work in either order.
+- Each dog that settles lets the panda descend one branch. Solved actions stay solved. If the player taps a dog again it wags or blinks.
+- Hold out the blanket with one tap. The panda clambers down, steps neatly past it and curls up beside Pika. The player's two dogs made the rescue possible.
+- Occasionally find the panda and Pika sleeping back to back.
+
+### 4. Otter · The log jam
+
+First line — "Slide the logs so he can reach the fish."
+
+- The otter starts on the left, with minnows on the right. Two long vertical logs block the lane. One short horizontal log blocks each long log. Mark movement directions subtly. Tapping a loose log slides it one space in the current. Either side can be cleared first.
+- Tapping a blocked piece makes it knock against the obstruction, which bobs visibly. Pika can point to a loose piece. Every legal move opens space, and there is no dead end.
+- The otter swims forward whenever it can. On reaching the minnows it dives, then comes back with a shell and puts it in her hand. Keep the existing pond loop at home. An occasional shell on the bank recalls the rescue.
+
+## Phase 2 — Remaining valley rescues and finale
+
+### 5. Fox kit · Let it choose you
+
+Keep the three clues, scent trail and log discovery. Count a valid tap immediately and leave the fox visible after two misses. Change what happens across the three approaches.
+
+- Tap anywhere on the log. The kit snatches the crumb and ducks inside. You see a tiny nose poke back out.
+- It looks from the folded blanket to Yuuki. Tap either. Yuuki lies down to show it the spot is safe, or the player unfolds the blanket and the kit tests it with one paw. Both work.
+- The kit walks over on its own and touches her boot. A tap on the kit gives it a scratch. No further timing test.
+- Remember one choice. The fox occasionally naps beside Yuuki or drags a corner of the pink blanket into its basket.
+
+### 6. Hedgehog · A pocket of warmth
+
+It is shivering beneath thin leaves. The player builds a nest in place. A broad leaf covers the cold ground, two smaller leaves fold around the sides, and a soft tuft plugs a draft. Let the player choose which side to tuck first. Touching a loose leaf and then the spot works as well as dragging.
+
+Wind moves the grass on the exposed side. Each covered gap makes the shivering quieter and the breathing slower. Once warm, the hedgehog uncurls. Preserve the existing humming effect as an optional lullaby. At home, a tiny leaf rides around on its back.
+
+### 7. Fawn · Read the reeds
+
+Keep the current reed art, decoys and Pika assistance. Vary the evidence. The first hiding place has visible ears. The second has a trail of hoofprints stopping at its edge. The last has a reflected face in the water. Once the player spots a clue, it stays usable. A wrong clump releases a frog or dragonfly and stays ruled out.
+
+For the finish, have the fawn hide its face behind the player, with its whole body sticking out. Later it plays the same trick behind a very skinny tree at the ranch.
+
+### 8. Nora's goat · A brave last hop
+
+Keep the cracked rocks and safe path. When a carrot rolls off a loose stone, leave the crack clearly exposed. Once it reaches the last ledge, the kid looks down at the particularly big gap. Tap the player to kneel. It jumps into her arms and promptly tries to eat her sleeve. Later it leans over Nora's fence to check that sleeve for carrots.
+
+### 9. Dragon · A game of fetch
+
+Turn the existing three throws into an exchange. Roll the ball under the bridge. Dragon noses it back. On the second roll, a puddle carries it sideways. Tap Yuuki to intercept it and pass it along. On the last turn, Dragon brings the ball out himself and drops it at Theo's feet. On the next walk through town, Theo and Dragon are playing the same game.
+
+### 10. White stag · The friends who brought you here
+
+Make the final puzzle a recollection of the journey. Friends step into the glade and leave their marks beside the existing stones. A loose strand, a leaf and a feather appear in the moon pool. The player pairs each reflection with the animal that left it. On a match, light one segment of an antler-shaped constellation.
+
+The owl sings the tune she taught it. The fox brings its blanket or sits beside Yuuki according to the saved choice. Once the constellation is whole, let the player place the wreath herself. Preserve the bow and crossing. On older saves without those memories use the ordinary owl call and fox pose. No optional mine animal is needed.
+
+## Phase 3 — Optional mine encounters and lost dogs
+
+Make each mine rescue use a feature of its biome. Keep regular cave progression independent of finishing these puzzles.
+
+| # | Animal | Floor | Puzzle | Animal response |
+|---|---|---|---|---|
+| 11 | Bat pup | 7 | Tap hanging glowcaps to dim the lights nearest the roost. Leave a soft trail of light down to the blanket. | Opens a wing when comfortable. Flutters to the nearest dim perch. Leaves one glowcap lighting its sleeping place. |
+| 12 | Mole | 17 | Follow a raised trail underground. At a fork, tap the hill where the advancing ridge should emerge. | The ridge pauses at forks. Pops up with dirt on its nose. A mistaken guess sends a little puff along the actual tunnel. |
+| 13 | Axolotl | 27 | Turn two crystal spouts so their currents carry a floating morsel into its view. Test the flow at any time. | Turns its head to track the food. Follows it into the shallows, then swims curiously into the jar. |
+| 14 | Tortoise | 37 | Remove loose stones around a wedged one. A jammed stone shows which neighbor supports it. | A tiny head points to an open edge. Comes out a little farther as the pile shrinks. Climbs the last pebble itself. |
+| 15 | Snow leopard | 47 | Turn hide-and-seek around. Choose where the player hides, then distract the cub with a snowball or leave tracks on purpose. | It follows evidence. It might pounce on a snow pile first. Either route ends with the cub finding her and wrapping its tail around her ankle. |
+
+### Lost dogs
+
+Preserve the investigations, owners and reunions. If the player asks the wrong companion for help, let the other dog step in. The reunion can play later without delaying rescue completion.
+
+| # | Dog | Puzzle and payoff |
+|---|---|---|
+| 16 | Biscuit | A corgi bottom is blocking a rabbit hole. Tap the side where loose dirt crumbles so Yuuki can widen it. The final pop sends both dogs rolling. |
+| 17 | Juniper | Breath fogs the surface of the snow. Brush the snow aside in broad strokes, or tap to clear a patch. Yuuki digs when a tuft appears. Juniper shakes snow all over the group. |
+| 18 | Clementine | Pika samples the lead. Compare two scent trails by the little flowers and leaves they stir. The matching scent leads to a beagle who is still absorbed in sniffing a mushroom. |
+| 19 | Domino | Gull tracks and paw prints overlap. Tap the paw prints that continue beneath the hut. Pika ducks under one side and Domino comes flying out the other. |
+
+## Art and presentation
+
+Match the existing top-down pixel art, character proportions, warm palette, colored outlines, soft shadows and pixel density. Use the existing sprite sheets and art pipeline. Create additional pixel frames where needed for readable, believable movement. Preserve the character designs.
+
+Keep the interaction in the world. A gentle temporary camera close-up can make small knots or tracks easier to tap. Keep the surroundings alive. Avoid generic puzzle screens, placeholder shapes, emoji art and oversized instruction panels. Where the scene already shows progress, let it replace redundant counters. Restore camera and controls after the rescue.
+
+## Technical integration
+
+Inspect the relevant files under `game/zone`. Start with `games.js`, `game.js` and `wild.js`. Check `fawn.js`, `owl.js`, `stag.js`, `brook.js`, `minefriends.js` and `lostdogs.js` for special cases. Check `ranch.js`, `families.js`, `asks.js`, `upnext.js` and the existing save code for downstream behavior.
+
+Reuse the existing minigame controller, renderer, input handling, audio settings and animal-specific completion handlers. Keep common behavior such as hints and progress restoration shared where useful. Avoid unrelated rewrites. Prevent the movement joystick from stealing puzzle gestures.
+
+Preserve existing saves, inventory, rescues, hearts, families, coats, unlocks, story flags and rewards. Supply sensible defaults for older saves without rescue memories. Store stable puzzle state such as released rope IDs, moved logs, completed dog actions and note IDs. Preserve puzzle layouts across reloads. Keep animation timers and callbacks out of the save.
+
+Save each completed step immediately. Save completion, rewards and memories together before the celebration starts. Repeated taps, reloading and re-entering the scene must never award duplicate rewards or leave a rescue stuck. Allow leaving and returning without losing progress. Keep journal text and companion hints consistent with the new mechanics.
+
+## Testing and handoff
+
+Run the game at a phone-sized viewport, including 390 × 844. Inspect the visuals for each changed rescue. Check legibility, hit areas, HUD overlap, sprite layering, camera transitions and animation quality. Verify that each interaction can be completed muted and with taps alone.
+
+For each rescue, exercise the normal path, two incorrect actions, manual help, a pause or reload halfway through, rapid double taps and a reload during the ending. Verify the correct destination, one-time rewards and any later behavior. Confirm that zero inventory is spent. Test an older save and a fresh save.
+
+Report which encounters you completed, what changed, which tests you actually ran and what remains unverified. Distinguish emulated mobile checks from physical iPhone testing. If work is interrupted, leave a short progress note so the next session can pick up safely.
+
+## Progress
+
+Kept up to date as each encounter lands, so an interrupted session can pick up from the first unchecked item.
+
+- [ ] 1. Bunny · Follow the thread
+- [ ] 2. Owl · Your own call
+- [ ] 3. Red panda · Give it a quiet way down
+- [ ] 4. Otter · The log jam
+- [ ] 5. Fox kit · Let it choose you
+- [ ] 6. Hedgehog · A pocket of warmth
+- [ ] 7. Fawn · Read the reeds
+- [ ] 8. Nora's goat · A brave last hop
+- [ ] 9. Dragon · A game of fetch
+- [ ] 10. White stag · The friends who brought you here
+- [ ] 11. Bat pup · Floor 7
+- [ ] 12. Mole · Floor 17
+- [ ] 13. Axolotl · Floor 27
+- [ ] 14. Tortoise · Floor 37
+- [ ] 15. Snow leopard · Floor 47
+- [ ] 16. Biscuit
+- [ ] 17. Juniper
+- [ ] 18. Clementine
+- [ ] 19. Domino
