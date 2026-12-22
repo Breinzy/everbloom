@@ -307,8 +307,8 @@ function ckDone(what, pts = 1) {
 }
 // news that can wait till she's back on her feet
 function ckLater(title, text, icon) { (CK.later = CK.later || []).push([title, text, icon]); }
-const PET_GIFT = {grey: ['mushroom', 2, 'She dug it up just for you. She’s very muddy, and very proud.'], blonde: ['lavender', 2, 'She picked it herself, and laid it by your foot.'],
-  cat: ['minnow', 3, 'He caught them himself. He’d like you to know that.']};
+const PET_GIFT = {grey: ['mushroom', 2, 'Dug up just for you.'], blonde: ['lavender', 2, 'Picked just for you.'],
+  cat: ['minnow', 3, 'He caught them himself, he’d like you to know.']};
 function ckBest() {
   const C = CK, w = C.w, [he, him, his] = pron(w);
   feel(C.P, 'joy', 3.2); feel(C.P, 'busy', 3.2); jump(C.P, 4);
@@ -318,7 +318,7 @@ function ckBest() {
   if (w.pet) {
     const [item, n, line] = PET_GIFT[w.id];
     setTimeoutGame(() => { gain(item, n); }, .6);
-    cuHint(`${w.name} has had the best day. And look: ${n} ${itemName(item, n).toLowerCase()}! ${line}`, 7);
+    cuHint(`${w.name}’s best day! And look, a present: ${n} ${itemName(item, n).toLowerCase()}. ${line}`, 7);
   } else cuHint(w.baby ? `The best day ever! ${w.name} grew a little, just now. Did you see?` : `Pet, fed, brushed and played with. ${cap(w.name.startsWith('The ') || w.kin ? w.name : 'The ' + w.name.toLowerCase())} has had the best day.`, 6);
 }
 
@@ -566,7 +566,7 @@ function ckTangle() {
   CK.tangles = [];
   for (let i = 0; i < 5 && pts.length; i++) {
     const [x, y] = pts.splice(Math.floor(r() * pts.length), 1)[0];
-    CK.tangles.push({x, y, hp: 11, pic: 'ck_mess' + (snow ? [3, 3, 4, 0] : [0, 1, 2, 4, 5])[Math.floor(r() * (snow ? 4 : 5))], shake: 0});
+    CK.tangles.push({x, y, hp: 11, pic: 'ck_mess' + (w.kind === 'seal' ? [0, 4, 0, 4] : snow ? [3, 3, 4, 0] : [0, 1, 2, 4, 5])[Math.floor(r() * (snow ? 4 : 5))], shake: 0});
   }
 }
 function ckBrush(x, y, d) {

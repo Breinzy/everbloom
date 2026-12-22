@@ -33,7 +33,7 @@ function meetVisitor(k, v, from) {
     under: () => { bigScene('arch'); bigShadow(AV.x, 106, 27); }, items: archItems, fx: archFx, tick: archTick,
     tap(x, y) { AV.hand = [x, y]; AV.still = G.t; if (AV.s === 'shy' && G.t > AV.hopT + .8) archStep(); },
     drag(x, y) { if (AV.hand && Math.hypot(x - AV.hand[0], y - AV.hand[1]) > 7) AV.still = G.t; AV.hand = [x, y]; },
-    drop() {}, abort() { AV = null; }});
+    drop() {}, abort() { if (AV && AV.s === 'name') FAM_.nap = G.t + 60; AV = null; }});    // left at the name: it asks again in a while, or when she taps it
   ckPanel({hearts: ''});
   rxSound('rustle', {k: .8});
 }
