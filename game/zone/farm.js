@@ -65,7 +65,6 @@ Object.assign(ITEMS, {
 for (const l of LURES) ITEMS[l.id] = {name: l.name, plural: l.name + 's', kind: 'lure', icon: l.id,
                                       note: `Hazel’s recipe. The ${ANIMALS[l.animal].name.toLowerCase()}’s favourite treat.`};
 const KINDS = [['seeds', 'Seeds'], ['harvest', 'Harvest'], ['found', 'Found'], ['lure', 'Treats'], ['keep', 'Keepsakes']];
-let ICON_SIZES = {};   // icon art sizes at 4x (icons/sizes.json), so the UI can show them at a clean 3x
 const iconSize = name => ICON_SIZES[name] || [40, 40];
 const img = (name, k = .75, cls = '') => { const [w, h] = iconSize(name); return `<img class="${cls}" src="icons/${name}.png" alt="" width="${w * k}" height="${h * k}">`; };
 
@@ -107,7 +106,7 @@ function loadSave() {
   // an old save opened box 2 and was closed before the blanket landed in the bag: it's there now
   if (save.cabin && (save.cabin.unpacked || []).includes(2) && !has('blanket')) save.bag.blanket = 1;
   G.found = [...new Set(save.story.found)]; G.done = save.story.done;     // each clue once, however it was tapped
-  $('#found').textContent = `${G.found.length}/3`;
+  foundBadge();
   const now = clockNow();
   for (const b of save.beds) tickBed(b, now);
 }
@@ -413,7 +412,14 @@ function lureAtLog() {
 }
 // later: it's saved (home, gifts, beds) right now, but the card waits for the
 // rescue's own ending to play out (rescueCard)
+// the little count on the journal: only while there are clues to find (the first one shows it; it goes once the fox is home)
+function foundBadge() {
+  const n = G.found.length;
+  $('#found').textContent = `${n}/3`;
+  $('#found').classList.toggle('hide', !n || !!(save && save.rescued.includes('fox')));
+}
 function rescue(animal, later) {
+  if (animal === 'fox') setTimeout(foundBadge, 0);
   if (save.rescued.includes(animal)) return;
   const lure = LURES.find(l => l.animal === animal), before = save.open;
   save.rescued.push(animal); meet(animal);

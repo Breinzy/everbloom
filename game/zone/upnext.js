@@ -50,10 +50,15 @@ const nxAt = s => typeof s.at === 'function' ? s.at() : s.at;
 // ------------------------------------------------------------------ where things are, from anywhere
 const ZH = () => zones.home.Z;
 function nxWhere(k) {
+  if (k === 'otter') return BRK.home || [676, 486];                // doing loops in the pond (brook.js)
   if (NC[k]) { const s = slotOf(k); return s ? [s.x, s.base] : null; }
+  const spot = ZH().spots.find(s => s.friend === k);                // where a tap finds it
+  if (spot) return spot.at;
   if (k === 'fox') return [ZH().basket[0] + 10, ZH().basket[1]];
   return ZH().homes[k] || null;
 }
+// a friend to visit: its zone, and where it is there (a friend from the mine waits in the cabin till it has a home)
+const nxVisit = k => !NC[k] && !nxWhere(k) && MF[k] ? {zone: 'cabin', at: [MF[k].cabin.x, MF[k].cabin.base - 6]} : {zone: 'home', at: () => nxWhere(k)};
 const rescueZone = k => ZONE_IDS.find(id => zones[id] && zones[id].Z.rescues && zones[id].Z.rescues[k]);
 function folkSpot(k) {
   return () => {
@@ -63,7 +68,7 @@ function folkSpot(k) {
     return st && !st.inside ? st.at : null;
   };
 }
-const FELIX_DOOR = [413, 556];
+const FELIX_DOOR = [413, 540];
 const anyBed = () => { const i = farmZ().order.find((i, n) => n < save.open && !save.beds[i]); return i === undefined ? null : bedXY(i); };
 const lc = s => s.toLowerCase();
 const listAnd = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
@@ -132,7 +137,7 @@ function rescueIdea() {
     const W = zones.whisperwood.Z, clue = (W.clues || []).find(c => !G.found.includes(c.id));
     if (!G.done && clue) return {key: 'fox:clue:' + clue.id, icon: 'paw', text: `Look for clues in Whisperwood`, zone: 'whisperwood', at: clue.spark,
       plain: `${G.found.length} of 3 found. Tap anything that sparkles or looks out of place. Stuck? Tap the paw and Pika will sniff one out.`};
-    return {key: 'fox:log', icon: 'fox', text: 'Help the fox kit in the hollow log', zone: 'whisperwood', at: W.logStand,
+    return {key: 'fox:log', icon: 'fox', text: 'Help the fox kit in the hollow log', zone: 'whisperwood', at: [W.log[0] + 6, W.log[1] + 8],
       plain: 'It’s hiding in the hollow log in Whisperwood. Tap the log, then lay a trail of crumbs to the blanket. It dares two steps in the open before it needs a bush.'};
   }
   const left = SPINE.filter(k => !ANIMALS[k].soon && !rescued(k) && rescueZone(k));
@@ -170,11 +175,11 @@ function readyIdeas() {
       plain: `It's in your ${lc(HAB[N.kind].name)}. Tap it and say hello, gently.`});
   }
   const lonely = ranchFriends().find(k => trustOf(k).pet !== today);
-  if (lonely) add({key: 'pet:' + lonely, icon: friendIcon(lonely), text: `Give the ${lc(friendName(lonely))} a cuddle`, zone: 'home', at: nxWhere(lonely),
+  if (lonely) add({key: 'pet:' + lonely, icon: friendIcon(lonely), text: `Give the ${lc(friendName(lonely))} a cuddle`, ...nxVisit(lonely),
     plain: 'Tap it at home, then Pet. A cuddle a day grows its trust.'});
   const food = Object.keys(save.bag).some(i => save.bag[i] > 0 && isFood(i));
   const hungry = food && ranchFriends().find(k => trustOf(k).fed !== today);
-  if (hungry) add({key: 'feed:' + hungry, icon: friendIcon(hungry), text: `A snack for the ${lc(friendName(hungry))}`, zone: 'home', at: nxWhere(hungry),
+  if (hungry) add({key: 'feed:' + hungry, icon: friendIcon(hungry), text: `A snack for the ${lc(friendName(hungry))}`, ...nxVisit(hungry),
     plain: 'Tap it at home and pick something from your bag. Favourites grow its trust faster.'});
   if (Z.id === 'home') { const v = visitorToday(); if (v && !v.leaving) add({key: 'visitor', icon: 'paw', text: 'Someone\'s peeking out of the woods', zone: 'home', at: [v.x, v.y], plain: 'Go and look, quietly. It might come and live here one day.'}); }
   if (dmAwake() && !dmBed()) {
@@ -183,7 +188,7 @@ function readyIdeas() {
       plain: `He's craving ${lc(itemName(t.want[0], t.want[1]))}, and you have some. Tap him by the Everbloom.`});
   }
   const patch = Object.keys(ZH().patches).find(clearable);
-  if (patch) add({key: 'clear', icon: 'wood', text: 'Clear more of the woods', zone: 'home', at: ZH().patches[patch].stand,
+  if (patch) add({key: 'clear', icon: 'wood', text: 'Clear more of the woods', zone: 'home', at: [ZH().patches[patch].tag[0], ZH().patches[patch].tag[1] - 6],
     plain: `Your friends' hearts add up to ${totalHearts()}! Tap the woods by the pink tag. It costs ${nextStep()[1]} coins.`});
   for (const k of FOLK_KEYS) {
     const f = save.folk && save.folk[k];

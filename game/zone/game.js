@@ -21,6 +21,8 @@ if (PARAMS.get('pop') === '0') cv.classList.add('flat');      // the art without
 const stage = $('#stage');
 let Z, D, P, ground, atlas, W, H;
 let PE, peopleImg;                         // the townsfolk: their frames and portraits (people/)
+let ICON_SIZES = {};                       // icon art sizes at 4x (icons/sizes.json), so the UI can show them at a clean 3x. Here, not in farm.js: on a slow
+                                           // connection the sizes can arrive before the later scripts do
 const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade'];
 const zones = {};                          // id -> everything loaded and set up for that zone
 // What the screen shows, in art pixels (2 CSS px each). The game was drawn for a
@@ -1139,7 +1141,7 @@ function openClue(c) {
   $('#card-title').textContent = c.title;
   $('#card-text').textContent = c.text;
   $('#card-ok').textContent = n < 3 ? 'Keep looking' : 'Hmm…';
-  $('#found').textContent = `${n}/3`;
+  foundBadge();
   show('#card', true);
   show('#toast', false);
   G.card = c;
