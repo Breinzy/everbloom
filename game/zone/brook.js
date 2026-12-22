@@ -5,8 +5,8 @@
 //                   minnows just out of reach: she slides the logs along the
 //                   current, in the right order, till he can swim through (otter.js)
 //   the bridge pup  two eyes in the dark hollow under the stone bridge. She
-//                   plays: roll Yuuki's ball to it when it peeks out, three
-//                   times, a little further each time, till it brings the ball
+//                   plays: roll Yuuki's ball to it, bump by bump, three times
+//                   over, a little further out each time (fetch.js), till it brings it
 //                   right to her feet. Theo comes running, Ada gives in, and
 //                   the pup goes home with Theo. He calls it Dragon, because he
 //                   said he'd seen a dragon under the bridge, and he was right.
@@ -90,117 +90,6 @@ function pupMeet() {
   setTimeoutGame(() => { G.busy = false; if (Z.id === 'town' && !MG) pupGame(); }, 2.6);
 }
 
-// ------------------------------------------------------------------ the game: roll the ball when it peeks out
-const ROLL = .75, FETCH = [2.9, 3.3, 2.3];
-function pupGame() {
-  witch.dir = 'down';
-  mgStart({k: 'dragon', need: 3, how: 'Wait till it peeks out, then roll the ball to the glowing spot.', cu: {live: [270, 316, 96, 84], place: 'Under the Bridge'},
-    phase: 'wait', ph0: G.t, peek: {t0: G.t + .4, dur: 2.2}, nextPeek: 0, waits: 0, from: null,
-    ring() { return BPUP.rings[Math.min(this.n, 2)]; },
-    feetBall() { return [BPUP.stand[0] + 5, BPUP.stand[1] + 5]; },
-    tick() {
-      const k = G.t - this.ph0;
-      if (this.phase === 'wait') {
-        const p = this.peek;
-        if (p && G.t > p.t0 + p.dur) { this.peek = null; this.nextPeek = G.t + .9 + rand() * 1.1; }
-        if (!p && G.t > this.nextPeek) this.peek = {t0: G.t, dur: 2 + .4 * Math.min(3, this.waits)};
-      } else if (this.phase === 'roll' && k >= ROLL) {
-        this.phase = 'fetch'; this.ph0 = G.t; this.n++; mgHint();
-        const line = ['It grabbed it! …And rolled it back. It wants to play!', 'It’s bringing it… nearly! Once more.'][this.n - 1];
-        if (line) setTimeoutGame(() => { if (mgOn('dragon')) { MG.sayAt = 0; mgSay(line, 2.4); } }, [2, 2.5][this.n - 1]);
-      } else if (this.phase === 'fetch' && k >= FETCH[this.n - 1]) {
-        if (this.n >= this.need) { this.comeOut(); return; }
-        this.phase = 'wait'; this.ph0 = G.t; this.peek = null; this.nextPeek = G.t + .7;
-      } else if (this.phase === 'out' && k > 3.4 && !this.ended) {
-        this.ended = true;
-        mgEnd();
-        pupAdopted();
-      }
-    },
-    tap(x, y) {
-      if (this.phase !== 'wait') return;
-      const p = this.peek, live = p && G.t >= p.t0 && G.t < p.t0 + p.dur, [rx, ry] = this.ring();
-      if (!live) { this.waits++; mgSay('Wait for it to peek out…', 1.6); return; }
-      if (Math.hypot(x - rx, y - ry) > 15) { mgSay('Roll it to the glowing spot.', 1.6); return; }
-      witch.dir = 'down';
-      this.from = hand(); this.from[1] += 20;
-      this.phase = 'roll'; this.ph0 = G.t; this.peek = null;
-    },
-    comeOut() {
-      this.phase = 'out'; this.ph0 = G.t;
-      heartsAt(BPUP.feet[0], BPUP.feet[1] - 22);
-      MG.sayAt = 0; mgSay('You brought it to me! Hello, you. You’re all right now.', 2.8);
-      setTimeoutGame(() => { if (mgOn('dragon')) heartsAt(witch.x, witch.y - 58, 2); }, 1.4);
-      const th = npc('theo');
-      if (th && !th.inside && Math.hypot(th.x - BPUP.den[0], th.y - BPUP.den[1]) < 110)
-        setTimeoutGame(() => bubble('IT CAME OUT!!! I KNEW it was a puppy!', th.x, th.y - 52, 2.6, FOLK.theo.name), 3.2);
-    },
-    items(items, t) {
-      const k = G.t - this.ph0, [dx, dy] = BPUP.den, [rx, ry] = this.ring(), fb = this.feetBall();
-      const pup = (name, x, y, a = 1) => items.push([y, () => { giftShadow(x, y - 1, 11 * a); feet(name, x, y, a); }]);
-      const ball = (x, y, hop = 0) => items.push([y + .3, () => { giftShadow(x, y - 1, 4); ballPix(BALL_SMALL, Math.round(x) - 2, Math.round(y - hop) - 4, false); }]);
-      if (this.phase === 'wait' || this.phase === 'roll') items.push([ry - 4, () => glowRing(rx, ry, t)]);
-      if (this.phase === 'wait') {
-        const p = this.peek;
-        if (p && G.t >= p.t0) items.push([dy - 6, () => feet(((G.t - p.t0) % 1.6) > 1.45 ? 'dragon_peek1' : 'dragon_peek0', dx, dy - 1)]);
-        return;
-      }
-      if (this.phase === 'roll') {
-        const kk = Math.min(1, k / ROLL), [x, y] = lerp2(this.from, [rx, ry], ease(kk));
-        ball(x, y, Math.abs(Math.sin(kk * Math.PI * 3)) * 2 * (1 - kk));
-        items.push([dy - 6, () => feet('dragon_peek0', dx, dy - 1)]);   // it's watching it come
-        return;
-      }
-      if (this.phase === 'fetch' && this.n === 1) {                 // darts out, grabs it, darts back in; then the ball rolls back out
-        if (k < .45) pup('dragon_teary', ...lerp2([dx, dy - 1], [rx, ry + 1], k / .45), Math.min(1, k / .2));
-        else if (k < .8) pup('dragon_ball', rx, ry + 1);
-        else if (k < 1.25) pup('dragon_ball', ...lerp2([rx, ry + 1], [dx, dy - 1], (k - .8) / .45), Math.max(0, 1 - (k - 1.05) / .2));
-        if (k < .45) ball(rx, ry);
-        if (k > 1.25 && k < 1.9) items.push([dy - 6, () => feet('dragon_peek0', dx, dy - 1)]);
-        if (k > 1.9) { const kk = Math.min(1, (k - 1.9) / .9); ball(...lerp2([dx, dy - 2], fb, ease(kk)), Math.abs(Math.sin(kk * Math.PI * 2)) * 2 * (1 - kk)); }
-        return;
-      }
-      if (this.phase === 'fetch' && this.n === 2) {                 // trots out, picks it up, sits and wags, drops it, trots back
-        const wag = Math.floor(G.t * 8) % 2;
-        if (k < .7) pup('dragon_open', ...lerp2([dx, dy - 1], [rx, ry + 1], ease(k / .7)), Math.min(1, k / .25));
-        else if (k < 1) pup('dragon_open', rx, ry + 1);
-        else if (k < 2.2) pup('dragon_ball', rx + wag, ry + 1);
-        else if (k < 3) pup('dragon_open', ...lerp2([rx, ry + 1], [dx, dy - 1], ease((k - 2.3) / .7 > 0 ? (k - 2.3) / .7 : 0)), Math.max(0, Math.min(1, 1 - (k - 2.75) / .25)));
-        if (k < 1) ball(rx, ry);
-        if (k > 2.2) { const kk = Math.min(1, (k - 2.2) / .7); ball(...lerp2([rx, ry], fb, ease(kk)), Math.abs(Math.sin(kk * Math.PI * 2)) * 2 * (1 - kk)); }
-        return;
-      }
-      if (this.phase === 'fetch' && this.n === 3) {                 // all the way: out, the ball, and right to her feet
-        const hop = n => Math.abs(Math.sin(n * 14)) * 1.5;
-        if (k < .9) { const [x, y] = lerp2([dx, dy - 1], [rx, ry + 1], ease(k / .9)); pup('dragon_open', x, y - hop(k), Math.min(1, k / .25)); }
-        else if (k < 1.2) pup('dragon_ball', rx, ry + 1);
-        else if (k < 1.8) { const [x, y] = lerp2([rx, ry + 1], BPUP.feet, ease((k - 1.2) / .6)); pup('dragon_ball', x, y - hop(k)); }
-        else pup('dragon_joy', ...BPUP.feet);
-        if (k < .9) ball(rx, ry);
-        if (k > 1.8) ball(BPUP.feet[0] + 9, BPUP.feet[1] + 1);
-        return;
-      }
-      if (this.phase === 'out') {
-        const blink = (k % 1.5) < .15, hop = k < 1.2 ? Math.abs(Math.sin(k * 9)) * 2 : 0;
-        const [x, y] = BPUP.feet;
-        items.push([y, () => { giftShadow(x, y - 1, 11); feet(blink ? 'dragon_closed' : 'dragon_joy', x, y - hop); }]);
-        ball(BPUP.feet[0] + 9, BPUP.feet[1] + 1);
-      }
-    },
-    abort() { G.busy = false; },
-  });
-}
-// the spot to roll it to: a soft gold ring that breathes
-function glowRing(x, y, t) {
-  const p = .5 + .5 * Math.sin(t * 5);
-  ctx.globalAlpha = .4 + .45 * p;
-  for (let a = 0; a < 22; a++) {
-    const th = a / 22 * Math.PI * 2;
-    dot(x + Math.cos(th) * (6 + p), y + Math.sin(th) * (2.6 + p * .5), a % 2 ? '#ffe27a' : '#fff4c2');
-  }
-  ctx.globalAlpha = 1;
-}
-
 // ------------------------------------------------------------------ out from under the bridge: by Theo, then home with him
 const DOGHOUSE = [532, 700];                                      // in Theo's garden, between the door and the hen run
 const doghouseUp = () => questOf('ada').i >= 2;
@@ -227,9 +116,10 @@ function pupTownItems(items, t) {
     if (!mgOn('dragon') && (!st || (st !== 'home' && night())) && eyesOut()) items.push([BPUP.den[1] - 6, drawEyes]);
   }
   if (doghouseUp() && inView(DOGHOUSE[0], DOGHOUSE[1], 30)) items.push([DOGHOUSE[1], () => feet('doghouse', DOGHOUSE[0], DOGHOUSE[1])]);
-  if (mgOn('dragon')) { MG.items(items, t); return; }
+  if (mgOn('dragon')) return;
   const p = pupSpot();
   if (!p || !inView(p.x, p.y - 10, 30)) return;
+  if (st === 'home') dragonFetch(items, p, t);
   // just out: it trots over from her feet
   let x = p.x, y = p.y, hop = 0;
   const since = G.t - BRK.outAt;
@@ -248,6 +138,15 @@ function pupTownItems(items, t) {
     ctx.globalAlpha = 1;
     if (p.sleepy && Math.floor(t * 1.2) % 3 === 0) { dot(x + 7, y - 21 - (t * 3 % 3), '#ffffff'); }   // a little z
   }]);
+}
+// Theo and Dragon at the game she taught him: the ball, rolled to and fro between them
+function dragonFetch(items, p, t) {
+  if (!p.by || p.moving || p.alpha < 1 || !(memOf('dragon') || {}).fetch || night()) return;
+  const c = t % 13;
+  if (c > 6) return;
+  const k = c % 3 / 1.5, a = [p.by.x + (p.x > p.by.x ? 4 : -4), p.by.y + 1], b = [p.x + (p.x > p.by.x ? -6 : 6), p.y + 2], kk = ease(k < 1 ? k : 2 - k);
+  const x = a[0] + (b[0] - a[0]) * kk, y = Math.max(a[1], b[1]) + 3;
+  items.push([y + 1, () => { giftShadow(x, y, 4); ballPix(BALL_SMALL, Math.round(x) - 2, Math.round(y) - 4, Math.floor(t * 8) % 2); }]);
 }
 const PUP_PATS = ['It wags so hard its whole back end wags too.', 'It sniffs your pocket. Theo’s been sharing his crusts.', 'It flops over for a belly rub. Its fur is full of bridge dust.'];
 const DRAGON_PATS = ['Dragon wags so hard he nearly falls over.', 'Dragon sniffs your pocket. Theo has taught him to expect crusts.', 'Dragon rolls over. His bandana’s on backwards. Theo did it.', 'Dragon gives your hand one very serious lick.'];
@@ -318,13 +217,15 @@ function adaYes() {
   BRK.pendingCard = 'dragon';
 }
 // Out it comes, and Theo (who's heard everything) comes running, and Ada gives in: it's his
-function pupAdopted() {
+function pupKept() {                                               // kept first, the moment it's won round (fetch.js)
   const b = brook();
   b.pup = 'home';
   if (!rescued('dragon')) save.rescued.push('dragon');
   meet('dragon');
   friend('ada').pts += 6; friend('theo').pts += 8;
   persist();
+}
+function pupAdopted() {
   BRK.outAt = G.t;
   const th = npc('theo');
   if (th && !th.inside) bubble('Can I keep him? MUM! Can I keep him?!', th.x, th.y - 52, 2.4, FOLK.theo.name);
@@ -548,7 +449,7 @@ friendsHtml = function () {
     if (b.pup === 'home') return b.named ? 'Theo’s dog now. He follows Theo everywhere.' : 'Theo’s now! Ask him what it’s called.';
     if (b.pup === 'ask') return 'It came out! Theo wants to keep it. Put in a good word with Ada.';
     if (b.pup === 'out') return 'It came out from under the bridge! Go and tell Theo.';
-    return 'Roll Yuuki’s ball to it when it peeks out from under the bridge.';
+    return 'Roll the ball so it bumps its way to it, under the stone bridge.';
   };
   return out + ['otter', 'dragon'].filter(k => save.met.includes(k) || rescued(k)).map(k => {
     const A = ANIMALS[k], done = rescued(k);
@@ -571,7 +472,7 @@ readyIdeas = function () {
     plain: 'Old logs have jammed up on the mill pond in Bramblebrook, and someone small is boxed in. Tap the logs.'}] : [];
   const st = b.pup;
   if (!st && save.met.includes('dragon') && pupReady()) add.push({key: 'bridgepup', icon: 'a_dragon', text: 'Coax the bridge pup out', zone: 'town', at: BPUP.den,
-    plain: 'Tap the dark hollow under the stone bridge, then roll Yuuki’s ball to it when it peeks out.'});
+    plain: 'Tap the dark hollow under the stone bridge, then roll the ball so it bumps its way to the pup.'});
   if (st === 'out') add.push({key: 'pup:theo', icon: 'a_dragon', text: 'Tell Theo the pup came out', zone: 'town', at: folkSpot('theo'), plain: 'Find Theo in Bramblebrook and chat with him.'});
   if (st === 'ask') add.push({key: 'pup:ada', icon: 'a_dragon', text: 'Put in a word with Ada', zone: 'town', at: folkSpot('ada'), plain: 'Theo wants to keep the bridge pup. Find his mum, Ada, in Bramblebrook and chat with her.'});
   if (st === 'home' && !b.named) add.push({key: 'pup:name', icon: 'a_dragon', text: 'Ask Theo the pup’s name', zone: 'town', at: folkSpot('theo'), plain: 'Theo has a dog! Chat with him in Bramblebrook.'});

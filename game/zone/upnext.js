@@ -140,7 +140,7 @@ function rescueIdea() {
   const A = ANIMALS[k], r = zones[zone].Z.rescues[k], who = lc(A.name);
   if (!save.met.includes(k)) return {key: 'meet:' + k, icon: 'paw', text: `Someone needs help in ${nxPlace(zone)}`, zone, at: r.at, plain: RESCUE_MEET[k]};
   if (k === 'fawn') return {key: 'play:fawn', icon: A.icon, text: 'Find the fawn in the reeds', zone, at: r.at,
-    plain: 'Tap its hoofprints by the Misty Reeds. Watch for its ears over the reeds, and tap that clump. Lose it? Pika will sniff it out.'};
+    plain: 'Tap its hoofprints by the Misty Reeds. Look for its ears, its prints, and what the water can see. No hurry!'};
   return {key: 'help:' + k, icon: A.icon, text: `Help the ${who}`, zone, at: r.at, plain: RESCUE_HOW[k] || `It’s in ${nxPlace(zone)}. Tap it, and help it there and then.`};
 }
 // everything ready right now, most pressing first

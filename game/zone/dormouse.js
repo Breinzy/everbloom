@@ -306,7 +306,7 @@ function dmRescueTip() {
   if (!k) return null;
   const A = ANIMALS[k], where = A.where;
   if (!save.met.includes(k)) return {text: `I keep hearing about someone small who needs help, in ${where}. Maybe go and have a look?`};
-  if (k === 'fawn') return {text: 'The fawn in the Misty Reeds wants to play hide-and-seek. Watch for its ears! Pika will help.'};
+  if (k === 'fawn') return {text: 'The fawn in the Misty Reeds wants to play hide-and-seek. Look for its ears!'};
   return {text: `The ${lower2(A.name)} in ${where} is waiting for you. Go and help it! You won't need to bring a thing.`};
 }
 const lower2 = s => s.toLowerCase();

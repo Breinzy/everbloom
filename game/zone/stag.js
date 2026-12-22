@@ -7,13 +7,11 @@
 // Every year Hazel wove the stag a starlight wreath. Once she's heard the story,
 // the mist parts for her (nothing to bring, no weather to wait for), and in the
 // glade he waits across the moon pool, in a ring of six
-// star stones. The game: stars light on the stones in turn, and she taps them back
-// in the same order: three, then four, then five. Each round he steps closer, and
-// two of her friends from the ranch come to watch. A miss shows it again, slower
-// (and after two, with numbers). Then he walks to her across the water, bows his
-// head for a wreath she weaves from the glade's star lilies, and from then on he
-// comes to the ranch on clear nights, to
-// stand by the Everbloom. The glade stays open.
+// star stones. The game (stars.js): she draws her friends in the stars, each with one
+// line, and he comes a step closer each time; then he walks to her across the water,
+// bows his head, and she puts on him a wreath of the glade's star lilies. From then
+// on he comes to the ranch on clear nights, to stand by the Everbloom. The glade
+// stays open.
 // save.stag: {legend}. Loaded after owl.js; shares the page's globals.
 
 // ------------------------------------------------------------------ the art: a sheet of his own (tools/art/world/stag.py)
@@ -42,10 +40,6 @@ function watchArt() {
 delete ANIMALS.stag.soon;
 ANIMALS.stag.where = 'the Moonlit Glade';
 RESCUE_MEET.stag = 'Hazel’s dormouse, in the Everbloom, has a story to tell you. Tap him and say hello.';
-// the six digits the numbers need, once it's showing them (owl.js has 1 to 3)
-GLYPH[4] = ['x.x', 'x.x', 'xxx', '..x', '..x'];
-GLYPH[5] = ['xxx', 'x..', 'xx.', '..x', 'xx.'];
-
 const STAG_FRIENDS = ['fox', 'bunny', 'hedgehog', 'fawn', 'owl', 'redpanda', 'otter'];
 const stagS = () => save.stag || (save.stag = {legend: false});
 const stagHere = () => !!save && rescued('owl') && rescued('redpanda') && !rescued('stag');
@@ -177,109 +171,24 @@ function stagApproach() {
   stagGame();
 }
 
-// ------------------------------------------------------------------ the game: the stars on the stones
-const STAG_LENS = [3, 4, 5];
+// ------------------------------------------------------------------ after the game (stars.js): with her in the glade, wreath and all
 const STAG_WATCH_AT = [5, 4, 0, 3, 1, 2];       // which stone each friend sits by, as they come: the far ones first
-function stagSeq(n) {
-  const out = [];
-  while (out.length < n) { const i = Math.floor(rand() * 6); if (i !== out[out.length - 1]) out.push(i); }
-  return out;
-}
-function stagGame() {
-  hideToast();
-  G.camFocus = [Z.pool[0], 222];
-  STAG_.watch = []; STAG_.lit = [];
-  mgStart({k: 'stag', need: 3, how: 'Watch the stars light on the stones, then tap the stones in the same order.', cu: {live: [39, 88, 182, 226], place: 'The Moonlit Glade'},
-    phase: 'wait', ph0: G.t, waitFor: 2.4, seq: stagSeq(3), shown: 0, pos: 0, slow: 0, misses: 0, last: 0,
-    pos2: STAG_STEPS[0].slice(), walk: null,
-    on() { return this.slow ? .85 : .6; },
-    gap() { return this.slow ? .5 : .28; },
-    show() { this.phase = 'show'; this.ph0 = G.t; this.shown = 0; },
-    tick() {
-      const k = G.t - this.ph0;
-      if (this.walk) {                                                  // a step nearer
-        const w = this.walk, f = Math.min(1, (G.t - w.t) / w.d);
-        this.pos2 = [w.a[0] + (w.b[0] - w.a[0]) * ease(f), w.a[1] + (w.b[1] - w.a[1]) * ease(f)];
-        if (f >= 1) this.walk = null;
-      }
-      if (this.phase === 'wait' && k > this.waitFor) this.show();
-      else if (this.phase === 'show') {
-        const step = this.on() + this.gap();
-        while (this.shown < this.seq.length && k >= .2 + this.shown * step) {
-          const i = this.seq[this.shown++];
-          STAG_.lit.push({i, t: G.t, d: this.on(), n: this.misses > 1 ? this.shown : 0});
-        }
-        if (this.shown >= this.seq.length && k >= .2 + this.seq.length * step) { this.phase = 'answer'; this.ph0 = G.t; this.pos = 0; this.last = G.t; }
-      } else if (this.phase === 'answer') {
-        if (G.t - this.last > 9) { this.slow = 1; mgSay('Watch again… then tap the stones in the same order.', 2.6); this.phase = 'wait'; this.ph0 = G.t; this.waitFor = .6; }
-      } else if (this.phase === 'huh' && k > 1.8) { this.phase = 'wait'; this.ph0 = G.t; this.waitFor = .3; }
-      else if (this.phase === 'happy' && k > 3) {
-        if (this.n >= this.need) { this.done(); return; }
-        this.seq = stagSeq(STAG_LENS[this.n]); this.slow = 0; this.misses = 0;
-        this.phase = 'wait'; this.ph0 = G.t; this.waitFor = .4;
-      }
-    },
-    tap(x, y) {
-      if (this.phase !== 'answer') { if (this.phase === 'show' || this.phase === 'wait') mgSay('Shh… watch the stones first.', 1.6); return; }
-      const i = stoneAt(x, y, 16);
-      if (i < 0) return;
-      STAG_.lit.push({i, t: G.t, d: .45, mine: true});
-      this.last = G.t;
-      if (i !== this.seq[this.pos]) {
-        this.phase = 'huh'; this.ph0 = G.t; this.misses++; this.slow = 1;
-        MG.sayAt = 0;
-        mgSay(this.misses > 1 ? 'Let’s count them: watch the numbers, and follow along.' : 'Not quite. He waits… watch again, a little slower.', 2.6);
-        return;
-      }
-      if (++this.pos < this.seq.length) return;
-      this.n++; mgHint(); this.phase = 'happy'; this.ph0 = G.t;
-      const [sx, sy] = this.pos2;
-      heartsAt(sx, sy - 40, this.n >= this.need ? 3 : 2);
-      MG.sayAt = 0; mgSay(['He took a step closer!', 'Closer still… look who came to watch!', 'He’s right by the water!'][this.n - 1], 2);
-      const fr = stagFriends(), from = STAG_.watch.length;
-      fr.slice(from, from + (this.n >= this.need ? 9 : 2)).forEach((k, j) => {
-        const i = STAG_WATCH_AT[(from + j) % 6], s = Z.stones[i], out = Math.sign(s[0] - Z.pool[0]);
-        const want = i === 0 || i === 3 ? [s[0] - out * 3, s[1] + 14] : [s[0] + out * 15, s[1] + 4];
-        STAG_.watch.push({k, at: nearestFree(...want) || want, t: G.t + .4 + j * .5, flip: out > 0});
-      });
-      setTimeoutGame(() => { if (mgOn('stag')) this.walk = {a: this.pos2.slice(), b: STAG_STEPS[this.n].slice(), t: G.t, d: 1.6}; }, .9);
-    },
-    done() { mgEnd(); stagFinale(this.pos2); },
-    items(items, t) { stagDraw(items, t, this.pos2, this.walk ? 'walk' : this.phase === 'happy' ? 'joy' : 'open'); },
-    abort() { G.busy = false; G.camFocus = null; STAG_.lit = []; },
+function stagFinale() {
+  const S = {k: 'finale', t0: G.t, pos: STAG_END.slice(), look: 'stag_wreath', cheer: G.t + .8}, at = (s, f) => setTimeoutGame(() => { if (STAG_.scene === S) f(); }, s);
+  STAG_.scene = S; G.busy = true; G.camFocus = [Z.pool[0], 268];
+  witch.dir = 'side'; witch.flip = true;
+  STAG_.watch = stagFriends().map((k, j) => {                       // every friend she's helped has come to see
+    const i = STAG_WATCH_AT[j % 6], s = Z.stones[i], out = Math.sign(s[0] - Z.pool[0]);
+    const want = i === 0 || i === 3 ? [s[0] - out * 3, s[1] + 14] : [s[0] + out * 15, s[1] + 4];
+    return {k, at: nearestFree(...want) || want, t: G.t + .2 + j * .22, flip: out > 0};
   });
-  say('He’s watching the stones… Watch closely.', 2.6);
-}
-
-// ------------------------------------------------------------------ the finale: across the water, and the wreath
-function stagFinale(from) {
-  const S = {k: 'finale', t0: G.t, pos: from.slice(), look: 'stag_open'}, at = (s, f) => setTimeoutGame(() => { if (STAG_.scene === S) f(); }, s);
-  STAG_.scene = S; G.busy = true;
-  const CROSS = 3.6;
-  at(.3, () => say('He’s coming… across the water!', 2.4));
-  at(.6, () => { S.walk = {a: from.slice(), b: STAG_END.slice(), t: G.t, d: CROSS}; });
-  at(.6 + CROSS, () => {
-    S.walk = null; S.pos = STAG_END.slice(); S.look = 'stag_open';
-    witch.dir = 'side'; witch.flip = true;
-    say('Hello, you. Hazel sent me… in a way. I made you this, from the glade’s star lilies.', 3.2);
-  });
-  at(3.8 + CROSS, () => { S.hold = G.t; });
-  at(4.8 + CROSS, () => { S.look = 'stag_bow'; });
-  at(5.6 + CROSS, () => { S.fly = G.t; });
-  at(6.5 + CROSS, () => {
-    S.fly = 0; S.hold = 0; S.look = 'stag_wreath';
-    for (let i = 0; i < 6; i++) fx.puffs.push({x: S.pos[0] - 8 + i * 3, y: S.pos[1] - 16 - (i % 2) * 3, t: G.t + i * .05, c: i % 2 ? '#fff3b0' : '#ffffff'});
-    heartsAt(S.pos[0], S.pos[1] - 44, 3);
-    S.cheer = G.t;
-  });
-  at(7.6 + CROSS, () => say('Oh… he’s beautiful.', 2.2));
-  at(9.6 + CROSS, () => say('Will you come and visit us? On clear nights, by the Everbloom?', 3));
-  at(11.4 + CROSS, () => { S.look = 'stag_bow'; });
-  at(12.2 + CROSS, () => { S.look = 'stag_wreath'; heartsAt(witch.x, witch.y - 58, 2); heartsAt(S.pos[0], S.pos[1] - 44, 2); });
-  at(13.6 + CROSS, () => {
+  at(.7, () => say('Look who came to see you. All of them.', 2.2));
+  at(3.1, () => { S.look = 'stag_bow'; });
+  at(3.9, () => { S.look = 'stag_wreath'; heartsAt(witch.x, witch.y - 58, 2); heartsAt(S.pos[0], S.pos[1] - 44, 2); });
+  at(5.2, () => {
     STAG_.scene = null; G.camFocus = null; STAG_.lit = [];
     STAG_.after = {pos: S.pos.slice()};
-    rescue('stag');
+    rescueCard();
   });
 }
 const _rescueStag = rescue;
@@ -315,26 +224,15 @@ function stagGladeItems(items, t) {
   for (const w of STAG_.watch) {
     const k = G.t - w.t;
     if (k < 0) continue;
-    const look = WATCH_LOOK[w.k], cheer = STAG_.scene && STAG_.scene.cheer && G.t - STAG_.scene.cheer < 2.4;
+    const look = WATCH_LOOK[w.k], cheer = STAG_.scene && STAG_.scene.cheer && G.t > STAG_.scene.cheer && G.t - STAG_.scene.cheer < 2.4;
     const name = `${look}_${cheer || k < .8 ? 'joy' : (t + w.at[0]) % 3.9 < .14 ? 'closed' : 'open'}`;
     if (!Z.sprites[name]) continue;
     const hop = k < .8 ? Math.round(Math.abs(Math.sin(k * 8)) * 3) : cheer ? Math.round(Math.abs(Math.sin((G.t - STAG_.scene.cheer) * 9)) * 2) : 0;
     items.push([w.at[1], () => feetFlip(name, w.at[0], w.at[1] - hop, w.flip, Math.min(1, k / .5))]);
   }
-  if (mgOn('stag')) { MG.items(items, t); return; }
   const S = STAG_.scene;
   if (S && S.k === 'finale') {
-    if (S.walk) {
-      const w = S.walk, f = Math.min(1, (G.t - w.t) / w.d);
-      S.pos = [w.a[0] + (w.b[0] - w.a[0]) * f, w.a[1] + (w.b[1] - w.a[1]) * f];
-      if (Z.water && waterKind(S.pos[0], S.pos[1] - 1) && (G.t - (S.ring || 0)) > .32) { S.ring = G.t; rings.push({x: S.pos[0] + (Math.floor(G.t * 3) % 2 ? 3 : -3), y: S.pos[1], t: G.t}); }
-      items.push([S.pos[1], () => feet(stagFrame('walk', t), S.pos[0], S.pos[1])]);
-    } else items.push([S.pos[1], () => feet(S.look, S.pos[0], S.pos[1])]);
-    if (S.hold || S.fly) {
-      const hand = [witch.x + 7, witch.y - 20], neck = [S.pos[0], S.pos[1] - 15];
-      const p = S.fly ? arc(hand, neck, Math.min(1, (G.t - S.fly) / .9), 10) : hand;
-      items.push([S.fly ? 9999 : witch.y + 1, () => giftIcon('wreath', p[0], p[1] + 6)]);
-    }
+    items.push([S.pos[1], () => feet(S.look, S.pos[0], S.pos[1])]);
     return;
   }
   if (stagAtRanch() && !STAG_.after) return;                          // out visiting (but not the night he's won)
@@ -345,7 +243,6 @@ function stagGladeItems(items, t) {
   else look = stagAwake() ? (blink ? 'stag_closed' : 'stag_open') : (t % 11) < 4 ? 'stag_graze' : 'stag_open';
   items.push([y, () => feet(look, x, y)]);
 }
-const waterKind = (x, y) => { const row = Z.water && Z.water[Math.floor(y / C)]; return row && row[Math.floor(x / C)] !== '.' && row[Math.floor(x / C)]; };
 // at the ranch: by the Everbloom, wreath and all, on clear nights
 function stagRanchItems(items, t) {
   if (!stagAtRanch() || !STAG_.rects) return;
@@ -421,10 +318,8 @@ function gladeLight(t) {
   // him
   const S = STAG_.scene;
   if (S && S.pos) stagGlow(S.pos[0], S.pos[1], t);
-  else if (mgOn('stag')) stagGlow(MG.pos2[0], MG.pos2[1], t);
   else if (!stagAtRanch() && (rescued('stag') || stagHere())) stagGlow(...stagHome(), t, k);
-  if (mgOn('stag') && MG.phase === 'answer' && !MG.pos && (G.t % 1.2) < .8) drawSparkle(witch.x + 9, witch.y - 54, G.t, true);
-  if (S && S.cheer && G.t - S.cheer < 3) for (let i = 0; i < 8; i++) {          // a swirl of fireflies round him
+  if (S && S.cheer && G.t > S.cheer && G.t - S.cheer < 3) for (let i = 0; i < 8; i++) {          // a swirl of fireflies round him
     const a = G.t * 1.6 + i * Math.PI / 4, r = 16 + 4 * Math.sin(G.t * 2 + i);
     glowAt(S.pos[0] + Math.cos(a) * r, S.pos[1] - 18 + Math.sin(a) * r * .6, 4, .6, '255,250,190');
   }
@@ -541,7 +436,7 @@ function stagIdea() {
       plain: 'Two old stones in the top corner of Whisperwood, with mist between them. Tap them.'};
   }
   if (G.zone === 'moonglade') return {key: 'stag:play', icon: 'a_stag', text: 'Tap a star stone', zone: 'moonglade', at: Z.stand,
-    plain: 'Watch the stars light on the stones, then tap them in the same order.'};
+    plain: 'Draw your friends in the stars, each with one line, and he’ll come closer.'};
   return {key: 'stag:go', icon: 'a_stag', text: 'Go through the mist to the Moonlit Glade', zone: 'whisperwood', at: [STONES_AT[0], 40],
     plain: 'The mist between the star stones, above the Old Oak, has parted for you. Go on through.'};
 }

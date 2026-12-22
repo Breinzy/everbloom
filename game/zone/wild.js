@@ -206,7 +206,7 @@ const HOME_LINE = {goat: "Home in Nora's paddock."};   // where a friend lives, 
 const HOW_LINE = {
   bunny: 'Caught in the old berry cage’s ropes in Clover Meadow. Follow each rope from knot to knot, top rope first!',
   hedgehog: 'Curled up cold by the leaf pile in Clover Meadow. Go and warm it up!',
-  fawn: 'Hide-and-seek in the Misty Reeds. Watch for its ears!',
+  fawn: 'Hide-and-seek in the Misty Reeds. Look for its ears!',
   goat: 'Stuck on the rocks on Mistpine Ridge. Go and help her down!',
   redpanda: 'Up the old pine on Mistpine Ridge. Go and help it down!',
 };

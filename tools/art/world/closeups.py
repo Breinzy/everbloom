@@ -20,6 +20,13 @@ And the pieces the puzzles put on them:
               different shapes to tuck in round it (the hedgehog)
   cu_crag     the ledge on Mistpine Ridge, with cu_stone (steady) and cu_crack
               (cracked) to pile into steps (the goat kid)
+  cu_yard     the green under the stone bridge and its hollow, and cu_ball0/1,
+              the pink ball (the bridge pup)
+  cu_marsh_*  the Misty Reeds: open grass, a mud flat, a still pool; cu_reeds0..2
+              and cu_parted, the clumps; cu_in_*, who else is in them; and
+              cu_skinny, a very thin tree to hide behind (the fawn)
+  cu_starry   the Moonlit Glade at midnight: sky, pines, moon pool; cu_wreath, the
+              star lily wreath (the white stag)
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -29,6 +36,7 @@ And the pieces the puzzles put on them:
 import json
 import math
 import os
+import random
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
@@ -519,6 +527,263 @@ def stone(kind, v=0):
     return im
 
 
+# ------------------------------------------------------------------ the yard under the stone bridge, for the pup
+# Six squares across, seven down (game/zone/fetch.js has the same map): what stands in the way
+YARD = [".....b", ".c....", "....c.", "s...bs", "..c...", "......", "...b.."]
+YX, YY, YW, YH = 3, 22, 15, 14
+BRICK = [(222, 212, 200), (204, 192, 182), (186, 172, 166)]
+
+
+def yard():
+    """The bridge's side along the top, with the dark hollow in it, and a mown green in
+    front (its squares show which way a ball will go), with a stone kerb all round."""
+    z = zone("town"); w, h = 96, YY + YH * 7 + 4
+    im = Image.new("RGBA", (w, h)); px = im.load()
+    a, b = (150, 200, 104), (162, 210, 112)
+    for y in range(h):
+        for x in range(w):
+            c = a if ((x - YX) // YW + (y - YY) // YH) % 2 else b
+            n = (x * 13 + y * 29 + (x * y) % 17) % 97
+            px[x, y] = ((118, 172, 88) if n == 0 else (180, 222, 128) if n == 1 else c) + (255,)
+    for y in range(YY - 1):                                           # the bridge
+        for x in range(w):
+            row = y // 5; k = (x + row % 2 * 5) % 11
+            c = (142, 128, 128) if y % 5 == 4 or k == 10 else BRICK[(x + row % 2 * 5) // 11 * 3 % 3 if (row + (x + row % 2 * 5) // 11) % 3 else 1]
+            if y % 5 == 0 and k != 10:
+                c = tuple(min(255, v + 14) for v in c)
+            px[x, y] = c + (255,)
+    for x in range(w):
+        px[x, YY - 1] = (96, 78, 76, 255); px[x, YY] = (112, 160, 82, 255)
+        if x % 4 != 2:
+            px[x, YY + 1] = (128, 180, 92, 255)
+    cx = YX + 3 * YW + 7                                              # the hollow under it
+    for y in range(1, YY):
+        for x in range(cx - 14, cx + 15):
+            d = math.hypot((x - cx) / 13, (y - 13) / 13) if y < 13 else abs(x - cx) / 13
+            if d <= 1.02:
+                px[x, y] = ((238, 230, 218) if d > .88 and x < cx else (196, 182, 174) if d > .88 else (104, 80, 88) if d > .78 else (134, 106, 110) if y < 9 else (150, 122, 122)) + (255,)
+    for y in range(YY, h):                                            # the kerb
+        for x in (0, 1, 2, w - 3, w - 2, w - 1):
+            i = x if x < 3 else w - 1 - x
+            px[x, y] = ((142, 128, 128) if i == 2 or y % 9 == 8 else BRICK[y // 9 % 3]) + (255,)
+    for x in range(w):
+        for y in range(h - 4, h):
+            px[x, y] = ((142, 128, 128) if y in (h - 4, h - 1) or x % 11 == 10 else BRICK[x // 11 % 3]) + (255,)
+    return im
+
+
+def toy(turn=0):
+    """Yuuki's pink ball, close up; two frames, to roll it."""
+    rows = [["...kkk...", ".kkppwkk.", ".kpppwwk.", "kpppwwPPk", "kppwwpPPk", "kpwwpppPk", ".kwwpppk.", ".kkwppkk.", "...kkk..."],
+            ["...kkk...", ".kkhppkk.", ".khhpppk.", "khppppPPk", "kwwwwwwwk", "kwwwwwwPk", ".kpppPPk.", ".kkpPPkk.", "...kkk..."]][turn]
+    return render(check(rows, "toy"), {"k": (120, 40, 84), "p": (244, 116, 168), "P": (210, 78, 136), "w": (255, 236, 244), "h": (255, 184, 212)})
+
+
+# ------------------------------------------------------------------ the Misty Reeds, for the fawn's hide-and-seek
+REED = [(170, 218, 122), (128, 190, 100), (92, 160, 92), (62, 124, 86)]
+REED_INK = (34, 70, 66)
+
+
+def rim(im, ink):
+    """A dark line round the outside only."""
+    px = im.load(); on = {(x, y) for x in range(im.width) for y in range(im.height) if px[x, y][3]}
+    for x, y in on:
+        for a, b in ((1, 0), (-1, 0), (0, -1)):
+            p = (x + a, y + b)
+            if p not in on and 0 <= p[0] < im.width and 0 <= p[1] < im.height:
+                px[p] = ink + (255,)
+    return im
+
+
+def outer(im):
+    """Room for a line round it."""
+    o = Image.new("RGBA", (im.width + 2, im.height + 2), (0, 0, 0, 0)); o.alpha_composite(im, (1, 1))
+    return o
+
+
+def clump(seed, parted=False):
+    """A clump of reeds, thick enough to hide a fawn: broad blades from one foot, dark at
+    the back and light in front. Parted: bent aside, so you can see nobody's in there."""
+    w, h = 27, 25
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); px = im.load(); r = random.Random(seed)
+    for layer, (n, tall) in enumerate(((9, 23), (8, 20), (7, 15))):
+        for i in range(n):
+            u = (i + .5) / n * 2 - 1
+            if parted and abs(u) < .34:
+                continue
+            x0 = 13 + u * 8.6; hh = tall * (1 - .3 * u * u) * r.uniform(.84, 1); lean = u * 3.4 + r.uniform(-1.4, 1.4)
+            if parted:
+                lean = (1 if u > 0 else -1) * r.uniform(3.5, 6.5); hh *= .72
+            for s in range(int(hh) + 1):
+                k = s / hh; x = x0 + lean * k * k; y = h - 1 - s
+                wd = 3 if k < .55 else 2 if k < .86 else 1
+                for j in range(wd):
+                    xx = int(round(x - wd / 2 + j))
+                    if 1 <= xx < w - 1 and 1 <= y < h:
+                        c = REED[min(3, 3 - layer + (1 if j == wd - 1 and wd > 1 else 0) - (1 if j == 0 and k > .3 else 0))]
+                        px[xx, y] = c + (255,)
+    for x in range(w):                                                # its foot, in shadow
+        for y in range(h - 3, h):
+            if px[x, y][3]:
+                px[x, y] = tuple(int(v * .84) for v in px[x, y][:3]) + (255,)
+    return rim(im, REED_INK)
+
+
+def marsh(kind):
+    """What's behind the reeds: open marsh grass ("grass"), a wet mud flat with grass round
+    it ("mud"), or a still pool with a bank along the top ("pool"). Mist and trees beyond."""
+    w, h = 96, 124
+    im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random({"grass": 3, "mud": 5, "pool": 8}[kind])
+    top = [30 + round(1.4 * math.sin(x * .11 + 1)) for x in range(w)]
+    for y in range(h):
+        for x in range(w):
+            px[x, y] = ((206, 230, 226) if y < 9 else (188, 220, 214) if y < 19 else (172, 208, 200)) + (255,)
+    for base, c, hs, step in ((27, (150, 192, 184), (9, 17), 7), (32, (120, 170, 154), (6, 12), 9)):       # trees in the mist
+        for cx in range(-3, w + 6, step):
+            t = r.randint(*hs); rad = r.uniform(4, 6)
+            for y in range(int(base - t - rad), base):
+                for x in range(int(cx - rad), int(cx + rad) + 1):
+                    if 0 <= x < w and 0 <= y < h and (y > base - t or math.hypot(x - cx, y - (base - t)) < rad):
+                        px[x, y] = c + (255,)
+    gl, gm, gd = (160, 206, 116), (142, 192, 104), (118, 172, 92)
+    for x in range(w):
+        for y in range(top[x], h):
+            n = r.random(); band = math.sin(x * .07 + y * .19) + math.sin(y * .11 - x * .05)
+            c = gl if band > .75 else gm
+            px[x, y] = (gd if n < .012 else (184, 224, 134) if n < .022 else c) + (255,)
+        px[x, top[x]] = (190, 226, 144, 255)
+    def puddle(cx, cy, a, b):
+        for y in range(int(cy - b) - 1, int(cy + b) + 2):
+            for x in range(int(cx - a) - 1, int(cx + a) + 2):
+                d = math.hypot((x - cx) / a, (y - cy) / b)
+                if d <= 1.05 and 0 <= x < w and 0 <= y < h:
+                    px[x, y] = ((96, 142, 92) if d > .92 else (122, 186, 200) if y < cy - b * .35 else (150, 208, 214)) + (255,)
+        for x in range(int(cx - a * .4), int(cx + a * .2)):
+            if 0 <= x < w: px[x, int(cy + b * .2)] = (214, 238, 236, 255)
+    if kind == "grass":
+        for p in ((33, 71, 9, 2.4), (66, 98, 11, 2.6), (12, 119, 12, 2.6), (90, 63, 8, 2.2)): puddle(*p)
+        for _ in range(9):                                            # little flowers
+            x, y = r.randrange(3, w - 4), r.randrange(38, h - 4)
+            if px[x, y][:3] in (gl, gm):
+                for a, b in ((0, -1), (-1, 0), (1, 0), (0, 1)): px[x + a, y + b] = (255, 250, 236, 255)
+                px[x, y] = (250, 206, 96, 255)
+    if kind == "mud":
+        ml, mm, md = (206, 172, 134), (194, 158, 120), (176, 140, 106)
+        for y in range(44, h):
+            for x in range(w):
+                d = math.hypot((x - 48) / 42, (y - 88) / 40) + .05 * math.sin(math.atan2(y - 88, x - 48) * 7 + 1)
+                if y > 92: d = min(d, abs(x - 48) / 40 + .03 * math.sin(y * .5))
+                if d < 1:
+                    n = r.random()
+                    px[x, y] = ((104, 144, 84) if d > .965 else md if d > .93 or n < .01 else ml if n < .02 or math.sin(x * .13 + 2 * math.sin(y * .09)) + math.sin(y * .21 + math.sin(x * .1)) > 1.35 else mm) + (255,)
+    if kind == "pool":
+        for x in range(w):
+            e = 56 + round(.8 * math.sin(x * .2))
+            for y in range(e, h):
+                px[x, y] = ((122, 104, 72) if y == e else (74, 124, 142) if y < e + 3 else (112, 176, 196)) + (255,)
+        for y in range(62, h, 6):                                     # a glint here and there
+            for _ in range(2):
+                x = r.randrange(2, w - 12)
+                for i in range(r.randint(4, 9)): px[x + i, y] = (138, 198, 212, 255)
+        for x, y in ((8, 112), (84, 117), (70, 106)):
+            for j, row in enumerate((".ggggg.", "gGGGGgg", "gGGGg..", ".ggggg.")):
+                for i, ch in enumerate(row):
+                    if ch != ".": px[x + i, y + j] = ((96, 166, 96) if ch == "G" else (70, 132, 84)) + (255,)
+    return im
+
+
+# who else is in the reeds: what shows over the top looks a bit like ears, or not
+DECOYS = {
+    # two bulrushes, side by side
+    "rush": (["..k......k..", ".kbk....kbk.", ".kbk....kBk.", ".kBk....kBk.", ".kBk....kBk.", ".kBk....kbk.", "..g......g..", "..g......g..", "...g....g...", "...g....g...", "....g..g....", "....g..g...."],
+             {"k": (84, 50, 42), "b": (188, 122, 82), "B": (150, 90, 64), "g": (92, 150, 88)}),
+    # a pair of curled brown leaves
+    "leaf": (["kk.........kk", "kokk.....kkok", ".kook...kook.", ".kOook.kooOk.", "..kOok.koOk..", "...kOk.kOk...", "....kk.kk....", ".....g.g.....", ".....g.g.....", "......g......", "......g......"],
+             {"k": (116, 70, 44), "o": (232, 160, 86), "O": (198, 122, 66), "g": (110, 146, 80)}),
+    # a pink moth, asleep with its wings open
+    "moth": ([".kkk......kkk.", "kpppk....kpppk", "kpPppkkkkppPpk", ".kpPppddppPpk.", "..kppPddPppk..", "...kkpddpkk...", "....kkddkk....", "......kk......"],
+             {"k": (120, 62, 92), "p": (250, 178, 196), "P": (230, 136, 168), "d": (110, 78, 70)}),
+    # two pink buds
+    "bud": (["...k.....k...", "..kpk...kpk..", ".kppPk.kppPk.", ".kpPPk.kpPPk.", ".kkPkk.kkPkk.", "...g.....g...", "...gg...gg...", "....g...g....", "....gg.gg....", ".....g.g....."],
+            {"k": (126, 58, 90), "p": (255, 200, 214), "P": (238, 144, 178), "g": (92, 150, 88)}),
+    # a wild bunny
+    "hare": (["...kk...kk...", "..kbpk.kpbk..", "..kbpk.kpbk..", "..kbpk.kpbk..", "..kbpk.kpbk..", "..kbbkkkbbk..", ".kbbbbbbbbbk.", "kbbbbbbbbbbbk", "kbbkbbbbbkbbk", "kbbkbbbbbkbbk", "kbbbbwnwbbbbk", ".kbbwwwwwbbk.", "..kbbwwwbbk..", ".kbbbbbbbbbk.", ".kbbwbbbwbbk.", "..kkkkkkkkk.."],
+             {"k": (74, 50, 46), "b": (190, 158, 126), "p": (244, 176, 176), "w": (244, 230, 212), "n": (222, 124, 132)}),
+    # a duck
+    "duck": (["....kkkkk....", "...kgggggk...", "..kgGgggGgk..", "..kgkgggkgk..", "..kgkyyykgk..", "..kgyyyyygk..", "...kgyyygk...", "...kwwwwwk...", "..kbbbbbbbk..", ".kbbbbbbbbbk.", ".kbBbbbbbBbk.", ".kbBBbbbBBbk.", "..kkkkkkkkk.."],
+             {"k": (48, 44, 54), "g": (76, 154, 108), "G": (116, 190, 132), "y": (246, 190, 82), "w": (250, 246, 236), "b": (186, 144, 112), "B": (152, 110, 88)}),
+    # a frog
+    "frog": (["..kkk...kkk..", ".kgwkk.kkwgk.", ".kgkkgkgkkgk.", "kggggggggggGk", "kgkggggggkgGk", "kggkkkkkkggGk", ".kwwwwwwwwGk.", "kgkwwwwwwkgGk", "kgGkkkkkkgGGk", ".kkk.....kkk."],
+             {"k": (44, 74, 52), "g": (134, 200, 92), "G": (98, 164, 78), "w": (232, 240, 190)}),
+}
+
+
+def decoy(name):
+    rows, pal = DECOYS[name]
+    return render(rows, pal)
+
+
+SKINNY = check([".....kkk.....", "...kkhhgkk...", "..khhhgggGk..", ".khhggggGGGk.", ".khggggGGGDk.", ".kggGggGGDDk.", "..kGGGGGDDk..", "...kkDDDkk...", ".....ktk.....", *[".....ktk....."] * 17, "....kttTk....", "....kkkkk...."], "skinny")
+
+
+# ------------------------------------------------------------------ the Moonlit Glade at midnight, for the white stag
+def starry():
+    """A big clear sky to draw in, a line of pines, and the glade with its moon pool."""
+    w, h, hz = 96, 140, 88
+    im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(12)
+    bands = [(26, 28, 62), (32, 36, 76), (40, 46, 92), (52, 60, 110), (68, 80, 132), (88, 104, 154)]
+    for y in range(hz + 2):
+        for x in range(w):
+            k = (y / hz) ** 1.5 * 5; i = int(k); f = k - i
+            i += 1 if f > .82 or (f > .55 and (x + y) % 2 == 0) or (f > .3 and x % 2 == 0 and y % 2 == 0) else 0
+            px[x, y] = bands[min(5, i)] + (255,)
+    for _ in range(46):                                               # far stars, small and dim
+        x, y = r.randrange(1, w - 1), r.randrange(1, 74)
+        px[x, y] = r.choice([(108, 118, 170), (90, 100, 152), (132, 140, 188)]) + (255,)
+    for base, c, lo, hi, step in ((hz, (48, 62, 104), 10, 15, 6), (hz + 3, (32, 48, 80), 8, 14, 9)):      # the pines
+        for cx in range(-2, w + 6, step):
+            x0 = cx + r.randint(-1, 1); t = r.randint(lo, hi)
+            if base > hz and abs(x0 - 48) < 13:                       # the gap where the deer path comes in
+                continue
+            for j in range(t):
+                half = (j % 5) * .55 + j * .32
+                for x in range(int(x0 - half), int(x0 + half) + 1):
+                    if 0 <= x < w:
+                        px[x, base - t + j] = c + (255,)
+    gm, gl, gd = (62, 108, 114), (78, 128, 124), (50, 92, 104)
+    for y in range(hz + 1, h):
+        for x in range(w):
+            if y < hz + 3 and px[x, y][:3] == (32, 48, 80):
+                continue
+            n = r.random(); b = math.sin(x * .1 + 2 * math.sin(y * .13)) + math.sin(y * .24 - x * .05)
+            c = gl if b > 1.2 else gd if b < -1.35 else gm
+            px[x, y] = ((96, 150, 138) if n < .012 else gd if n < .03 else c) + (255,)
+    cx, cy = 58, 119                                                  # the moon pool
+    for y in range(cy - 13, cy + 14):
+        for x in range(cx - 32, cx + 33):
+            if not 0 <= x < w:
+                continue
+            d = math.hypot((x - cx) / 30, (y - cy) / 10.5) + .03 * math.sin(math.atan2(y - cy, x - cx) * 5)
+            if d < 1.04:
+                px[x, y] = ((34, 62, 84) if d > .97 and y < cy + 2 else (110, 150, 206) if d > .93 else (92, 126, 192) if d > .76 else (74, 102, 172) if d > .5 else (62, 84, 152)) + (255,)
+    for y in range(-3, 4):
+        for x in range(-4, 5):
+            if (x / 4.4) ** 2 + (y / 3.2) ** 2 <= 1:
+                px[cx + 12 + x, cy - 2 + y] = (252, 250, 226, 255)
+    for x0, y0, n in ((64, 124, 7), (74, 126, 5), (40, 117, 6), (52, 113, 5)):
+        for x in range(n):
+            px[x0 + x, y0] = (150, 182, 226, 255)
+    for x, y in ((26, 113), (30, 127), (91, 112), (84, 131), (70, 134), (40, 133), (6, 124), (12, 135), (92, 134), (52, 104), (76, 104)):     # star lilies
+        for a, b in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+            if 0 <= x + a < w and 0 <= y + b < h: px[x + a, y + b] = (236, 240, 255, 255)
+        px[x, y] = (250, 214, 120, 255)
+    return im
+
+
+WREATH = check([
+    "...ggwgg...", ".gGwywGgg..", ".gg.w...gG.", "wGg......gw", "ywg.....gwy", "wGg......gw", ".gG.....pg.", "..gGw.wpPp.", "...gwywGp..", "....gwg...."], "wreath")
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -617,6 +882,10 @@ def sprites():
         "cu_wood": wood(), "cu_cover": cover(), "cu_cover_b": cover(1), "cu_twigs": render(TWIGS, TWIG_PAL), "cu_snug": snug(),
         "cu_hollow": hollow(), "cu_leaflet": leaflet(), **{"cu_leaf_" + n: leaf(n) for n in ("maple", "ginkgo", *LEAVES)},
         "cu_crag": crag(), "cu_stone": stone("s"), "cu_stone_b": stone("s", 1), "cu_crack": stone("c"),
+        **{"cu_marsh_" + k: marsh(k) for k in ("grass", "mud", "pool")}, **{"cu_reeds%d" % i: clump(20 + i) for i in range(3)}, "cu_parted": clump(31, True),
+        **{"cu_in_" + n: decoy(n) for n in DECOYS}, "cu_skinny": render(SKINNY, {"k": (44, 50, 56), "h": (150, 210, 124), "g": (98, 172, 104), "G": (70, 140, 96), "D": (54, 112, 86), "t": (190, 142, 100), "T": (146, 104, 78)}),
+        "cu_starry": starry(), "cu_wreath": rim(outer(render(WREATH, {"g": (104, 184, 112), "G": (66, 140, 92), "w": (250, 250, 255), "y": (250, 212, 110), "p": (246, 160, 196), "P": (222, 112, 164)})), (30, 48, 62)),
+        "cu_yard": yard(), "cu_ball0": toy(), "cu_ball1": toy(1),
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
     }
 
