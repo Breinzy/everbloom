@@ -141,8 +141,12 @@ function endStory() {
     pup.mode = 'follow'; pup.napping = false; pup.lift = 0; pup.path = []; pup.happy = 0; pup.act = null;
     delete save.introPending;
     enterZone('cabin', 'start');                     // and saves her there
-    G.tipsFrom = G.t + 3.4;                          // after the title card
-    veil(0, .9);
+    G.busy = true;
+    chapterCard('Chapter one', CHAPTERS[0], 'Nineteen friends to find', () => {   // (evenings.js)
+      G.busy = false;
+      G.enteredAt = G.t; G.tipsFrom = G.t + 3.4;
+      veil(0, .9);
+    });
   });
 }
 $('#story-skip').addEventListener('click', endStory);

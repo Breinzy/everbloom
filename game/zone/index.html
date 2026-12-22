@@ -14,6 +14,7 @@
 :root { --ink: #492c41; --line: #795048; --lift: 0 3px 0 #af785b, 0 6px 12px #371d4038; --soft: #5a3a55; --muted: #6b4a66; --plum: #5b2657; --rose: #8a3a62; --paper: #fff6e8; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; height: 100%; background: #142119; overflow: hidden; touch-action: none; }
+* { font-variant-ligatures: none !important; }   /* Pixelify joins f and i into something like an A (and a `font:` shorthand would turn it back on) */
 body { display: flex; align-items: center; justify-content: center; font-variant-ligatures: none; font-family: Nunito, system-ui, sans-serif; color: var(--ink); }
 #stage { position: relative; width: 390px; height: 844px; flex: none; transform-origin: center; overflow: hidden; background: #1f3a2c; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges;
@@ -662,6 +663,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 <script src="field.js"></script>
 <script src="snow.js"></script>
 <script src="christmas.js"></script>
+<script src="evenings.js"></script>
 <script src="dev.js"></script>
 </body>
 </html>

@@ -17,7 +17,7 @@ Close up (172 x 222 scenes, drawn at bigscenes' scale, no dark outlines):
   xm_p0..xm_p4         her present: wrapped, bow undone, half torn, only the box, open
   xm_gl_in, xm_gl_out, xm_gl_base   the globe: what's in it, the shine on the glass, the stand
 The evening:
-  ev_dusk              the green at nightfall (the fire's light is the game's)
+  ev_dusk, ev_snow     the green at nightfall, and at Christmas (the fire's light is the game's)
   ev_log, ev_quilt, ev_seat, ev_bucket, ev_pit, ev_fire0..3, ev_ember, ev_pole
   ev_mm0..ev_mm3       a marshmallow: white, warm, golden, extra crispy
 """
@@ -682,8 +682,9 @@ def globe():
 
 
 # ------------------------------------------------------------------ the evening
-def dusk():
-    """The green at nightfall, the woods round it. The fire's own light is laid on in the game."""
+def dusk(snow=False):
+    """The green at nightfall, the woods round it. The fire's own light is laid on in the game.
+    At Christmas it's under snow, trodden down round the fire and melted back to earth beside it."""
     p = Pic(SW, SH)
     p.bands(0, 96, [(70, 72, 142), (82, 82, 156), (98, 94, 170), (120, 108, 182), (150, 124, 190), (190, 146, 192), (226, 170, 188)])
     r = random.Random(21)
@@ -695,18 +696,32 @@ def dusk():
             for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
                 p.dot(x + dx, y + dy, mix(p.get(x + dx, y + dy), c, .45))
     p.ell(26, 22, 8, 8, (255, 246, 218)); p.ell(29.5, 19.5, 7, 7, (86, 84, 158))
-    trees(p, 92, 8, [(112, 112, 176), (98, 100, 164), (86, 90, 152)], 20)
-    trees(p, 99, 15, [(86, 112, 142), (72, 98, 130), (62, 86, 120)], 15)
+    FAR_WOOD, NEAR_WOOD = [(112, 112, 176), (98, 100, 164), (86, 90, 152)], [(86, 112, 142), (72, 98, 130), (62, 86, 120)]
+    if snow:                                                                         # snow lying along the tops of the woods
+        NEAR_WOOD = [(214, 222, 248), (134, 150, 196), (92, 112, 160)]
+    trees(p, 92, 8, FAR_WOOD, 20)
+    trees(p, 99, 15, NEAR_WOOD, 15)
     G = [(150, 190, 118), (128, 172, 106), (110, 154, 98), (88, 130, 92)]
-    ground(p, 97, G, seed=6, flowers=[(255, 236, 242), (255, 226, 160), (220, 206, 250)])
+    if snow:
+        G = [(236, 240, 254), (216, 224, 248), (196, 206, 238), (170, 182, 222)]
+    ground(p, 97, G, seed=6, tuft=not snow, flowers=None if snow else [(255, 236, 242), (255, 226, 160), (220, 206, 250)])
+    if snow:
+        r = random.Random(44)
+        for _ in range(60):                                                         # a glint here and there
+            p.dot(r.randrange(SW), r.randrange(104, SH), (255, 255, 255))
+        for x0, y0, dx, n in ((18, 206, 6, 7), (150, 128, -5, 5), (64, 216, 7, 5)):  # who's been across it already: little paws
+            for i in range(n):
+                x, y = x0 + i * dx, y0 - i * 3 + (i % 2) * 3
+                for ax, ay in ((0, 0), (1, 0), (-1, -1), (2, -1)):
+                    p.dot(x + ax, y + ay, G[3])
     r = random.Random(33)
     for y in range(128, 212):                                                      # trodden earth round the fire
         for x in range(SW):
             a = math.atan2((y - 170) / 27, (x - 86) / 47)
             d = math.hypot((x - 86) / 47, (y - 170) / 27) + .035 * math.sin(a * 7) + .025 * math.sin(a * 13 + 1) + r.uniform(-.012, .012)
             if d < 1:
-                p.dot(x, y, (194, 170, 118) if d > .955 else (208, 176, 130) if d > .87 else (222, 190, 144) if r.random() > .025 else (202, 166, 122))
-    for _ in range(26):                                                             # tufts along its edge
+                p.dot(x, y, (184, 176, 208) if snow and d > .955 else (206, 196, 206) if snow and d > .87 else (194, 170, 118) if d > .955 else (208, 176, 130) if d > .87 else (222, 190, 144) if r.random() > .025 else (202, 166, 122))
+    for _ in range(0 if snow else 26):                                              # tufts along its edge
         a = r.uniform(0, 2 * math.pi)
         x, y = 86 + 47.5 * math.cos(a), 170 + 27.5 * math.sin(a)
         for dx, h in ((-1, 2), (0, 4), (1, 3)):
@@ -840,7 +855,7 @@ def sprites():
     gi, go, gb = globe()
     out = {"xm_tree0": small_tree(0), "xm_tree1": small_tree(1), "xm_gifts": gifts(), "xm_gift": her_gift(), "xm_socks": socks(), "xm_wreath": wreath(),
            "xm_box_b": b, "xm_box_f": f, "xm_globe_s": globe_small(), "xm_room": room(), "xm_gl_in": gi, "xm_gl_out": go, "xm_gl_base": gb,
-           "ev_dusk": dusk(), "ev_log": log_seat(), "ev_quilt": quilt(), "ev_seat": seat(), "ev_bucket": bucket(), "ev_pit": pit(), "ev_ember": ember(), "ev_pole": pole()}
+           "ev_dusk": dusk(), "ev_snow": dusk(True), "ev_log": log_seat(), "ev_quilt": quilt(), "ev_seat": seat(), "ev_bucket": bucket(), "ev_pit": pit(), "ev_ember": ember(), "ev_pole": pole()}
     for i in range(5):
         out[f"xm_p{i}"] = present(i)
     for i in range(4):
@@ -855,7 +870,7 @@ CAMP = ["......y......", ".....yy......", ".....yoy.....", "...y.yooy....", "...
 def icons():
     """The bag-sized pictures for cards and the marker, into game/zone/icons (then run world.iconsheet)."""
     d = os.path.join(ZONE, "icons")
-    ims = {"xm_gift": her_gift(), "xm_globe": globe_small(), "campfire": outline(pad(rows(CAMP, {"y": (255, 206, 96), "o": (246, 150, 76), "w": (255, 246, 196), "b": (164, 110, 82), "k": (104, 66, 62)})), INK)}
+    ims = {"mallow": marsh(2), "xm_gift": her_gift(), "xm_globe": globe_small(), "campfire": outline(pad(rows(CAMP, {"y": (255, 206, 96), "o": (246, 150, 76), "w": (255, 246, 196), "b": (164, 110, 82), "k": (104, 66, 62)})), INK)}
     with open(os.path.join(d, "sizes.json")) as f:
         sizes = json.load(f)
     for n, im in ims.items():

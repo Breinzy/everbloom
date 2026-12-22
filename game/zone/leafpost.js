@@ -48,14 +48,15 @@ const HEARD = {
   snowleopard: {t: 'A very long tail', say: 'I’ve kept the deepest for last. Floor 47, where it’s all ice: a snow leopard cub, hiding. I think it wants to be found. They usually do.'},
 };
 const isDog = k => k.startsWith('dog:');
-const callZone = k => isDog(k) ? DOGS[k.slice(4)].zone : MF[k] ? 'mine' : k === 'otter' || k === 'dragon' ? 'town' : k === 'fox' || k === 'stag' || k === 'owl' ? 'whisperwood' : rescueZone(k);
+const callZone = k => k === 'eve' ? 'home' : isDog(k) ? DOGS[k.slice(4)].zone : MF[k] ? 'mine' : k === 'otter' || k === 'dragon' ? 'town' : k === 'fox' || k === 'stag' || k === 'owl' ? 'whisperwood' : rescueZone(k);
 const callPlace = k => MF[k] ? `Hazel’s mine, floor ${MF[k].floor}` : nxPlace(callZone(k));
-const callArt = (k, w, h) => fitImg(isDog(k) ? `dog_${k.slice(4)}_teary` : ITEMS[ANIMALS[k].icon] ? ITEMS[ANIMALS[k].icon].icon : ANIMALS[k].icon, w, h);
+const callArt = (k, w, h) => fitImg(k === 'eve' ? 'campfire' : isDog(k) ? `dog_${k.slice(4)}_teary` : ITEMS[ANIMALS[k].icon] ? ITEMS[ANIMALS[k].icon].icon : ANIMALS[k].icon, w, h);
 
 // ------------------------------------------------------------------ who he's asked for, and who's next
 const callNow = () => { const k = save && leafS().now; return k && HEARD[k] && !pathDone(k) ? k : null; };
 function callNext() {
   if (!save || G.intro || !dmAwake()) return null;
+  if (eveDue()) return 'eve';                                             // three more home: a fire first (evenings.js)
   const o = pathIdea();
   return o && o.who && !o.sleep && HEARD[o.who] && !pathDone(o.who) ? o.who : null;
 }
@@ -68,6 +69,7 @@ rescueIdea = function () {
   if (!dmAwake()) return {key: 'wake', icon: 'dm_curl', text: 'Somebody’s snoring in the old stump', zone: 'home', at: [507, 470], who: null,
     plain: 'At the ranch, in the roots of the big old stump. Go and have a look.'};
   const k = callNow();
+  if (k === 'eve' || !k && eveDue()) return eveIdea();
   if (k) {
     const o = k === 'fox' ? pathIdea() : pathStep(k);
     if (o && o.wait) return Object.assign(bedIdea(o.wait) || {}, {who: k});
@@ -94,6 +96,7 @@ function callGoal() {
 
 // ------------------------------------------------------------------ his card
 function openCall(k, how) {
+  if (k === 'eve') { openEveCall(how); return; }
   const fresh = !leafS().got[k];
   if (k === 'stag' && !stagS().legend) { stagLegend(how); return; }      // that one's a story (stag.js): it ends in callTake
   if (fresh || leafS().now !== k) giveCall(k);
@@ -110,6 +113,7 @@ function openCall(k, how) {
 }
 // off she goes: the marker's up, and if it's another part of the valley she's there
 function callTake(k) {
+  if (k === 'eve') { eveStart(); return; }
   if (leafS().now !== k) giveCall(k);
   const o = callGoal();
   if (!o) return;

@@ -819,7 +819,7 @@ function drawSky() {
       if (p.glow) {
         for (const [x, y, r, a] of p.glow) glow(x, y, r, (a || (lamp ? .35 : .25)) * k * flicker);
       } else if (lamp) glow(p.x + 6, p.y + 6, 22, .4 * k * flicker);
-      else if (p.sprite === 'firepit') glow(p.x + 11, p.y + 5, 28, .44 * k * flicker, '255,157,76');
+      else if (p.sprite === 'firepit') glow(p.x + (Z.sprites.firepit[2] >> 1), p.y + 5, 28, .44 * k * flicker, '255,157,76');
       else if (p.sprite === 'lighthouse') beam(p.x + 11, p.y + 9, k);
     }
     if (Z.cauldron) glow(Z.cauldron.bubble[0], Z.cauldron.bubble[1] + 10, 22, .2 * k, '230,150,255');

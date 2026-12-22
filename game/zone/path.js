@@ -12,7 +12,8 @@
 
 const PATH = ['fox', 'bunny', 'hedgehog', 'otter', 'fawn', 'redpanda', 'goat', 'owl', 'stag', 'dragon',
   'dog:biscuit', 'batpup', 'dog:clementine', 'mole', 'dog:juniper', 'axolotl', 'dog:domino', 'tortoise', 'snowleopard'];
-const pathDone = k => k.startsWith('dog:') ? ['found', 'home'].includes(dogStage(k.slice(4)))   // (seeing its owner about it can wait till she's passing)
+const pathDone = k => k === 'eve' ? !eveDue()                           // (an evening by the fire: evenings.js)
+  : k.startsWith('dog:') ? ['found', 'home'].includes(dogStage(k.slice(4)))   // (seeing its owner about it can wait till she's passing)
   : k === 'dragon' ? rescued('dragon') || pupStage() === 'home' : rescued(k);
 
 // Once the valley's own are home, everyone knows who to ask: a friend with a lost

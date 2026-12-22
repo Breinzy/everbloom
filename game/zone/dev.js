@@ -62,6 +62,7 @@ function openDev() {
     `<h4>Farm and bag</h4><div class="devrow">${b('ripen', 'Ripen all beds')}${b('coins', '+250 coins')}${b('kit', 'Treat ingredients')}</div>` +
     `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Finish clearing')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
     `<h4>Christmas (real 24 December to 6 January)</h4><div class="devrow">${b('xmas', save.xm && save.xm.peek ? 'Back to today' : 'Christmas morning, now')}</div>` +
+    `<h4>Evenings by the fire (only a look: nothing’s saved)</h4><div class="devrow">${EVES.map((e, i) => b('eve' + i, `${i + 1}`)).join('')}</div>` +
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
     `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('minehurt', 'Down to 1 heart')}</div>` +
     `<h4>Eggs</h4><div class="devrow">${b('famready', 'Friends ready')}${b('fambirth', 'Hatch the egg')}${b('famgrow', 'Little ones +1 day')}</div>` +
@@ -88,6 +89,7 @@ function devDo(id, el) {
   if (id === 'r24') { devReal(86400); return done('+1 real day', 'A new day: bushes, hives, gifts and cuddles.'); }
   if (id === 'morning') { devSkip(untilHour(7)); return done('Good morning!', 'It\'s 7 am in the valley.'); }
   if (id === 'night') { devSkip(untilHour(21)); return done('Good evening', 'It\'s 9 pm. Night friends are about.', 'moon'); }
+  if (/^eve\d$/.test(id)) { closeSheet(); eveStart({peek: +id[3]}); return; }
   if (id === 'xmas') { const on = xmPeek(); closeSheet(); if (on) travel({to: 'cabin', entry: 'start'}); else toast('Back to today', 'The tree’s down, and the present’s wrapped up again for the day.', 'xm_gift'); return; }
   if (id === 'ripen') { const n = devRipen(); return done(n ? 'All ripe!' : 'Nothing growing', n ? `${n} bed${n > 1 ? 's are' : ' is'} ready to pick.` : 'Plant something first.'); }
   if (id === 'coins') { coins(250); return done('+250 coins', 'Spend them at Felix\'s.', 'coin'); }
