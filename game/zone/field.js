@@ -312,10 +312,11 @@ function fSit(A) {
   A.held = G.t + 2; A.joy = G.t + 1.2;
   setTimeoutGame(() => { if (!modal() && !MG && here() && A.K.name) sitWith(A.K.id); }, .35);
 }
+const GATE_THINGS = [[216, 632], [325, 634]];                            // the book and the basket: a tap on one of these is for it, whoever's sat in front
 function fieldTap(x, y) {
-  if (!save || !here() || G.busy || !FD.list.length) return false;
+  if (!save || !here() || G.busy || !FD.list.length || GATE_THINGS.some(([a, b]) => Math.abs(x - a) < 13 && y > b - 19 && y < b + 12)) return false;
   let hit = null, bd = 15;
-  for (const A of FD.list) { const d = Math.hypot(x - A.x, y - (A.y - 9 - (A.air || 0))); if (d < bd && !A.leaving) { bd = d; hit = A; } }
+  for (const A of FD.list) { const d = Math.hypot(x - A.x, y - (A.y - 9 - (A.air || 0))) - (A.legs.length ? 9 : 0); if (d < bd && !A.leaving) { bd = d; hit = A; } }      // a running one's easier to catch than it looks
   if (!hit) return false;
   if (hit.legs.length && hit.K.kind !== 'owl' && !hit.legs[0].wet && !hit.legs[0].base && free(hit.x, hit.y)) { hit.legs = []; hit.p = {x: hit.x, y: hit.y, do: 'sit', s: 9}; hit.then = null; }      // it's stopped to see what she wants
   hit.until = Math.max(hit.until, G.t + 14);
@@ -341,7 +342,7 @@ function fCome(K, then) {
     A.x = far[0]; A.y = far[1]; A.p = {x: A.x, y: A.y, do: 'sit', s: 1};
     FD.list.push(A);
   }
-  const s = witch.x < A.x ? 1 : -1, clear = p => free(p[0], p[1]) && [pup, tag].every(d => !d || d === tag && !tag.on || Math.hypot(d.x - p[0], d.y - p[1]) > 15),
+  const s = witch.x < A.x ? 1 : -1, clear = p => free(p[0], p[1]) && GATE_THINGS.every(([a, b]) => Math.hypot(a - p[0], b + 6 - p[1]) > 24) && [pup, tag].every(d => !d || d === tag && !tag.on || Math.hypot(d.x - p[0], d.y - p[1]) > 15),
     to = [[20 * s, 3], [-20 * s, 3], [32 * s, 5], [-32 * s, 5], [15 * s, 17], [-15 * s, 17], [0, 20]].map(([a, b]) => [witch.x + a, witch.y + b]).find(clear) || nearestFree(witch.x + 16, witch.y) || [witch.x, witch.y];
   fGo(A, {x: to[0], y: to[1], do: 'sit', s: 22}, K.kind === 'hedgehog' ? 5 : 2.4);
   A.then = () => { A.flip = false; A.joy = G.t + 1.6; heartsAt(A.x, A.y - 24); FAMVOICE(K); if (then) then(A); };
