@@ -724,7 +724,7 @@ function bloomLayer(Zh, solid, GW) {
   for (const st of E.stages) for (const [x, y] of st.cells) solid[y * GW + x] = 0;
   for (const [x, y] of E.stages[n].cells) solid[y * GW + x] = 1;
   const sp = Zh.spots.find(s => s.id === 'green_tree');          // the bigger it is, the more of it she can tap
-  if (sp) { sp.at = n >= 4 ? [489, 428] : n >= 2 ? [489, 436] : [489, 440]; sp.r = n >= 4 ? 30 : n >= 2 ? 26 : 22; }
+  if (sp) { sp.at = n >= 4 ? [489, 436] : n >= 2 ? [489, 444] : [489, 460]; sp.r = n >= 4 ? 40 : n >= 2 ? 34 : 24; }   // right down to its roots
 }
 // a stage a morning, once she's seen the last one and the ranch has earned it
 function bloomGrow() {

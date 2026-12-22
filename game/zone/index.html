@@ -365,6 +365,7 @@ body.hearts-on #toast { top: 112px; }
 #cu-how { margin: 6px 0 0; min-height: 72px; font-size: 19px; line-height: 24px; font-weight: 800; color: var(--ink); text-wrap: pretty; }   /* three lines, always: the card stays put when the words change */
 #cu-x { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }   /* a way out, small, in the corner */
 #cu-x svg { display: block; margin: auto; width: 26px; height: 26px; }
+#closeup.hide #cu-x { pointer-events: none; }                        /* put away, it mustn't catch a tap meant for what's under it */
 #stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #area, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
 </style>
 </head>
@@ -412,7 +413,7 @@ body.hearts-on #toast { top: 112px; }
       <div><div class="kicker">THE HOLLOW LOG HIDER</div><div id="reveal-title" class="title" style="font-size: 25px; line-height: 28px">A fox kit!</div>
       <div style="font-size: 14px; line-height: 18px; font-weight: 700; color: var(--soft)">On its own, a little scared, and hiding in the log.</div></div>
     </div>
-    <div class="hint"><img src="icons/paw.png" alt="" width="33" height="33"><div>It keeps peeking out to see if you’re friendly. Tap it when it peeks, and share a crumb.</div></div>
+    <div class="hint"><img src="icons/paw.png" alt="" width="33" height="33"><div>It’s hungry, and shy of open ground. Leave it a trail of crumbs, from bush to bush, all the way to a warm blanket.</div></div>
     <div class="row" style="justify-content: flex-end"><button id="reveal-ok" class="btn">Help it out</button></div>
   </div>
 

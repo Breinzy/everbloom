@@ -1124,7 +1124,7 @@ function clueAt(x, y) {
 function onLog(x, y) {
   if (!Z.log) return false;
   const [lx, ly, w, h] = Z.log;
-  return x > lx - 8 && x < lx + w + 4 && y > ly - 12 && y < ly + h + 6;
+  return x > lx - 14 && x < lx + w + 4 && y > ly - 14 && y < ly + h + 14;   // its dark opening too, where the eyes are
 }
 function openClue(c) {
   if (G.found.includes(c.id)) return;                              // a second tap on the same sparkle
@@ -1272,6 +1272,7 @@ function tapWorld(x, y) {
   releaseFolk();
   if (ballTap(x, y)) return;
   if (mineTap(x, y)) return;          // rocks, the ladder, the rope (mine.js)
+  if (arrowTap(x, y)) return;         // the pink arrow means the thing it points at, whatever else is under it (upnext.js)
   // things come first: a pup standing in front of a bush, a bed or a door never steals the tap
   if (townTap(x, y)) return;
   if (farmTap(x, y)) return;

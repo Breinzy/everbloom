@@ -135,8 +135,13 @@ function rescueIdea() {
     return {key: 'fox:log', icon: 'fox', text: 'Help the fox kit in the hollow log', zone: 'whisperwood', at: W.logStand,
       plain: 'It’s hiding in the hollow log in Whisperwood. Tap the log, then lay a trail of crumbs to the blanket. It dares two steps in the open before it needs a bush.'};
   }
-  const k = SPINE.filter(k => !ANIMALS[k].soon).find(k => !rescued(k)), zone = k && rescueZone(k);
-  if (!k || !zone || !nxReach(zone)) return null;
+  const left = SPINE.filter(k => !ANIMALS[k].soon && !rescued(k) && rescueZone(k));
+  const k = nxReach(rescueZone(left[0])) ? left[0] : !has('rod') && scheduled('bram') ? null : left.find(k => nxReach(rescueZone(k)));
+  // the next one is up a trail she can't take yet: whoever opens it is the way there
+  if (k === null) return {key: 'rod', icon: 'rod', text: 'Ask Bram about the trail north', zone: 'town', at: folkSpot('bram'),
+    plain: `Someone needs help by the lake, and brambles block the trail. Bram the fisherman goes up that way. Find him in Bramblebrook (${lc(whereNow('bram'))}).`};
+  if (!k) return null;
+  const zone = rescueZone(k);
   const A = ANIMALS[k], r = zones[zone].Z.rescues[k], who = lc(A.name);
   if (!save.met.includes(k)) return {key: 'meet:' + k, icon: 'paw', text: `Someone needs help in ${nxPlace(zone)}`, zone, at: r.at, plain: RESCUE_MEET[k]};
   if (k === 'fawn') return {key: 'play:fawn', icon: A.icon, text: 'Find the fawn in the reeds', zone, at: r.at,
@@ -212,7 +217,7 @@ function newIdeas() {
     if (!has('rod') && scheduled('bram')) add({key: 'rod', icon: 'rod', text: 'Ask Bram about his old rod', zone: 'town', at: folkSpot('bram'), plain: 'Bram the fisherman has a rod he never uses. Chat with him in Bramblebrook.'});
   }
   if (save.met.includes('goat') && !rescued('goat')) add({key: 'goat', icon: 'a_goat', text: 'Help the goat kid down', zone: 'ridge', at: zones.ridge.Z.rescues.goat.at,
-    plain: 'Tap the goat kid on the rocks on Mistpine Ridge, then toss carrots onto the steady rocks.'});
+    plain: 'Tap the goat kid on the rocks on Mistpine Ridge, then help it find a safe way down.'});
   // a fish she hasn't caught that only bites in this weather, at this time of day: a legend goes to the top
   const rare = has('rod') && weatherFishNow().filter(id => !caught(id)).sort((a, b) => !!FISH[b].special - !!FISH[a].special)[0];
   if (rare) {
@@ -306,13 +311,30 @@ function wayAnchor() {
   if (x1 >= W - 2) return {x: x0 - 8, y: cy, dir: 'right'};
   return {x: cx, y: y0 - 10, dir: 'down'};
 }
+// A tap on the arrow is a tap on what it points at, however far off: the thing
+// itself, or on through the way out. It goes before whatever else is under it: a
+// pup, a flower, the next garden bed.
+let arrowing = false;
+function arrowTap(x, y) {
+  const a = !arrowing && G.way && wayAnchor();
+  if (!a) return false;
+  const [ax, ay] = wayOnScreen(a);
+  if (Math.abs(x - ax) > 12 || Math.abs(y - ay) > 14) return false;
+  const l = Z.id !== G.way.zone && nxRoute(Z.id, G.way.zone);
+  if (l && l.exit) { const [x0, y0, x1, y1] = l.exit.box; walkTo((x0 + x1) / 2, (y0 + y1) / 2); return true; }
+  const [tx, ty] = l && l.spot ? l.spot.at : nxAt(G.way);
+  arrowing = true;
+  try { tapWorld(tx, ty); } finally { arrowing = false; }
+  return true;
+}
+// where the arrow is drawn: over the thing, or at the edge nearest it, clear of the buttons
+const wayOnScreen = a => [clamp(a.x, cam.x + 10, cam.x + VW - 10), clamp(a.y, cam.y + 66, cam.y + VH - 60)];
 function drawWay(t) {
   if (!G.way || G.intro || G.fade || sheetOpen() || G.talk || G.card) return;
   const a = wayAnchor();
   if (!a) return;
-  const L = cam.x + 10, R = cam.x + VW - 10, T = cam.y + 66, B = cam.y + VH - 60;   // clear of the buttons at top and bottom
-  if (a.x >= L && a.x <= R && a.y >= T && a.y <= B) { arrowAt(a.x, a.y, a.dir, t); return; }
-  const x = clamp(a.x, L, R), y = clamp(a.y, T, B), ox = a.x - x, oy = a.y - y;
+  const [x, y] = wayOnScreen(a), ox = a.x - x, oy = a.y - y;
+  if (!ox && !oy) { arrowAt(x, y, a.dir, t); return; }
   arrowAt(x, y, Math.abs(ox) > Math.abs(oy) ? (ox > 0 ? 'right' : 'left') : (oy > 0 ? 'down' : 'up'), t);
 }
 const _drawQuirkFxNx = drawQuirkFx;

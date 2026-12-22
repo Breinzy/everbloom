@@ -233,7 +233,7 @@ const _readyIdeasBN = readyIdeas;
 readyIdeas = function () {
   const out = _readyIdeasBN();
   if (!treeOpen()) return out;
-  const g = givable(), p = partNow(), at = zones.home ? [zones.home.Z.spots.find(s => s.id === 'green_tree').at[0], 470] : null;
+  const g = givable(), p = partNow(), at = zones.home ? [zones.home.Z.spots.find(s => s.id === 'green_tree').at[0], 466] : null;
   if (g.length) {
     const names = g.slice(0, 3).map(o => lc(ITEMS[o.item].plural));
     out.unshift({key: 'bundle', icon: ITEMS[g[0].item].icon, text: `The Everbloom would love your ${names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]}`,

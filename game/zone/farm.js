@@ -458,6 +458,7 @@ function closeSheet() {
   const was = G.sheet;
   G.sheet = null; show('#sheet', false);
   if ((was === 'gift' || was === 'shop') && G.talk) show('#talk', true);      // back to the chat
+  if ((was === 'journal' || was === 'bag') && G.talk && !uiOn('#talk')) closeTalk();   // she'd looked away: the chat's over
 }
 $('#sheet-x').addEventListener('click', closeSheet);
 function openSeeds(i) {
