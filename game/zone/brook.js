@@ -1,21 +1,17 @@
 'use strict';
 // Two friends from the town's stories: Bram's otter pup and the something
 // under Theo's bridge.
-//   the otter pup   it bobs about the mill pond by Bram's boathouse, thin as a
-//                   reed. When it pops up and looks at her, she tosses it a
-//                   little fish (she keeps a few minnows in her pocket for it),
-//                   three times, each a little closer: the first it snatches and
-//                   dives; the second it eats on the stones while she watches;
-//                   the third it takes from her hand, and comes home to the
-//                   ranch pond, where it does loops all day and leaves her
-//                   pretty shells. All in one go, any time of day.
+//   the otter pup   boxed in by a jam of Bram's old mill logs on the pond, the
+//                   minnows just out of reach: she slides the logs along the
+//                   current, in the right order, till he can swim through (otter.js)
 //   the bridge pup  two eyes in the dark hollow under the stone bridge. She
 //                   plays: roll Yuuki's ball to it when it peeks out, three
 //                   times, a little further each time, till it brings the ball
 //                   right to her feet. Theo comes running, Ada gives in, and
 //                   the pup goes home with Theo. He calls it Dragon, because he
 //                   said he'd seen a dragon under the bridge, and he was right.
-// save.brook: {fed, fedDay, minnowDay, berryDay, pup: null | 'out' | 'ask' | 'home', named, bramThanked}
+// save.brook: {pup: null | 'out' | 'ask' | 'home', named, bramThanked} (fed, fedDay, minnowDay and berryDay are
+// left over from older ways of helping, and no longer read)
 // Loaded after quests.js; shares the page's globals.
 
 // ------------------------------------------------------------------ the art: a sheet of its own (tools/art/world/brookfriends.py)
@@ -37,19 +33,9 @@ ANIMALS.dragon = {where: 'under the stone bridge', icon: 'a_dragon', side: true}
 Object.defineProperty(ANIMALS.dragon, 'name', {get: () => save && save.brook && save.brook.named ? 'Dragon' : 'Bridge pup', enumerable: true});
 FOOD_FISH.forEach(f => giftImg('f_' + f));
 
-// ------------------------------------------------------------------ the otter pup, by the boathouse
-const OTR = {
-  stand: [182, 641],      // on the bank by the boathouse, looking out over the mill pond
-  back: [194, 639],       // a few steps back, so it dares come up
-  fish: [172, 646],       // the flat stones at the water's edge, where she lays the fish
-  edge: [163, 653],       // where it hauls out
-  eat: [166, 650],        // on the stones, eating
-  feet: [171, 648],       // right by her
-  loop: [160, 670, 11, 4],   // where it bobs about, out on the water: centre, rx, ry
-};
-const otterReady = () => true;                                     // it used to wait on Bram's minnows; not any more
+// ------------------------------------------------------------------ the otter pup: the log jam on the mill pond (otter.js)
 const otterAbout = () => Z.id === 'town' && !rescued('otter');
-// round and round, and now and then a dive (rings where it goes down and comes up)
+// round and round, and now and then a dive (rings where he goes down and comes up)
 function swimAt(time, [cx, cy, rx, ry], speed, key) {
   const a = time * speed, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry, ph = time % 10, cyc = Math.floor(time / 10);
   const under = ph > 8.5;
@@ -57,147 +43,10 @@ function swimAt(time, [cx, cy, rx, ry], speed, key) {
   if (key && !under && ph < .3 && BRK[key + 'up'] !== cyc) { BRK[key + 'up'] = cyc; rings.push({x, y: y - 2, t: G.t}); }
   return [x, y, under];
 }
-const bobAt = time => swimAt(time, OTR.loop, .55);
-// the cheapest everyday fish in her bag, if she has one
-const fishInBag = () => FOOD_FISH.slice().sort((a, b) => FISH[a].price - FISH[b].price).find(id => (save.bag[id] || 0) > 0);
-
-function otterMeet() {
-  if (G.busy || BRK.scene || MG || !otterAbout()) return;
-  const first = !save.met.includes('otter');
-  meet('otter');
-  if (first) {
-    G.busy = true;
-    say('An otter pup! Thin as a reed… It’s watching your hands. Have a fish, little one?', 3);
-    setTimeoutGame(() => { G.busy = false; if (otterAbout() && !MG) otterGame(); }, 3);
-    return;
-  }
-  otterGame();
-}
-
-// The game: it swims its loop; now and then it pops up and looks at her (a "!"). Tap it
-// then, and she tosses it a fish: the scene for that step plays, and it swims off to
-// wait for the next. Miss it twice, and from then on it waits till she taps.
-function otterGame() {
-  witch.dir = 'side'; witch.flip = false;
-  mgStart({k: 'otter', need: 3, how: 'When it pops up and looks at you, tap it to toss it a fish.',
-    n: Math.min(2, brook().fed || 0), look: null, next: G.t + 1.6, misses: 0,
-    tick() {
-      if (BRK.scene) return;
-      const L = this.look;
-      if (L && G.t > L.t0 + L.dur) { this.look = null; this.misses++; this.next = G.t + 1.4 + rand(); if (this.misses === 2) mgSay('Next time it looks up, it’ll wait for you.', 2.6); }
-      if (!this.look && G.t > this.next) {
-        const [x, y, under] = bobAt(G.t);
-        if (!under) this.look = {t0: G.t, at: [x, y], dur: this.misses >= 2 ? Infinity : 2.6};
-      }
-    },
-    tap(x, y) {
-      if (BRK.scene) return;
-      const L = this.look;
-      if (!L) { mgSay('Wait till it pops up and looks at you…', 1.8); return; }
-      if (!near(x, y, [L.at[0], L.at[1] - 5], 20) && !near(x, y, OTR.fish, 14)) { mgSay('Tap the otter pup!', 1.4); return; }
-      this.look = null;
-      const n = this.n;
-      if (n === 2 && Math.hypot(witch.x - OTR.stand[0], witch.y - OTR.stand[1]) > 4)
-        goTo(OTR.stand[0], OTR.stand[1], () => { witch.dir = 'side'; witch.flip = false; otterFeed(n); });
-      else otterFeed(n);
-    },
-    items(items) {
-      const L = this.look;
-      if (!L || BRK.scene) return;
-      const [x, y] = L.at;
-      items.push([y, () => { feet('otter_swim0', x, y); if ((G.t % .6) < .42) drawBang(x + 4, y - 22); }]);
-    },
-    abort() { BRK.scene = null; },
-  });
-}
-
-// Each step's little scene. While it plays, taps wait.
-function otterFeed(n) {
-  const b = brook(), S = {n, fish: 'minnow', t0: G.t};
-  b.fed = n + 1;
-  if (n === 2 && !rescued('otter')) { save.rescued.push('otter'); meet('otter'); }
-  persist();
-  BRK.scene = S;
-  witch.dir = 'side'; witch.flip = false;
-  const at = (s, f) => setTimeoutGame(() => { if (BRK.scene === S) f(); }, s);
-  const bram = () => { const m = npc('bram'); return m && !m.inside && Math.hypot(m.x - OTR.stand[0], m.y - OTR.stand[1]) < 90 ? m : null; };
-  if (n === 0) {
-    at(.2, () => say('There you go, little one. I’ll step back…', 2));
-    at(1, () => walkTo(OTR.back[0], OTR.back[1], () => { witch.dir = 'side'; witch.flip = false; }));
-    at(4.1, () => rings.push({x: OTR.edge[0], y: OTR.edge[1], t: G.t}));
-    at(4.7, () => { heartsAt(OTR.edge[0], OTR.edge[1] - 18, 2); say('It snatched it and dived! It’ll be back…', 2.6); });
-  }
-  if (n === 1) {
-    at(.2, () => say('Another one. I’ll stay right here, very still…', 2.2));
-    at(2.9, () => say('It’s eating! Right there on the stones…', 2.4));
-    at(5.2, () => { const m = bram(); if (m) bubble('Well, I never.', m.x, m.y - 52, 2, FOLK.bram.name); });
-    at(7.1, () => rings.push({x: OTR.edge[0], y: OTR.edge[1], t: G.t}));
-    at(7.4, () => heartsAt(OTR.edge[0], OTR.edge[1] - 18, 2));
-  }
-  if (n === 2) {
-    at(.2, () => say('This one’s from my hand. Come on…', 2.4));
-    at(4.2, () => heartsAt(OTR.feet[0], OTR.feet[1] - 20, 2));
-    at(6, () => { heartsAt(OTR.feet[0], OTR.feet[1] - 20); say('Do you want to come home with me?', 2.6); });
-    at(7.4, () => heartsAt(witch.x, witch.y - 58, 2));
-  }
-  at([5.4, 8, 8.8][n], () => {
-    BRK.scene = null;
-    if (n < 2) { if (mgOn('otter')) { MG.n = n + 1; mgHint(); MG.next = G.t + 1.2; } return; }
-    if (mgOn('otter')) { MG.n = 3; mgEnd(); }
-    G.busy = false;
-    otterHome();
-  });
-}
-function otterHome() {
-  const f = friend('bram'), before = heartsOf(f.pts);
-  f.pts += 6;
-  persist();
-  brookCard('otter', 'The otter pup is coming home!', 'It rode home in your bag with its head poking out, chattering the whole way. It lives in the ranch pond now.',
-    `<div class="need">${img('heart', .75)}<div style="flex: 1">Bram ♥ ${heartsOf(f.pts)}<small>${heartsOf(f.pts) > before ? 'Your friendship grew!' : 'Bram will be glad.'} He’ll want to hear all about it.</small></div></div>`);
-}
-
-// the otter in town: bobbing out on the pond, or in one of her dawn scenes
-function otterTownItems(items) {
-  const S = BRK.scene;
-  if (S) { otterSceneItems(items, S); return; }
-  if (!otterAbout()) return;
-  if (mgOn('otter') && MG.look) { MG.items(items); return; }       // popped up, looking at her
-  const [x, y, under] = bobAt(G.t);
-  if (under || G.t - BRK.ducked < 3.5) return;
-  items.push([y, () => otterSwim(x, y)]);
-}
 function otterSwim(x, y) {
   feet(`otter_swim${Math.floor(G.t * 2.4) % 2}`, x, y);
 }
 const lerp2 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
-function otterSceneItems(items, S) {
-  const k = G.t - S.t0, n = S.n, fishIcon = 'f_' + S.fish;
-  const fishOn = n === 0 ? k > .3 && k < 3.9 : n === 1 ? k > .3 && k < 2.7 : false;
-  if (fishOn) items.push([OTR.fish[1], () => { giftShadow(OTR.fish[0], OTR.fish[1] - 1, 9); giftIcon(fishIcon, OTR.fish[0], OTR.fish[1]); }]);
-  if (n === 2 && k < 3.8) items.push([witch.y + .5, () => { const [hx, hy] = hand(); giftIcon(fishIcon, hx - 5, hy + 7); }]);   // held out low
-  // where it is and what it's doing: set off from its loop, swim to the edge, then each dawn's own bit
-  const go = [2.2, 1.2, 1][n], swim = 1.2, from = bobAt(S.t0 + go), arrive = go + swim;
-  let x, y, name;
-  if (k < go) { [x, y] = bobAt(G.t); name = 'swim'; }
-  else if (k < arrive) { [x, y] = lerp2(from, OTR.edge, ease((k - go) / swim)); name = 'swim'; }
-  else if (n === 0) {
-    if (k > 4.1) return;
-    const kk = Math.min(1, (k - arrive) / .3);
-    [x, y] = lerp2(OTR.edge, OTR.eat, kk);
-    name = k < 3.8 ? 'otter_teary' : 'otter_eat0';
-  } else if (n === 1) {
-    if (k > 7.1) return;
-    [x, y] = lerp2(OTR.edge, OTR.eat, Math.min(1, (k - arrive) / .3));
-    name = k < 2.7 ? 'otter_open' : k < 6.2 ? `otter_eat${Math.floor(k * 4) % 2}` : (k % 1.6) < .15 ? 'otter_closed' : 'otter_open';
-  } else {
-    const out = arrive, near = out + 1, at = near + .6;
-    if (k < near) { [x, y] = lerp2(OTR.edge, OTR.eat, Math.min(1, (k - out) / .3)); name = 'otter_teary'; }
-    else if (k < at) { [x, y] = lerp2(OTR.eat, OTR.feet, ease((k - near) / .6)); name = 'otter_open'; y -= Math.abs(Math.sin((k - near) * 14)) * 1.5; }
-    else { [x, y] = OTR.feet; name = k < 5.8 ? `otter_eat${Math.floor(k * 4) % 2}` : (k % 1.4) < .16 ? 'otter_closed' : 'otter_joy'; }
-  }
-  if (name === 'swim') items.push([y, () => otterSwim(x, y)]);
-  else items.push([y, () => feet(name, x, y)]);
-}
 
 // ------------------------------------------------------------------ the bridge pup, in the hollow under the stone bridge
 const BPUP = {
@@ -417,7 +266,7 @@ const THEO_BEG = 'You got it to come OUT?! I KNEW it was a puppy! I KNEW it! …
 const THEO_NAME = 'His name’s DRAGON. Because I SAID I saw a dragon under the bridge, and everyone laughed, and I was RIGHT.';
 const ADA_ASK = 'Theo’s told me about the puppy. Seven times. Since lunch. …You’ve met it. Honestly: is it a good dog? Is he ready for one?';
 const ADA_YES = 'Fine. FINE. But he walks it every single day, and it is NOT sleeping on his bed. …It’s going to sleep on his bed, isn’t it.';
-const BRAM_OTTER = 'Heard you took that otter pup home. Saw it go past in your bag, chattering. …Good. That’s good. Hazel would’ve done the same.';
+const BRAM_OTTER = 'Heard you got that otter pup out of my old logs. Saw him go past in your bag, chattering. …Good. That’s good. Hazel would’ve done the same.';
 const DRAGON_TALK = ['Dragon can SIT. Well, he sits when he wants to. Which is a lot.', 'Dragon ate my homework. Actually ate it. Mum laughed so hard she had to sit down.',
   'Dragon sleeps on my bed. Don’t tell Mum. She knows.', 'I’m teaching Dragon to fetch. He’s teaching me to throw better.'];
 // a line only the story has, said instead of their usual: [line, mood]
@@ -507,7 +356,7 @@ lineFor = function (k, f) {
   if (k === 'theo' && b.pup === 'ask') return 'Did you ask Mum yet? She’s at the workshop. Tell her he’s a GOOD boy. He is. He’s the best boy.';
   if (k === 'theo' && b.pup === 'home' && /bridge|dog/i.test(line)) return DRAGON_TALK[(dayNum() + f.n) % DRAGON_TALK.length];
   if (k === 'ada' && b.pup === 'home' && /bridge|doghouse/i.test(line)) return 'Theo’s got a dog. So I’ve got a dog, apparently. He’s asleep on my boots right now. I don’t mind. Don’t tell anyone.';
-  if (k === 'bram' && rescued('otter') && /otter/i.test(line)) return 'That otter pup of yours. Bet it’s fat as butter by now. Good. Good.';
+  if (k === 'bram' && rescued('otter') && /otter/i.test(line)) return 'That otter pup of yours. Bet he’s fat as butter by now. Good. Good.';
   return line;
 };
 // favours that follow the story: Bram's minnows and Theo's berries feed them today (so tomorrow's the day),
@@ -533,7 +382,7 @@ handOver = function (k) {
     Object.defineProperty(q, 'done', {get: () => when() ? done : d0});
   };
   alt('bram', 1, () => rescued('otter'),
-    "That otter pup of yours. Bet it misses the brook minnows. Bring me three, and I'll send them up to the ranch for it.",
+    "That otter pup of yours. Bet he misses the brook minnows. Bring me three, and I'll send them up to the ranch for him.",
     "There. That's for the pup. Don't tell it they're from me.");
   alt('theo', 1, () => pupStage() === 'home',
     "Dragon LOVES berries. Like, more than me. Can you bring three? For him. And maybe one for me.",
@@ -562,7 +411,7 @@ $('#gift-ok').addEventListener('click', () => {
   const k = BRK.card;
   if (!k) return;
   BRK.card = null;
-  if (k === 'otter') toast('Rescued: otter pup', 'It’s doing loops in the ranch pond. Fish are its favourite!', 'a_otter');
+  if (k === 'otter') toast('Rescued: otter pup', 'He’s doing loops in the ranch pond. Fish are his favourite!', 'a_otter');
   if (k === 'dragon') toast('The bridge pup has a home', 'It lives with Theo now. Go and ask him what it’s called!', 'a_dragon');
 });
 
@@ -570,13 +419,7 @@ $('#gift-ok').addEventListener('click', () => {
 const goTo = (x, y, arrive) => walkTo(x, y, arrive) || (arrive(), true);     // no way there: right here will do
 function brookTap(x, y) {
   if (Z.id === 'town') {
-    if (otterAbout() && !BRK.scene) {
-      const [ox, oy] = bobAt(G.t);
-      if (near(x, y, [ox, oy - 5], 16) || near(x, y, OTR.fish, 12)) {
-        goTo(OTR.stand[0], OTR.stand[1], () => { witch.dir = 'side'; witch.flip = false; setTimeoutGame(otterMeet, .2); });
-        return true;
-      }
-    }
+    if (otterJamTap(x, y)) return true;                          // the log jam (otter.js)
     if (!pupStage() && near(x, y, [BPUP.den[0], BPUP.den[1] - 4], 11)) {
       goTo(BPUP.stand[0], BPUP.stand[1], () => { witch.dir = 'down'; setTimeoutGame(pupMeet, .2); });
       return true;
@@ -622,6 +465,7 @@ function pondOtterItems(items, t) {
   } else {
     const [x, y, under] = swimAt(G.t, POND_LOOP, .32, 'pondDive');
     BRK.home = [x, y];
+    if (otterBankSit(items, t, [x, y])) { Z.homes.otter = BRK.home; return; }   // up on the bank with his shell (otter.js)
     if (!under) items.push([y, () => otterSwim(x, y)]);
   }
   Z.homes.otter = BRK.home;
@@ -652,13 +496,13 @@ wildEntered = function (id) {
     if (rescued('otter')) {
       Z.homes.otter = Z.homes.otter || [POND_LOOP[0], POND_LOOP[1] + 8];
       const s = Z.spots.find(s => s.id === 'pond');
-      if (s) s.text = 'Lily pads, tiny fish, and an otter pup doing loops. Very peaceful. Mostly.';
+      if (s) s.text = 'Lily pads, tiny fish, and an otter pup doing loops. Very peaceful. Mostly. Now and then he sits on the bank with his shell.';
     }
   }
 };
 
 // ------------------------------------------------------------------ at the ranch: what it loves, and what it gives back
-CARE.otter = {fav: ['anyfish', 'skewer', 'chowder'], pet: 'The otter pup rolls onto its back and holds your thumb in both paws.'};
+CARE.otter = {fav: ['anyfish', 'skewer', 'chowder'], pet: 'The otter pup rolls onto his back and holds your thumb in both paws.'};
 PERKS.otter = {gift: 'Pretty shells from the bottom of the pond', help: 'Brings you a fish now and then'};
 GIFT_AT.otter = [712, 505];
 const OTTER_CATCH = ['minnow', 'perch', 'chub', 'bluegill'].filter(f => FISH[f]);
@@ -675,7 +519,7 @@ const _giftLineBK = giftLine;
 giftLine = function (k, g) {
   if (k !== 'otter') return _giftLineBK(k, g);
   const shells = g.seashell > 1 ? 'Two pretty shells' : 'A pretty shell', f = otterFish(g);
-  return f ? `${shells} and a fresh ${lc(itemName(f, 1))}! The otter pup looks extremely pleased with itself.` : `${shells} from the bottom of the pond, still wet. The otter pup chirps at you.`;
+  return f ? `${shells} and a fresh ${lc(itemName(f, 1))}! The otter pup looks extremely pleased with himself.` : `${shells} from the bottom of the pond, still wet. The otter pup chirps at you.`;
 };
 const _drawGiftBK = drawGift;
 drawGift = function (k, t) {
@@ -689,7 +533,7 @@ drawGift = function (k, t) {
   if (ph < .85) drawSparkle(x + 5, y - 12, ph, true);
 };
 const _perkLineBK = perkLine;
-perkLine = (k, n) => k === 'otter' && n === 3 ? (giftsOf(), ' Now it helps out: now and then it brings a fish with its gift.') : _perkLineBK(k, n);
+perkLine = (k, n) => k === 'otter' && n === 3 ? (giftsOf(), ' Now he helps out: now and then he brings a fish with his gift.') : _perkLineBK(k, n);
 
 // ------------------------------------------------------------------ the journal: their rows on the rescue page
 const _friendsHtmlBK = friendsHtml;
@@ -697,8 +541,9 @@ friendsHtml = function () {
   const out = _friendsHtmlBK(), b = save.brook || {};
   const lineOf = k => {
     if (k === 'otter') {
-      if (rescued('otter')) return 'Home in the ranch pond. Fish are its favourite.';
-      return `Bobbing about by Bram’s boathouse, thin as a reed. Go and help it!${b.fed ? ` ${b.fed} of 3 fish so far.` : ''}`;
+      if (rescued('otter')) return 'Home in the ranch pond, with his shell. Fish are his favourite.';
+      const moved = save.rx && save.rx.otter && (save.rx.otter.o || []).some(n => n > 0);
+      return `Boxed in by a jam of old logs on the mill pond, the minnows just out of reach.${moved ? ' You’ve started clearing the way.' : ' Go and help him!'}`;
     }
     if (b.pup === 'home') return b.named ? 'Theo’s dog now. He follows Theo everywhere.' : 'Theo’s now! Ask him what it’s called.';
     if (b.pup === 'ask') return 'It came out! Theo wants to keep it. Put in a good word with Ada.';
@@ -718,16 +563,19 @@ readyIdeas = function () {
   const out = _readyIdeasBK();
   if (!save || !zones.town || !nxReach('town')) return out;
   const b = brook(), add = [];
+  const jam = [OJ.x + OJ.cols * OJ.cw / 2, OJ.y + OJ.rows * OJ.ch / 2];
   if (save.met.includes('otter') && !rescued('otter'))
-    add.push({key: 'otter', icon: 'a_otter', text: b.fed ? `Finish helping the otter pup (${b.fed} of 3)` : 'Help the otter pup', zone: 'town', at: OTR.stand,
-      plain: 'On the bank by Bram’s boathouse. Tap the otter, then toss it a fish each time it pops up and looks at you.'});
+    add.push({key: 'otter', icon: 'a_otter', text: 'Help the otter pup through the log jam', zone: 'town', at: jam,
+      plain: 'On the mill pond by Bram’s boathouse. Tap a log to slide it along the current, the way the ripples point, and clear the lane to the minnows. Stuck? Ask Pika.'});
+  const late = !save.met.includes('otter') && !rescued('otter') ? [{key: 'meet:otter', icon: 'paw', text: 'Someone’s stuck on the mill pond', zone: 'town', at: jam,
+    plain: 'Old logs have jammed up on the mill pond in Bramblebrook, and someone small is boxed in. Tap the logs.'}] : [];
   const st = b.pup;
   if (!st && save.met.includes('dragon') && pupReady()) add.push({key: 'bridgepup', icon: 'a_dragon', text: 'Coax the bridge pup out', zone: 'town', at: BPUP.den,
     plain: 'Tap the dark hollow under the stone bridge, then roll Yuuki’s ball to it when it peeks out.'});
   if (st === 'out') add.push({key: 'pup:theo', icon: 'a_dragon', text: 'Tell Theo the pup came out', zone: 'town', at: folkSpot('theo'), plain: 'Find Theo in Bramblebrook and chat with him.'});
   if (st === 'ask') add.push({key: 'pup:ada', icon: 'a_dragon', text: 'Put in a word with Ada', zone: 'town', at: folkSpot('ada'), plain: 'Theo wants to keep the bridge pup. Find his mum, Ada, in Bramblebrook and chat with her.'});
   if (st === 'home' && !b.named) add.push({key: 'pup:name', icon: 'a_dragon', text: 'Ask Theo the pup’s name', zone: 'town', at: folkSpot('theo'), plain: 'Theo has a dog! Chat with him in Bramblebrook.'});
-  return add.concat(out);
+  return add.concat(out, late);
 };
 
 // ------------------------------------------------------------------ playtest tools (dev.js loads after this, so wait for it)
@@ -749,13 +597,15 @@ window.addEventListener('load', () => {
       for (const k of ['bram', 'theo']) { const f = friend(k); f.met = true; if (heartsOf(f.pts) < 2) f.pts = LEVELS[1]; const q = questOf(k); if (q.i < 2) { q.i = 2; q.seen = false; } }
       const b = brook(); b.minnowDay = ''; b.berryDay = '';
       meet('otter'); meet('dragon');
-      if (!fishInBag()) gain('minnow', 3);
       persist();
-      return done('Ready to rescue', 'Tap the otter by the boathouse, or the hollow under the bridge.', 'a_otter');
+      return done('Ready to rescue', 'Tap the log jam on the mill pond, or the hollow under the bridge.', 'a_otter');
     }
-    if (id === 'bkdawn') { devSkip(untilHour(6)); return done('Dawn', 'It’s 6 am. The otter pup is about.', 'a_otter'); }
+    if (id === 'bkdawn') { devSkip(untilHour(6)); return done('Dawn', 'It’s 6 am.', 'a_otter'); }
     if (id === 'bkreset') {
       save.brook = {fed: 0, fedDay: '', minnowDay: '', berryDay: '', pup: null, named: false};
+      if (save.rx) delete save.rx.otter;
+      if (save.mem) delete save.mem.otter;
+      delete W_.otter;
       save.rescued = save.rescued.filter(k => k !== 'otter' && k !== 'dragon');
       save.met = save.met.filter(k => k !== 'otter' && k !== 'dragon');
       persist();

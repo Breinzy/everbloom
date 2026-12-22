@@ -973,6 +973,7 @@ function draw(t) {
   ballItems(items, t);
   mineItems(items, t);
   for (const p of props) {
+    if (p.gone) continue;                                            // moved away for now (the ducks while the otter's stuck)
     const [, , w, h] = Z.sprites[p.sprite];
     if (p.x > cx + VW + 2 || p.x + w < cx - 2 || p.y > cy + VH + 2 || p.y + h < cy - 2) continue;
     // The overhangs sort at the building's foot like the canopies. Keep

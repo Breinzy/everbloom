@@ -6,10 +6,9 @@
 // then hers (animal_rescue.md): three singing mushrooms grow among the roots, red,
 // blue and pink, low to high, with one, two and three dots on their caps. The owl
 // sings, each mushroom lighting with its note, and she sings it back from memory,
-// a little longer each round (three notes, four, five, six). A wrong one and it
-// cocks its head and sings it again; Pika can trot over and nose each note. After
-// the second round it hops close and lets her wrap the wing. Then it's her turn:
-// any three notes, and it sings them back in its own lower voice, shakes off the
+// a little longer each round (three notes, four, five), on a screen of its own
+// (closeup.js). A wrong one and it cocks its head and sings it again. After the
+// second round it lets her wrap the wing. Then it's her turn: any three notes, and it sings them back in its own lower voice, shakes off the
 // wrap, flies a loop over the oak and comes home to the nest box at the ranch:
 // asleep in the hole by day, up on the roof at night.
 // On a later night, when she walks by, it sings her song; its care card plays it too.
@@ -156,9 +155,10 @@ const OWL_CALL = ['red', 'pink', 'blue'];                             // its cal
 const OWL_NEAR = [93, 281];                                           // where it hops to, to let her wrap the wing
 const SONG_ = {ring: {}, lit: {}};                                    // when each cluster last rang (squash and glow), or lit as the owl sang it
 function noteAt(x, y) {
-  let best = null, d0 = 10.5;
+  const cu = CU.on, spots = cu ? OWL_CU.notes : NOTE_AT;
+  let best = null, d0 = cu ? 14.5 : 10.5;
   for (const id of NOTES) {
-    const [nx, ny] = NOTE_AT[id], d = Math.hypot(x - nx, (y - ny + 7) * 1.1);
+    const [nx, ny] = spots[id], d = cu ? Math.hypot(x - nx, y - ny + 6) : Math.hypot(x - nx, (y - ny + 7) * 1.1);
     if (d < d0) { d0 = d; best = id; }
   }
   return best;
@@ -177,60 +177,54 @@ function noteTap(x, y) {
 function songItems(items) {
   if (!rxArt()) return;
   for (const id of NOTES) {
-    const [x, y] = NOTE_AT[id], k = G.t - (SONG_.ring[id] ?? -9), l = G.t - (SONG_.lit[id] ?? -9), g = mgOn('owl') && MG.glow === id && (G.t * 1.6) % 1 < .55;
-    const look = k < .12 ? '_down' : k < .6 || l < .5 || g ? '_lit' : '';
+    const [x, y] = NOTE_AT[id], k = G.t - (SONG_.ring[id] ?? -9), l = G.t - (SONG_.lit[id] ?? -9);
+    const look = k < .12 ? '_down' : k < .6 || l < .5 ? '_lit' : '';
     items.push([y, () => feet('song_' + id + look, x, y)]);
   }
 }
 function songGlow() {
   for (const id of NOTES) {
-    const k = Math.min(G.t - (SONG_.ring[id] ?? -9), G.t - (SONG_.lit[id] ?? -9)), held = mgOn('owl') && MG.glow === id;
-    const a = Math.max(k < .9 ? (1 - k / .9) * .42 : 0, held ? .2 + .1 * Math.sin(G.t * 4.4) : 0);
+    const k = Math.min(G.t - (SONG_.ring[id] ?? -9), G.t - (SONG_.lit[id] ?? -9)), a = k < .9 ? (1 - k / .9) * .42 : 0;
     if (a > 0) glowAt(NOTE_AT[id][0], NOTE_AT[id][1] - 8, 14, a, NOTE_GLOW[id]);
   }
 }
-// a row of notes centred on x, its bottom on y: a little stack of dots for each,
-// one, two or three high like the dots on its cap (so the higher the note, the
-// taller), in the note's colour. An empty slot is a faint speck; a wrong note
-// shakes. bob(i): how far note i lifts (as it's sung, or while it's wanted next).
+// a row of notes centred on x, its bottom on y (its song, back at the ranch): a
+// little stack of dots for each, one, two or three high like the dots on its cap
+// (so the higher the note, the taller), in the note's colour. bob(i): how far
+// note i lifts, as it's sung.
 const DOT_PITCH = 6;
-function dotRow(notes, x, y, bob = () => 0, a = 1, right = Infinity) {
-  const total = notes.length * DOT_PITCH - (DOT_PITCH - 2);
-  let px = Math.round(Math.min(x - total / 2, right - total));    // (kept clear of anything to its right: her face)
-  const one = (dx, dy, col) => {
-    for (const [ox, oy] of [[2, 0], [2, 1], [0, 2], [1, 2], [2, 2]]) dot(dx + ox, dy + oy - 1, 'rgba(40,30,50,.55)');
-    dot(dx, dy - 1, col); dot(dx + 1, dy - 1, col); dot(dx, dy, col); dot(dx + 1, dy, col);
-  };
-  notes.forEach((n, i) => {
-    const py = Math.round(y) - 1 - bob(i);
-    if (!n) { ctx.globalAlpha = a * .5; one(px, py, '#fff4cc'); }                  // a note still to come: a ghost of a dot
-    else {
-      const shake = n.wrong ? Math.round(Math.sin(G.t * 40)) : 0;
-      ctx.globalAlpha = a * (n.fade ?? 1);
-      for (let d = 0; d < NOTE_DOTS[n.id]; d++) one(px + shake, py - d * 3, n.sung ? NOTE_INK[n.id] : '#fff4cc');
+function dotRow(ids, x, y, bob, a = 1) {
+  let px = Math.round(x - (ids.length * DOT_PITCH - (DOT_PITCH - 2)) / 2);
+  ctx.globalAlpha = a;
+  ids.forEach((id, i) => {
+    for (let d = 0; d < NOTE_DOTS[id]; d++) {
+      const dx = px, dy = Math.round(y) - 1 - bob(i) - d * 3, col = NOTE_INK[id];
+      for (const [ox, oy] of [[2, 0], [2, 1], [0, 2], [1, 2], [2, 2]]) dot(dx + ox, dy + oy - 1, 'rgba(40,30,50,.55)');
+      dot(dx, dy - 1, col); dot(dx + 1, dy - 1, col); dot(dx, dy, col); dot(dx + 1, dy, col);
     }
-    ctx.globalAlpha = a;
     px += DOT_PITCH;
   });
   ctx.globalAlpha = 1;
 }
 
 // ------------------------------------------------------------------ the game: its song, then yours
-// It sings, and each mushroom lights as it sings that note; its song hangs over
-// its head as dots while it sings, then the dots go and it's her turn to sing it
-// back from memory. Each round it sings a little more: three notes, then four
-// (and it hops over and lets her wrap the wing), then five, then six, the same
-// song growing. A wrong note: it cocks its head and sings it all again, and the
-// notes she's got right stay. Hear it again any time; Pika can trot over and
-// nose each note. Then it's her turn: any three notes. It sings them back,
-// lower, and flies.
+// Close up (closeup.js): the owl on a stump under the Old Oak at night, a row of
+// pale stones below it, and the three mushrooms. A memory game: it sings three
+// notes, each mushroom lighting with its note and each stone filling; then the
+// stones empty, and she sings it back from memory. Then four notes (and it lets
+// her wrap the wing), then five, the same song growing. A wrong one: it cocks its
+// head and sings the whole of it again, and the notes she's got right stay. A tap
+// on the owl hears it again. Three slips in a round, and the mushroom it wants
+// next glows. Then it's her turn: any three notes, and it sings them back, lower,
+// and flies.
 // rx.owl: {call: its whole song, round: rounds sung back, wrapped, song: the
 // notes she's taught it so far}.
-const OWL_ROUNDS = [3, 4, 5, 6], OWL_GAP = [.8, .72, .64, .58];     // how long each round's song is, and its pace
+const OWL_ROUNDS = [3, 4, 5], OWL_GAP = [.8, .74, .68];              // how long each round's song is, and its pace
 const OWL_WRAP_AT = 2;                                               // after this many rounds, the wing
-const LISTEN_HOW = 'Listen to its song…', OWL_HOW = 'Now sing it back!', TEACH_HOW = 'Your turn. Teach me a song.';
-const OWL_PUPS = {grey: [[126, 304], 'down_idle'], blonde: [[113, 316], 'down_poise']};
-// its song: its call (low, high, middle) and three notes more, never one note three times running
+const OWL_CU = {w: 96, h: 100, bg: 'cu_oak', place: 'The Old Oak',
+  at: [48, 42], notes: {red: [19, 87], blue: [48, 89], pink: [77, 87]}, slotY: 56};
+const NUMBER = ['', 'one', 'two', 'three', 'four', 'five'];
+// its song: its call (low, high, middle) and two notes more, never one note three times running
 function owlMakeCall() {
   const c = OWL_CALL.slice();
   while (c.length < OWL_ROUNDS[OWL_ROUNDS.length - 1]) {
@@ -240,13 +234,8 @@ function owlMakeCall() {
   }
   return c;
 }
-function owlPos(g) {
-  if (!g || !g.near) return OWL_AT;
-  if (!g.hop) return OWL_NEAR;
-  const k = Math.min(1, (G.t - g.hop) / .9), [x, y] = arc(OWL_AT, OWL_NEAR, ease(k), 0);
-  return [x, y - Math.abs(Math.sin(k * Math.PI * 2)) * 4];             // two little hops
-}
 function owlGame() {
+  if (!cuReady() || !rxArt()) { setTimeoutGame(() => { if (!MG && Z.id === 'whisperwood' && owlHere()) owlGame(); }, .3); return; }
   let rx = rxOf('owl');
   if (owlS().nights && !rx.wrapped) rxKeep('owl', {wrapped: true});                         // an older save: the hoot-backs were done, the wing wrapped
   if (rx.wrapped && rx.round === undefined) rxKeep('owl', {round: OWL_ROUNDS.length});      // (and its song sung back): her turn
@@ -254,170 +243,100 @@ function owlGame() {
   rx = rxOf('owl');
   const round = Math.min(OWL_ROUNDS.length, rx.round || 0), wrapped = !!rx.wrapped;
   const teach = wrapped && round >= OWL_ROUNDS.length;
-  const helper = dogKey('blonde') ? 'blonde' : dogKey('grey') ? 'grey' : null;
-  for (const [key, [at, pose]] of Object.entries(OWL_PUPS)) { const d = dogKey(key); if (d) dogGo(d, at, {pose, face: OWL_AT}); }
-  mgStart({k: 'owl', pips: false, zoom: 2, focus: [90, 279], how: teach ? TEACH_HOW : LISTEN_HOW,
+  mgStart({k: 'owl', pips: false, cu: OWL_CU, how: '',
     phase: teach ? 'teach' : 'rest', call: rx.call.slice(), round, input: [], song: teach ? (rx.song || []).slice(0, 2) : [],
-    near: wrapped, band: wrapped, hop: 0, calls: [], hootT: -9, tiltT: -9, joyT: -9, glow: null, last: null, lastAt: -9, pika: null, wrong: null,
-    helper: teach ? null : helper, help: teach || !helper ? null : owlHelp, offer: owlOffer,
-    tap: owlMgTap, tick: owlTick, items: owlMgItems, fx: owlMgFx, over: owlOver,
-    abort() { G.busy = false; },
+    band: wrapped, calls: [], hootT: -9, tiltT: -9, joyT: -9, glow: null, last: null, lastAt: -9, slips: 0, wrong: null,
+    tap: owlMgTap, tick: owlTick, items: owlMgItems, fx: owlMgFx,
+    abort() { G.busy = false; if (rescued('owl')) rescueCard(); },   // (she knows its song already: home it comes)
   });
-  if (teach) { say('Its wing’s all wrapped. Now it’s waiting for a song of yours… Any three notes!', 3.2); return; }
+  owlHow(MG);
+  if (teach) return;
   if (round >= OWL_WRAP_AT && !wrapped) { owlWrap(); return; }
-  say(round ? 'It’s singing to you again… Listen!' : 'Shh… it’s frightened. Owls talk in songs. Listen…', 2.6);
-  owlSing(1.6, true);
+  owlSing(1.2, true);
 }
 const owlLen = g => OWL_ROUNDS[Math.min(g.round, OWL_ROUNDS.length - 1)];
-// the words under the game, and its buttons, to suit what's happening: Hear it
-// again on her turn, the pup while there's a song to sing back
-const OWL_PHASE_HOW = {listen: LISTEN_HOW, oops: LISTEN_HOW, rest: LISTEN_HOW, echo: OWL_HOW, wrap: 'Shh… it’s letting you near.', teach: TEACH_HOW, sing: 'Listen…'};
+// the objective, to suit what's happening
 function owlHow(g) {
-  g.how = OWL_PHASE_HOW[g.phase] || LISTEN_HOW;
-  g.again = g.phase === 'echo' ? {label: 'Hear it again', fn: owlAgain} : null;
-  g.help = g.helper && ['listen', 'oops', 'rest', 'echo'].includes(g.phase) ? owlHelp : null;
-  if (!g.help) g.offered = false;
+  g.how = g.phase === 'echo' ? 'Sing it back! Tap the mushrooms in order. (Tap the owl to hear it again.)'
+    : g.phase === 'wrap' ? 'It trusts you. Hold still while you wrap its wing…'
+    : g.phase === 'teach' ? 'You’re friends! Make up three notes for the owl to learn.'
+    : g.phase === 'sing' ? 'It’s singing your song!'
+    : `Listen to the owl’s song. ${owlLen(g) === OWL_ROUNDS[0] ? 'Three' : `Now ${NUMBER[owlLen(g)]}`} notes…`;
   mgHint();
 }
 // it sings this round's song (a new round: from a clean slate; again: what she's got stays)
 function owlSing(delay, fresh) {
   const g = MG, gap = OWL_GAP[Math.min(g.round, OWL_GAP.length - 1)], n = owlLen(g);
-  if (fresh) g.input = [];
+  if (fresh) { g.input = []; g.slips = 0; }
   g.phase = 'listen'; g.glow = null; owlHow(g);
   g.calls = g.call.slice(0, n).map((id, i) => ({id, i, t: G.t + delay + i * gap, sung: false}));
   g.doneAt = G.t + delay + (n - 1) * gap + .9;                       // and then it's her turn
 }
 function owlAgain() {
   const g = MG;
-  if (!g || g.phase !== 'echo') return;
-  owlSing(.3);
-  g.sayAt = 0; mgSay('It sings it again, just for you…', 1.6);
+  if (g && g.phase === 'echo') owlSing(.3);
 }
+// three slips in, the mushroom it wants next glows, for the rest of the round
+function owlWant(g) { g.glow = g.phase === 'echo' && g.slips >= 3 ? g.call[g.input.length] : null; }
 function owlTick() {
-  const g = this, at = owlPos(g);
+  const g = this, at = OWL_CU.at;
   for (const c of g.calls) if (!c.sung && G.t >= c.t) {
     c.sung = true; g.hootT = G.t; owlNote(c.id, at);
-    if (g.phase === 'listen' || g.phase === 'sing') SONG_.lit[c.id] = G.t;   // the mushroom lights with its note
+    SONG_.lit[c.id] = G.t;                                              // the mushroom lights with its note
   }
-  if (g.phase === 'listen' && G.t >= g.doneAt) {
-    g.phase = 'echo'; owlHow(g);
-    if (g.pika) owlHelpNext();
-  }
+  if (g.phase === 'listen' && G.t >= g.doneAt) { g.phase = 'echo'; owlHow(g); owlWant(g); }
 }
 function owlMgTap(x, y) {
   const g = MG, id = noteAt(x, y);
   if (!id) {
-    const [ox, oy] = owlPos(g);
-    if (g.phase === 'echo' && near(x, y, [ox, oy - 9], 12)) owlAgain();
+    const [ox, oy] = OWL_CU.at;
+    if (g.phase === 'echo' && near(x, y, [ox, oy - 6], 15)) owlAgain();
     return;
   }
+  if (g.phase !== 'echo' && g.phase !== 'teach') return;             // it's singing: hers when it's done
   if (id === g.last && G.t - g.lastAt < .12) return;                 // one tap that landed twice (a song can ask for one note twice running)
   g.last = id; g.lastAt = G.t;
   ring(id);
-  witch.dir = 'side'; witch.flip = NOTE_AT[id][0] > witch.x;
-  if (g.phase === 'echo') owlEcho(id);
-  else if (g.phase === 'teach') owlLearn(id);
-  else if (g.phase === 'listen' && g.calls.some(c => !c.sung)) { mgSay('Shh… let it finish first.', 1.4); }
+  if (g.phase === 'echo') owlEcho(id); else owlLearn(id);
 }
 function owlEcho(id) {
-  const g = MG, i = g.input.length, want = g.call[i];
-  if (id === want) {
-    g.input.push(id); g.glow = null;
-    if (g.input.length >= owlLen(g)) { owlRoundDone(); return; }
-    if (g.pika) owlHelpNext();
+  const g = MG, i = g.input.length;
+  if (id === g.call[i]) {
+    g.input.push(id); owlWant(g);
+    if (g.input.length >= owlLen(g)) owlRoundDone();
     return;
   }
   // it cocks its head, and sings it all again; what she's got right stays
-  g.wrong = {i, id, t: G.t}; g.tiltT = G.t; g.glow = null;
-  g.phase = 'oops'; owlHow(g);
-  const n = mgMiss();
-  g.sayAt = 0;
-  if (n === 1) mgSay('It cocks its head. Not quite… Listen again!', 2.4);
-  else if (n > 2 || g.helped) mgSay('Listen again…', 1.6);
-  setTimeoutGame(() => { if (MG === g && g.phase === 'oops') owlSing(.2); }, 1.3);
+  g.wrong = {i, id, t: G.t}; g.tiltT = G.t; g.glow = null; g.slips++;
+  g.phase = 'oops'; mgMiss();
+  cuHint('Not quite… It’ll sing it again. Listen!', 2.6);
+  setTimeoutGame(() => { if (MG === g && g.phase === 'oops') owlSing(.3); }, 1.3);
 }
-// a round sung back: it brightens, and sings a little more (or hops over for its wing)
+// a round sung back: it brightens, and sings a little more (or lets her at its wing)
 function owlRoundDone() {
-  const g = MG;
-  g.round++; g.phase = 'rest'; g.joyT = G.t + .3; owlHow(g);
+  const g = MG, [x, y] = OWL_CU.at;
+  g.round++; g.phase = 'rest'; g.glow = null; g.joyT = G.t + .3;
+  g.how = 'You sang it right back!'; mgHint();
   rxKeep('owl', {round: g.round});
-  if (g.pika) owlHelpDone();
-  const [x, y] = owlPos(g);
   heartsAt(x, y - 22, g.round >= OWL_ROUNDS.length ? 3 : 1);
-  rxSound('chime', {note: [84, 86, 88, 91][Math.min(3, g.round - 1)]});
-  if (g.round === OWL_WRAP_AT && !rxOf('owl').wrapped) { owlWrap(); return; }
-  if (g.round >= OWL_ROUNDS.length) { owlTeach(.8, 'It sang its whole song with you! Now it’s looking at the mushrooms… It wants a song of yours! Any three notes.'); return; }
-  g.sayAt = 0;
-  mgSay(['It hooted right back at you! And now a little more…', '', 'Yes! It’s singing a longer one now…', ''][g.round - 1] || 'Yes! A longer one…', 2.2);
-  setTimeoutGame(() => { if (MG === g && g.phase === 'rest') owlSing(1, true); }, 1.4);
+  rxSound('chime', {note: [84, 86, 91][Math.min(2, g.round - 1)]});
+  if (g.round === OWL_WRAP_AT && !rxOf('owl').wrapped) { setTimeoutGame(() => { if (MG === g) owlWrap(); }, 1.3); return; }
+  setTimeoutGame(() => { if (MG === g && g.phase === 'rest') { if (g.round >= OWL_ROUNDS.length) owlTeach(); else owlSing(.9, true); } }, 1.5);
 }
-function owlOffer() {
-  const d = dogKey(MG.helper);
-  if (!d) return;
-  dogPose(d, 'side_bark', [d.x - 10, d.y]);
-  rxSound('arf', {x: d.x, y: d.y, who: PUP_NAME(d.key)});
-  setTimeoutGame(() => { if (mgOn('owl') && !MG.pika) dogPose(d, OWL_PUPS[d.key][1], OWL_AT); }, 1.2);
-  MG.sayAt = 0; mgSay(`${PUP_NAME(d.key)}’s ears are up. She remembers it!`, 2.4);
-}
-// The pup goes along with her for the rest of this round: she trots to each
-// mushroom it wants next and noses it. The taps are left to her.
-function owlHelp() {
-  const g = MG;
-  if (!g || g.pika || !['listen', 'echo', 'oops'].includes(g.phase)) return;
-  const d = dogKey(g.helper);
-  if (!d) return;
-  g.pika = {};
-  g.sayAt = 0; mgSay(`Go on, ${PUP_NAME(d.key)}. You were listening!`, 1.8);
-  if (g.phase === 'echo') owlHelpNext();
-  else dogPose(d, 'down_poise', OWL_AT);                              // (she'll go once it's sung)
-}
-function owlHelpNext() {
-  const g = MG, d = dogKey(g.helper);
-  if (!d || !g.pika || g.phase !== 'echo') return;
-  const id = g.call[g.input.length], [nx, ny] = NOTE_AT[id], go = g.pika.go = (g.pika.go || 0) + 1;
-  dogGo(d, [nx + 10, ny + 8], {speed: 70, pose: 'side_sniff', face: [nx - 30, ny + 8], then() {
-    if (MG !== g || !g.pika || g.pika.go !== go || g.phase !== 'echo') return;
-    g.glow = id;
-    rxSound('sniff', {x: d.x, y: d.y});
-    setTimeoutGame(() => { if (MG === g && g.pika && g.pika.go === go) dogPose(d, 'down_poise'); }, .9);
-  }});
-}
-function owlHelpDone() {
-  const g = MG, d = dogKey(g.helper);
-  g.pika = null; g.glow = null;
-  if (!d) return;
-  heartsAt(d.x, d.y - 16, 1);
-  rxSound('yip', {x: d.x, y: d.y, who: PUP_NAME(d.key)});
-  dogGo(d, OWL_PUPS[d.key][0], {pose: OWL_PUPS[d.key][1], face: OWL_AT});
-}
-// it hops over, and lets her wrap the wing; then it sings on, braver
+// it lets her wrap the wing; then it sings on, braver
 function owlWrap() {
-  const g = MG, at = (s, f) => setTimeoutGame(() => { if (MG === g) f(); }, s);
+  const g = MG, [x, y] = OWL_CU.at, at = (s, f) => setTimeoutGame(() => { if (MG === g) f(); }, s);
   g.phase = 'wrap'; g.glow = null; owlHow(g);
-  const [ox, oy] = OWL_AT;
-  heartsAt(ox, oy - 22, 2);
-  at(.2, () => { g.sayAt = 0; mgSay('You sang it right back! Look, it’s hopping over…', 2.2); });
-  at(1.2, () => { g.near = true; g.hop = G.t; });
-  at(2.1, () => { g.hop = 0; });
-  at(2.5, () => { g.sayAt = 0; mgSay('Let’s wrap that wing, nice and snug.', 2.2); g.dab = G.t; });
-  at(4, () => {
-    const [x, y] = OWL_NEAR;
+  at(.8, () => { g.dab = G.t; });
+  at(2.4, () => {
     g.dab = 0; g.band = true; g.joyT = G.t;
     fx.puffs.push({x: x - 5, y: y - 6, t: G.t, c: '#ffffff'});
     heartsAt(x, y - 22);
     rxKeep('owl', {wrapped: true});
   });
-  if (g.round >= OWL_ROUNDS.length) { at(5, () => owlTeach(0, 'It’s looking at the mushrooms… It wants a song of yours! Any three notes.')); return; }
-  at(5.2, () => { g.sayAt = 0; mgSay('Feeling braver, it puffs up and sings a longer one…', 2.4); owlSing(1.4, true); });
+  at(3.8, () => { if (g.round >= OWL_ROUNDS.length) owlTeach(); else owlSing(.9, true); });
 }
-function owlTeach(delay, line) {
-  const g = MG;
-  setTimeoutGame(() => {
-    if (MG !== g) return;
-    g.phase = 'teach'; g.song = []; owlHow(g);
-    g.sayAt = 0; mgSay(line, 3);
-  }, delay);
-}
+function owlTeach() { const g = MG; g.phase = 'teach'; g.song = []; owlHow(g); }
 function owlLearn(id) {
   const g = MG;
   if (g.song.length >= 3) return;
@@ -428,21 +347,19 @@ function owlLearn(id) {
 // The song, the rescue and its present are all kept at once, before the fuss
 // starts: a reload from here on finds the owl at home, knowing her tune.
 function owlLearned() {
-  const g = MG, song = g.song.slice(0, 3), at = (s, f) => setTimeoutGame(() => { if (MG === g) f(); }, s);
+  const g = MG, song = g.song.slice(0, 3), [x, y] = OWL_CU.at, at = (s, f) => setTimeoutGame(() => { if (MG === g) f(); }, s);
   g.phase = 'sing'; owlHow(g);
   (save.mem || (save.mem = {})).owl = {song, night: nightKey()};
   rxOf('owl').song = song;
   rescue('owl', true);
   g.calls = song.map((id, i) => ({id, i, t: G.t + 1.1 + i * .8, sung: false}));
-  at(.2, () => { g.sayAt = 0; mgSay('It’s listening so hard…', 1.2); });
-  at(3.6, () => { g.joyT = G.t + .6; heartsAt(OWL_NEAR[0], OWL_NEAR[1] - 22, 3); g.sayAt = 0; mgSay('It sang your song! In its own little voice.', 2.2); });
-  at(5, () => {
-    const [x, y] = OWL_NEAR;
-    g.free = true;
+  at(3.6, () => { g.joyT = G.t + .6; heartsAt(x, y - 22, 3); });
+  at(4.8, () => {                                                        // the wrap comes off
+    g.free = true; g.how = 'Its wing is better!'; mgHint();
     fx.puffs.push({x: x - 5, y: y - 6, t: G.t, c: '#ffffff'}); fx.puffs.push({x: x - 3, y: y - 9, t: G.t + .15, c: '#ffffff'});
-    g.sayAt = 0; mgSay('Its wing! It’s stretching it…', 1.6);
   });
-  at(6.2, () => owlFly(song));
+  at(6, () => { g.flyT = G.t; rxSound('swish'); });                      // up and away off the card…
+  at(7.5, () => owlFly(song));                                           // …and round over the oak
 }
 // the loop over the oak, and down by her feet; then home
 const OWL_FLY = 4.2;
@@ -476,37 +393,51 @@ function owlLookOf(g) {
   if (!g.band && !g.round && !(g.input || []).length && !g.misses) return 'owl_hurt_teary';
   return g.band && (G.t % 3.9) < .14 ? 'owl_band_closed' : pre + 'open';
 }
-// (sorted a touch lower than its feet, so the tuft of grass by the roots stays behind it)
 function owlMgItems(items) {
-  const [x, y] = owlPos(this), look = owlLookOf(this);
-  items.push([y + 3, () => feet(look, x, y)]);
+  const g = this;
+  for (const id of NOTES) {                                             // the mushrooms on their pads
+    const [x, y] = OWL_CU.notes[id], k = G.t - (SONG_.ring[id] ?? -9), l = G.t - (SONG_.lit[id] ?? -9), held = g.glow === id && (G.t * 1.6) % 1 < .55;
+    items.push([y, () => { sprite('cu_pad' + NOTE_DOTS[id], x - 9, y + 1); feet('song_' + id + (k < .12 ? '_down' : k < .6 || l < .5 || held ? '_lit' : ''), x, y); }]);
+  }
+  const [x0, y0] = OWL_CU.at;
+  if (!g.flyT) { items.push([y0, () => feet(owlLookOf(g), x0, y0)]); return; }
+  const k = (G.t - g.flyT) / 1.4;                                       // up and away, off the top of the card
+  if (k < 1) items.push([200, () => feet(Math.floor(G.t * 9) % 2 ? 'owl_fly0' : 'owl_fly1', x0 + Math.sin(k * Math.PI * 1.5) * 26, y0 - k * 48 - Math.sin(k * Math.PI) * 8)]);
 }
 function owlMgFx(t) {
-  if (this.dab) for (let i = 0; i < 3; i++) drawSparkle(OWL_NEAR[0] - 9 + i * 3, OWL_NEAR[1] - 5 - i * 2, t + i * .3, true);
-}
-// over the night's shade: the mushrooms' glow and the dots over its head. While it
-// sings, each note shows as it's sung; then they go, and hers fill in as she sings.
-function owlOver() {
-  const g = this, [x, y] = owlPos(g), callOf = i => g.calls.find(c => c.i === i);
-  songGlow();
-  const sung = i => { const c = callOf(i); return c && c.sung && G.t - c.t < .45 ? Math.round(Math.sin((G.t - c.t) / .45 * Math.PI) * 2) : 0; };
-  let row, bob = sung;
-  if (g.phase === 'teach' || g.phase === 'sing') row = [0, 1, 2].map(i => g.song[i] ? {id: g.song[i], sung: true} : null);
-  else if (g.phase === 'wrap' && g.input.length) row = g.input.map(id => ({id, sung: true}));
-  else if (g.phase === 'wrap') return;
-  else {
-    const n = owlLen(g), w = g.wrong && G.t - g.wrong.t < .9 ? g.wrong : null;
-    const fade = g.phase === 'echo' ? Math.max(0, 1 - (G.t - g.doneAt) / .35) : 1;   // the song's dots melt away as her turn starts
-    row = Array.from({length: n}, (_, i) => {
-      if (i < g.input.length) return {id: g.input[i], sung: true};
-      if (w && w.i === i) return {id: w.id, sung: true, wrong: true};
-      const c = callOf(i);
-      if (c && c.sung && (g.phase === 'listen' || (g.phase === 'echo' && fade > 0))) return {id: c.id, sung: true, fade: g.phase === 'echo' ? fade : 1};
-      return null;
-    });
-    if (g.phase === 'echo') bob = i => i === g.input.length && (G.t * 1.5) % 1 < .5 ? 1 : 0;
+  const g = this;
+  for (let i = 0; i < 6; i++) {                                         // fireflies
+    const a = t * .35 + i * 2.1, on = .5 + .5 * Math.sin(t * 1.9 + i * 1.7);
+    if (on < .25) continue;
+    const x = Math.round((i * 31 + 9) % 86 + 5 + Math.sin(a) * 5), y = Math.round(26 + (i * 19) % 48 + Math.cos(a * 1.3) * 4);
+    cuGlow(x + .5, y + .5, 4, .24 * on, '255,240,150');
+    ctx.globalAlpha = on; dot(x, y, '#fff6b8'); ctx.globalAlpha = 1;
   }
-  dotRow(row, x, y - (g.band || g.free ? 21 : 22), bob, 1, witch.x - 11);
+  for (const id of NOTES) {                                             // a mushroom's glow as it rings, or while it's wanted
+    const [x, y] = OWL_CU.notes[id], k = Math.min(G.t - (SONG_.ring[id] ?? -9), G.t - (SONG_.lit[id] ?? -9)), held = g.glow === id;
+    const a = Math.max(k < .9 ? (1 - k / .9) * .5 : 0, held ? .22 + .1 * Math.sin(G.t * 4.4) : 0);
+    if (a > 0) cuGlow(x, y - 8, 18, a, NOTE_GLOW[id]);
+  }
+  if (g.dab) for (let i = 0; i < 3; i++) drawSparkle(OWL_CU.at[0] - 9 + i * 3, OWL_CU.at[1] - 6 - i * 2, t + i * .3, true);
+  owlStones(g);
+}
+// the song's places, a row of stones: each fills as the owl sings it, they empty
+// for her turn, and fill again as she sings
+function owlStones(g) {
+  if (g.phase === 'wrap' || g.flyT) return;
+  const mine = g.phase === 'teach' || g.phase === 'sing', got = mine ? g.song : g.input, n = mine ? 3 : owlLen(g);
+  const pitch = 16, x0 = Math.round(OWL_CU.w / 2 - (n * pitch - 2) / 2);
+  const melt = g.phase === 'echo' ? 1 - (G.t - g.doneAt) / .35 : 1;       // the owl's notes melt away as her turn starts
+  const next = g.phase === 'echo' || g.phase === 'teach' ? got.length : -1, w = g.wrong && G.t - g.wrong.t < .9 ? g.wrong : null;
+  for (let i = 0; i < n; i++) {
+    const x = x0 + i * pitch, c = g.calls.find(c => c.i === i && c.sung), y = OWL_CU.slotY - (c && G.t - c.t < .45 ? Math.round(Math.sin((G.t - c.t) / .45 * Math.PI) * 2) : 0);
+    if (i < got.length) sprite('cu_note_' + got[i], x, y);
+    else if (w && w.i === i) sprite('cu_note_' + w.id, x + Math.round(Math.sin(G.t * 40)), y);
+    else {
+      sprite(i === next ? 'cu_slot_on' : 'cu_slot', x, y);
+      if (c && (g.phase === 'listen' || (g.phase === 'echo' && melt > 0))) sprite('cu_note_' + c.id, x, y, g.phase === 'echo' ? melt : 1);
+    }
+  }
 }
 function owlWoodItems(items, t) {
   if (!OWL_.rects) return;
@@ -520,7 +451,6 @@ function owlWoodItems(items, t) {
     } else items.push([E.land[1], () => feet(G.t - E.landed < 1.2 ? 'owl_joy' : 'owl_open', E.land[0], E.land[1])]);
     return;
   }
-  if (mgOn('owl')) { MG.items(items, t); return; }                  // (its rescue is kept before the song's sung back)
   if (W_.owl && !MG) { const [x, y] = W_.owl.at; items.push([y, () => feet(Math.floor(t * 2.5) % 5 ? 'owl_joy' : 'owl_closed', x, y)]); }
   if (!owlHere()) return;
   const [ox, oy] = OWL_AT, dark = night(), blink = (t % 4.1) < .14, wrapped = !!rxOf('owl').wrapped || owlS().nights > 0;
@@ -570,7 +500,7 @@ function owlTuneDots() {
   const end = T.t0 + T.song.length * .8 + 1.8, a = Math.min(1, (end - G.t) / .5);
   const bob = i => { const k = G.t - (T.t0 + i * .8); return k >= 0 && k < .45 ? Math.round(Math.sin(k / .45 * Math.PI) * 2) : 0; };
   const roof = T.at === OWL_ROOF;
-  dotRow(T.song.map(id => ({id, sung: true})), T.at[0], T.at[1] - (roof ? 21 : 4), bob, a);
+  dotRow(T.song, T.at[0], T.at[1] - (roof ? 21 : 4), bob, a);
 }
 // at the ranch: in the nest box's hole by day, up on its roof at night
 function owlHomeItems(items, t) {
@@ -597,7 +527,7 @@ const _drawHeartsOwl = drawHearts;
 drawHearts = function (t) {
   _drawHeartsOwl(t);
   if (!save || !OWL_.rects) return;
-  if (Z.id === 'whisperwood') { owlFx(t); if (mgOn('owl') && MG.over) MG.over(t); else songGlow(); }
+  if (Z.id === 'whisperwood') { owlFx(t); songGlow(); }
   if (Z.id === 'home' && rescued('owl') && night() && !OWL_.tune) for (const p of OWL_.puffs || []) hooPuff(p, OWL_ROOF[0], OWL_ROOF[1] - 21, OWL_HOO);
   if (Z.id === 'home' && rescued('owl')) owlTuneDots();
 };

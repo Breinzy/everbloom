@@ -279,6 +279,193 @@ A_DRAGON = check([
 ICONS = {"a_otter": lambda: render(A_OTTER, OTTER_PAL), "a_dragon": lambda: render(A_DRAGON, DRAGON_PAL)}
 
 
+
+# ------------------------------------------------------------------ the log jam on the mill pond
+# Sawn logs from the mill, jammed in the pond between the otter pup and the minnows.
+# Cells are 13 wide and 11 tall (the pond seen at a slant); a log fills its cells
+# but a pixel in at each side, so neighbours never touch.
+from world import forest as _F  # noqa: E402
+
+LOG_CW, LOG_CH = 13, 11
+_BARK, _OUT, _WOOD = _F.BARK, _F.BARK_OUT, _F.WOOD
+_RING, _WET = (188, 146, 98), (96, 92, 92)
+_MOSS = [(150, 190, 104), (108, 156, 88)]
+
+
+def _endgrain(im, cx, cy, rx, ry):
+    """A sawn end: pale wood, one growth ring, a dark rim."""
+    for y in range(im.height):
+        for x in range(im.width):
+            d = ((x + .5 - cx) / rx) ** 2 + ((y + .5 - cy) / ry) ** 2
+            if d > 1:
+                continue
+            c = _OUT if d > .62 else _RING if .2 < d < .38 else _WOOD[0] if (x + .5 - cx) + (y + .5 - cy) * .6 < .5 else _WOOD[1]
+            im.putpixel((x, y), c + (255,))
+
+
+def log_h(n, seed=1):
+    """Lying across the water, both sawn ends showing. n cells long."""
+    import random
+    rnd = random.Random(seed)
+    w, h = n * LOG_CW - 2, 9
+    im = Image.new("RGBA", (w, h + 1), (0, 0, 0, 0))
+    for y in range(h):
+        for x in range(2, w - 2):
+            c = _OUT if y in (0, h - 1) else _BARK[0] if y < 3 else _BARK[1] if y < 6 else _WET if y == h - 2 else _BARK[2]
+            im.putpixel((x, y), c + (255,))
+    for gy in (3, 5):                                   # bark grooves
+        x = 4 + rnd.randrange(3)
+        while x < w - 5:
+            k = rnd.randint(3, 6)
+            for i in range(k):
+                if x + i < w - 4:
+                    im.putpixel((x + i, gy), _BARK[2] + (255,))
+            x += k + rnd.randint(2, 4)
+    for x in range(5, w - 5):                           # a little moss along the top
+        if rnd.random() < .28:
+            im.putpixel((x, 1), _MOSS[0] + (255,))
+            if rnd.random() < .5:
+                im.putpixel((x, 2), _MOSS[1] + (255,))
+    _endgrain(im, 2.5, 4.5, 2.6, 4.6)
+    _endgrain(im, w - 2.5, 4.5, 2.6, 4.6)
+    for x in range(1, w - 1):                           # the waterline lapping along its underside
+        if (x * 7 + seed) % 5 < 3:
+            im.putpixel((x, h), OTTER_PAL["R"] + (200,))
+    return im
+
+
+def log_v(n, seed=2):
+    """Lying pointing away up the pond: the near sawn end at the bottom, the
+    far end a rounded rim at the top. n cells long."""
+    import random
+    rnd = random.Random(seed)
+    w, h = 10, n * LOG_CH - 2
+    im = Image.new("RGBA", (w + 2, h + 1), (0, 0, 0, 0))
+    for y in range(2, h - 3):
+        for x in range(w):
+            c = _OUT if x in (0, w - 1) else _BARK[0] if x < 3 else _BARK[1] if x < 7 else _WET if x == w - 2 else _BARK[2]
+            im.putpixel((x, y), c + (255,))
+    for gx in (3, 6):                                   # grooves running along it
+        y = 4 + rnd.randrange(3)
+        while y < h - 7:
+            k = rnd.randint(3, 6)
+            for i in range(k):
+                if y + i < h - 6:
+                    im.putpixel((gx, y + i), _BARK[2] + (255,))
+            y += k + rnd.randint(2, 4)
+    for y in range(4, h - 6):
+        if rnd.random() < .25:
+            im.putpixel((1, y), _MOSS[0] + (255,))
+            if rnd.random() < .5:
+                im.putpixel((2, y), _MOSS[1] + (255,))
+    for y in range(0, 4):                               # the far end: bark rounding away, no cut face
+        for x in range(w):
+            d = ((x + .5 - w / 2) / (w / 2)) ** 2 + ((y + .5 - 3.2) / 3.2) ** 2
+            if d <= 1 and y < 3.2:
+                c = _OUT if d > .55 else _BARK[0] if x < 4 else _BARK[1]
+                im.putpixel((x, y), c + (255,))
+    _endgrain(im, w / 2, h - 3.5, w / 2, 3.6)           # the near end, facing her
+    for y in range(3, h - 2):                           # the water lapping along its far side
+        if (y * 7 + seed) % 5 < 3:
+            im.putpixel((w, y), OTTER_PAL["R"] + (200,))
+    for x in range(1, w - 1):
+        if (x * 3 + seed) % 4 < 2:
+            im.putpixel((x, h), OTTER_PAL["R"] + (200,))
+    return im
+
+
+# a little school of minnows, darting about (two frames): d back, s silver belly, g glint
+MINNOWS = [                                  # a little school, small enough for one space of the jam
+    [".......ddd.d.",
+     "......gsssss.",
+     ".......sss.s.",
+     ".ddd.d.......",
+     "gsssss.......",
+     ".sss.s.......",
+     ".....ddd.d...",
+     "....gsssss...",
+     ".....sss.s..."],
+    ["......ddd.d..",
+     ".....gsssss..",
+     "......sss.s..",
+     "..ddd.d......",
+     ".gsssss......",
+     "..sss.s......",
+     "....ddd.d....",
+     "...gsssss....",
+     "....sss.s...."],
+]
+MINNOW_PAL = {"d": (50, 78, 98), "s": (214, 230, 238), "g": (255, 255, 255)}
+
+# the shell he brings her: S pink, s its shade, k outline
+SHELL = check([
+    ".kkkkkk.",
+    "kSsSsSsk",
+    "kSsSsSsk",
+    "kSsSsSsk",
+    ".kSsSsk.",
+    "..kssk..",
+    ".kkkkkk.",
+], "shell")
+
+
+def otter_shell():
+    """Sat up holding the shell out in both paws, pleased with himself."""
+    g = [list(r) for r in otter("joy")]
+    y0, x0 = 12, 6
+    for dy, r in enumerate(SHELL):
+        for dx, ch in enumerate(r):
+            if ch != ".":
+                g[y0 + dy][x0 + dx] = ch
+    return _with_tail(["".join(r) for r in g], OTTER_PAL)
+
+
+# a dive: his back rolling under, then just the tail tip and the rings
+OTTER_DIVE = [check([
+    "..R.........kk..",
+    "R...kkkkk..kBk..",
+    "...kBBBBBkkBbk..",
+    "..kBBBBBBBBbk...",
+    ".kBBbbbbbbbk....",
+    "RkkkkkkkkkkRRrR.",
+    ".r.rRr...rRr.r..",
+    "...r.r....r.r...",
+], "otter dive 0"), check([
+    "........kk......",
+    ".......kBk......",
+    "......kBbk......",
+    ".....kBbk.......",
+    "RRRrRkbkRrRRRR..",
+    ".r..r.RR.r..r...",
+    "..r..r..r..r....",
+], "otter dive 1")]
+
+
+def pond_rock(seed=4):
+    """A mossy stone poking out of the pond: the logs bump up against it."""
+    import random
+    rnd = random.Random(seed)
+    w, h = 12, 8
+    im = Image.new("RGBA", (w, h + 1), (0, 0, 0, 0))
+    stone = [(176, 174, 166), (142, 140, 136), (110, 108, 108)]
+    for y in range(h):
+        for x in range(w):
+            d = ((x + .5 - w / 2) / (w / 2)) ** 2 + ((y + .5 - h) / (h - .5)) ** 2
+            if d > 1:
+                continue
+            c = _OUT if d > .7 else stone[0] if y < 3 and x < 7 else stone[1] if y < 6 else stone[2]
+            im.putpixel((x, y), c + (255,))
+    for x in range(3, 9):
+        if rnd.random() < .6 and im.getpixel((x, 1))[3]:
+            im.putpixel((x, 1), _MOSS[0] + (255,))
+        if rnd.random() < .4 and im.getpixel((x, 2))[:3] != _OUT:
+            im.putpixel((x, 2), _MOSS[1] + (255,))
+    for x in range(w):
+        if (x + seed) % 3:
+            im.putpixel((x, h), OTTER_PAL["R"] + (210,))
+    return im
+
+
 # ------------------------------------------------------------------ the sheet
 def sprites():
     out = {f"otter_{m}": otter_img(m) for m in ("open", "teary", "joy", "closed")}
@@ -290,6 +477,13 @@ def sprites():
     out.update({f"dragon_home_{m}": render(dragon_home(m), DRAGON_PAL) for m in ("open", "joy", "closed")})
     out.update({"dragon_peek0": dragon_peek(0), "dragon_peek1": dragon_peek(1)})
     out["doghouse"] = render(DOGHOUSE, DOGHOUSE_PAL)
+    out.update({"log_h2": log_h(2, 1), "log_h2b": log_h(2, 5), "log_v2": log_v(2, 2), "log_v2b": log_v(2, 7), "log_v3": log_v(3, 3)})
+    out.update({f"minnows{i}": render(m, MINNOW_PAL) for i, m in enumerate(MINNOWS)})
+    out["shell"] = render(SHELL, OTTER_PAL)
+    out["otter_shell"] = otter_shell()
+    out.update({f"otter_dive{i}": render(r, OTTER_PAL) for i, r in enumerate(OTTER_DIVE)})
+    out["pond_rock"] = pond_rock(4)
+    out["pond_rock2"] = pond_rock(9)
     return out
 
 

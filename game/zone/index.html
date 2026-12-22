@@ -365,6 +365,17 @@ body.hearts-on #toast { top: 112px; }
 #tip-arrow { position: absolute; top: calc(100% + 2px); width: 0; height: 0; margin-left: -9px; border: 9px solid transparent; border-top-color: var(--ink); border-bottom: 0; }
 #tip.up #tip-arrow { top: auto; bottom: calc(100% + 3px); border: 9px solid transparent; border-bottom-color: var(--ink); border-top: 0; }
 @keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
+/* the close-up: a rescue's puzzle on a screen of its own (closeup.js) */
+#closeup { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: opacity .25s; }
+#cu-card { display: flex; flex-direction: column; transition: transform .25s ease-out; filter: drop-shadow(0 5px 0 #0000004d); }
+#closeup.hide #cu-card { transform: translateY(18px); }
+#cu-window { position: relative; flex: none; border: 3px solid var(--ink); border-bottom: 0; border-radius: 22px 22px 0 0; }
+#cu-panel { background: var(--paper); border: 3px solid var(--ink); border-radius: 0 0 22px 22px; padding: 15px 18px 14px; }
+#cu-place { font: 900 14px/18px Nunito, sans-serif; letter-spacing: .1em; text-transform: uppercase; color: var(--rose); }
+#cu-how { margin: 6px 0 0; min-height: 72px; font-size: 19px; line-height: 24px; font-weight: 800; color: var(--ink); text-wrap: pretty; }   /* three lines, always: the card stays put when the words change */
+#cu-x { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }   /* a way out, small, in the corner */
+#cu-x svg { display: block; margin: auto; width: 26px; height: 26px; }
+#stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #area, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
 </style>
 </head>
 <body>
@@ -488,6 +499,12 @@ body.hearts-on #toast { top: 112px; }
     <button data-paw="dig" role="menuitem"><span class="face"></span><span class="what"><b>Yuuki</b><small>Dig</small></span></button>
     <button data-paw="sniff" role="menuitem"><span class="face"></span><span class="what"><b>Pika</b><small>Sniff</small></span></button>
   </div>
+  <div id="closeup" class="hide" aria-live="polite">
+    <div id="cu-card">
+      <div id="cu-window"><button id="cu-x" type="button" aria-label="Leave for now"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="#fff6e8" stroke="#492c41" stroke-width="3"/><path d="M9 9l8 8M17 9l-8 8" stroke="#492c41" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+      <div id="cu-panel"><div id="cu-place"></div><p id="cu-how"></p></div>
+    </div>
+  </div>
   <div id="touch" class="hide"></div>
   <div id="stick" class="hide" aria-hidden="true"><i class="ring"></i><i class="knob"><svg viewBox="0 0 13 10" width="26" height="20" shape-rendering="crispEdges"><path fill="#f47494" d="M3 0h1v1H3zM9 0h1v1H9zM2 1h3v1H2zM8 1h3v1H8zM1 2h5v1H1zM7 2h5v1H7zM0 3h13v1H0zM1 4h11v1H1zM2 5h9v1H2zM3 6h7v1H3zM4 7h5v1H4zM5 8h3v1H5zM6 9h1v1H6z"/></svg></i></div>
   <div id="iteminfo" class="panel hide" role="status"></div>
@@ -538,6 +555,7 @@ body.hearts-on #toast { top: 112px; }
 <script src="bundles.js"></script>
 <script src="quests.js"></script>
 <script src="brook.js"></script>
+<script src="otter.js"></script>
 <script src="board.js"></script>
 <script src="tales.js"></script>
 <script src="asks.js"></script>
@@ -553,6 +571,7 @@ body.hearts-on #toast { top: 112px; }
 <script src="map.js"></script>
 <script src="intro.js"></script>
 <script src="sfx.js"></script>
+<script src="closeup.js"></script>
 <script src="ambience.js"></script>
 <script src="music.js"></script>
 <script src="mine.js"></script>
