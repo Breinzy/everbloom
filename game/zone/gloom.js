@@ -968,7 +968,7 @@ function glHud() {
   for (let i = 0; i < max / 2; i++) {
     const v = hp - i * 2, name = v >= 2 ? 'heart' : v === 1 ? 'heart_half' : 'heart_spent';
     const fresh = hp > was && i * 2 < hp && i * 2 + 2 > was;           // just mended: a little pop
-    html += `<img src="icons/${name}.png" alt="" width="18" height="16"${fresh ? ' class="pop"' : ''}>`;
+    html += `<img src="${icoURL(name)}" alt="" width="18" height="16"${fresh ? ' class="pop"' : ''}>`;
   }
   el.innerHTML = html;
   el.classList.toggle('low', hp <= 3);

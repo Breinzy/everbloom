@@ -21,6 +21,20 @@ if (PARAMS.get('pop') === '0') cv.classList.add('flat');      // the art without
 const stage = $('#stage');
 let Z, D, P, ground, atlas, W, H;
 let PE, peopleImg;                         // the townsfolk: their frames and portraits (people/)
+// Every small picture is on one sheet (icons/sheet.png, from tools/art/world/iconsheet.py); icoURL cuts one out the first time it's wanted.
+let ICO = null, ICO_AT = {};
+const ICO_URL = {};
+function icoURL(name) {
+  if (ICO_URL[name]) return ICO_URL[name];
+  const r = ICO && ICO_AT[name];
+  if (!r) return `icons/${name}.png`;
+  const c = document.createElement('canvas'), [x, y, w, h, k] = r;
+  c.width = w * k; c.height = h * k;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  g.drawImage(ICO, x, y, w, h, 0, 0, w * k, h * k);
+  return ICO_URL[name] = c.toDataURL();
+}
 let ICON_SIZES = {};                       // icon art sizes at 4x (icons/sizes.json), so the UI can show them at a clean 3x. Here, not in farm.js: on a slow
                                            // connection the sizes can arrive before the later scripts do
 const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade'];
@@ -1049,7 +1063,7 @@ function uiTick() {
   }
 }
 function toast(title, text, icon) {
-  $('#toast-title').innerHTML = (icon ? `<img src="icons/${icon}.png" alt="" width="22" height="22">` : '') + title;
+  $('#toast-title').innerHTML = (icon ? `<img src="${icoURL(icon)}" alt="" width="22" height="22">` : '') + title;
   $('#toast-text').textContent = text;
   show('#toast', true);
   G.toastAt = G.t; G.toastKind = null;
@@ -1260,8 +1274,8 @@ function clockTick() {
   const h = now.getHours(), m = String(Math.floor(now.getMinutes() / 10) * 10).padStart(2, '0');     // ten minutes at a time
   const text = `${DAYS[now.getDay()]} ${h % 12 || 12}:${m} ${h < 12 ? 'am' : 'pm'}`;
   if ($('#time').textContent !== text) $('#time').textContent = text;
-  const sky = `icons/${weatherIcon()}.png`;
-  if (!$('#sky').src.endsWith(sky)) $('#sky').src = sky;
+  const sky = weatherIcon();
+  if (G.skyIcon !== sky) { G.skyIcon = sky; $('#sky').src = icoURL(sky); }
 }
 const seen = new Set();
 function areaTick() {
@@ -1572,10 +1586,12 @@ const loadImage = src => new Promise((ok, no) => {
   };
   i.onerror = no; i.src = src;
 });
+const icoReady = Promise.all([loadImage('icons/sheet.png'), fetch('icons/sheet.json').then(r => r.json())]).then(([i, j]) => { ICO = i; ICO_AT = j; });
 Promise.all([
   fetch('../creator/witch.json').then(r => r.json()),
   fetch('../creator/pets.json').then(r => r.json()),
   fetch('icons/sizes.json').then(r => r.json()).then(j => { ICON_SIZES = j; }),
+  icoReady,
   fetch('people/people.json').then(r => r.json()).then(j => { PE = j; }),
   loadImage('people/people.png').then(i => { peopleImg = i; }),
   ...ZONE_IDS.map(id => Promise.all([fetch(`zones/${id}/zone.json`).then(r => r.json()), loadImage(`zones/${id}/ground.png`), loadImage(`zones/${id}/atlas.png`)])

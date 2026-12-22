@@ -150,7 +150,7 @@ const GIFT_ICONS = ['gift_berries', 'shiny', 'carrot', 'radish', 'mushroom', 'pi
 function giftImg(name) {
   if (name in GIMG) return GIMG[name];
   GIMG[name] = null;
-  loadImage(`icons/${name}.png`).then(im => {
+  icoReady.then(() => loadImage(icoURL(name))).then(im => {
     const c = document.createElement('canvas');
     c.width = im.width / 4; c.height = im.height / 4;
     const g = c.getContext('2d');

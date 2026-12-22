@@ -527,7 +527,7 @@ function openPicker(k) {
     const seen = CALLS[kind].filter(w => save.glimpsed[w] && !save.nc[w]).map(w => img(friendIcon(w), .38, 'sil')).join('');
     const full = built.has(kind) && CALLS[kind].every(w => save.nc[w]) && Object.keys(MINE_HAB).every(m => MINE_HAB[m] !== kind || save.rescued.includes(m));
     const foot = home || seen ? `<span class="who">${home}${seen}</span>` : '';
-    return `<button class="hab" data-hab="${kind}"><img src="icons/hab_${kind}.png" alt="" width="149" height="123">` +
+    return `<button class="hab" data-hab="${kind}"><img src="${icoURL('hab_' + kind)}" alt="" width="149" height="123">` +
       `<b>${HAB[kind].name}</b><small>${HAB[kind].line}</small>${foot}${full ? '<small class="full">Everyone who loves it lives here now.</small>' : ''}</button>`;
   }).join('');
   openSheet('clear', 'What should it become?', 'wood',

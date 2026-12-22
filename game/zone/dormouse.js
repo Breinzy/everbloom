@@ -104,7 +104,7 @@ bloomProp = function (Zh, n) {
 function dmTick(dt) {
   if (G.dmCard) {                                           // his face in the card moves as he talks
     const f = G.dmTalk > G.t && G.dmFace !== 'yawn' && Math.floor(G.t / .14) % 2 ? 'talk' : G.dmFace;
-    if (f !== G.dmShown) { $('#dm-face').src = `icons/dm_${f}.png`; G.dmShown = f; }
+    if (f !== G.dmShown) { $('#dm-face').src = icoURL('dm_' + f); G.dmShown = f; }
   }
   if (!save || !zones.home) return;
   if (G.zone !== 'home') { dm.mode = 'home'; dm.path = []; G.dmScene = null; return; }
@@ -199,7 +199,7 @@ function dmWoken() {
 
 // ------------------------------------------------------------------ his card
 function dmCard({face = 'open', line, extra = '', btns, intro, job}) {
-  $('#dm-face').src = `icons/dm_${face}.png`; G.dmShown = face;
+  $('#dm-face').src = icoURL('dm_' + face); G.dmShown = face;
   $('#dm-name').textContent = dmOf().name || 'A dormouse';
   $('#dm-job').textContent = job || (dmOf().name ? 'LIVES IN THE EVERBLOOM' : 'HAZEL\'S DORMOUSE');
   $('#dm-line').textContent = line;

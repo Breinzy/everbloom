@@ -66,7 +66,7 @@ for (const l of LURES) ITEMS[l.id] = {name: l.name, plural: l.name + 's', kind: 
                                       note: `Hazel’s recipe. The ${ANIMALS[l.animal].name.toLowerCase()}’s favourite treat.`};
 const KINDS = [['seeds', 'Seeds'], ['harvest', 'Harvest'], ['found', 'Found'], ['lure', 'Treats'], ['keep', 'Keepsakes']];
 const iconSize = name => ICON_SIZES[name] || [40, 40];
-const img = (name, k = .75, cls = '') => { const [w, h] = iconSize(name); return `<img class="${cls}" src="icons/${name}.png" alt="" width="${w * k}" height="${h * k}">`; };
+const img = (name, k = .75, cls = '') => { const [w, h] = iconSize(name); return `<img class="${cls}" src="${icoURL(name)}" alt="" width="${w * k}" height="${h * k}">`; };
 
 // ------------------------------------------------------------------ the save: the bag, the beds, who she's met
 const SAVE_KEY = 'everbloom.save.v1';
@@ -536,7 +536,7 @@ function brew(id) {
 const flying = [];
 function flyToBag(icon, wx, wy, delay = 0) {
   const el = document.createElement('img'), [w, h] = iconSize(icon);
-  el.src = `icons/${icon}.png`; el.className = 'fly'; el.width = w * .5; el.height = h * .5; el.alt = '';
+  el.src = icoURL(icon); el.className = 'fly'; el.width = w * .5; el.height = h * .5; el.alt = '';
   el.style.opacity = 0;
   stage.appendChild(el);
   flying.push({el, t0: G.t + delay, from: [(wx - cam.x) * PXK(), (wy - cam.y) * PXK()], w: w * .5, h: h * .5});
