@@ -88,15 +88,14 @@ function devDo(id, el) {
   if (id === 'famready') {
     const ks = FAM_KINDS.filter(rescued);
     for (const k of ks) trustOf(k).pts = Math.max(trustOf(k).pts, TRUST[4]);
-    gain('nest', 2); gain('straw', 16); coins(400);
+    gain('carrot', 3); gain('honey', 2);
     persist();
-    return done(ks.length ? 'Ready for families' : 'No friends yet', ks.length ? 'Five hearts each, two nest baskets, 16 straw and 400 coins.' : 'Rescue someone first.', 'nest');
+    return done(ks.length ? 'Ready for families' : 'No friends yet', ks.length ? 'Five hearts each. Somebody will come to the arch.' : 'Rescue someone first.', 'nest');
   }
   if (id === 'famvisit') {
     const ks = FAM_KINDS.filter(k => waiting(k) && rescued(k));
-    if (!ks.length) return done('Nobody\'s waiting', 'Make a nest first.', 'nest');
-    const k = ks.find(k => !inWindow(k)) ? ks.sort((a, b) => untilHour(FAM_TIME[a][0] % 24) - untilHour(FAM_TIME[b][0] % 24))[0] : ks[0];
-    if (!inWindow(k)) devSkip(untilHour(FAM_TIME[k][0] % 24) + 60);
+    if (!ks.length) return done('Nobody\'s waiting', 'Every friend at 3 hearts has a partner.', 'nest');
+    const k = ks[0];
     const H = famHome(k); if (H.vis && H.vis.gone) { H.visits = (H.visits || 0) + 1; H.vis = null; }
     persist();
     return done('A visitor', `A wild ${kinWord(k)} is by the arch.`, 'nest');
@@ -105,14 +104,14 @@ function devDo(id, el) {
     let n = 0;
     for (const H of Object.values(famS().homes)) if (H.mate) { const tr = trustOf(H.mate); tr.pts = Math.max(tr.pts, TRUST[2]); n++; }
     persist();
-    return done(n ? 'Settled in' : 'No partners yet', n ? 'Every partner is here for good.' : 'Welcome a visitor first.', 'heart');
+    return done(n ? 'Settled in' : 'No partners yet', n ? 'Three hearts for every partner.' : 'Welcome a visitor first.', 'heart');
   }
   if (id === 'fambirth') {
     let n = 0;
     for (const H of Object.values(famS().homes)) if (H.brood) { H.brood.at = clockNow(); n++; }
     persist();
     if (n) { closeSheet(); return; }
-    return done('No nests tucked in', 'Tuck in some straw first.', 'straw');
+    return done('Nobody nesting', 'Give a pair their supper first.', 'nest');
   }
   if (id === 'famgrow') {
     let n = 0;

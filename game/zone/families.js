@@ -1,15 +1,13 @@
 'use strict';
-// Families and coats. A friend who adores her (5 hearts) is ready for a family.
-// She buys a nest basket from Felix and lines it with 5 straw by its home
-// (straw is free every day, from the haystack by the barn and the hay cart in
-// Clover Meadow). From then on a wild one of the same kind waits by the ranch
-// arch each day at its own time of day, wearing its own coat; Pika can sniff
-// out the coat it carries hidden. She welcomes it (nothing to bring) and names
-// it, and it moves in; once it trusts her (3 hearts) the pair
-// can nest. She tucks in 3 straw, and at sunrise there are babies. She names
-// each one. A baby peeks out of the nest for a day, toddles about for two,
-// and on the fourth morning it's grown: it can stay (in the barn), go to a home
-// in Bramblebrook, or go back to the wild.
+// Families and coats. A friend who feels at home (3 hearts) is ready for a family,
+// and the rest happens by itself, or close up (supper.js): a nest turns up by its
+// home, and a wild one of its kind waits at the ranch arch, any time of day, in its
+// own coat. She holds out her hand, it comes to her, and she names it. That night or
+// any other, supper for two: she shares something out of her bag with the pair, and
+// at sunrise there are babies under the straw. A baby peeks out of the nest for a
+// day, toddles about for two, and then it's grown (a day sooner for every best day
+// she gives it, cuddle.js): it can stay (in the barn), go to a home in Bramblebrook,
+// or go back to the wild. There's nothing to buy, fetch or wait up for.
 //
 // Coats: every animal carries two coat genes, one from each parent, and a
 // common coat hides a rare one. Every rescued friend carries a secret rare;
@@ -36,14 +34,8 @@ const KIN_WORD = {fox: 'fox', bunny: 'bunny', hedgehog: 'hedgehog', redpanda: 'r
 const KIN_PLURAL = {fox: 'Foxes', bunny: 'Bunnies', hedgehog: 'Hedgehogs', redpanda: 'Red pandas', fawn: 'Deer', owl: 'Owls', otter: 'Otters'};
 const KIT_WORD = {fox: 'kit', bunny: 'kit', hedgehog: 'hoglet', redpanda: 'cub', fawn: 'fawn', owl: 'owlet', otter: 'pup'};
 const KIT_WORDS = {fox: 'kits', bunny: 'kits', hedgehog: 'hoglets', redpanda: 'cubs', fawn: 'fawns', owl: 'owlets', otter: 'pups'};
-// when each kind's visitor waits at the arch (hours; past 24 is the small hours)
-const FAM_TIME = {otter: [5, 8, 'at dawn'], bunny: [8, 11, 'in the morning'], redpanda: [11, 14, 'around midday'], fawn: [14, 17, 'in the afternoon'],
-                  fox: [17, 20, 'at dusk'], hedgehog: [20, 23, 'after dark'], owl: [23, 27, 'in the small hours']};
-// what each kind's visitor used to be welcomed with (nothing's needed now; kept for reference)
-const FAM_TREAT = {fox: ['tart', 1], bunny: ['crunch', 1], hedgehog: ['pie', 1], redpanda: ['parfait', 1], owl: ['moontea', 1], fawn: ['lavender', 2], otter: ['anyfish', 2]};
-const LITTER = {fox: [1, 3], bunny: [2, 3], hedgehog: [2, 3], redpanda: [1, 2], fawn: [1, 1], owl: [1, 2], otter: [1, 2]};
+const LITTER = {fox: [1, 3], bunny: [2, 3], hedgehog: [2, 3], redpanda: [1, 2], fawn: [1, 2], owl: [1, 2], otter: [1, 2]};
 const FAM_ROOM = 2;                                   // little ones a home holds, beside the pair
-const NEST_PRICE = 400, NEST_STRAW = 5, TUCK_STRAW = 3;
 // where they live at the ranch: the nest by each home, the partner's spot, and where the little ones play
 const FAM_AT = {                                     // clear of the homes, the paths and each friend's gift spot (gifts.js)
   fox: {nest: [358, 494], mate: [282, 496]},
@@ -75,10 +67,13 @@ const famS = () => save.fam || (save.fam = {told: 0, homes: {}, kin: {}, genes: 
 const famHome = k => famS().homes[k] || null;
 const kinOf = id => famS().kin[id];
 const kinAll = () => Object.values(famS().kin);
-const familyReady = k => FAM_KINDS.includes(k) && rescued(k) && heartsOfTrust(trustOf(k).pts) >= 5;
+const familyReady = k => FAM_KINDS.includes(k) && rescued(k) && heartsOfTrust(trustOf(k).pts) >= 3;
 const famOn = () => !!save && !!save.rescued && (famS().told > 0 || FAM_KINDS.some(familyReady));
 const kidWord = (k, n) => n > 1 ? KIT_WORDS[k] : KIT_WORD[k];
 const kinWord = k => KIN_WORD[k];
+// once somebody's come to the arch to meet it, a kit's a fox, a pup's an otter, and a fawn's a deer
+const _friendNameFam = friendName;
+friendName = k => save && save.fam && save.fam.homes[k] && KIN_WORD[k] ? cap(KIN_WORD[k]) : _friendNameFam(k);
 
 // ------------------------------------------------------------------ coats
 const coatsOf = k => (FAM_.coats && FAM_.coats[k]) || [];
@@ -129,46 +124,18 @@ function babyCoat(k, genes, sky, parents) {
   return coatShown(k, genes);
 }
 
-// ------------------------------------------------------------------ straw: the haystack by the barn, the hay cart in the meadow
-ITEMS.straw = {name: 'Straw', plural: 'Straw', kind: 'found', icon: 'straw',
-  note: 'Soft, sweet straw. Five line a nest; three tuck a pair in for the night. Free every day from the haystack by the barn and the hay cart in Clover Meadow.'};
-ITEMS.nest = {name: 'Nest basket', plural: 'Nest baskets', kind: 'keep', icon: 'nest',
-  note: 'A deep woven basket from Felix. Line it with 5 straw by the home of a friend who adores you, and someone may come calling.'};
-const STRAW_AT = {
-  haystack: {text: 'You pull an armful of sweet straw from the stack. Just right for a nest.', after: 'You\'ve had your armful today. The stack will be fluffed up by tomorrow.'},
-  haycart: {text: 'The farmer waves from the field: "Help yourself to an armful!"', after: 'You\'ve had your armful today. More tomorrow, the farmer says.'},
-};
-const _lookAtFam = lookAt;
-lookAt = function (s) {
-  if (STRAW_AT[s.id] && famOn()) { _lookAtFam(Object.assign({}, s, {daily: true, give: ['straw', 2]}, STRAW_AT[s.id])); return; }
-  _lookAtFam(s);
-};
-
-// ------------------------------------------------------------------ Felix's nest baskets
-const _openShopFam = openShop;
-openShop = function (tab = 'sell', keep, honest = shopHonest) {
-  _openShopFam(tab, keep, honest);
-  if (tab !== 'buy' || honest || !famOn()) return;
-  const n = save.bag.nest || 0;
-  const row = `<h4>For the ranch</h4><div class="picks"><div class="pick row-sell">${img('nest', .75)}<div><b>Nest basket</b>` +
-    `<small>${img('coin', .4)} ${NEST_PRICE} · for a friend ready for a family${n ? ` · you have ${n}` : ''}</small></div>` +
-    `<button class="btn sm" data-nestbuy="1"${(save.coins || 0) >= NEST_PRICE ? '' : ' disabled'}>Buy</button></div></div>`;
-  const b = $('#sheet-body'), h = [...b.querySelectorAll('h4')].find(e => e.textContent === 'For your aquarium');
-  if (h) h.insertAdjacentHTML('beforebegin', row); else b.insertAdjacentHTML('beforeend', row);
-  const el = b.querySelector('[data-nestbuy]');
-  if (el) el.addEventListener('click', buyNest);
-};
-function buyNest() {
-  if ((save.coins || 0) < NEST_PRICE) return;
-  save.coins -= NEST_PRICE;
-  gain('nest', 1);
-  purse(true);
-  openShop('buy', true);
-  toast('A nest basket', 'Line it with 5 straw beside a friend who adores you. Tap the friend at home.', 'nest');
+// ------------------------------------------------------------------ straw and baskets, from before families needed nothing: a fair price back for them
+ITEMS.straw = {name: 'Straw', plural: 'Straw', kind: 'found', icon: 'straw', note: 'Soft, sweet straw.'};
+ITEMS.nest = {name: 'Nest basket', plural: 'Nest baskets', kind: 'keep', icon: 'nest', note: 'A deep woven basket.'};
+function strawBack() {
+  const n = (save.bag.nest || 0) * 400 + (save.bag.straw || 0) * 3;
+  if (!save.bag.nest && !save.bag.straw) return;
+  delete save.bag.nest; delete save.bag.straw;
+  coins(n); persist();
+  setTimeoutGame(() => toast('Felix sent some coins', `Your friends line their own nests now. ${n} coins back, for the baskets and the straw.`, 'coin'), 2);
 }
 
 // ------------------------------------------------------------------ the visitor at the arch
-const inWindow = (k, ms = clockNow()) => { const h = new Date(ms).getHours(), [a, b] = FAM_TIME[k]; return (h >= a && h < b) || (h + 24 >= a && h + 24 < b); };
 const waiting = k => { const H = famHome(k); return !!(H && H.nest && !H.mate); };
 // today's visitor for a home, the same all day: a different one tomorrow if she doesn't welcome it
 function visitorOf(k) {
@@ -189,14 +156,14 @@ function visitorOf(k) {
 // who's waiting by the arch right now
 function archVisitors() {
   if (!save || Z.id !== 'home' || G.intro) return [];
-  return FAM_KINDS.filter(k => waiting(k) && inWindow(k)).map(k => ({k, v: visitorOf(k)})).filter(o => o.v && !o.v.gone)
-    .map((o, i) => Object.assign(o, {at: ARCH_WAIT[i % ARCH_WAIT.length]}));
+  return FAM_KINDS.filter(k => waiting(k) && rescued(k)).map(k => ({k, v: visitorOf(k)})).filter(o => o.v && !o.v.gone)
+    .slice(0, ARCH_WAIT.length).map((o, i) => Object.assign(o, {at: ARCH_WAIT[i]}));                       // two at a time; the others hang back
 }
 const hiddenGene = v => v.genes[1];
 function sniffLine(k, v) {
   const g = hiddenGene(v);
-  if (g === v.coat) return `Pika sniffs it, nose to nose, and sneezes. "${coatOf(k, v.coat).name}, through and through," says her tail.`;
-  return `Pika sniffs it all over, very thorough. Hidden under that coat it carries ${tierOf(k, g) === 'rare' ? 'a rare' : 'a'} ${coatOf(k, g).name.toLowerCase()} coat!`;
+  if (g === v.coat) return `Pika sniffs it, nose to nose, and sneezes. ${coatOf(k, v.coat).name}, through and through.`;
+  return `It likes you! And Pika has a sniff: there’s a ${tierOf(k, g) === 'rare' ? 'rare ' : ''}${coatOf(k, g).name.toLowerCase()} coat hiding in there, for its babies.`;
 }
 
 // ------------------------------------------------------------------ a card of our own, low on the screen so the ranch shows above
@@ -256,7 +223,7 @@ function nameBox(k, ph) {
   return `<div class="namebox"><input id="fam-input" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${ph}">` +
     `<div class="chips">${pick.map(n => `<button class="chip" data-name="${n}">${n}</button>`).join('')}</div></div>`;
 }
-function bindNames() { $('#fam-extra').querySelectorAll('[data-name]').forEach(el => el.addEventListener('click', () => { $('#fam-input').value = el.dataset.name; })); }
+function bindNames(root = $('#fam-extra')) { root.querySelectorAll('[data-name]').forEach(el => el.addEventListener('click', () => { $('#fam-input').value = el.dataset.name; })); }
 function nameFrom() {
   const v = ($('#fam-input').value || '').trim().replace(/\s+/g, ' ').slice(0, 12);
   if (!v) { $('#fam-input').focus(); $('#fam-input').placeholder = 'Tap a name, or type one'; return null; }
@@ -264,84 +231,39 @@ function nameFrom() {
   return v[0].toUpperCase() + v.slice(1);
 }
 
-// nothing to bring: she just says hello, and it's welcome
-function visitorCard(k, v) {
-  const F = friendName(k).toLowerCase(), C = coatOf(k, v.coat);
-  famCard({icon: `coat_${k}_${v.coat}`, kicker: 'A VISITOR AT THE ARCH', title: `A wild ${kinWord(k)}`,
-    text: `${C.name} coat${C.tier !== 'common' ? ` (${TIER_NAME[C.tier].toLowerCase()})` : ''}. It's come to meet your ${F}, and it's peeking past you at the nest.`,
-    extra: v.sniffed ? `<p class="lede" style="margin-top: 8px">${sniffLine(k, v)}</p>` : '',
-    btns: [
-      ...(v.sniffed ? [] : [{label: 'Pika, sniff', ghost: true, on: () => { v.sniffed = true; persist(); visitorCard(k, v); }}]),
-      {label: 'Not today', ghost: true, on: () => { famClose(); say(`It's alright. Another ${kinWord(k)} might come by tomorrow.`, 3); }},
-      {label: `Welcome it`, on: () => welcome(k, v)},
-    ]});
-}
-function welcome(k, v) {
-  const S = famS(), H = famHome(k), id = 'k' + (++S.n), w = archVisitors().find(o => o.k === k);
+// she said yes: it's ours from now on, even if the game's closed before it has a name
+function moveIn(k, v) {
+  const S = famS(), H = famHome(k), id = 'k' + (++S.n);
   S.kin[id] = {id, kind: k, name: '', coat: v.coat, genes: v.genes.slice(), role: 'mate', home: k, day: dayNum()};
-  H.mate = id; v.gone = true;                                   // it's ours now, even if the game's closed before it has a name
+  H.mate = id; v.gone = true;
   S.coats[k + ':' + v.coat] = S.coats[k + ':' + v.coat] || dayNum();
   persist();
-  FAM_.from = (w && w.at) || ARCH_WAIT[0];
-  mateName(k, 'It sniffs your hand, then your friend’s nose, and looks up at you, hopeful.');
-}
-function mateName(k, text) {
-  const K = kinOf(famHome(k).mate);
-  famCard({icon: `coat_${k}_${K.coat}`, kicker: 'WELCOME HOME', title: `Name your ${friendName(k).toLowerCase()}'s partner`, stay: true, text,
-    extra: nameBox(k, 'Its name'),
-    btns: [{label: 'That\'s its name', on: () => { const name = nameFrom(); if (name) movedIn(k, name); }}]});
-  bindNames();
-}
-function movedIn(k, name) {
-  const K = kinOf(famHome(k).mate), from = FAM_.from;
-  K.name = name;
-  persist();
-  famClose();
-  FAM_.from = null;
-  if (from) {
-    FAM_.walk[K.id] = {from, to: FAM_AT[k].mate, t0: G.t, d: 3.2};
-    hearts.push({x: from[0], y: from[1] - 22, t: G.t});
-  }
-  setTimeoutGame(() => toast(`${name} moved in!`, `A cuddle and a snack a day. At 3 hearts ${name} stays for good, and they can nest.`, `coat_${k}_${K.coat}`), 1);
+  return S.kin[id];
 }
 
 // ------------------------------------------------------------------ the nest, the straw, the babies
 const kidsAt = k => (famHome(k) ? famHome(k).kits : []).map(kinOf).filter(Boolean);
 const ageOf = K => dayNum() - K.born;
-const stageOf = K => K.role !== 'kit' ? 'grown' : ageOf(K) < 1 ? 'baby' : ageOf(K) < 3 ? 'young' : 'grown';
-const mateSettled = k => { const H = famHome(k); return !!(H && H.mate && heartsOfTrust(trustOf(H.mate).pts) >= 3); };
+const oldAs = K => ageOf(K) + (K.grew || 0);                     // every best day she gives it (cuddle.js) counts for one more
+const stageOf = K => K.role !== 'kit' ? 'grown' : oldAs(K) < 1 ? 'baby' : oldAs(K) < 3 ? 'young' : 'grown';
+const mateSettled = k => { const H = famHome(k); return !!(H && H.mate && kinOf(H.mate) && kinOf(H.mate).name); };
 const canNest = k => { const H = famHome(k); return mateSettled(k) && !H.brood && !H.hatch && kidsAt(k).length < FAM_ROOM && kidsAt(k).every(K => stageOf(K) === 'grown'); };
-function makeNest(k) {
-  if (!familyReady(k) || famHome(k) || !has('nest') || !has('straw', NEST_STRAW)) return;
-  take('nest', 1); take('straw', NEST_STRAW);
+function makeNest(k) {                                            // all by itself: she comes home, and there it is
   famS().homes[k] = {nest: true, mate: null, brood: null, kits: [], visits: 0};
   friendGenes(k);
   persist();
-  closeSheet();
-  const [x, y] = FAM_AT[k].nest;
-  for (let i = 0; i < 4; i++) hearts.push({x: x - 9 + i * 6, y: y - 16 - (i % 2) * 6, t: G.t + i * .15});
-  setTimeoutGame(() => toast('A cosy nest', `Every day ${FAM_TIME[k][2]}, a wild ${kinWord(k)} may wait by the arch to meet your ${friendName(k).toLowerCase()}. Go and say hello.`, 'nest'), .8);
-}
-function famTuck(k) {
-  if (!canNest(k) || !has('straw', TUCK_STRAW)) return;
-  take('straw', TUCK_STRAW);
-  const H = famHome(k);
-  H.brood = {at: sixAm(), from: clockNow()};
-  persist();
-  closeSheet();
-  const [x, y] = FAM_AT[k].nest;
-  for (let i = 0; i < 3; i++) hearts.push({x: x - 6 + i * 6, y: y - 14, t: G.t + i * .2});
-  setTimeoutGame(() => toast('Snug in the straw', `${friendName(k)} and ${kinOf(H.mate).name} curl up in the nest. Something wonderful by sunrise…`, 'straw'), .8);
 }
 // sunrise: the babies, their coats decided now
 function hatch(k) {
   const S = famS(), H = famHome(k), M = kinOf(H.mate), fg = friendGenes(k);
   const night = H.brood.at - 3 * 3600e3, sky = skyOf(night);
   const [lo, hi] = LITTER[k], room = FAM_ROOM - kidsAt(k).length;
-  const n = Math.max(1, Math.min(room, lo + Math.floor(Math.random() * (hi - lo + 1))));
+  let n = Math.max(1, Math.min(room, lo + Math.floor(Math.random() * (hi - lo + 1))));
+  if (H.brood.fav && hi > 1 && Math.random() < .75) n = Math.min(room, Math.max(2, n));                      // a favourite supper: twins, more often than not
   const ids = [];
   for (let i = 0; i < n; i++) {
-    const genes = [pickOf(fg), pickOf(M.genes)];
+    let genes = [pickOf(fg), pickOf(M.genes)];
+    if (H.brood.dish && Math.random() < .5) genes = [fg, M.genes].map(g => g.find(c => tierOf(k, c) === 'rare') || pickOf(g));   // one she cooked: what's hidden comes out more often
     if (Math.random() < .5) genes.reverse();
     const coat = babyCoat(k, genes, sky, [firstCoat(k), M.coat]), id = 'k' + (++S.n);
     S.kin[id] = {id, kind: k, name: '', coat, genes, role: 'kit', home: k, born: dayNum(), sky: coat === skyCoat(k, sky) ? sky : null, isNew: !coatFound(k, coat)};
@@ -352,46 +274,22 @@ function hatch(k) {
   H.brood = null; H.hatch = {ids, seen: false, told: false};
   persist();
 }
-// she watches: the camera turns to the nest, it wriggles, and there they are
+// she watches: the camera turns to the nest, it wriggles, and she's kneeling down beside it (supper.js)
 function birthScene(k) {
-  const H = famHome(k), [x, y] = FAM_AT[k].nest;
+  const [x, y] = FAM_AT[k].nest;
   FAM_.scene = {k, t: G.t};
-  G.busy = true; G.calm = G.t + 12;
+  G.busy = true; G.calm = G.t + 6;
   G.camFocus = [x, y + 30];
-  setTimeoutGame(() => { for (let i = 0; i < 6; i++) hearts.push({x: x - 14 + i * 6, y: y - 14 - (i % 2) * 7, t: G.t + i * .14}); }, 1.4);
-  setTimeoutGame(() => { H.hatch.seen = true; persist(); }, 1.2);
-  setTimeoutGame(() => {
-    G.busy = false;
-    const kids = H.hatch.ids.map(kinOf), n = kids.length, M = kinOf(H.mate);
-    const NUM = ['', 'A little', 'Two little', 'Three little'];
-    famCard({icon: `kit_${k}_${kids[0].coat}`, kicker: 'BORN AT SUNRISE', stay: true,
-      title: `${NUM[n]} ${kidWord(k, n)}!`,
-      text: `${friendName(k)} and ${M.name} are so proud.${kids.some(K => K.sky) ? ` Born under ${SKY_WORD[kids.find(K => K.sky).sky]}…` : ''}`,
-      extra: `<div class="kids">${kids.map(K => `<div>${img('kit_' + k + '_' + K.coat, .8)}<br>${coatOf(k, K.coat).name}` +
-        `${K.isNew ? '<br><span class="stamp new">New coat!</span>' : ''}</div>`).join('')}</div>`,
-      btns: [{label: n > 1 ? 'Name them' : 'Name it', on: () => nameKid(k, 0)}]});
-  }, 2.6);
-}
-function nameKid(k, i) {
-  const H = famHome(k), ids = H.hatch.ids, K = kinOf(ids[i]);
-  if (!K) { birthDone(k); return; }
-  const C = coatOf(k, K.coat);
-  famCard({icon: `kit_${k}_${K.coat}`, kicker: ids.length > 1 ? `LITTLE ONE ${i + 1} OF ${ids.length}` : 'THE LITTLE ONE', stay: true,
-    title: `The ${C.name.toLowerCase()} ${KIT_WORD[k]}`,
-    text: K.coat === 'bloom' ? 'Its coat is flecked with tiny blossoms. The Everbloom\'s own!' : C.tier === 'sky' ? 'Its coat is the colour of the night it was born.' : C.tier === 'rare' ? 'A rare coat, from both sides of the family.' : 'Tiny, warm and very sleepy.',
-    extra: nameBox(k, 'Its name'),
-    btns: [{label: 'That\'s its name', on: () => { const name = nameFrom(); if (!name) return; K.name = name; persist(); nameKid(k, i + 1); }}]});
-  bindNames();
+  rxSound('squeak', {k: .5});
+  setTimeoutGame(() => { for (let i = 0; i < 4; i++) hearts.push({x: x - 9 + i * 6, y: y - 14 - (i % 2) * 7, t: G.t + i * .14}); }, .8);
+  setTimeoutGame(() => { G.busy = false; FAM_.scene = null; G.camFocus = null; nestScene(k); }, 1.7);
 }
 function birthDone(k) {
   const H = famHome(k), kids = H.hatch.ids.map(kinOf);
   H.hatch = null; persist();
-  FAM_.scene = null;
-  famClose();
-  G.camFocus = null;
   const bloom = kids.find(K => K.coat === 'bloom');
   setTimeoutGame(() => toast(bloom ? 'An Everbloom coat!' : `Welcome, ${listAnd(kids.map(K => K.name))}`,
-    bloom ? `${bloom.name} wears the ranch's own blossoms. Look in your journal under Families.` : 'Babies for a day, toddlers for two, grown on the fourth morning. A cuddle a day counts double.', bloom ? `kit_${k}_bloom` : 'heart'), .6);
+    bloom ? `${bloom.name} wears the ranch's own blossoms. Look in your journal under Families.` : 'Tap the nest to cuddle, feed and play. Its best days make it grow a little faster.', bloom ? `kit_${k}_bloom` : 'heart'), .6);
 }
 
 // ------------------------------------------------------------------ grown up: stay, a home in town, or the wild
@@ -409,10 +307,13 @@ const THANK_LINE = {
   mari: 'Nora gives it a check-up, then a cuddle. Moonbloom seeds, from her clinic garden.',
 };
 const adopterNext = () => ADOPTERS[famS().adopt % ADOPTERS.length];
+// what a little one's like, from what the two of them did most
+const LIKES = {pet: 'the cuddliest', fed: 'the hungriest', brush: 'the best groomed', play: 'the most playful'};
+const natureOf = K => { const l = Object.entries(K.likes || {}).sort((a, b) => b[1] - a[1])[0]; return l ? LIKES[l[0]] : null; };
 function grownCard(K) {
   const k = K.kind, folk = adopterNext(), F = FOLK[folk];
   famCard({icon: `coat_${k}_${K.coat}`, kicker: 'ALL GROWN UP', title: `${K.name} is grown!`,
-    text: `${K.name} is a fine young ${kinWord(k)} with a ${coatOf(k, K.coat).name.toLowerCase()} coat. Where will ${K.name} live?`,
+    text: `${natureOf(K) ? `All those days with you, and ${K.name} is ${natureOf(K)} ${kinWord(k)} in the valley.` : `${K.name} is a fine young ${kinWord(k)} now.`} Where will ${K.name} live?`,
     btns: [
       {label: 'Stay at the ranch', on: () => growUp(K, 'barn')},
       ...(zones.town && F ? [{label: `A home with ${F.name}`, ghost: true, on: () => growUp(K, 'town')}] : []),
@@ -450,24 +351,27 @@ function famTick(dt) {
   if ((FAM_.acc -= dt) > 0) return;
   FAM_.acc = .5;
   const S = famS();
-  if (!S.told && FAM_KINDS.some(familyReady)) {
-    S.told = 1; persist();
-    const k = FAM_KINDS.find(familyReady);
-    toast('Ready for a family', `The ${friendName(k).toLowerCase()} adores you, and feels safe enough to start a family. Tap it at home to see.`, 'nest');
+  strawBack();
+  // she'll hear about it one at a time, when nothing else is going on
+  const next = FAM_.coats && !modal() && !MG && FAM_KINDS.find(k => familyReady(k) && !famHome(k));
+  if (next) {
+    makeNest(next); S.told = S.told || 1; persist();
+    toast('Somebody at the arch!', `Look who’s all grown up! A wild ${kinWord(next)} has come to meet your ${kinWord(next)}. It’s waiting by the ranch arch.`, `coat_${next}_${visitorOf(next).coat}`);
   }
   for (const [k, H] of Object.entries(S.homes)) {
     if (H.brood && clockNow() >= H.brood.at) hatch(k);
     // a name still to give, from a game closed halfway through
-    const home = G.zone === 'home' && !modal() && !G.fade && !FAM_.card && !FAM_.scene;
-    if (H.mate && !kinOf(H.mate).name && home) { mateName(k, 'It\'s still waiting for a name.'); continue; }
-    if (H.hatch && H.hatch.seen && !FAM_.scene && !FAM_.card) {
-      const i = H.hatch.ids.findIndex(id => kinOf(id) && !kinOf(id).name);
-      if (i < 0) { H.hatch = null; persist(); }
-      else if (home) { FAM_.scene = {k, t: G.t - 9}; nameKid(k, i); continue; }
+    const home = G.zone === 'home' && !modal() && !MG && !G.busy && !G.fade && !FAM_.card && !FAM_.scene && G.t > (FAM_.nap || 0);
+    if (H.mate && !kinOf(H.mate).name && home && bigReady()) { mateName(k); continue; }
+    if (H.hatch && H.hatch.seen && !FAM_.scene && !FAM_.card && !MG) {
+      if (H.hatch.ids.every(id => !kinOf(id) || kinOf(id).name)) { H.hatch = null; persist(); }
+      else if (home && bigReady()) { nestScene(k, true); continue; }
     }
     if (H.hatch && !H.hatch.seen) {
-      if (G.zone === 'home' && !modal() && !G.fade && !FAM_.scene && famArt(Z)) birthScene(k);
-      else if (!H.hatch.told && G.zone !== 'home' && !modal()) { H.hatch.told = true; persist(); toast('Tiny squeaks!', `Something's stirring in the ${friendName(k).toLowerCase()}'s nest. Go home and see!`, 'nest'); }
+      if (home && famArt(Z) && bigReady()) birthScene(k);
+      else if (G.zone === 'cabin' && H.hatch.told && !modal() && !MG && G.t > (FAM_.squeak || 0) && bigReady()) nestScene(k);      // woken by squeaks: straight out in her slippers
+     
+      else if (!H.hatch.told && G.zone !== 'home' && !modal()) { H.hatch.told = true; FAM_.squeak = G.t + 2.2; persist(); toast('Tiny squeaks!', `Something’s stirring in the ${kinWord(k)}’s nest.${G.zone === 'cabin' ? '' : ' Go home and see!'}`, 'nest'); }
     }
   }
   if (!modal()) for (const K of kinAll()) {
@@ -577,7 +481,7 @@ function famTap(x, y) {
   const near = (p, r = 13) => Math.hypot(x - p[0], y - (p[1] - 7)) < r;
   for (const o of archVisitors()) {
     if (!near(o.at, 15)) continue;
-    walkTo(o.at[0] + (o.at[0] > 489 ? -20 : 20), o.at[1] + 4, () => { faceToward(witch, o.at[0] - witch.x, 0); setTimeoutGame(() => visitorCard(o.k, o.v), .2); });
+    walkTo(o.at[0] + (o.at[0] > 489 ? -20 : 20), o.at[1] + 4, () => { faceToward(witch, o.at[0] - witch.x, 0); setTimeoutGame(() => meetVisitor(o.k, o.v, o.at), .2); });
     return true;
   }
   for (const K of kinAll()) {
@@ -586,7 +490,7 @@ function famTap(x, y) {
     if (H && H.hatch && !H.hatch.seen && H.hatch.ids.includes(K.id)) continue;
     const p = inNest(K) ? FAM_AT[K.kind].nest : kinPos(K);
     if (!near(p)) continue;
-    const go = () => (K.role === 'kit' && stageOf(K) === 'grown' && K.name) ? grownCard(K) : openKin(K.id);
+    const go = () => { FAM_.nap = 0; if (K.role === 'kit' && stageOf(K) === 'grown' && K.name) grownCard(K); else if (K.name) openKin(K.id); };       // no name yet: famTick asks again
     walkTo(...famBeside(p), () => { faceToward(witch, p[0] - witch.x, 0); setTimeoutGame(go, .2); });
     return true;
   }
@@ -594,7 +498,7 @@ function famTap(x, y) {
     if (!H.nest || !rescued(k) || !near(FAM_AT[k].nest, 12)) continue;
     walkTo(...famBeside(FAM_AT[k].nest), () => {
       faceToward(witch, FAM_AT[k].nest[0] - witch.x, 0);
-      setTimeoutGame(() => openCare(k), .2);
+      setTimeoutGame(() => { const kid = kidsAt(k).find(inNest); if (kid && kid.name) openKin(kid.id); else openCare(k); }, .2);
     });
     return true;
   }
@@ -605,104 +509,20 @@ wildTap = function (x, y) { return famTap(x, y) || _wildTapFam(x, y); };
 
 // ------------------------------------------------------------------ caring for them: a pet and a meal a day, and little ones love her twice as fast
 const kinIcon = K => K.role === 'kit' && stageOf(K) !== 'grown' ? `kit_${K.kind}_${K.coat}` : `coat_${K.kind}_${K.coat}`;
-const STAGE_LINE = {baby: 'A day old, and mostly asleep.', young: 'Toddling about, into everything.', grown: 'All grown up.'};
-function kinLine(K) {
-  const k = K.kind, F = friendName(k).toLowerCase();
-  if (K.role === 'mate') return mateSettled(k) ? `Your ${F}'s partner. Here for good.` : `Your ${F}'s partner, still settling in. At 3 hearts it stays for good.`;
-  if (K.where === 'barn') return `Grew up at the ranch. Lives in the barn now.`;
-  return `${STAGE_LINE[stageOf(K)]} Little ones love you twice as fast.`;
+const openKin = id => sitWith(id);
+// what's going on in the family, for the first line on a friend's own screen (cuddle.js)
+function famNews(w) {
+  const k = w.kin ? w.kind : w.id, H = FAM_KINDS.includes(k) && famHome(k), K = w.kin;
+  if (K && w.baby) return `${coatOf(k, K.coat).name} coat, and ${oldAs(K) < 1 ? 'brand new' : 'into everything'}. A best day makes it grow a little faster.`;
+  if (K && K.where) return natureOf(K) ? `Grew up here, and still ${natureOf(K)} ${kinWord(k)} in the valley.` : 'Grew up here, and never forgot your lap.';
+  if (!H) return null;
+  if (!H.mate) { const v = visitorOf(k); return v && !v.gone ? `A wild ${kinWord(k)} is waiting at the arch to meet it!` : null; }
+  const M = kinOf(H.mate), F = K ? theFriend(k) : M.name;
+  if (H.brood) return 'All snuggled in tonight. Something wonderful by sunrise…';
+  if (canNest(k)) return `${w.name.startsWith('The') || K ? w.name : 'The ' + w.name.toLowerCase()} and ${F} only have eyes for each other. Supper for two?`;
+  return null;
 }
-function openKin(id) {
-  const K = kinOf(id), k = K.kind, tr = trustOf(id), today = dayKey(), n = heartsOfTrust(tr.pts);
-  const petted = tr.pet === today, fed = tr.fed === today, C = coatOf(k, K.coat);
-  const foods = Object.keys(save.bag).filter(i => save.bag[i] > 0 && isFood(i)).sort((a, b) => (loves(k, b) - loves(k, a)) || (priceOf(a) - priceOf(b)));
-  const rows = foods.slice(0, 12).map(i => `<button class="pick" data-feed="${i}">${img(ITEMS[i] ? ITEMS[i].icon : 'f_' + i, .6)}` +
-    `<div><b>${itemName(i, 1)}</b>${loves(k, i) && (trustOf(k).fav || {})[i] ? `<small class="love">${img('heart', .3)} A favourite</small>` : ''}</div><span class="count">×${save.bag[i]}</span></button>`).join('');
-  const next = TRUST[n], prev = n ? TRUST[n - 1] : 0, pct = next ? Math.round(100 * (tr.pts - prev) / (next - prev)) : 100;
-  openSheet('care', K.name, kinIcon(K),
-    `<div class="detail">${fitImg(kinIcon(K), 72, 64)}<div><div class="hearts">${trustRow(tr.pts)}</div>` +
-    `<p>${C.name} coat <span class="stamp ${C.tier}">${TIER_NAME[C.tier]}</span></p><p>${kinLine(K)}</p>` +
-    `<div class="trustbar"><i style="width:${pct}%"></i></div></div></div>` +
-    `<div class="devrow" style="margin-top: 10px">${petted ? '<button class="btn sm" disabled>Petted today ✓</button>' : '<button class="btn sm" data-pet="1">Pet</button>'}</div>` +
-    `<h4>Something to eat</h4>` +
-    (fed ? '<p class="lede">Full and happy. Come back tomorrow for another meal.</p>' :
-     foods.length ? `<p class="lede">It loves what your ${friendName(k).toLowerCase()} loves.</p><div class="picks">${rows}</div>` :
-     '<p class="lede">Nothing in your bag to eat. Crops, berries, honey, fish and dishes all work.</p>'));
-  const body = $('#sheet-body');
-  const pet = body.querySelector('[data-pet]');
-  if (pet) pet.addEventListener('click', () => kinCare(id, 'pet'));
-  body.querySelectorAll('[data-feed]').forEach(el => el.addEventListener('click', () => kinCare(id, 'feed', el.dataset.feed)));
-}
-function kinCare(id, how, item) {
-  const K = kinOf(id), k = K.kind, tr = trustOf(id), today = dayKey(), before = heartsOfTrust(tr.pts), wasSettled = mateSettled(k);
-  const twice = K.role === 'kit' && stageOf(K) !== 'grown' ? 2 : 1;
-  let line;
-  if (how === 'pet') {
-    if (tr.pet === today) return;
-    tr.pet = today; tr.pts += twice;
-    line = K.role === 'kit' && stageOf(K) === 'baby' ? `${K.name} yawns a tiny yawn and falls asleep on your hand.` : `${K.name} leans into your hand, eyes half shut.`;
-  } else {
-    if (tr.fed === today || countOf(item) < 1) return;
-    const fav = loves(k, item), treat = ['dish', 'lure'].includes(ITEMS[item] && ITEMS[item].kind);
-    take(item, 1);
-    tr.fed = today;
-    tr.pts += (treat ? 3 : fav ? 2 : 1) * twice;
-    line = fav ? 'Its favourite! Gone in a flash.' : treat ? 'A treat! It eats every crumb.' : 'It nibbles it up, happy.';
-  }
-  K.joy = G.t + 1.6;
-  persist();
-  closeSheet();
-  const [x, y] = inNest(K) ? FAM_AT[k].nest : kinPos(K);
-  hearts.push({x, y: y - 20, t: G.t});
-  say(line, 3);
-  const after = heartsOfTrust(tr.pts);
-  if (K.role === 'mate' && !wasSettled && mateSettled(k)) setTimeoutGame(() => toast(`${K.name} is here for good`, `Now they can nest. Tap the ${friendName(k).toLowerCase()} and tuck in ${TUCK_STRAW} straw, any time of day.`, 'straw'), 1.2);
-  else if (after > before) setTimeoutGame(() => toast(`${K.name} ♥ ${after}`, TRUST_LINES[after], kinIcon(K)), 1.2);
-}
-
-// ------------------------------------------------------------------ the family, on the friend's own card
-const _openCareFam = openCare;
-openCare = function (k) {
-  _openCareFam(k);
-  if (FAM_KINDS.includes(k) && famOn()) famSection(k);
-};
-function famSection(k) {
-  const H = famHome(k), F = friendName(k).toLowerCase(), b = $('#sheet-body');
-  let html = '';
-  const btn = (act, label, off) => `<button class="btn sm" data-famact="${act}"${off ? ' disabled' : ''}>${label}</button>`;
-  if (!H) {
-    if (!familyReady(k)) html = `<p class="lede">At 5 hearts, it might feel safe enough to start a family.</p>`;
-    else {
-      const ok = has('nest') && has('straw', NEST_STRAW);
-      html = `<p class="lede">Ready for a family! A nest basket from Felix, lined with ${NEST_STRAW} straw, and someone may come calling.` +
-        ` You have ${save.bag.nest || 0} nest basket${(save.bag.nest || 0) === 1 ? '' : 's'} and ${save.bag.straw || 0} straw.</p><div class="devrow">${btn('nest', 'Make a nest', !ok)}</div>`;
-    }
-  } else if (!H.mate) {
-    const v = visitorOf(k);
-    html = `<p class="lede">The nest is ready. Every day ${FAM_TIME[k][2]}, a wild ${kinWord(k)} may wait by the ranch arch.` +
-      (v && !v.gone && inWindow(k) ? ' <b>One is there now!</b>' : '') + ' Go and say hello.</p>';
-  } else {
-    const M = kinOf(H.mate), kids = kidsAt(k);
-    const row = [M, ...kids].map(K => `<button class="pick" data-kin="${K.id}">${fitImg(kinIcon(K), 40, 34)}<div><b>${K.name || 'Little one'}</b>` +
-      `<small>${K.role === 'mate' ? 'Partner' : stageOf(K) === 'grown' ? 'Grown up!' : stageOf(K) === 'baby' ? 'Baby' : 'Little one'} · ${coatOf(k, K.coat).name}</small></div>` +
-      `<div class="hearts">${trustRow(trustOf(K.id).pts)}</div></button>`).join('');
-    let note;
-    if (!mateSettled(k)) note = `${M.name} is settling in. At 3 hearts, ${M.name} stays for good.`;
-    else if (H.brood) note = 'Snuggled down in the straw. Something wonderful by sunrise…';
-    else if (canNest(k)) note = `Tuck ${TUCK_STRAW} straw into the nest, any time of day, and there may be babies by sunrise. You have ${save.bag.straw || 0}.`;
-    else if (kids.some(K => stageOf(K) !== 'grown')) note = 'The little ones keep them busy. Once they\'re grown, they can nest again.';
-    else note = 'A full house! Once a grown one finds its home, there\'s room to nest again.';
-    html = `<div class="picks">${row}</div><p class="lede">${note}</p>` + (canNest(k) ? `<div class="devrow">${btn('tuck', `Tuck in ${TUCK_STRAW} straw`, !has('straw', TUCK_STRAW))}</div>` : '');
-  }
-  const eat = [...b.querySelectorAll('h4')].find(h => h.textContent === 'Something to eat');      // high on the card, where she'll see it
-  if (eat) eat.insertAdjacentHTML('beforebegin', `<h4>Family</h4>${html}`); else b.insertAdjacentHTML('beforeend', `<h4>Family</h4>${html}`);
-  b.querySelectorAll('[data-famact]').forEach(el => el.addEventListener('click', () => (el.dataset.famact === 'nest' ? makeNest : famTuck)(k)));
-  b.querySelectorAll('[data-kin]').forEach(el => el.addEventListener('click', () => {
-    const K = kinOf(el.dataset.kin);
-    closeSheet();
-    if (K.role === 'kit' && stageOf(K) === 'grown') grownCard(K); else openKin(K.id);
-  }));
-}
+const theFriend = k => 'the ' + kinWord(k);
 
 // ------------------------------------------------------------------ the journal: families, and the coats found so far
 function famLog(sel) {
@@ -712,7 +532,7 @@ function famLog(sel) {
     const M = H.mate && kinOf(H.mate), kids = kidsAt(k);
     const chip = K => `<span class="kin">${img(kinIcon(K), .3)}${K.name || '…'}</span>`;
     return `<div class="friend"><div class="tile sm">${img(friendIcon(k), .75)}</div><div><b>${friendName(k)}${M ? ` &amp; ${M.name}` : ''}</b>` +
-      `<small>${!M ? `A nest, and a visitor at the arch ${FAM_TIME[k][2]}.` : H.brood ? 'Snuggled in the nest tonight.' : kids.length ? '' : 'Just the two of them, for now.'}</small>` +
+      `<small>${!M ? `Somebody’s waiting at the arch to meet it.` : H.brood ? 'Snuggled in the nest tonight.' : kids.length ? '' : 'Just the two of them, for now.'}</small>` +
       (kids.length ? `<div class="famrow">${kids.map(chip).join('')}</div>` : '') + '</div></div>';
   }).join('');
   const away = kinAll().filter(K => K.where && rescued(K.kind)).map(K => `<div class="friend"><div class="tile sm">${fitImg(`coat_${K.kind}_${K.coat}`, 50, 44)}</div><div><b>${K.name}</b>` +
@@ -728,7 +548,7 @@ function famLog(sel) {
     coatsOf(k).map(c => `<button class="slot${k + ':' + c.id === sel ? ' on' : ''}${c.tier === 'sky' ? ' sky' : c.tier === 'bloom' ? ' bloom' : c.tier === 'rare' ? ' gold' : ''}" data-coat="${k}:${c.id}">` +
       `${fitImg(`coat_${k}_${c.id}`, 46, 40).replace('class=""', coatFound(k, c.id) ? 'class=""' : 'class="sil"')}</button>`).join('') + '</div>').join('');
   return `<p class="lede">${found} of ${all} coats found. Babies take after their parents, now and then after the sky, and once in a long while after the ranch itself.</p>` +
-    (fams ? `<h4>Families</h4>${fams}` : '<p class="lede">A friend at 5 hearts is ready for a family. Felix sells nest baskets.</p>') +
+    (fams ? `<h4>Families</h4>${fams}` : '<p class="lede">A friend at 3 hearts is ready for a family. Somebody will come to the arch to meet it.</p>') +
     (away ? `<h4>Grown up</h4>${away}` : '') + detail + rows;
 }
 const _openJournalFam = openJournal;
@@ -754,7 +574,6 @@ function addFamTab(on) {
 }
 
 // ------------------------------------------------------------------ Up next
-const HAYSTACK = [619, 232];
 const _readyIdeasFam = readyIdeas;
 readyIdeas = function () {
   const out = _readyIdeasFam();
@@ -763,36 +582,29 @@ readyIdeas = function () {
   for (const k of FAM_KINDS) {
     const H = famHome(k);
     if (!rescued(k)) continue;
-    if (H && waiting(k) && inWindow(k)) {
+    if (H && waiting(k)) {
       const v = visitorOf(k);
       if (v && !v.gone) first.push({key: 'fam:visit:' + k, icon: `coat_${k}_${v.coat}`, text: `A wild ${kinWord(k)} is waiting by the arch`, zone: 'home', at: ARCH_WAIT[0],
-        plain: `It's come to meet your ${friendName(k).toLowerCase()}. Tap it to say hello. Pika can sniff out its hidden coat.`});
+        plain: `It's come to meet your ${friendName(k).toLowerCase()}. Tap it, hold out your hand, and keep still.`});
     }
     if (H && H.hatch && !H.hatch.seen) first.push({key: 'fam:born:' + k, icon: 'nest', text: `Tiny squeaks from the ${friendName(k).toLowerCase()}'s nest`, zone: 'home', at: FAM_AT[k].nest,
       plain: 'Something happened at sunrise. Go and see!'});
-    if (!H && familyReady(k) && has('nest') && has('straw', NEST_STRAW)) add({key: 'fam:nest:' + k, icon: 'nest', text: `Make a nest for the ${friendName(k).toLowerCase()}`, zone: 'home', at: nxWhere(k),
-      plain: `Tap it at home, then Make a nest. It takes the basket and ${NEST_STRAW} straw.`});
-    if (H && canNest(k) && has('straw', TUCK_STRAW)) add({key: 'fam:tuck:' + k, icon: 'straw', text: `Tuck in straw for the ${friendName(k).toLowerCase()}`, zone: 'home', at: nxWhere(k),
-      plain: `${friendName(k)} and ${kinOf(H.mate).name} are ready to nest. Tap the ${friendName(k).toLowerCase()} and tuck in ${TUCK_STRAW} straw.`});
+    if (H && canNest(k)) add({key: 'fam:supper:' + k, icon: 'ck_supper', text: `Supper for two: ${theFriend(k)} and ${kinOf(H.mate).name}`, zone: 'home', at: nxWhere(k),
+      plain: `Tap ${theFriend(k)} at home, then Supper. Share anything from your bag, and there'll be babies by sunrise.`});
     for (const K of kidsAt(k)) if (K.name && stageOf(K) === 'grown') add({key: 'fam:grown:' + K.id, icon: kinIcon(K), text: `${K.name} is all grown up`, zone: 'home', at: kinPos(K),
       plain: `Tap ${K.name} at home to choose: stay at the ranch, a home in Bramblebrook, or the wild.`});
   }
-  const kid = kinAll().find(K => K.role === 'kit' && K.name && stageOf(K) !== 'grown' && rescued(K.kind) && trustOf(K.id).pet !== today);
+  const kid = kinAll().find(K => K.role === 'kit' && K.name && stageOf(K) !== 'grown' && rescued(K.kind) && trustOf(K.id).best !== today);
   if (kid) add({key: 'fam:pet:' + kid.id, icon: kinIcon(kid), text: `Cuddle little ${kid.name}`, zone: 'home', at: inNest(kid) ? FAM_AT[kid.kind].nest : kinPos(kid),
-    plain: 'Tap it at home, then Pet. Little ones love you twice as fast.'});
-  const needStraw = Object.keys(S.homes).some(k => canNest(k)) || FAM_KINDS.some(k => familyReady(k) && !famHome(k) && has('nest'));
-  if (needStraw && !has('straw', NEST_STRAW) && save.daily['home:haystack'] !== today)
-    add({key: 'fam:straw', icon: 'straw', text: 'Gather straw by the barn', zone: 'home', at: HAYSTACK, plain: 'Tap the haystack by the barn for an armful. The hay cart in Clover Meadow has more.'});
-  if (FAM_KINDS.some(k => familyReady(k) && !famHome(k)) && !has('nest') && (save.coins || 0) >= NEST_PRICE)
-    add({key: 'fam:buy', icon: 'nest', text: 'Buy a nest basket from Felix', zone: 'town', at: FELIX_DOOR, plain: `${NEST_PRICE} coins, at the General Store in Bramblebrook. For a friend ready for a family.`});
+    plain: 'Tap it at home: a rub, a snack, a brush and a game. A best day makes it grow a little faster.'});
   return first.concat(out);
 };
 
 // ------------------------------------------------------------------ the newsletter
-MAIL.family = {from: 'Nora', icon: 'straw', after: () => famS().told > 0,
-  text: 'Nora here. Felix tells me one of your friends has that look. You know the one: settled, safe, a bit broody.\n\n' +
-        'When an animal feels that at home, it starts thinking about a family. Hazel used to put out a nest basket and some straw, ' +
-        'and before long a wild one would turn up at the arch, hoping to be asked in. Felix still sells her baskets.\n\n' +
+MAIL.family = {from: 'Nora', icon: 'nest', after: () => famS().told > 0,
+  text: 'Nora here. I hear somebody’s turned up at your arch! You know the look: hopeful, a bit shy, twigs in its fur.\n\n' +
+        'When an animal feels at home, word gets round the woods. Hold out your hand, keep still, and let it come to you. ' +
+        'Then give the pair of them a nice supper, just the two of them, and see what the sunrise brings.\n\n' +
         'Babies take after their parents, mostly. Mostly! Hazel kept a book of every coat she ever saw. Start one of your own.',
-  ps: 'P.S. Straw is free. Help yourself to the stack by your barn, and the hay cart in Clover Meadow.',
-  gifts: {straw: 5}};
+  ps: 'P.S. A favourite supper often means twins. Hazel swore by something home cooked for the rare coats.',
+  gifts: {honey: 2}};

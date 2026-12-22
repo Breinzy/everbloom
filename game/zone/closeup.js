@@ -60,7 +60,7 @@ function cuLayout() {
   const sp = CU.spec;
   if (!sp) return;
   const per = VIEW.s / 2;                                          // canvas pixels to a stage pixel
-  const maxW = Math.min(480, VIEW.w - 20) - 6, maxH = VIEW.h - 40 - 134;   // (the panel's 134 or so)
+  const maxW = Math.min(480, VIEW.w - 20) - 6, maxH = VIEW.h - 40 - (sp.panel || 134);   // (the panel's 134 or so, unless the scene says)
   let k = Math.max(1, Math.floor(Math.min(maxW * per / sp.w, maxH * per / sp.h)));
   CU.k = k;
   const w = sp.w * k / per, h = sp.h * k / per;

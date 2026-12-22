@@ -191,7 +191,7 @@ function ranchSave() {
 }
 const _loadSave = loadSave;
 loadSave = function () { _loadSave(); ranchSave(); };
-const friendName = k => (ANIMALS[k] || NC[k]).name;
+let friendName = k => (ANIMALS[k] || NC[k]).name;
 const friendIcon = k => ANIMALS[k] ? ANIMALS[k].icon : 'a_' + k;
 const ncHome = w => save.nc[w] && save.nc[w].stage === 'home';
 // who lives at the ranch: the woodland friends rescued, and newcomers won over
@@ -560,7 +560,7 @@ const TRUST_LINES = ['Still a little shy with you.', 'Happy to see you.', 'Comes
 let perkLine = (k, n) => '';            // what a new heart brings (gifts.js)
 const isFood = item => { const I = ITEMS[item]; return I && (['harvest', 'dish', 'lure'].includes(I.kind) || ['berries', 'honey', 'apple', 'pear', 'plum', 'peach', 'truffle'].includes(item) || FOOD_FISH.includes(item)); };
 const favOf = k => (CARE[k] || NC[k]).fav;
-const loves = (k, item) => favOf(k).includes(item) || (favOf(k).includes('anyfish') && FOOD_FISH.includes(item));
+let loves = (k, item) => favOf(k).includes(item) || (favOf(k).includes('anyfish') && FOOD_FISH.includes(item));
 function takeFood(item, n) {
   if (item !== 'anyfish') { take(item, n); return; }
   for (const f of FOOD_FISH.filter(f => has(f)).sort((a, b) => FISH[a].price - FISH[b].price)) {
@@ -573,58 +573,7 @@ function whereIs(k) {
   if (k === 'fox') return [Z.basket[0] + 10, Z.basket[1]];
   return Z.homes[k] || [witch.x, witch.y];
 }
-function openCare(k) {
-  const tr = trustOf(k), today = dayKey(), n = heartsOfTrust(tr.pts);
-  const petted = tr.pet === today, fed = tr.fed === today;
-  const foods = Object.keys(save.bag).filter(i => save.bag[i] > 0 && isFood(i))
-    .sort((a, b) => ((tr.fav || {})[b] ? 1 : 0) - ((tr.fav || {})[a] ? 1 : 0) || (priceOf(a) - priceOf(b)));
-  const rows = foods.slice(0, 12).map(i => `<button class="pick" data-feed="${i}">${img(ITEMS[i] ? ITEMS[i].icon : 'f_' + i, .6)}` +
-    `<div><b>${itemName(i, 1)}</b>${(tr.fav || {})[i] || ((tr.fav || {}).anyfish && FOOD_FISH.includes(i)) ? `<small class="love">${img('heart', .3)} A favourite</small>` : ''}</div><span class="count">×${save.bag[i]}</span></button>`).join('');
-  const next = TRUST[n], prev = n ? TRUST[n - 1] : 0, pct = next ? Math.round(100 * (tr.pts - prev) / (next - prev)) : 100;
-  openSheet('care', friendName(k), friendIcon(k),
-    `<div class="detail">${img(friendIcon(k), NC[k] ? 1 : 1.2)}<div><div class="hearts">${trustRow(tr.pts)}</div><p>${TRUST_LINES[n]}</p>` +
-    `<div class="trustbar"><i style="width:${pct}%"></i></div></div></div>` +
-    `<div class="devrow" style="margin-top: 10px">${petted ? '<button class="btn sm" disabled>Petted today ✓</button>' : '<button class="btn sm" data-pet="1">Pet</button>'}</div>` +
-    `<h4>Something to eat</h4>` +
-    (fed ? '<p class="lede">Full and happy. Come back tomorrow for another meal.</p>' :
-     foods.length ? `<p class="lede">Each friend has favourites. Find them and its trust grows faster.</p><div class="picks">${rows}</div>` :
-     '<p class="lede">Nothing in your bag to eat. Crops, fruit, berries, honey, fish and dishes all work.</p>'));
-  const body = $('#sheet-body');
-  const pet = body.querySelector('[data-pet]');
-  if (pet) pet.addEventListener('click', () => care(k, 'pet'));
-  body.querySelectorAll('[data-feed]').forEach(el => el.addEventListener('click', () => care(k, 'feed', el.dataset.feed)));
-}
-function care(k, how, item) {
-  const tr = trustOf(k), today = dayKey(), before = heartsOfTrust(tr.pts), total = totalHearts();
-  let line;
-  if (how === 'pet') {
-    if (tr.pet === today) return;
-    tr.pet = today; tr.pts += 1;
-    line = (CARE[k] || NC[k]).pet;
-  } else {
-    if (tr.fed === today || !has(item)) return;
-    const fav = loves(k, item), treat = ['dish', 'lure'].includes(ITEMS[item] && ITEMS[item].kind);
-    take(item, 1);
-    tr.fed = today;
-    tr.pts += treat ? 3 : fav ? 2 : 1;
-    const key = FOOD_FISH.includes(item) && favOf(k).includes('anyfish') ? 'anyfish' : item;
-    const first = fav && !(tr.fav || {})[key];
-    if (fav) (tr.fav = tr.fav || {})[key] = 1;
-    line = first ? `It gobbles it up! ${itemName(item, 1)} must be a favourite.` : fav ? 'Its favourite! Gone in a flash.' :
-      treat ? 'A treat! It eats every crumb.' : 'It nibbles it up, happy.';
-  }
-  persist();
-  closeSheet();
-  const [x, y] = whereIs(k);
-  hearts.push({x, y: y - 22, t: G.t});
-  if (NC[k]) save.nc[k].joy = G.t + 1.6;
-  say(line, 3);
-  const after = heartsOfTrust(tr.pts);
-  if (after > before) setTimeoutGame(() => toast(`${friendName(k)} ♥ ${after}`, TRUST_LINES[after] + perkLine(k, after), 'heart'), 1.2);
-  const step = nextStep();
-  if (step && total < step[0] && totalHearts() >= step[0])
-    setTimeoutGame(() => toast('The woods are ready', `Your friends' hearts add up to ${totalHearts()}! The neighbours will help clear a patch. Look for a pink tag.`, 'wood'), 3);
-}
+let openCare = k => {};                 // down beside it, close up (cuddle.js)
 
 // ------------------------------------------------------------------ the sanctuary sign, the journal, the neighbours
 function signLine() {

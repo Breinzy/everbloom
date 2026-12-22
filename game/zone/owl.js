@@ -616,16 +616,6 @@ SELL.owlfeather = 30;
 FOLK.theo.loves.push('owlfeather'); FOLK.june.likes.push('owlfeather'); FOLK.bram.likes.push('owlfeather');
 FRIEND_GIFT.owlfeather = 'The owl leaves one by its nest box, once it’s home';
 ['owlfeather', 'moontea'].forEach(giftImg);
-// its care card: the song she taught it, to hear again
-const _openCareOwl = openCare;
-openCare = function (k) {
-  _openCareOwl(k);
-  const m = memOf('owl'), row = $('#sheet-body .devrow');
-  if (k !== 'owl' || !m || !m.song || !row) return;
-  const dots = m.song.map(id => `<span class="tune">${'<i></i>'.repeat(NOTE_DOTS[id])}</span>`.replace(/<i>/g, `<i style="background:${NOTE_INK[id]}">`)).join('');
-  row.insertAdjacentHTML('beforeend', `<button class="btn sm" data-tune="1">Our song ${dots}</button>`);
-  row.querySelector('[data-tune]').addEventListener('click', () => { closeSheet(); owlTune(night() ? OWL_ROOF : OWL_TUNE_HOLE); });
-};
 const _giftForOwl = giftFor;
 giftFor = function (k) {
   if (k !== 'owl') return _giftForOwl(k);

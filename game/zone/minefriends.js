@@ -92,9 +92,6 @@ for (const [k, F] of Object.entries(MF)) {
   ANIMALS[k] = {name: F.name, where: F.where, icon: F.icon};
   CARE[k] = {fav: F.fav, pet: F.pet};
 }
-VOICE.batpup = VOICE.mole = VOICE.axolotl = 'squeak';
-VOICE.tortoise = 'huff';
-VOICE.snowleopard = 'mrrp';
 const mfS = () => save.mf || (save.mf = {paid: {}});
 
 // ------------------------------------------------------------------ where each lives

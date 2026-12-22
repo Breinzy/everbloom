@@ -837,14 +837,6 @@ after('tuckIn', () => FX.lullaby());
 after('wake', () => setTimeout(FX.morning, 600));
 after('bloomGrow', (r, a, stage) => { if (bloomOf().stage > stage) FX.grow(); }, () => bloomOf().stage);
 after('patBounce', (r, [p]) => { FX.pat({x: p.x, y: p.y}); if (p.key === 'cat' && Math.random() < .6) setTimeout(() => FX.mrrp({x: p.x, y: p.y}), 250); });
-after('care', (r, [k, how], before) => {
-  const [x, y] = whereIs(k) || [witch.x, witch.y], now = heartsOfTrust(trustOf(k).pts);
-  if (how === 'pet') FX.pat({x, y}); else FX.munch({x, y});
-  if (now > before) setTimeout(FX.hearts, 500);
-}, k => heartsOfTrust(trustOf(k).pts));
-// tapped at the ranch, a friend says hello in its own voice
-const VOICE = {fox: 'yap', goat: 'bleat', owl: 'hoot', fawn: 'huff', stag: 'huff'};
-after('openCare', (r, [k]) => { const [x, y] = whereIs(k) || []; (FX[VOICE[k]] || FX.squeak)({x, y}); });
 after('collect', (r, [k]) => { FX.pop({x: witch.x, y: witch.y}); setTimeout(() => FX.sparkle({k: .8}), 150); });
 // the doors: in or out of the cabin, and the ambience moves house
 after('enterZone', (r, a, wasIndoor) => { if (!!Z.indoor !== wasIndoor && !G.intro) FX.door(); }, () => !!(Z && Z.indoor));

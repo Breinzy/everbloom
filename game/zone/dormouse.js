@@ -278,7 +278,7 @@ function dmHints() {
   const lonely = ranchFriends().find(k => trustOf(k).pet !== today);
   if (lonely) tip(`The ${lower(friendName(lonely))} hasn't had a cuddle yet today.`, whereIs(lonely));
   const hungry = ranchFriends().find(k => trustOf(k).fed !== today);
-  if (hungry && hungry !== lonely) tip(`I think the ${lower(friendName(hungry))} is hoping for a snack.`, whereIs(hungry));
+  if (hungry && hungry !== lonely) tip(`I think the ${lower(friendName(hungry))} is dreaming of a snack.`, whereIs(hungry));
   const ripe = save.beds.findIndex((b, i) => b && b.ripe && isOpen(i));
   if (ripe >= 0) tip(`Your ${lower(CROPS[save.beds[ripe].crop].plural)} look ready to pick!`, bedXY(ripe));
   const dry = save.beds.findIndex((b, i) => b && !b.wet && !b.ripe && isOpen(i));

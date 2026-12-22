@@ -235,17 +235,6 @@ ranchTick = function (dt) {
   bunnyNews();
 };
 
-// ------------------------------------------------------------------ the care card: what trust brings
-const _openCareGift = openCare;
-openCare = function (k) {
-  _openCareGift(k);
-  if (!PERKS[k]) return;
-  const n = friendHearts(k), P = PERKS[k];
-  const row = (need, title, text) => `<div class="need${n >= need ? '' : ' far'}">${img(n >= need ? 'heart' : 'heart_empty', .6)}` +
-    `<div style="flex: 1">${title}<small>${text}</small></div>${n >= need ? '<span class="tag">✓</span>' : `<span class="tag lock">♥ ${need}</span>`}</div>`;
-  $('#sheet-body').insertAdjacentHTML('beforeend', `<h4>What trust brings</h4>` + row(2, 'A gift each morning', P.gift + '.') + row(3, 'Help on the ranch', P.help + '.'));
-};
-
 // ------------------------------------------------------------------ tips
 TIPS.push(
   {key: 'gift', text: 'A gift! Tap it', at: () => { const k = giftsWaiting()[0]; return k && [GIFT_AT[k][0], GIFT_AT[k][1] - 12]; },
