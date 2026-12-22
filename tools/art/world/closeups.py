@@ -42,6 +42,11 @@ And the pieces the puzzles put on them:
   cu_ridge    a snowfield up on Mistpine Ridge; cu_snow_0..2, a patch of it; cu_dug_0..3a/b, a
               patch brushed away, cold to warm; cu_hare, cu_hare_c, a snow hare; cu_juni and
               cu_juni_o, Juniper curled up under it, asleep and awake
+  cu_ferns    a clearing in Whisperwood; cu_sc_d, _m, _b, _l, what a nose stirs up there: a
+              daisy, a mushroom, berries, a leaf; cu_step, somewhere
+              to step, cu_scent, a step she's sure of; cu_log, the
+              log the order's laid out on; cu_fern_0/1, the ferns with Clementine's tail in
+              them, cu_fern_f, the same ferns in front of her
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -71,6 +76,7 @@ def render(rows, pal):
     return im
 
 from world import brookfriends as B  # noqa: E402  (the logs)
+from world.lostdogs import fernbed  # noqa: E402  (Clementine's ferns)
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "..")
 ZONES = os.path.join(ROOT, "game", "zone", "zones")
@@ -1459,6 +1465,91 @@ def juniper(awake):
     return im
 
 
+MOSSGREEN = [(44, 78, 66), (62, 104, 74), (82, 128, 80), (104, 150, 86), (136, 176, 98)]
+
+
+def fernclearing():
+    """Whisperwood, deep in: big trunks, sun coming down between them, a mossy floor."""
+    w, h = 96, 138; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(12)
+    for y in range(h):
+        for x in range(w):
+            edge = 29 + math.sin(x * .3) * 1.2 + math.sin(x * .11 + 2) * 1.4
+            if y >= edge:
+                b = math.sin(x * .1 + 1.6 * math.sin(y * .06)) + math.sin(y * .09 + x * .05); n = r.random()
+                c = MOSSGREEN[1] if y < edge + 1.5 or b < -1.1 else MOSSGREEN[2]
+                c = MOSSGREEN[3] if n < .05 else MOSSGREEN[1] if n < .1 else c
+            else:
+                c = (52, 92, 92) if y < 12 + math.sin(x * .4) * 3 else (72, 118, 104) if y < 21 + math.sin(x * .33 + 1) * 2 else (98, 146, 112)
+            px[x, y] = c + (255,)
+    for x0, wd, tone in ((-3, 11, 0), (15, 7, 1), (30, 5, 2), (43, 9, 0), (60, 5, 2), (70, 7, 1), (87, 12, 0)):          # trunks, near and far
+        d, m, l = [((58, 40, 46), (86, 58, 54), (118, 82, 66)), ((62, 56, 64), (82, 72, 72), (106, 92, 82)), ((66, 84, 88), (80, 100, 96), (96, 118, 106))][tone]; base = 31 if tone == 0 else 30 if tone == 1 else 28
+        for y in range(base):
+            fl = max(0, y - base + 5) * .5 if tone < 2 else 0
+            for x in range(int(x0 - fl), int(x0 + wd + fl)):
+                if 0 <= x < w:
+                    u = (x - x0) / wd; px[x, y] = (l if u < .22 else d if u > .72 or (x * 5 + y // 3 * 7) % 11 == 0 else m) + (255,)
+    for k, x0 in enumerate((10, 38, 54, 80)):                         # sunbeams
+        for y in range(0, 60):
+            for x in range(int(x0 + y * .35), int(x0 + y * .35 + 5 + y * .06)):
+                if 0 <= x < w:
+                    a = .2 * (1 - y / 62); c = px[x, y]; px[x, y] = tuple(int(c[i] + ((255, 246, 190)[i] - c[i]) * a) for i in range(3)) + (255,)
+    for x in range(w):                                                # leaves overhead
+        for y in range(int(4 + 2.2 * math.sin(x * .55) + 1.6 * math.sin(x * 1.3 + 1))):
+            px[x, y] = ((40, 74, 70) if y < 2 or (x + y) % 5 == 0 else (58, 100, 80)) + (255,)
+    return im
+
+
+def scent(on):
+    """Somewhere to step: a soft lit patch of moss. (on: she's sure of this one.)"""
+    im = Image.new("RGBA", (15, 15)); px = im.load(); r = random.Random(31)
+    for y in range(15):
+        for x in range(15):
+            q = ((x - 7) / 7.2) ** 2 + ((y - 7.4) / 6.8) ** 2 + .07 * math.sin(math.atan2(y - 7, x - 7) * 5)
+            if q <= 1:
+                c = ((226, 196, 112) if q > .78 else (252, 236, 164)) if on else (MOSSGREEN[1] if q > .8 and y > 7 else MOSSGREEN[4] if q > .74 and y < 7 else MOSSGREEN[3])
+                c = c if on or r.random() > .06 else MOSSGREEN[4]
+                px[x, y] = c + (255,)
+    return im
+
+
+SCENTS = {"d": (["...ww.ww...", "..wWwkwWw..", ".wWWWwWWWw.", ".wWWyyyWWw.", "..wyyYyyw..", ".wWWyyyWWw.", ".wWWWwWWWw.", "..wWwgwWw..", "...ww.gww..", ".....Gg.G..", "......GG..."], {"w": (198, 200, 226), "W": (255, 255, 255), "y": (255, 206, 84), "Y": (232, 158, 52), "g": (70, 128, 64), "G": (54, 102, 60), "k": (198, 200, 226)}),
+          "m": (["...kkkkk...", "..kRRRRRk..", ".kRWWRRRRk.", "kRRWWRRWRRk", "kRRRRRRRRDk", "kDRWRRRDDDk", ".kkkkkkkkk.", "...kCCck...", "...kCCck...", "..kCCCcck..", "...kkkkk..."], {"k": (92, 36, 48), "R": (222, 70, 72), "D": (172, 44, 64), "W": (255, 246, 236), "C": (252, 236, 212), "c": (218, 190, 170)}),
+          "b": (["......gg...", "..gg.gGGg..", ".gGGgGGg...", "..gGgkkkk..", ".kkkkBBbbk.", "kBBbkBWBbk.", "kBWBbkbbbkk", "kBBbbkkkBBk", ".kbbkkBWBbk", "..kk.kBBbbk", "......kkkk."], {"k": (38, 40, 92), "B": (92, 122, 222), "b": (64, 84, 178), "W": (206, 222, 255), "g": (54, 102, 60), "G": (118, 176, 88)}),
+          "l": (["....kkkkkk.", "..kkYYYYYLk", ".kYYYYOYLYk", ".kYOYYYLYYk", "kYYYOYLYOYk", "kYYYYLYYYYk", "kYOYLYYOYOk", "kYYLOYYYOk.", ".kLYYYOOk..", "kLkkkkkk...", "kk........."], {"k": (138, 78, 34), "Y": (250, 186, 66), "L": (255, 226, 140), "O": (226, 138, 48)})}
+
+
+def scentthing(k):
+    rows, P = SCENTS[k]; im = Image.new("RGBA", (11, 11)); px = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                px[x, y] = P[ch] + (255,)
+    return im
+
+
+def orderlog():
+    """A mossy old log, cut flat on top, with room for four things in a row."""
+    w, h = 72, 17; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(17)
+    for y in range(h):
+        for x in range(w):
+            if (x in (0, w - 1) and (y < 2 or y > h - 3)) or (x < 2 and y in (0, h - 1)) or (x > w - 3 and y in (0, h - 1)):
+                continue
+            c = (74, 48, 46) if y in (0, h - 1) or x in (0, w - 1) else (238, 208, 156) if y < 13 else (134, 92, 66)
+            if 1 < y < 12 and (y * 5 + int(3 * math.sin(x * .16))) % 13 == 0:
+                c = (224, 188, 134)
+            if y >= 13 and y < h - 1 and (x * 3 + y) % 11 < 2:
+                c = (108, 72, 58)
+            px[x, y] = c + (255,)
+    for x in range(3, w - 3):                                          # moss along the front
+        if math.sin(x * .5) + math.sin(x * .23 + 1) > .5:
+            px[x, 13] = MOSSGREEN[3] + (255,); px[x, 14] = MOSSGREEN[2] + (255,)
+    for i in range(3):                                                 # this, then this
+        cx = 18 + i * 17
+        for dx, dy in ((-1, -2), (0, -1), (1, 0), (0, 1), (-1, 2)):
+            px[cx + dx, 6 + dy] = (156, 108, 78, 255)
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -1561,6 +1652,8 @@ def sprites():
         **{"cu_in_" + n: decoy(n) for n in DECOYS}, "cu_skinny": render(SKINNY, {"k": (44, 50, 56), "h": (150, 210, 124), "g": (98, 172, 104), "G": (70, 140, 96), "D": (54, 112, 86), "t": (190, 142, 100), "T": (146, 104, 78)}),
         "cu_starry": starry(), "cu_wreath": rim(outer(render(WREATH, {"g": (104, 184, 112), "G": (66, 140, 92), "w": (250, 250, 255), "y": (250, 212, 110), "p": (246, 160, 196), "P": (222, 112, 164)})), (30, 48, 62)),
         "cu_hollows": hollows(), "cu_cap_on": cap(True), "cu_cap_off": cap(False), "cu_tuft": tuft(),
+        "cu_ferns": fernclearing(), "cu_scent": scent(True), "cu_step": scent(False), "cu_log": orderlog(), "cu_fern_0": fernbed(0), "cu_fern_1": fernbed(1), "cu_fern_f": fernbed(0, True),
+        **{"cu_sc_" + k: scentthing(k) for k in SCENTS},
         "cu_ridge": ridge(), **{"cu_snow_%d" % i: snowpatch(i) for i in range(3)}, **{"cu_dug_%d%s" % (i, "ab"[v]): dug(i, v) for i in range(4) for v in (0, 1)},
         "cu_hare": hare(False), "cu_hare_c": hare(True), "cu_juni": juniper(False), "cu_juni_o": juniper(True),
         "cu_warren": warren(), **{"cu_rab_" + k + ("_c" if c else ""): rabbit(k, c) for k in "wbg" for c in (0, 1)},

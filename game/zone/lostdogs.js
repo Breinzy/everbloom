@@ -29,28 +29,28 @@ const DOGS = {
     thanks: 'Juniper. Daft old girl. …Thank you. Truly. Here, take these. And give your digger a scratch behind the ears from me.',
     after: 'Juniper sits on the jetty with me now. Scares the fish. Don’t care.',
     pat: ['Juniper leans her whole weight on your legs. It’s like being hugged by a rug.', 'Juniper sings you a little husky song. Bram pretends not to hear.', 'Juniper sniffs your hand, then goes back to watching the fish.']},
-  clementine: {owner: 'june', name: 'Clementine', breed: 'beagle', zone: 'whisperwood', by: 'pick1', off: [-8, -30], pup: 'blonde', lead: 'lead_clementine',
+  clementine: {owner: 'june', name: 'Clementine', breed: 'beagle', zone: 'whisperwood', by: 'pick1', off: [-8, -30], pup: 'blonde', lead: 'lead_clementine', show: 'ferns', see: 'That’s a tail. In the ferns. And it’s wagging!',
     ask: 'Clementine’s been gone three days. My beagle, lemon and white, ears like velvet. She follows her nose into Whisperwood and forgets the way home. Here, take her lead. Maybe Pika could pick up her scent?',
     lost: 'June’s beagle. Wandered into Whisperwood after something smelly. Look for a tail in the ferns, or let Pika sniff her lead.',
     wrong: 'Yuuki sniffs Clementine’s lead, sneezes, and tries to eat it. Pika’s the nose of the family.',
-    found: 'There she is! Clementine, curled up in the ferns with a very interesting mushroom. She bumps noses with Pika and trots off home.',
+    found: 'Clementine! She takes one last sniff of her mushroom, bumps noses with Pika and trots off home.',
     thanks: 'Clementine! Your ears are full of burrs, you silly thing! Thank you, thank you. I’m pressing a flower for Pika. Two flowers. And these are for your garden.',
     after: 'Clementine helps me in the glasshouse now. Mostly by lying in the sun.',
     pat: ['Clementine sniffs your shoes very thoroughly. She’s investigating.', 'Clementine howls one small, polite howl at you.', 'Clementine rests her chin on your boot and sighs, happily.']},
-  domino: {owner: 'felix', name: 'Domino', breed: 'dalmatian', zone: 'cove', by: 'hut', off: [-26, 16], pup: 'blonde', lead: 'lead_domino',
+  domino: {owner: 'felix', name: 'Domino', breed: 'dalmatian', zone: 'cove', by: 'hut', off: [-26, 16], pup: 'blonde', lead: 'lead_domino', show: 'boat', see: 'A spotty tail, under the old boat. Domino?',
     ask: 'Domino slipped her lead at Gull Cove! My dalmatian: spots everywhere, can’t resist a gull. Here’s her lead. That fancy nose of Pika’s could find her, I’d bet the shop on it.',
-    lost: 'Felix’s dalmatian. Ran off chasing gulls at Gull Cove. Look by the beach hut, or let Pika sniff her lead.',
+    lost: 'Felix’s dalmatian. Ran off chasing gulls at Gull Cove. Look for a spotty tail near the beach hut, or let Pika sniff her lead.',
     wrong: 'Yuuki sniffs Domino’s lead, then sits on it. Pika’s the nose of the family.',
-    found: 'Domino! Hiding under the beach hut, keeping a very close eye on a gull. She wriggles out, covered in sand, and hops into the Dumpling to wait for the ride home.',
+    found: 'Domino! Covered in sand, and very pleased with herself. She barks at the gull and hops into the Dumpling to wait for the ride home.',
     thanks: 'Domino! You’ve been in the sea again, haven’t you! Thank you, truly. I’ll tell everyone what you did. Twice. Here, on the house.',
     after: 'Domino’s the store’s new greeter. She greets everyone. Loudly. Twice.',
     pat: ['Domino offers you a slightly damp paw.', 'Domino has a new spot. It’s sand. Felix is very proud.', 'Domino barks at a gull. The gull does not care.']},
 };
 const DOG_KEYS = Object.keys(DOGS);
-ITEMS.lead_clementine = {name: 'Clementine’s lead', plural: 'Clementine’s lead', kind: 'keep', icon: 'lead_clementine', note: 'June’s beagle is lost in Whisperwood. Tap the paw there and Pika will sniff it.'};
-ITEMS.lead_domino = {name: 'Domino’s lead', plural: 'Domino’s lead', kind: 'keep', icon: 'lead_domino', note: 'Felix’s dalmatian is lost at Gull Cove. Tap the paw there and Pika will sniff it.'};
+ITEMS.lead_clementine = {name: 'Clementine’s lead', plural: 'Clementine’s lead', kind: 'keep', icon: 'lead_clementine', note: 'June’s beagle is lost in Whisperwood. Tap the paw there and Pika will sniff it, or look for her tail in the ferns.'};
+ITEMS.lead_domino = {name: 'Domino’s lead', plural: 'Domino’s lead', kind: 'keep', icon: 'lead_domino', note: 'Felix’s dalmatian is lost at Gull Cove. Tap the paw there and Pika will sniff it, or look for a spotty tail near the beach hut.'};
 DOG_KEYS.forEach(k => ['open', 'teary', 'joy', 'closed'].forEach(m => giftImg(`dog_${k}_${m}`)));
-['burrow0', 'burrow1', 'drift0', 'drift1', 'lead_clementine', 'lead_domino'].forEach(giftImg);
+['burrow0', 'burrow1', 'drift0', 'drift1', 'ferns0', 'ferns1', 'boat0', 'boat1', 'lead_clementine', 'lead_domino'].forEach(giftImg);
 
 const dogsOf = () => save.dogs || (save.dogs = {});
 const dogStage = k => dogsOf()[k] || null;
@@ -219,7 +219,7 @@ function dogKept(k) { if (dogStage(k) !== 'home') dogsOf()[k] = 'found'; if (sav
 function dogOut(k, first) {
   const D = DOGS[k], at = dogAt(k);
   if (dogStage(k) === 'asked') dogKept(k);
-  DG.out = {k, t: G.t, x: at[0], y: at[1] + (D.show ? 3 : 0), mood: first, zone: G.zone};
+  DG.out = {k, t: G.t, x: at[0], y: at[1] + 3, mood: first, zone: G.zone};
   for (let i = 0; i < 3; i++) DG.puffs.push({x: at[0] - 6 + i * 6, y: at[1] - 2, t: G.t + i * .08, c: D.show === 'drift' ? '#f4f8ff' : '#c49a6c'});
   for (let i = 0; i < 3; i++) hearts.push({x: at[0] - 4 + i * 4, y: at[1] - 24, t: G.t + .4 + i * .2});
   bubble(D.found, witch.x, witch.y - 60, 5);
@@ -285,9 +285,9 @@ ranchItems = function (items, t) {
   _ranchItemsLD(items, t);
   if (!save || !save.dogs) return;
   const k = lostHere();
-  if (k && DOGS[k].show) {                                   // stuck: a wagging bottom in a burrow, or a sad face over a drift
+  if (k) {                                                   // a wagging bottom in a burrow, a sad face over a drift, a tail in the ferns or under a boat
     const at = dogAt(k), D = DOGS[k];
-    const frame = D.show === 'burrow' ? `burrow${Math.floor(t / .32) % 2}` : `drift${(t % 3.4) > 3.2 ? 1 : 0}`;
+    const frame = D.show + (D.show === 'drift' ? ((t % 3.4) > 3.2 ? 1 : 0) : Math.floor(t / (D.show === 'burrow' ? .32 : t % 4 < 1.6 ? .18 : .42)) % 2);
     items.push([at[1], () => giftIcon(frame, at[0], at[1] + 2)]);
   }
   const o = DG.out;

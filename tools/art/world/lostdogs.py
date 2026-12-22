@@ -14,11 +14,18 @@ And for the stories:
               the tail nub wagging)
   drift       Juniper up to her chin in a snowdrift, ears and a sad face (two
               frames: a blink, a shiver of snow off her ears)
+  ferns       a bed of ferns with Clementine's tail wagging out of it (two frames)
+  boat        an old rowing boat, keel up on the sand, with Domino's spotty tail
+              sticking out from under it (two frames)
   truffle     what Pika sniffs out: a knobbly black truffle, cut to show the
               marbling (a bag icon)
   lead        a dog's lead, coiled, with its clasp (the scent Pika follows)
   bone        what Yuuki digs up and keeps
 """
+import math
+
+from PIL import Image
+
 from pixel import check, render
 from world.critters import K
 from world import newfriends as NF
@@ -245,10 +252,70 @@ def bone():
     return render(BONE, FIND_PAL)
 
 
+def fernbed(wag, front=False):
+    """Ferns, and a tail: Clementine's in there, nose down. (front: just the ferns.)"""
+    w, h = 27, 25; im = Image.new("RGBA", (w, h)); px = im.load()
+
+    def frond(x0, y0, an, ln, tone):
+        for k in range(ln):
+            t_ = k / ln; x = x0 + math.cos(an) * k; y = y0 - math.sin(an) * k + t_ ** 3 * ln * .3; half = (1 - t_) * 3.1 * min(1, k / 2)
+            for q in range(-int(half + .5), int(half + .5) + 1):
+                nx, ny = int(round(x + math.sin(an) * q * .9)), int(round(y + math.cos(an) * q * .9 + abs(q) * .45))
+                if 0 <= nx < w and 0 <= ny < h and (k % 2 == 0 or abs(q) < 1):
+                    px[nx, ny] = ((tone[2] if q < 0 else tone[1]) if abs(q) > 0 else tone[0]) + (255,)
+    dark = ((44, 84, 66), (54, 98, 70), (70, 118, 78)); lite = ((70, 124, 70), (92, 152, 80), (134, 192, 98))
+    for an, ln in ((.62, 14), (1.05, 17), (1.55, 17), (2.05, 17), (2.52, 14)):
+        frond(13, 23, an, ln, dark)
+    if not front:                                                      # white-tipped, lemon at the bottom, and wagging
+        for k in range(15):
+            x = 13 + (wag * 2 - 1) * (k / 14) ** 1.6 * 4.5; y = 19 - k
+            for q in (-2, -1, 0, 1, 2):
+                a, b = int(x + q + .5), y
+                if 0 <= a < w and 0 <= b < h:
+                    px[a, b] = ((52, 38, 40) if abs(q) == 2 else (255, 252, 244) if k > 7 else (246, 208, 132) if q < 1 else (226, 178, 104)) + (255,)
+        for q in (-1, 0, 1):
+            px[int(13 + (wag * 2 - 1) * 4.5 + q + .5), 4] = (52, 38, 40, 255)
+    for an, ln in ((.42, 13), (.85, 13), (1.35, 10), (1.8, 10), (2.3, 13), (2.72, 13)):
+        frond(13, 24, an, ln, lite)
+    return im
+
+
+def boat(wag):
+    """An old rowing boat, keel up, and a spotty tail out from under it."""
+    w, h = 38, 21; im = Image.new("RGBA", (w, h)); px = im.load()
+    put = lambda x, y, c: px.__setitem__((x, y), c + (255,)) if 0 <= x < w and 0 <= y < h else None
+    for k in range(12):                                               # the tail
+        x = 4.5 + (wag * 2 - 1) * (k / 11) ** 1.5 * 3 - k * .06; y = 17 - k
+        for q in (-2, -1, 0, 1, 2):
+            put(int(x + q + .5), y, (40, 28, 36) if abs(q) == 2 else (134, 84, 66) if (k in (3, 4) and q < 1) or (k in (7, 8) and q > -1) or k == 10 and q == 0 else (255, 252, 248) if q < 1 else (224, 218, 226))
+    for q in (-1, 0, 1):
+        put(int(4.5 + (wag * 2 - 1) * 3 - .7 + q + .5), 5, (40, 28, 36))
+    for y in range(3, 20):
+        for x in range(5, w):
+            u = (x - 21.5) / 16; top = 5 + 9 * abs(u) ** 2.6
+            if abs(u) <= 1 and top <= y <= 18:
+                e = y < top + 1 or y == 18 or abs(u) > .95
+                plank = (y - top) / (18.5 - top)
+                c = (62, 40, 48) if e else (118, 188, 196) if plank < .2 else (84, 156, 172) if plank < .44 else (64, 128, 150) if plank < .7 else (244, 236, 220) if plank < .84 else (196, 96, 84)
+                if not e and .2 < plank < .7 and (x * 7 + y * 3) % 23 < 2:
+                    c = (178, 142, 112)                               # the paint's gone, here and there
+                put(x, y, c)
+    for x in range(9, 35):                                            # the keel
+        if abs((x - 21.5) / 16) < .72:
+            put(x, 5 + int(9 * abs((x - 21.5) / 16) ** 2.6) - 1, (62, 40, 48)); put(x, 5 + int(9 * abs((x - 21.5) / 16) ** 2.6), (206, 168, 128))
+    for x in range(3, 38):                                            # settled in the sand
+        if (x * 5) % 7 < 5:
+            put(x, 19, (222, 190, 138))
+        if (x * 3) % 5 < 2:
+            put(x, 18, (240, 214, 164))
+    return im
+
+
 ICONS = {"truffle": truffle, "lead_domino": lambda: lead(DOGS["domino"]["collar"]),
          "lead_clementine": lambda: lead(DOGS["clementine"]["collar"])}        # in the bag
 WORLD = {"bone": bone, "burrow0": lambda: burrow(0), "burrow1": lambda: burrow(1),
-         "drift0": lambda: drift(0), "drift1": lambda: drift(1)}
+         "drift0": lambda: drift(0), "drift1": lambda: drift(1),
+         "ferns0": lambda: fernbed(0), "ferns1": lambda: fernbed(1), "boat0": lambda: boat(0), "boat1": lambda: boat(1)}
 for _n in ORDER:
     for _m in MOODS:
         WORLD[f"dog_{_n}_{_m}"] = (lambda n, m: lambda: dog(n, m))(_n, _m)
