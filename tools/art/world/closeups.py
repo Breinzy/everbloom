@@ -39,6 +39,9 @@ And the pieces the puzzles put on them:
               cu_paws, the marks where it stops to look (the snow leopard)
   cu_warren   Clover Meadow cut away: five burrows under the grass; cu_rab_w, _b, _g (and
               _c, eyes shut), the rabbits; cu_bis_0/1 (and _c, _j), Biscuit upside down, stuck
+  cu_ridge    a snowfield up on Mistpine Ridge; cu_snow_0..2, a patch of it; cu_dug_0..3a/b, a
+              patch brushed away, cold to warm; cu_hare, cu_hare_c, a snow hare; cu_juni and
+              cu_juni_o, Juniper curled up under it, asleep and awake
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -1336,6 +1339,126 @@ def biscuit(kick, mood):
     return im
 
 
+PINE = [(38, 66, 74), (54, 92, 92), (78, 122, 112)]
+
+
+def ridge():
+    """Up on the ridge: a pale winter sky, pines with snow on them, and a white field."""
+    w, h = 96, 124; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(9)
+    for y in range(h):
+        for x in range(w):
+            peak = 15 - abs((x - 26) % 60 - 30) * .42 + math.sin(x * .7) * .8; edge = 26 + math.sin(x * .12) * 1.6 + math.sin(x * .37 + 1) * .7
+            if y >= edge:
+                b = math.sin(x * .08 + 1.3 * math.sin(y * .07)) + math.sin(y * .1 - x * .04)
+                c = SNOW[4] if y < edge + 1.4 else SNOW[3] if b > .4 else SNOW[2] if b > -1.2 else SNOW[1]
+            elif y >= peak + 3:
+                c = (188, 206, 232) if (x + y) % 9 else (204, 220, 240)
+            elif y >= peak:
+                c = (244, 248, 255)
+            else:
+                c = (214, 222, 242) if y < 6 else (228, 228, 244) if y < 12 else (244, 232, 240)
+            px[x, y] = c + (255,)
+
+    def pine(cx, base, tall):
+        for k in range(tall):
+            y = base - k; tier = (tall - k) / tall; half = tier * tall * .34 * (.62 + .38 * ((k % 6) < 4) - .05 * (k % 6))
+            for x in range(int(cx - half), int(cx + half) + 1):
+                if 0 <= x < w and 0 <= y < h:
+                    e = x in (int(cx - half), int(cx + half))
+                    px[x, y] = ((SNOW[4] if k % 6 in (4, 5) and x < cx + half * .3 else SNOW[2]) if k % 6 in (4, 5) else PINE[0] if e or x > cx + half * .35 else PINE[2] if x < cx - half * .3 else PINE[1]) + (255,)
+        for y in (base + 1, base + 2):
+            for x in (cx - 1, cx):
+                if 0 <= x < w:
+                    px[x, y] = (86, 58, 52, 255)
+    for cx, base, tall in ((5, 25, 22), (17, 23, 15), (29, 25, 19), (62, 24, 17), (75, 25, 22), (91, 24, 18)):
+        pine(cx, base, tall)
+    for y in range(-5, 12):                                           # the snowman, watching
+        for x in range(-5, 6):
+            if math.hypot(x, (y - 6) * 1.05) < 5 or math.hypot(x, y) < 3.6:
+                px[46 + x, 16 + y] = (SNOW[4] if x < 1 else SNOW[2]) + (255,)
+    for x, y, c in ((45, 15, (60, 50, 70)), (48, 15, (60, 50, 70)), (47, 17, (240, 146, 70)), (48, 17, (240, 146, 70)), (46, 21, (60, 50, 70)), (46, 24, (60, 50, 70))):
+        px[x, y] = c + (255,)
+    for x in range(43, 51):
+        px[x, 19] = (206, 82, 92, 255)
+    return im
+
+
+def lump(x, y, seed, r0):
+    """Is (x, y) in a soft, uneven, roundish square? How far in, about."""
+    u, v = (x - 8) / r0, (y - 8) / r0; an = math.atan2(v, u)
+    d = (abs(u) ** 3.4 + abs(v) ** 3.4) ** (1 / 3.4) + .055 * math.sin(an * 3 + seed * 1.9) + .04 * math.sin(an * 5 + seed)
+    return 1 - d
+
+
+def snowpatch(i):
+    """A soft little drift, a pixel bigger all round than its patch: lit from the upper
+    left, blue in its own shade."""
+    im = Image.new("RGBA", (17, 17)); px = im.load(); r = random.Random(70 + i)
+    for y in range(17):
+        for x in range(17):
+            d = lump(x, y, i, 8.9)
+            if d < 0:
+                continue
+            s_ = (x - 8) * .8 + (y - 8) * 1.15 + math.sin(x * .9 + i * 2) * .8
+            c = (150, 178, 220) if s_ > 8.8 or (d < .1 and s_ > 2) else (182, 204, 236) if s_ > 5 else (206, 222, 244) if s_ > .5 else (240, 246, 255) if s_ < -5.2 else (224, 235, 250)
+            c = (246, 250, 255) if r.random() < .05 and s_ < 5 else c
+            px[x, y] = c + (255,)
+    return im
+
+
+def dug(heat, v):
+    """A patch brushed away: ice, then slush, then thawed earth with grass in it."""
+    base, dark, light = [((140, 178, 224), (108, 144, 198), (184, 214, 246)), ((166, 178, 208), (134, 146, 182), (200, 208, 230)), ((172, 150, 142), (136, 114, 114), (204, 186, 180)), ((146, 110, 84), (108, 78, 66), (176, 138, 104))][heat]
+    im = Image.new("RGBA", (15, 15)); px = im.load(); r = random.Random(80 + heat + v * 10)
+    for y in range(15):
+        for x in range(15):
+            n = r.random(); px[x, y] = (dark if n < .06 else light if n < .12 else base) + (255,)
+    if heat == 0:                                                     # a frost star in the ice
+        for dx, dy in ((0, 0), (-1, 0), (1, 0), (0, -1), (0, 1), (-2, 0), (2, 0), (0, -2), (0, 2), (-2, -2), (2, 2), (-2, 2), (2, -2), (-1, -1), (1, 1), (1, -1), (-1, 1)):
+            px[7 + dx - v, 7 + dy + v] = (232, 244, 255, 255)
+    if heat == 2:
+        for x, y in (((4, 11), (5, 10), (10, 12)), ((9, 5), (10, 4), (4, 9)))[v]:
+            px[x, y] = (128, 150, 108, 255)
+    if heat == 3:
+        for cx, cy in (((4, 11), (11, 12), (8, 6)), ((10, 9), (4, 6), (6, 13)))[v]:       # tufts
+            for dx, dy, c in ((-1, 0, 0), (0, 0, 0), (1, 0, 0), (-1, -1, 1), (1, -1, 1), (0, -1, 0), (0, -2, 1)):
+                px[cx + dx, cy + dy] = ((86, 138, 72) if c == 0 else (128, 184, 92)) + (255,)
+        if v:
+            px[11, 4] = (255, 255, 255, 255); px[11, 5] = (86, 138, 72, 255)                 # and a snowdrop
+    return im
+
+
+def hare(shut):
+    rows, P = RABBIT["w"]; P = dict(P, k=(78, 88, 124), D=(206, 216, 236), F=(250, 252, 255))
+    im = Image.new("RGBA", (13, 12)); px = im.load(); q = rabbit("w", shut).load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                px[x, y] = ((52, 54, 76) if y < 2 and ch in "Fp" else P[ch] if ch not in "e" and q[x, y][:3] != RABBIT["w"][1]["e"] else q[x, y][:3]) + (255,)
+    return im
+
+
+def juniper(awake):
+    """Juniper, curled up nose to tail: her own face, on a round furry back."""
+    face = (lambda i: i.resize((i.width // 4, i.height // 4), 0))(Image.open(os.path.join(ICONS, "dog_juniper_%s.png" % ("open" if awake else "closed"))).convert("RGBA")).crop((0, 0, 19, 13))
+    im = Image.new("RGBA", (30, 27)); px = im.load()
+    C, K, D, L, WH, WS = (198, 100, 64), (0, 0, 0), (156, 70, 50), (222, 132, 88), (255, 252, 248), (222, 226, 240)
+    body = lambda x, y: ((x - 15) / 13.6) ** 2 + ((y - 14.5) / 11) ** 2 <= 1
+    for y in range(27):
+        for x in range(30):
+            if body(x, y):
+                e = not all(body(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                px[x, y] = (K if e else L if y < 9 and x < 20 and (x + y) % 3 else D if x > 23 or (x * 3 + y * 5) % 17 == 0 else C) + (255,)
+    tail = lambda x, y: ((x - 17) / 11.5) ** 2 + ((y - 21.5) / 4.6) ** 2 <= 1                          # the tail, round to her nose
+    im.alpha_composite(face, (2, 6))
+    for y in range(27):
+        for x in range(30):
+            if tail(x, y):
+                e = not all(tail(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                px[x, y] = (K if e else WH if x < 13 else WS if x < 15 else L if y < 20 else C if y < 24 else D) + (255,)
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -1438,6 +1561,8 @@ def sprites():
         **{"cu_in_" + n: decoy(n) for n in DECOYS}, "cu_skinny": render(SKINNY, {"k": (44, 50, 56), "h": (150, 210, 124), "g": (98, 172, 104), "G": (70, 140, 96), "D": (54, 112, 86), "t": (190, 142, 100), "T": (146, 104, 78)}),
         "cu_starry": starry(), "cu_wreath": rim(outer(render(WREATH, {"g": (104, 184, 112), "G": (66, 140, 92), "w": (250, 250, 255), "y": (250, 212, 110), "p": (246, 160, 196), "P": (222, 112, 164)})), (30, 48, 62)),
         "cu_hollows": hollows(), "cu_cap_on": cap(True), "cu_cap_off": cap(False), "cu_tuft": tuft(),
+        "cu_ridge": ridge(), **{"cu_snow_%d" % i: snowpatch(i) for i in range(3)}, **{"cu_dug_%d%s" % (i, "ab"[v]): dug(i, v) for i in range(4) for v in (0, 1)},
+        "cu_hare": hare(False), "cu_hare_c": hare(True), "cu_juni": juniper(False), "cu_juni_o": juniper(True),
         "cu_warren": warren(), **{"cu_rab_" + k + ("_c" if c else ""): rabbit(k, c) for k in "wbg" for c in (0, 1)},
         **{"cu_bis_%d%s" % (f, t): biscuit(f, m) for f in (0, 1) for t, m in (("", "teary"), ("_c", "closed"), ("_j", "joy"))},
         "cu_frost": frost(), "cu_ice_f": iceblock(False), "cu_ice_c": iceblock(True), "cu_heap": heap(False), "cu_heap_b": heap(True), "cu_paws": paws(),
