@@ -4,8 +4,7 @@
 // while the game quietly makes it easier.
 //   the fox kit   a trail of crumbs, from bush to bush: its own file (trail.js)
 //   the bunny     follow the thread: its own file, with its art (rescues.js)
-//   the hedgehog  hum along with its breathing: a soft glow swells and settles
-//                 round it; tap as it settles, and it uncurls a little each time
+//   the hedgehog  a nest of leaves, each in its own gap: its own file (nest.js)
 //   the goat kid  a safe way down: toss a carrot onto a rock it can hop to. A
 //                 rock with a crack, trickling grit, wobbles, and it won't go
 //   the red panda a quiet way down: its own file, with its art (panda.js)
@@ -138,58 +137,6 @@ const hand = () => [witch.x + (witch.dir === 'side' ? (witch.flip ? 6 : -6) : 3)
 function heartsAt(x, y, n = 3) { for (let i = 0; i < n; i++) hearts.push({x: x - 4 + i * 4, y, t: G.t + i * .2}); }
 // a crumb in flight: a little gold-brown fleck with a highlight
 function drawCrumb(x, y) { dot(x, y, '#c9853f'); dot(x + 1, y, '#e8b060'); dot(x, y + 1, '#9a5a2a'); dot(x + 1, y + 1, '#c9853f'); }
-
-// ------------------------------------------------------------------ the hedgehog: hum with its breathing
-const HOG_BREATH = 2.6;
-function hogGame() {
-  W_.hedgehog = {phase: 'game', t: G.t, n: 0};
-  mgStart({k: 'hedgehog', need: 4, how: 'Hum along with its breathing: tap each time the glow settles round it.', cu: {live: [R('hedgehog').at[0] - 48, R('hedgehog').at[1] - 50, 96, 84], place: 'Clover Meadow'},
-    notes: [], missed: 0,
-    phase() { return ((G.t - this.t) % HOG_BREATH) / HOG_BREATH; },      // 0: a big breath in, .5: settled
-    inTime() { return Math.abs(this.phase() - .5) < (this.missed > 2 ? .2 : .14); },
-    tap() {
-      if (this.n >= this.need) return;
-      const [x, y] = R('hedgehog').at, good = this.inTime();
-      this.notes.push({x: witch.x + (rand() * 6 - 3), y: witch.y - 34, t: G.t, good});
-      if (!good) { this.missed++; mgSay('Softly… wait for the glow to settle.', 2); return; }
-      this.n++; W_.hedgehog.n = this.n; mgHint();
-      hearts.push({x, y: y - 14, t: G.t});
-      if (this.n === 2) say('Hmm hm hmm…', 1.6);
-      if (this.n >= this.need) {
-        setTimeoutGame(() => { if (!mgOn('hedgehog')) return; heartsAt(x, y - 16); }, .6);
-        setTimeoutGame(() => { if (!mgOn('hedgehog')) return; mgEnd(); G.busy = true; rescue('hedgehog'); }, 1.8);
-      }
-    },
-    fx(t) {
-      const [hx, hy] = R('hedgehog').at, cx = hx, cy = hy - 4;
-      if (this.n < this.need) {
-        const f = this.phase(), r = 13 + 9 * (.5 + .5 * Math.cos(f * Math.PI * 2)), on = this.inTime();
-        const pts = Math.round(r * 3.2), cy2 = hy - 3;
-        ctx.globalAlpha = on ? 1 : .5 + .3 * (1 - (r - 13) / 9);
-        for (let i = 0; i < pts; i++) {
-          const a = i / pts * Math.PI * 2 + t * .5;
-          dot(cx + Math.cos(a) * r, cy2 + Math.sin(a) * r * .5, on ? (i % 3 ? '#ffd36a' : '#fff6d8') : (i % 2 ? '#fff6d8' : '#ffe9c4'));
-        }
-        ctx.globalAlpha = 1;
-        if (on) { drawSparkle(cx - r + 2, cy2 - 3, t, true); drawSparkle(cx + r - 2, cy2 - 3, t + .4, true); }
-      }
-      for (const n of this.notes) {
-        const k = (G.t - n.t) / 1.4;
-        if (k > 1) continue;
-        ctx.globalAlpha = k < .8 ? 1 : (1 - k) / .2;
-        noteAt(n.x + Math.sin(k * 6) * 3, n.y - k * 16, n.good);
-        ctx.globalAlpha = 1;
-      }
-      this.notes = this.notes.filter(n => G.t - n.t < 1.4);
-    },
-    abort() { delete W_.hedgehog; },
-  });
-  say('Shh… you’re safe now. Listen to it breathe.', 3.4);
-}
-const NOTE = ['..kk.', '..k.k', '..k..', '.kk..', 'kkk..', '.k...'];
-function noteAt(x, y, good) {
-  NOTE.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') dot(x + i, y + j, good ? (j > 2 && i === 0 ? '#ffd6e4' : '#f0709c') : '#b8a8b8'); }));
-}
 
 // ------------------------------------------------------------------ the goat kid: a safe way down
 // The rocks in the pile (its own pixels): where she stands on each, its box, and which rocks she can hop on to

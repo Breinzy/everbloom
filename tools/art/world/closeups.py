@@ -16,6 +16,8 @@ And the pieces the puzzles put on them:
   cu_wood     the grass by the hollow log, a trodden spot at every step (the fox)
   cu_cover, cu_twigs, cu_snug   a bush to hide in, dry twigs, and the corner of
               pink blanket it drags home to its basket
+  cu_hollow   the cold hollow by the leaf pile, and cu_leaf_*, eight leaves of
+              different shapes to tuck in round it (the hedgehog)
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -388,6 +390,65 @@ def snug():
     return render(rows, {"k": (170, 74, 112), "P": (240, 146, 180), "w": (255, 218, 230)})
 
 
+# ------------------------------------------------------------------ Clover Meadow, for the hedgehog's nest
+# Eight leaves, each its own shape, stem down (game/zone/nest.js turns them by
+# quarters, and makes the gaps out of the same shapes). All 15 by 15.
+LEAVES = {
+    "oak": (["....oo.....", "...ohoo....", ".ooohooo.o.", "oohoohooooo", ".oohohohoo.", "..ooohooo..", ".oohohohoo.", "ooooohooooo", "ohooohooohr", ".rr.oho.rr.", ".....d....."],
+            {"o": (214, 132, 62), "h": (250, 190, 108), "r": (176, 98, 50), "d": (120, 70, 44)}, (92, 48, 34)),
+    "willow": (["..g..", ".ggg.", ".ghg.", "gghgg", "gghgr", "gghgr", "gghgr", "gghgr", "gghgr", ".ghr.", ".ghr.", "..h..", "..d.."],
+               {"g": (122, 190, 96), "h": (204, 236, 150), "r": (82, 150, 84), "d": (60, 104, 70)}, (34, 76, 62)),
+    "heart": ([".....p.....", "....phr....", "...pphrr...", "..pphhrrr..", ".pphphprrr.", "ppphphphrrr", "pphpphpprhr", "ppppphprrrr", ".pppphrrrr.", "..pp.d.rr..", ".....d....."],
+              {"p": (240, 104, 124), "h": (255, 188, 190), "r": (204, 66, 98), "d": (130, 44, 70)}, (98, 28, 56)),
+    "fern": ([".....g.....", "...g.h.g...", "...gghgg...", ".g..ghg..g.", ".gg..h..gg.", "..gg.h.gg..", "g..gghgg..g", "gg..ghg..gg", ".gg..h..gg.", "..ggghggg..", "....ghg....", ".....d....."],
+             {"g": (74, 164, 130), "h": (170, 226, 178), "d": (44, 100, 84)}, (24, 70, 66)),
+    "birch": ([".....y.....", "....yhy....", "...yyhyo...", ".y.yyhyo.o.", ".yyhyhyhoo.", "yyyyhhhyooo", ".yyyyhyyoo.", "yyhyyhyyhoo", ".yyyhhhyoo.", "..y.yhy.o..", ".....d....."],
+              {"y": (248, 206, 78), "h": (255, 244, 170), "o": (222, 160, 56), "d": (150, 96, 44)}, (116, 70, 34)),
+    "clover": (["...cc.cc...", "..chccchc..", "..cchchcc..", "...cchcc...", ".cc..h..cc.", "chcc.h.ccrc", "cchhchchhcr", "ccrc.h.crrc", ".cr..h..rr.", ".....h.....", ".....d....."],
+               {"c": (110, 196, 118), "h": (214, 246, 186), "r": (72, 156, 98), "d": (52, 112, 78)}, (28, 82, 66)),
+}
+
+
+def leaf(name):
+    im = bit(name) if name in BITS else outlined([r.ljust(max(map(len, LEAVES[name][0])), ".") for r in LEAVES[name][0]], *LEAVES[name][1:])
+    out = Image.new("RGBA", (15, 15), (0, 0, 0, 0))
+    out.alpha_composite(im, ((15 - im.width) // 2, (15 - im.height) // 2))
+    return out
+
+
+def hollow():
+    """The hollow by the leaf pile where it's curled up: bare cold earth, a rim of
+    straw round it, and a clear patch of grass below for the leaves."""
+    z = zone("meadow"); w, h = 96, 118
+    g = z["_ground"].crop((150, 46, 246, 134))
+    im = Image.new("RGBA", (w, h)); im.paste(g, (0, 0)); im.paste(g.transpose(Image.FLIP_LEFT_RIGHT), (0, 80))
+    px = im.load()
+    straw = [(238, 208, 134), (214, 176, 100), (250, 228, 168), (190, 148, 84)]
+    for y in range(h):
+        for x in range(w):
+            wob = 1.4 * math.sin(math.atan2(y - 40, x - 48) * 9) + .8 * math.sin(math.atan2(y - 40, x - 48) * 23)
+            d = math.hypot((x - 48) / 1.2, (y - 40)) + wob * .5
+            if d > 38:
+                continue
+            if d > 34.5:
+                n = (x * 7 + y * 13 + (x * y) % 5) % 7
+                c = straw[n % 4] if n < 6 else px[x, y][:3]
+            elif d > 33:
+                c = (110, 74, 54)
+            else:
+                n = (x * 11 + y * 17 + (x * x + y) % 13) % 41
+                c = (164, 116, 78) if n > 2 else (142, 98, 68) if n else (190, 142, 98)
+                if d > 30.5:
+                    c = (142, 98, 68)
+            px[x, y] = c + (255,)
+    return im
+
+
+def leaflet():
+    """The tiny leaf that rides about on its back, at home."""
+    return outlined(["..p..", ".php.", "pphpp", ".phr."], LEAVES["heart"][1], LEAVES["heart"][2])
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -484,6 +545,7 @@ def sprites():
         "cu_log_h2": B.log_h(2, 1, 10), "cu_log_h2b": B.log_h(2, 5, 10), "cu_log_v2": B.log_v(2, 2, 12), "cu_log_v2b": B.log_v(2, 7, 12), "cu_log_v3": B.log_v(3, 3, 12),
         "cu_pine": pine(), "cu_tray": tray(), **{"cu_bit_" + n: bit(n) for n in BITS},
         "cu_wood": wood(), "cu_cover": cover(), "cu_cover_b": cover(1), "cu_twigs": render(TWIGS, TWIG_PAL), "cu_snug": snug(),
+        "cu_hollow": hollow(), "cu_leaflet": leaflet(), **{"cu_leaf_" + n: leaf(n) for n in ("maple", "ginkgo", *LEAVES)},
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
     }
 

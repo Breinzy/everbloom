@@ -6,7 +6,7 @@
 //                                   ties; she follows each rope from one knot to
 //                                   the other (rescues.js)
 //   the hedgehog  (Clover Meadow)   comfort: curled tight and cold by the leaf
-//                                   pile; she hums along with its breathing
+//                                   pile; a nest of leaves tucked in round it (nest.js)
 //   the goat kid  (Mistpine Ridge)  coax: stuck up on the rocks; carrots tossed
 //                                   onto steady rocks, and it hops down ledge
 //                                   by ledge, then trots home to Nora
@@ -42,17 +42,11 @@ function wildItems(items, t) {
       items.push([y, () => feet('bunny_tangled', x + (Math.floor(t * 5) % 7 === 0 ? 1 : 0), y)]);
     }
     const h = R('hedgehog');
-    if (h && !rescued('hedgehog')) {                               // curled up by the leaf pile, day or night
+    if (h && (!rescued('hedgehog') || (W_.hedgehog && W_.hedgehog.ending))) {   // curled up by the leaf pile, day or night
       const st = W_.hedgehog || {}, [x, y] = h.at;
-      let name = 'hog_ball', dx = Math.floor(t * 6) % 2;             // shivering
-      if (st.phase === 'game') {                                     // uncurling as she hums (games.js)
-        const n = st.n || 0;
-        dx = n ? 0 : dx;
-        name = n < 2 ? 'hog_ball' : n < 3 ? 'hog_teary' : n < 4 ? 'hog_open' : 'hog_joy';
-      }
+      const name = st.ending ? 'hog_joy' : 'hog_ball', dx = st.ending ? 0 : Math.floor(t * 6) % 2;   // shivering, till its nest's made (nest.js)
       items.push([y, () => {
-        if (st.phase && has('blanket')) feet('blanket', x, y + 3);
-        feet(name, x + dx, y - (name === 'hog_open' ? Math.round(Math.abs(Math.sin(G.t * 5))) : 0));
+        feet(name, x + dx, y - (st.ending ? Math.round(Math.abs(Math.sin(G.t * 5)) * 1.4) : 0));
       }]);
     }
     const g = R('goat');
