@@ -243,7 +243,7 @@ function farmItems(items, t) {
       items.push([py, () => windy(p, name, t, 1)]);
     });
   }
-  if (Z.id === 'home' && save.rescued.includes('fox')) {          // the fox kit, curled up in its basket
+  if (Z.id === 'home' && rescued('fox')) {                         // the fox kit, curled up in its basket
     const [bx, by] = Z.basket;
     items.push([by + 1, () => { sprite('basket', bx, by); sprite(night() ? 'fox_curl' : 'fox_open', bx + 1, by - (night() ? 5 : 14)); sprite('basket_rim', bx, by + 5); }]);
   }

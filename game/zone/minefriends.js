@@ -658,13 +658,13 @@ function mfKept(k) {
 function mfCard(k) {
   if (sfxOn()) jingle('rescue');
   const A = ANIMALS[k], kind = MINE_HAB[k], H = HAB[kind], home = !!mfSlot(k);
-  const first = kind === 'grotto' && !builtKinds().has('grotto') && mineFriends().filter(m => MINE_HAB[m] === 'grotto').length === 1;
+  const room = !home && !!roomFor(kind);                                  // the woods will make room for one (homecoming.js)
   $('#gift .kicker').textContent = 'RESCUED';
-  $('#gift-icon').innerHTML = img(A.icon, 1.5);
+  $('#gift-icon').innerHTML = fitImg(A.icon, 66, 60);
   $('#gift-title').textContent = `The ${lc(A.name)} is coming home!`;
-  $('#gift-text').textContent = home ? `It will live in your ${lc(H.name)}.` : `Till it has a ${lc(H.name)} of its own, it will wait for you in the cabin.`;
+  $('#gift-text').textContent = home ? `It will live in your ${lc(H.name)}.` : room ? 'And something’s stirring in the woods by the ranch…' : `Till it has a ${lc(H.name)} of its own, it will wait for you in the cabin.`;
   $('#gift-list').innerHTML =
-    (first ? `<div class="need">${img('hab_grotto', .22)}<div style="flex: 1">A new habitat: the grotto<small>${H.line} Pick it next time you clear a patch of woods.</small></div></div>`
+    (room ? `<div class="need">${img('hab_' + kind, .22)}<div style="flex: 1">A new habitat: the ${lc(H.name)}<small>${H.line} The woods are making room for it.</small></div></div>`
            : !home ? `<div class="need">${img('hab_' + kind, .22)}<div style="flex: 1">It would love a ${lc(H.name)}<small>Pick one next time you clear a patch of woods.</small></div></div>` : '') +
     `<div class="need">${img('heart', .75)}<div style="flex: 1">${A.name} ♥<small>Pet it and feed it each day, like your friends at the ranch. ${MF[k].likes}</small></div></div>`;
   $('#gift-ok').textContent = 'Yay!';

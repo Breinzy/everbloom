@@ -282,6 +282,21 @@ body.hearts-on #toast { top: 112px; }
 #vision .orb::after { content: ''; position: absolute; left: 41px; bottom: -22px; width: 11px; height: 11px; border-radius: 50%; background: #ffd257; box-shadow: 0 0 0 2px var(--ink), 9px 15px 0 -2px #ffd257, 9px 15px 0 0 var(--ink); }
 #vision-in { display: flex; filter: brightness(0) blur(3px) opacity(.6); transform: scale(.7); transition: filter .6s, transform .6s cubic-bezier(.2, 1.6, .4, 1); }
 #vision.clear #vision-in, #vision.on.clear #vision-in { filter: drop-shadow(0 0 6px #fff3c4) blur(0); transform: scale(1.12); }
+/* coming home: the picture between two soft dark bars, and a word under it */
+#scene { position: absolute; inset: 0; display: none; }
+#stage.scene #scene { display: block; }
+#stage.scene #hud, #stage.scene #sound, #stage.scene #bar, #stage.scene #hintbar, #stage.scene #toast, #stage.scene #bubble, #stage.scene #tip, #stage.scene #mark, #stage.scene #vision, #stage.scene #goal, #stage.scene #area, #stage.scene #title { opacity: 0 !important; pointer-events: none !important; }
+#scene .sbar { position: absolute; left: 0; right: 0; background: #241726; transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
+#scene .top { top: 0; height: 84px; transform: translateY(-100%); }
+#scene .low { bottom: 0; height: 168px; padding: 24px 26px 0; text-align: center; transform: translateY(100%); }
+#scene.on .sbar, #scene.said .sbar { transform: none; }
+#scene-t { display: block; color: #fff6e8; font: 400 27px/31px 'Pixelify Sans', sans-serif; }
+#scene-l { margin: 7px auto 0; max-width: 310px; color: #f3cfd9; font-size: 16px; line-height: 22px; font-weight: 700; text-wrap: balance; }
+#scene-t, #scene-l { opacity: 0; transform: translateY(8px); transition: opacity .45s, transform .45s; }
+#scene.said #scene-t, #scene.said #scene-l { opacity: 1; transform: none; }
+#scene.said #scene-l { transition-delay: .25s; }
+#scene .sveil { position: absolute; inset: 0; background: #1b1420; opacity: 0; transition: opacity .38s; pointer-events: none; }
+#scene.dark .sveil { opacity: 1; }
 /* the marker */
 #mark { position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .2s; }
 #mark.off { opacity: 0; }
@@ -531,6 +546,8 @@ body.hearts-on #goal { top: 112px; }
     <button data-paw="dig" role="menuitem"><span class="face"></span><span class="what"><b>Yuuki</b><small>Find a treasure</small></span></button>
     <button data-paw="sniff" role="menuitem"><span class="face"></span><span class="what"><b>Pika</b><small>What’s next?</small></span></button>
   </div>
+  <!-- a rescued friend, coming home (homecoming.js) -->
+  <div id="scene" aria-live="polite"><i class="sbar top"></i><div class="sbar low"><b id="scene-t"></b><p id="scene-l"></p></div><i class="sveil"></i></div>
   <div id="closeup" class="hide" aria-live="polite">
     <div id="cu-card">
       <div id="cu-window"><button id="cu-x" type="button" aria-label="Leave for now"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="#fff6e8" stroke="#492c41" stroke-width="3"/><path d="M9 9l8 8M17 9l-8 8" stroke="#492c41" stroke-width="3" stroke-linecap="round"/></svg></button></div>
@@ -627,6 +644,7 @@ body.hearts-on #goal { top: 112px; }
 <script src="hideseek.js"></script>
 <script src="path.js"></script>
 <script src="pika.js"></script>
+<script src="homecoming.js"></script>
 <script src="dev.js"></script>
 </body>
 </html>

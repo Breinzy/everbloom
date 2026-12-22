@@ -21,7 +21,8 @@ ANIMALS.goat = {name: "Nora's goat kid", where: 'Mistpine Ridge', icon: 'a_goat'
 const SPINE = ['fox', 'bunny', 'hedgehog', 'fawn', 'redpanda', 'owl', 'stag'];   // up round the lake and the ridge, then home through the old woods
 const W_ = {};                    // the rescue under way, per friend: {phase, t, ...}
 const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
-const rescued = k => save.rescued.includes(k);
+let homing = null;                // somebody on the way home just now, in a scene of its own (homecoming.js): not there till it gets there
+const rescued = k => k !== homing && save.rescued.includes(k);
 
 // a sprite stood on its feet: (x, y) is the middle of its bottom row
 function feet(name, x, y, alpha = 1) {

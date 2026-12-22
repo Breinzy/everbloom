@@ -366,7 +366,7 @@ function pandaHit(x, y) { const L = pdLay(); if (!L || rescued('redpanda')) retu
 // lies down at the perch's foot; the panda comes down the ladder and curls up
 // against her back. A while later Pika gets up, and it climbs back up.
 const BTB = {on: null, next: 0};
-const PERCH_FOOT = [36, 43];                                      // off the ladder side, on the grass in front of the perch
+const PERCH_FOOT = [36, 53];                                      // off the ladder side, on the grass in front of the perch
 function pdBtbStop() {
   const b = BTB.on;
   BTB.on = null;

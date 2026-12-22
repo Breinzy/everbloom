@@ -200,8 +200,10 @@ const trustOf = k => save.trust[k] || (save.trust[k] = {pts: 0});
 const heartsOfTrust = pts => TRUST.filter(t => pts >= t).length;
 const totalHearts = () => ranchFriends().reduce((a, k) => a + heartsOfTrust(trustOf(k).pts), 0);
 const trustRow = pts => { const n = heartsOfTrust(pts); return [0, 1, 2, 3, 4].map(i => img(i < n ? 'heart' : 'heart_empty', .5)).join(''); };
-const cleared = () => Object.keys(save.habitats).length + (save.clearing ? 1 : 0);
-const nextStep = () => LADDER[cleared()] || null;
+let hideHab = null;                                                  // a patch still under trees while its scene plays (homecoming.js)
+const cleared = () => Object.keys(save.habitats).filter(k => !(save.auto && save.auto[k])).length + (save.clearing ? 1 : 0);   // the ones she's had cleared herself
+// the next one: while there's a patch to spare (one's kept for each friend from the mine who'll need a place of its own)
+const nextStep = () => freePatches().length > mineKindsLeft().length ? LADDER[cleared()] || null : null;
 const openTo = k => Z_home().patches[k].touch.some(t => t === 'start' || save.habitats[t]);
 const Z_home = () => zones.home.Z;
 const builtKinds = () => new Set(Object.values(save.habitats));
@@ -235,6 +237,7 @@ function homeLayers(zs) {
   g.drawImage(zs.base.ground, 0, 0);
   const solid = zs.base.solid.slice(), drop = new Set(), add = [], boxes = [];
   for (const k of save ? save.habOrder : []) {
+    if (k === hideHab) continue;
     const L = LAYERS[save.habitats[k]];
     if (!L || !L.data) { loadLayer(save.habitats[k]); continue; }
     const P = L.data.patches[k], [sx, sy, w, h] = P.overlay;
@@ -489,6 +492,7 @@ function woodsTap(k) {
   if (!openTo(k)) return say('These woods are too deep to reach yet. Clear a patch next to them first.');
   if (pend) return say(`One patch at a time! The neighbours are busy with your ${HAB[pend.kind].name.toLowerCase()} tonight.`);
   if (!save.rescued.length) return say('Thick, old woods all round the ranch. One day, when it\'s full of friends, the neighbours could help clear them.');
+  if (!step) return say('Thick, old woods, and the last of them. Best leave these be: somebody you haven’t met yet might need them.');
   if (h < step[0]) return say(`Thick, old woods. When your friends' hearts add up to ${step[0]}, the neighbours will help you clear them. (${h} so far)`);
   openPicker(k);
 }
@@ -626,7 +630,7 @@ function care(k, how, item) {
 function signLine() {
   const h = totalHearts(), step = nextStep(), friends = ranchFriends();
   if (!friends.length) return 'The sanctuary. Every friend you rescue gets a home here, made just for them.';
-  if (!step) return `Your friends' hearts: ${h}. Every patch of woods is cleared. What a ranch!`;
+  if (!step) return `Your friends' hearts: ${h}. ${freePatches().length ? 'The last of the woods is waiting for somebody new.' : 'Every patch of woods is cleared.'} What a ranch!`;
   if (save.clearing) return `Your friends' hearts: ${h}. The neighbours are clearing the woods tonight.`;
   if (h >= step[0]) return `Your friends' hearts: ${h}! That's enough to clear more woods, for ${step[1]} coins. Look for a pink tag.`;
   if (friends.every(k => heartsOfTrust(trustOf(k).pts) >= 5))
