@@ -276,8 +276,28 @@ def draw():
                     if x < cx and (x + y) % 7 == 0:
                         c = ROCK[0]
                 px[x, y] = c
+    # Wanderfield: long bright grass full of flowers, and a pond (its oak goes on after the woods)
+    for y in range(74, 116):
+        for x in range(108, 158):
+            d = ell(x, y, 137, 95, 19, 17.5) + .13 * math.sin(x * .5) + .1 * math.sin(y * .7 + 1)
+            if d < 1:
+                px[x, y] = MEADOW[0] if d < .86 else MEADOW[1]
+                h = (x * 73 + y * 151 + x * y * 7) % 97
+                if h < 7 and d < .9:
+                    px[x, y] = ((236, 98, 108), (255, 250, 236), (176, 140, 226), (255, 214, 104), (246, 150, 190), (120, 160, 232), (255, 250, 236))[h]
+                elif h < 20:
+                    px[x, y] = MEADOW[2]
+            elif d < 1.16 and (x + y) % 2:
+                px[x, y] = MEADOW[1]
+    for y in range(98, 112):
+        for x in range(134, 156):
+            d = ell(x, y, 146.5, 105, 6, 3.4)
+            if d < 1:
+                px[x, y] = WATER[0] if (x, y) in ((144, 104), (145, 104), (148, 106)) else WATER[1] if d < .6 else WATER[2]
+            elif d < 1.5:
+                px[x, y] = WATER[3]
     for x, y in ((90, 60), (98, 62), (106, 59), (116, 61), (126, 58), (134, 62), (144, 60), (152, 63),
-                 (84, 64), (112, 66), (140, 67), (150, 70), (146, 84), (138, 96), (152, 104), (132, 110)):
+                 (84, 64), (112, 66), (140, 67), (150, 70)):
         pine(px, x, y)
 
     # pines round the lake
@@ -380,6 +400,14 @@ def draw():
             px[x + dx, y + dy] = (96, 120, 78) if (dx + dy) % 2 else (120, 70, 96)
     bushes, (bx, by) = puffs([(100, 214, 4), (106, 216, 3.5), (34, 208, 3.5)], FOREST, FOREST_OUT, seed=9)
     img.alpha_composite(bushes, (bx, by))
+    px = img.load()
+
+    # Wanderfield's great oak
+    for x in (129, 130, 131):
+        for y in range(104, 109):
+            px[x, y] = (122, 84, 66) if x != 129 else (150, 106, 80)
+    oak, (qx, qy) = puffs([(126, 102, 3.8), (134, 102, 3.8), (130, 98.5, 4.6), (130, 103, 3.6)], FOREST, FOREST_OUT, seed=77, ticks=0.03)
+    img.alpha_composite(oak, (qx, qy))
     px = img.load()
 
     # a few lone trees on the open grass

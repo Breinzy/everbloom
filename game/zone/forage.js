@@ -57,6 +57,7 @@ const FRUIT_TREES = {
 const GROUND = {
   home: {n: [3, 5], pool: [['daisy', 5, 2], ['poppy', 4, 1], ['clover', 1, 1], ['feather', 1, 1]]},
   meadow: {n: [4, 6], pool: [['daisy', 5, 2], ['poppy', 5, 1], ['acorn', 3, 2], ['clover', 1, 1], ['feather', 1, 1]]},
+  wanderfield: {n: [4, 6], pool: [['daisy', 5, 2], ['poppy', 4, 1], ['bluebell', 2, 1], ['acorn', 3, 2], ['clover', 1, 1], ['feather', 2, 1]]},
   town: {n: [2, 3], pool: [['daisy', 5, 2], ['feather', 2, 1], ['clover', 1, 1]]},
   whisperwood: {n: [4, 6], pool: [['bluebell', 5, 2], ['porcini', 3, 1], ['acorn', 3, 2], ['mint', 3, 2], ['feather', 1, 1]]},
   lake: {n: [3, 5], pool: [['mint', 4, 2], ['bluebell', 3, 2], ['daisy', 3, 2], ['pinecone', 2, 1], ['feather', 1, 1]]},

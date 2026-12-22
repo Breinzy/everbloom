@@ -37,7 +37,7 @@ function icoURL(name) {
 }
 let ICON_SIZES = {};                       // icon art sizes at 4x (icons/sizes.json), so the UI can show them at a clean 3x. Here, not in farm.js: on a slow
                                            // connection the sizes can arrive before the later scripts do
-const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade'];
+const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade', 'wanderfield'];
 const zones = {};                          // id -> everything loaded and set up for that zone
 // What the screen shows, in art pixels (2 CSS px each). The game was drawn for a
 // 390×844 phone (195×422); a wider or taller screen sees more of the world around
@@ -467,9 +467,10 @@ function prepZone(id, zone, g, a) {
 // Gates: things in the way until something happens (the brambles on the path
 // south clear once the fox kit is home, the north trail once Bram lends her
 // his rod). Their props go and their cells open.
+let gateReady = need => save.rescued.includes(need) || has(need);        // what each is waiting for (field.js adds one of its own)
 function applyGates(zs) {
   for (const g of zs.Z.gates || []) {
-    if (zs.opened[g.id] || !save || !(save.rescued.includes(g.needs) || has(g.needs))) continue;
+    if (zs.opened[g.id] || !save || !gateReady(g.needs)) continue;
     zs.opened[g.id] = true;
     zs.props = zs.props.filter(p => !g.props.includes(p.sprite));
     for (const i of g.cells) zs.solid[i] = 0;

@@ -310,6 +310,54 @@ def paddock():
     return p.im
 
 
+def field():
+    """Wanderfield: the great oak, the pond shining, and long grass full of flowers."""
+    p = Pic(); p.bands(0, 50, SKY)
+    cloud(p, 58, 11, 1.0); cloud(p, 88, 22, .7)
+    trees(p, 46, 11)
+    ground(p, 47, [(196, 230, 132), (170, 214, 112), (148, 198, 102), (118, 174, 90)], seed=4, tuft=False)
+    for y in range(47, H):                                                                                 # the trail, winding off to the oak
+        k = (y - 47) / (H - 47)
+        cx, w = 27 + 34 * k ** 1.5 + 7 * math.sin(k * 5.2), 1.1 + 9 * k
+        for x in range(int(cx - w), int(cx + w) + 1):
+            e = abs(x - cx) / w
+            if e < .82 or (x + y) % 2 == 0:
+                p.dot(x, y, (232, 206, 152) if e < .5 else (220, 190, 136))
+    for y in range(54, 66):                                                                                # the pond
+        for x in range(56, 98):
+            d = ((x - 80) / 20) ** 2 + ((y - 59.5) / 4.6) ** 2
+            if d < 1:
+                p.dot(x, y, (222, 242, 248) if y < 58 and (x + y * 3) % 11 < 3 and d < .7 else (150, 206, 232) if y < 59 else (128, 188, 224))
+            elif d < 1.35:
+                p.dot(x, y, (132, 184, 96))
+    for x, h in ((60, 8), (62, 11), (64, 7), (92, 10), (94, 7)):                                            # reeds
+        for i in range(h):
+            p.dot(x, 61 - i, LEAF[2])
+        p.rect(x, 61 - h - 2, x + 1, 61 - h + 1, WOOD[3])
+    for y in range(24, 53):                                                                                # the great oak
+        w = 3.4 + max(0, y - 45) ** 1.4 * .28
+        for x in range(int(13 - w), int(13 + w) + 1):
+            p.dot(x, y, WOOD[1] if x < 12 else WOOD[2] if x < 13 + w * .5 else WOOD[3])
+    p.ell(13.5, 38, 1.8, 2.6, (92, 62, 56))
+    p.balls([(-4, 22, 9), (6, 25, 8), (20, 26, 8), (31, 21, 8), (2, 11, 10), (15, 7, 11), (28, 12, 9), (14, 18, 11)], LEAF, .92)
+    r = random.Random(12)
+    for _ in range(150):                                                                                   # long grass, and everything that's come up in it
+        x, y = r.randrange(0, W), r.randrange(66, H)
+        c = p.get(x, y)
+        if c[0] > 210 and c[2] > 120 and c[0] > c[1]:
+            continue
+        for i in range(2 + int((y - 60) / 22)):
+            p.dot(x + (i > 1) * r.choice((-1, 1)), y - i, (148, 198, 102) if i < 2 else (196, 230, 132))
+    for i, (x, y) in enumerate(((5, 74), (14, 92), (3, 108), (24, 82), (54, 72), (88, 76), (76, 72), (92, 94), (86, 112), (70, 120), (12, 118), (30, 113), (94, 82), (8, 84), (28, 97))):
+        c, eye = (((236, 104, 108), (120, 48, 62)), ((255, 250, 246), (255, 214, 104)), ((132, 158, 232), (236, 242, 255)), ((250, 178, 206), (255, 236, 170)))[i % 4]
+        for j in range(1, 4):
+            p.dot(x, y + j, LEAF[2])
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            p.dot(x + dx, y + dy, c)
+        p.dot(x, y, eye)
+    return p.im
+
+
 def frost():
     p = Pic(c=(196, 210, 236)); p.bands(0, 52, [(190, 212, 240), (206, 224, 244), (222, 234, 246), (238, 242, 248)])
     S = [(255, 255, 255), (238, 245, 252), (216, 228, 246), (190, 206, 234)]
@@ -626,7 +674,7 @@ def roots():
 
 
 SCENES = dict(green=green, glade=glade, pond=pond, yard=yard, paddock=paddock, frost=frost, sunny=sunny, grotto=grotto,
-              cabin=cabin, arch=arch, barn=barn, everbloom=everbloom, roots=roots)
+              cabin=cabin, arch=arch, barn=barn, everbloom=everbloom, roots=roots, field=field)
 
 if __name__ == "__main__":
     from world import bigpals as B

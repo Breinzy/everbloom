@@ -91,7 +91,7 @@ function weatherFishNow() {
   return FISH_IDS.filter(id => { const f = FISH[id]; return f.weather && (f.special || !f.weather.includes('sunny')) && f.times.includes(part) && f.weather.includes(w); });
 }
 // where each water is, nearest the ranch first
-const WATER_ZONES = {river: ['whisperwood', 'town', 'ridge'], pond: ['home', 'whisperwood', 'town', 'meadow'], lake: ['lake', 'ridge'], sea: ['cove']};
+const WATER_ZONES = {river: ['whisperwood', 'town', 'ridge'], pond: ['home', 'whisperwood', 'town', 'meadow', 'wanderfield'], lake: ['lake', 'ridge'], sea: ['cove']};
 const WATER_AT = {river: 'at the river', pond: 'at the ponds', lake: 'at the lake', sea: 'at the cove'};
 function pickFish(water) {
   const list = biteable(water);

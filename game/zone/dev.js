@@ -64,11 +64,19 @@ function openDev() {
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
     `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('minehurt', 'Down to 1 heart')}</div>` +
     `<h4>Eggs</h4><div class="devrow">${b('famready', 'Friends ready')}${b('fambirth', 'Hatch the egg')}${b('famgrow', 'Little ones +1 day')}</div>` +
+    `<h4>Wanderfield</h4><div class="devrow">${b('fd1', '+1 grown up')}${b('fd10', '+10 grown up')}${b('fdfull', 'Fill the basket')}${b('fdask', 'A note on the book')}</div>` +
     `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}.${nextStep() ? ` Next clearing: ${nextStep()[0]} hearts and ${nextStep()[1]} coins.` : ''} Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
     `<h4>Pets</h4><div class="devrow">${b('zoomies', 'Yuuki’s zoomies')}${b('goof', 'Yuuki being silly')}${b('fit', 'Queso’s fit')}${b('bark', 'Pika barks at nothing')}${b('rub', 'Pika’s happy rub')}</div>` +
     `<h4>Start over</h4><div class="devrow">${b('new', 'New game')}</div>` +
     '<p class="lede">"Treat ingredients" fills your bag with everything for every treat at the cauldron.</p>');
   $('#sheet-body').querySelectorAll('[data-dev]').forEach(el => el.addEventListener('click', () => devDo(el.dataset.dev, el)));
+}
+function devGrown(k, coat) {
+  const S = famS(), used = new Set(kinAll().map(K => K.name)), id = 'k' + (++S.n), pool = KIN_NAMES[k].filter(n => !used.has(n));
+  coat = coat || pickOf(coatsOf(k)).id;
+  S.kin[id] = {id, kind: k, coat, name: pickOf(pool.length ? pool : KIN_NAMES[k]), role: 'grown', where: 'field', at: realNow() - 4 * 864e5, left: dayNum(), likes: {pet: 1}, grew: 0};
+  S.coats[k + ':' + coat] = S.coats[k + ':' + coat] || dayNum();
+  return S.kin[id];
 }
 function devDo(id, el) {
   const done = (title, text, icon = 'sun') => { openDev(); toast(title, text, icon); };
@@ -112,6 +120,15 @@ function devDo(id, el) {
     persist();
     return done(ks.length ? 'A day older' : 'No little ones yet', ks.length ? 'Three days, and they’re grown.' : 'Hatch an egg first.', 'heart');
   }
+  if (id === 'fd1' || id === 'fd10') {                                    // whole new grown-ups, straight into the field
+    const ks = FAM_KINDS.filter(rescued);
+    if (!ks.length) return done('No friends yet', 'Rescue someone first.', 'egg');
+    for (let i = 0; i < (id === 'fd1' ? 1 : 10); i++) devGrown(pickOf(ks));
+    persist(); FD.day = null;
+    return done('All grown up', `${inField().length} in Wanderfield, and ${atRanch().length} at the ranch.`, 'heart');
+  }
+  if (id === 'fdfull') { fieldS().day = dayNum() - 3; fieldDay(); return done('The basket’s full', `${fieldFinds()} things in it, by the gate in Wanderfield.`, 'nest'); }
+  if (id === 'fdask') { fieldS().ask = 0; persist(); return done('Somebody’s written', 'Go to Wanderfield, and wait a moment. (It takes eight animals out there, and somebody she’s met in town.)', 'mail'); }
   if (id === 'hearts') {
     const fr = ranchFriends();
     for (const k of fr) { const tr = trustOf(k), n = heartsOfTrust(tr.pts); if (n < 5) tr.pts = TRUST[n]; }

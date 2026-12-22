@@ -30,7 +30,7 @@ const AWAY_NEWS = [
   () => {                                                               // whoever grew up in the meantime
     const big = littleOnes().filter(K => K.name && stageOf(K) === 'grown');
     big.forEach(K => growUp(K, true));
-    return big.length ? {key: null, icon: kinIcon(big[0]), text: `${listAnd(big.map(K => K.name))} grew up`, small: 'Off in the field now, running about with the others'} : null;
+    return big.length ? {key: null, icon: kinIcon(big[0]), text: `${listAnd(big.map(K => K.name))} grew up`, small: fieldOpen() ? 'Off in Wanderfield now, running about with the others' : 'And off to see what’s behind that old gate at the top of the ranch'} : null;
   },
   a => a.newDay ? {key: null, icon: 'berry', text: 'The berries and the honey are back', small: 'A new day: something to dig up everywhere, too'} : null,
   () => {

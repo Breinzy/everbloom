@@ -65,7 +65,7 @@ function openMap() {
   $('#map-art').innerHTML = mapHtml();
   sizeMap();
   const here = MAP_PLACES.find(placeHere);
-  const where = here && ({cabin: 'at home in your cabin', home: 'at the ranch', ridge: 'up on Mistpine Ridge', cove: 'at Gull Cove'}[here.zone] || `in ${placeName(here)}`);
+  const where = here && ({cabin: 'at home in your cabin', home: 'at the ranch', ridge: 'up on Mistpine Ridge', cove: 'at Gull Cove', wanderfield: 'out in Wanderfield'}[here.zone] || `in ${placeName(here)}`);
   if (inMine()) mineNote('You’re down in the mine, under Mistpine Ridge. Tap a place to climb out and go straight there, with everything you found.');
   else mapNote(here ? `You’re ${where}. Tap a place to go there.` : 'Tap a place to go there.');
   show('#map', true);

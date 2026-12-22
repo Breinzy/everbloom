@@ -44,7 +44,7 @@ function bigWho(id, over) {
   if (PETS[id]) Object.assign(w, {kind: PETS[id].kind, coat: 'own', name: PETS[id].name, scene: Z.indoor ? 'cabin' : 'green', pet: true});
   else if (isKin(id)) {
     const K = kinOf(id);
-    Object.assign(w, {kind: K.kind, coat: K.coat, name: K.name || 'The little one', baby: K.role === 'kit' && stageOf(K) !== 'grown', scene: K.where === 'barn' ? 'barn' : KIND_SCENE[K.kind], kin: K});
+    Object.assign(w, {kind: K.kind, coat: K.coat, name: K.name || 'The little one', baby: K.role === 'kit' && stageOf(K) !== 'grown', scene: K.where === 'barn' ? 'barn' : K.where === 'field' ? {otter: 'pond', owl: 'glade', redpanda: 'glade'}[K.kind] || 'field' : KIND_SCENE[K.kind], kin: K});
   } else {
     const hab = NC[id] ? NC[id].kind : MINE_HAB[id];
     w.kind = id; w.coat = COAT_OWN.has(id) ? firstCoat(id) : 'own'; w.name = friendName(id);
@@ -344,7 +344,7 @@ function ckLeave() {
   const C = CK;
   CK = null; PART.length = GLINTS.length = 0;
   if (!C) return;
-  const w = C.w, at = w.pet || Z.id !== 'home' ? null : w.kin ? kinPos(w.kin) : whereIs(w.id);
+  const w = C.w, at = w.pet ? null : w.kin && Z.id === 'wanderfield' ? fieldAt(w.kin) : Z.id !== 'home' ? null : w.kin ? kinPos(w.kin) : whereIs(w.id);
   if (at && C.did) hearts.push({x: at[0], y: at[1] - 22, t: G.t + .2});
   (C.later || []).forEach(([a, b, c], i) => setTimeoutGame(() => toast(a, b, c), .5 + i * 5.2));
   if (C.after) C.after();
@@ -356,6 +356,8 @@ function ckTools() {
     {k: 'brush', label: 'Brush', icon: 'ck_brush', done: ckDid(w, 'brush')}, {k: 'play', label: 'Play', icon: 'ck_play', done: ckDid(w, 'play')}];
   if (w.id === 'owl' && memOf('owl') && memOf('owl').song) tools.push({k: 'song', label: 'Song', icon: 'ck_song'});
   if (fam && !eggOf() && canTreat(w.id)) tools.push({k: 'treat', label: 'Egg', icon: 'ck_egg', go: true});
+  const mv = kinMove(w);                                                       // home to the ranch, or back to run about in the field (field.js)
+  if (mv) tools.push(mv);
   for (const o of tools) o.on = o.k === C.tool;
   ckPanel({hearts: ckRow(w), tools, tray: C.tool === 'fed' && !(C.food && C.food.eat) ? ckTray() : null});
   if (C.new) { const im = $('#cu-hearts').querySelectorAll('img')[C.new - 1]; if (im) im.classList.add('new'); C.new = 0; }
@@ -372,6 +374,7 @@ $('#cu-hearts').addEventListener('click', () => {                            // 
 function ckTool(k) {
   const C = CK, w = C.w;
   if (k === 'treat') { C.after = () => treat(w.id); mgAbort(); return; }
+  if (k === 'move') { C.after = () => moveKin(w.kin); mgAbort(); return; }
   if (k === 'song') { ckSong(); return; }
   if (C.tool === k && k !== 'fed') return;
   if (C.tool && C.tool !== k) rxSound('boop', {k: .5});

@@ -121,11 +121,12 @@ def solid_fn(cleared, water):
     woods = [(b, CL.ORDER.index(k)) for k, b in CL.PATCHES.items() if k not in cleared]
     road_n = (OX + 288, OX + 312)
     lane = (CL.ROAD_X - 12, CL.ROAD_X + 12)
+    field = (CL.FIELD[0] - 10, CL.FIELD[0] + 10)
 
     def solid(x, y):
         if x < 22 or x > W - 22:
             return True
-        if y < 60 and not (road_n[0] <= x <= road_n[1] and y > 22):
+        if y < max(60, CL.field_edge(x) + 5 if abs(x - CL.FIELD[0]) < 106 else 0) and not ((road_n[0] <= x <= road_n[1] and y > 22) or (field[0] <= x <= field[1] and y > 22)):
             return True
         if y > CL.EDGE - 8 and not (lane[0] <= x <= lane[1]):
             return True
@@ -211,12 +212,12 @@ def build(habitats):
     for p in props:
         sway(p)
     blockers = list(old)
-    gate = []
+    gate = {"brambles_s": [], "field": []}
     for p in props:
         if p.get("src") == "ranch":
             continue
         b = blockers_of(p)
-        (gate if p.get("gate") else blockers).extend(b)
+        (gate[p["gate"]] if p.get("gate") else blockers).extend(b)
     return ground, props, blockers, gate, water, placed
 
 
@@ -227,10 +228,10 @@ def key(p):
 def base():
     ground, props, blockers, gate, water, placed = build({})
     solid = solid_fn(set(), water)
-    shut = walk_grid(blockers + gate, solid)
-    opened = walk_grid(blockers, solid)
+    shut = walk_grid(blockers + gate["brambles_s"] + gate["field"], solid)
+    ways = {g: [int(i) for i in np.flatnonzero(shut & ~walk_grid(blockers + [b for k, bs in gate.items() if k != g for b in bs], solid))] for g in gate}
     BASE.update(ground=np.array(ground), props=props, keys=[key(p) for p in props], grid=shut, water=water,
-                placed=placed, img=ground, gate_cells=[int(i) for i in np.flatnonzero(shut & ~opened)])
+                placed=placed, img=ground, gate_cells=ways)
     return BASE
 
 
@@ -259,7 +260,7 @@ def variant(job):
     stray = [BASE["props"][i].get("patch") for i in drop if BASE["props"][i].get("patch") != k]
     assert not stray, f"{k}/{kind}: clearing it took away props it shouldn't: {stray[:5]}"
 
-    grid = walk_grid(blockers + gate, solid_fn({k}, water))
+    grid = walk_grid(blockers + gate["brambles_s"] + gate["field"], solid_fn({k}, water))
     ch = grid != BASE["grid"]
     gys, gxs = np.nonzero(ch)
     gx0, gy0, gx1, gy1 = int(gxs.min()), int(gys.min()), int(gxs.max()) + 1, int(gys.max()) + 1
@@ -534,7 +535,7 @@ def hidden(at, props):
     return False
 
 
-def export(out, write, pack, glints, water_grid, butterflies, entry_check=True):
+def export(out, write, pack, glints, water_grid, butterflies, layers=True):
     global START
     d = os.path.join(out, "zones", "home")
     os.makedirs(d, exist_ok=True)
@@ -583,15 +584,18 @@ def export(out, write, pack, glints, water_grid, butterflies, entry_check=True):
         "butterflies": butterflies,
         "glimmer": [[300 + OX, 60, 410 + OX, 250, ["#fff8d0", "#ffe08a"], 10], [360, 400, 620, 540, ["#fff8d0", "#ffd6e8"], 8]],
         "exits": [{"box": [276 + OX, 0, 324 + OX, 52], "to": "whisperwood", "entry": "south", "name": "Whisperwood"},
-                  {"box": [X - 18, H - 5, X + 18, H], "to": "town", "entry": "north", "name": "Bramblebrook"}],
+                  {"box": [X - 18, H - 5, X + 18, H], "to": "town", "entry": "north", "name": "Bramblebrook"},
+                  {"box": [CL.FIELD[0] - 14, 0, CL.FIELD[0] + 14, 44], "to": "wanderfield", "entry": "gate", "name": "Wanderfield"}],
         "gates": [{"id": "brambles_s", "needs": "fox", "props": ["bramble_s0", "bramble_s1"], "spot": "sign_s",
-                   "cells": b["gate_cells"]}],
+                   "cells": b["gate_cells"]["brambles_s"]},
+                  {"id": "field_gate", "needs": "field", "props": ["fieldshut"], "cells": b["gate_cells"]["field"]}],
         "entries": {"north": {"witch": [300 + OX, 76], "pup": [286 + OX, 72], "dir": "down"},
+                    "field": {"witch": [CL.FIELD[0], CL.FIELD[1] + 16], "pup": [CL.FIELD[0] - 14, CL.FIELD[1] + 12], "dir": "down"},
                     "south": {"witch": [X, H - 20], "pup": [X + 8, H - 26], "dir": "up"},
                     "start": {"witch": START, "pup": [HS.DOOR_X + 22 + OX, HS.DOOR_STAND[1] + 2], "dir": "down"},
                     "door": {"witch": START, "pup": [HS.DOOR_X + 22 + OX, HS.DOOR_STAND[1] + 2], "dir": "down"}},
         "homes": {"bunny": [pl["hutch"][0] + 32, pl["hutch"][1] + 40], "hedgehog": [pl["hedgehog"][0] + 30, pl["hedgehog"][1] + 27],
-                  "redpanda": [pl["perch"][0] + 20, pl["perch"][1] + 16]},
+                  "redpanda": [pl["perch"][0] + 20, pl["perch"][1] + 6]},
         "patches": gmeta,
         "edge": CL.EDGE,
     }
@@ -631,6 +635,8 @@ def export(out, write, pack, glints, water_grid, butterflies, entry_check=True):
             st = s["stand"]
             assert seen[int(st[1] // CELL), int(st[0] // CELL)], f"spot {s['id']} can't be reached"
 
+    if not layers:                               # only the base map: nothing in the woods has changed
+        return zone
     # ---------------------------------------------------------------- the habitat layers
     jobs = [(k, kind) for kind in HB.KINDS for k in CL.ORDER]
     with Pool(4) as pool:

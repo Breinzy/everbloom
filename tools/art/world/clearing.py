@@ -46,6 +46,7 @@ LOOP = (ROAD_X, 452, 128, 60)              # centre x, centre y, rx, ry: the roa
 GREEN_TREE = (ROAD_X, 470)                 # a big blossom tree in the middle of the green
 SANCT_SIGN = (ROAD_X + 14, 290)          # north of the green, clear of the Everbloom when it's grown
 ARCH = (ROAD_X - 46, 548)
+FIELD = (586, 82)                          # the woven gate to Wanderfield, up at the top: its middle, its foot
 BRAMBLE_Y = 806
 SIGN_S = (ROAD_X + 42, 800)
 
@@ -300,6 +301,18 @@ def layers(habitats=None, homes=None, stakes=True, decor=()):
     edges(ground, t)
     adopt(t, props, src="edge")
 
+    from world import wanderfield as WF
+    gx, gy = FIELD                           # (props the game takes by number: these go on the end)
+    for x in (gx - 28, gx + 28):
+        shade(ground, (x - 8, gy - 3, x + 8, gy + 3))
+    late = [prop(WF.woven_gate(), gx - 38, gy - 63, gy + 1, name="fieldgate", block="posts"), prop(WF.gate_leaf(), gx - 22, gy - 20, gy + 1, name="fieldshut", gate="field")]
+    for i, (dx, by, s) in enumerate(((-62, 66, 1), (66, 65, 1), (95, 56, .9))):         # the woods, close on both sides
+        tr = F.tree(970 + i, s, ramp=F.DEEP[:1] + F.LEAF[1:], out=F.LEAF_OUT)
+        late.append(prop(tr, gx + dx - tr.width // 2, by - tr.height, by, name=f"fieldtree{i}"))
+    for i, (dx, by) in enumerate(((-49, 80), (50, 79), (-67, 77), (72, 76))):
+        bs = F.bush(980 + i, bloom=None)
+        late.append(prop(bs, gx + dx - bs.width // 2, by - bs.height, by, name=f"fieldbush{i}"))
+
     t = EB.stage(0)                          # the Everbloom: the old stump to begin with (the game grows it)
     gx, gb = GREEN_TREE
     shade(ground, (gx - 20, gb - 5, gx + 20, gb + 3))
@@ -345,7 +358,7 @@ def layers(habitats=None, homes=None, stakes=True, decor=()):
     for lx, lb in LANTERNS:
         shade(ground, (lx - 3, lb - 1, lx + 4, lb + 2))
         props.append(prop(lp, lx - 3, lb - lp.height + 1, lb, name="lantern"))
-    return ground, props, blockers, water, placed
+    return ground, props + late, blockers, water, placed
 
 
 LANTERNS = ((ROAD_X - 16, 230), (ROAD_X + 18, 250), (ROAD_X - 18, 700), (ROAD_X + 18, 700), (ROAD_X - 18, 326),
@@ -379,20 +392,53 @@ def build(habitats=None, homes=None, stakes=True, decor=()):
     return ground, [(p["img"], p["x"], p["y"], p["base"]) for p in props]
 
 
+def field_edge(x):
+    """How far down the woods come at x: they curl round either side of the old gate."""
+    d = abs(x - FIELD[0])
+    k = max(0.0, min(1.0, (104 - d) / 44))
+    return 47 + (FIELD[1] - 8 - 47) * k * k * (3 - 2 * k) + 1.6 * math.sin(x * .31) + 1.1 * math.sin(x * .83 + 2)
+
+
+def field_way(ground):
+    """Up through the woods to Wanderfield: a gap in the trees, the sunlit field
+    beyond it, and a narrow path winding over from the road."""
+    gx, gy = FIELD
+    rnd = random.Random(586)
+    for y in range(0, gy - 6):
+        for x in range(gx - 24, gx + 25):
+            k = abs(x - gx) - 13 - 2.2 * math.sin(y * .37) - 1.3 * math.sin(y * .9 + 1) + max(0, 10 - y) * -.5
+            if k < 0:
+                c = F.GRASS[0] if y < 9 or (y < 14 and (x + y) % 2) else F.GRASS[1] if k < -2 or (x + y) % 2 else F.GRASS[2]
+                if (x * 7 + y * 5) % 29 == 0:
+                    c = F.GRASS[2]
+                ground.putpixel((x, y), rgba(c))
+            elif k < 3 and (x + y) % 2:
+                ground.putpixel((x, y), rgba(F.GRASS[3]))
+    way = [(494, 124), (522, 122), (550, 115), (573, 101), (585, 82), (587, 40), (586, -6)]
+    F.path(ground, rnd, way, 8, box=F.path_box(way, 8))
+
+
 def edges(ground, props):
     """The deep forest round the outside: along the top (open where the road
     goes north), down both sides, and along the bottom (open for the road)."""
     for y in range(0, 48):
         for x in range(W):
             ground.putpixel((x, y), rgba(F.DEEP[3] if y < 30 else F.DEEP[2]))
+    for x in range(FIELD[0] - 106, FIELD[0] + 107):
+        for y in range(48, int(field_edge(x)) + 1):
+            if y < field_edge(x) - 2 or (x + y) % 2:
+                ground.putpixel((x, y), rgba(F.DEEP[2]))
     for i, x in enumerate(range(-24, W + 20, 30)):
+        if abs(x - FIELD[0]) < 24:
+            continue
         t = F.tree(900 + i, ramp=F.DEEP, out=(20, 40, 38))
         ground.alpha_composite(t, (x - t.width // 2, -30 + (i % 2) * 7))
     for i, x in enumerate(range(-10, W + 20, 36)):
-        if ROAD_X - 24 < x < ROAD_X + 40:
+        if ROAD_X - 24 < x < ROAD_X + 40 or abs(x - FIELD[0]) < 24:
             continue
         t = F.tree(930 + i, ramp=F.DEEP[:1] + F.LEAF[1:], out=F.LEAF_OUT)
         ground.alpha_composite(t, (x - t.width // 2, -14 + (i % 3) * 4))
+    field_way(ground)
     for y in range(H):
         for x in list(range(0, 18)) + list(range(W - 18, W)):
             ground.putpixel((x, y), rgba(F.DEEP[2]))

@@ -269,12 +269,12 @@ def whisperwood(out):
         assert free(p), f"{p} is blocked"
 
 
-def home(out):
+def home(out, layers=True):
     """Everbloom Ranch in its clearing, and a layer for every habitat (ranch_zone.py)."""
     from world import ranch_zone as RZ
     bf = [[x + RZ.OX] + rest for x, *rest in BUTTERFLIES_HOME] + [
         [430, 460, 40, 16, .42, 1.2, "#ffd6e8", "#e57aa6"], [560, 520, 34, 14, .46, 3.1, "#fff3b0", "#f2c94c"]]
-    RZ.export(out, write, pack, glints, water_grid, bf)
+    RZ.export(out, write, pack, glints, water_grid, bf, layers)
 
 
 def old_home(out):
@@ -590,6 +590,96 @@ def moonglade(out):
     for p in GL.STONES:
         assert not free(p), f"stone {p} should block"
     assert free(GL.STAND), "her place by the stones is blocked"
+
+
+def field_ground(water):
+    from world import wanderfield as WF
+
+    def solid(x, y):
+        if abs(x - WF.GATE[0]) < 12 and y > WF.H - 74:           # the way home
+            return False
+        if WF.edge(x, y) < 5 or y > WF.GATE[1] - 2:
+            return True
+        xi, yi = int(x), int(y)
+        return any((xi + dx, yi + dy) in water for dx in (-3, 0, 3) for dy in (-2, 0, 2))
+    return solid
+
+
+def wanderfield(out):
+    """Wanderfield (wanderfield.py): the map as she first finds it, and grow.json with
+    what's different once ten, twenty-five and fifty of them live there (field.js)."""
+    from multiprocessing import Pool
+    from world import wanderfield as WF
+    with Pool(4) as pool:
+        built = pool.map(WF.build, range(4))
+    sheet, views = {}, []
+    for ground, sprites, props, blockers, x in built:
+        names = {}
+        for n, im in sprites.items():
+            m = n
+            while m in sheet and sheet[m].tobytes() != im.tobytes():        # the same thing, grown or lit
+                m += "+"
+            sheet[m] = im
+            names[n] = m
+        px, py, rx, ry = x["pond"]
+        views.append({
+            "props": [{**p, "sprite": names[p["sprite"]], **({"anim": [names[a] for a in p["anim"]]} if p.get("anim") else {}),
+                       **({"basket": [names[f"basket{i}"] for i in range(3)]} if p.get("basket") else {})} for p in props],
+            "grid": walk_grid(WF.W, WF.H, blockers, field_ground(x["water"])),
+            "water": water_grid(WF.W, WF.H, [("p", x["water"])]),
+            "pond": {"glints": glints(ground, x["water"], 60 if rx < 90 else 90, 37), "centre": [px, py]},
+            "places": {"pond": [px, py, rx, ry], **{k: x[k] for k in ("perch", "hole", "beds", "burrows", "rocks", "slide", "sunstone")}},
+        })
+    gx, gy = WF.GATE
+    ox, oy = WF.OAK
+    zone = {
+        "id": "wanderfield", "name": "Wanderfield", "title": "where the little ones go<br>when they’re not so little",
+        "size": [WF.W, WF.H], "screen": [WF.SW, WF.SH_], "areas": WF.AREAS, "cell": CELL, **views[0],
+        "book": [WF.BOOK[0], WF.BOOK[1], WF.BOOK[0], WF.BOOK[1] + 9], "basket": [WF.BASKET[0], WF.BASKET[1], WF.BASKET[0], WF.BASKET[1] + 9],
+        "spots": [
+            {"id": "greatoak", "at": [ox, oy - 34], "r": 16, "stand": [ox, oy + 12], "face": "up",
+             "text": "The great oak. Somebody carved an H in it, a long time ago, and the tree has healed round it like a picture frame.",
+             "night": "The great oak’s awake: soft hoots, and a lot of round eyes looking down at you."},
+            {"id": "climbtree", "at": [WF.CLIMB[0] - 22, WF.CLIMB[1] - 14], "r": 14, "stand": [WF.CLIMB[0] - 18, WF.CLIMB[1] + 12], "face": "up",
+             "text": "This tree fell over once, changed its mind, and carried on growing. The red pandas say it’s the best one."},
+            {"id": "hollowlog", "at": [96, 346], "r": 16, "stand": [98, 366], "face": "up", "daily": True, "give": ["acorn", 1],
+             "text": "Somebody’s been keeping acorns in here, and says you can have one.", "after": "Three acorns and a very round leaf. All spoken for."},
+            {"id": "warmrocks", "at": [WF.ROCKS[0] - 34, WF.ROCKS[1] - 16], "r": 16, "stand": [WF.ROCKS[0] - 60, WF.ROCKS[1] + 26], "face": "right",
+             "text": "Flat rocks, warm right through from the sun. You could lie down here for just a minute.",
+             "night": "The rocks are still warm, even now. No wonder there’s never any room."},
+            {"id": "mudslide", "at": [WF.SLIDE[0] + 6, WF.SLIDE[1] + 14], "r": 12, "stand": [WF.SLIDE[0] - 22, WF.SLIDE[1] + 6], "face": "right",
+             "text": "A mud slide, worn smooth by a great many otters. The queue starts here."},
+            {"id": "fieldbook", "at": [WF.BOOK[0], WF.BOOK[1] - 12], "r": 16, "stand": [WF.BOOK[0], WF.BOOK[1] + 9], "face": "up", "text": "The book by the gate."},
+            {"id": "fieldbasket", "at": [WF.BASKET[0], WF.BASKET[1] - 10], "r": 16, "stand": [WF.BASKET[0], WF.BASKET[1] + 9], "face": "up", "text": "A basket, with a ribbon on it."},
+        ],
+        "butterflies": [[x, y, rx, ry, sp, ph, a, b] for x, y, rx, ry, sp, ph, a, b in (
+            (140, 170, 40, 20, .42, 0, "#ffd6e8", "#e57aa6"), (420, 230, 44, 18, .4, 1.4, "#fff3b0", "#f2c94c"), (230, 440, 30, 24, .46, 2.6, "#e6f0ff", "#8fb3e8"),
+            (110, 470, 40, 16, .44, 3.7, "#ffffff", "#c8d8f0"), (340, 500, 40, 18, .5, 4.6, "#ffd6e8", "#e57aa6"), (190, 620, 34, 12, .41, 5.4, "#fff3b0", "#f2c94c"),
+            (450, 520, 30, 14, .47, .8, "#e6f0ff", "#8fb3e8"))],
+        "glimmer": [[40, 90, WF.W - 40, WF.H - 60, ["#fff8d0", "#ffe08a"], 16]],
+        "exits": [{"box": [gx - 14, WF.H - 8, gx + 14, WF.H], "to": "home", "entry": "field", "name": "Everbloom Ranch"}],
+        "entries": {"gate": {"witch": [gx, gy - 70], "pup": [gx - 14, gy - 62], "dir": "up"},
+                    "start": {"witch": [gx, gy - 70], "pup": [gx - 14, gy - 62], "dir": "up"}},
+    }
+    free = write(out, "wanderfield", built[0][0], sheet, zone)
+    d = os.path.join(out, "zones", "wanderfield")
+    for i in (1, 2):
+        built[i][0].convert("RGB").save(os.path.join(d, f"ground{i}.png"), optimize=True)
+    print("lit ground same as the third's:", built[2][0].tobytes() == built[3][0].tobytes())
+    grow = [{**v, "ground": f"ground{min(i + 1, 2)}.png"} for i, v in enumerate(views[1:])]
+    with open(os.path.join(d, "grow.json"), "w") as f:
+        json.dump(grow, f, separators=(",", ":"))
+    for v in views:                                                # everything stays reachable however big the pond gets
+        seen, todo = set(), [(int(gx // CELL), int((gy - 26) // CELL))]
+        while todo:
+            c = todo.pop()
+            if c in seen or not (0 <= c[0] < len(v["grid"][0]) and 0 <= c[1] < len(v["grid"])) or v["grid"][c[1]][c[0]] == "1":
+                continue
+            seen.add(c)
+            todo += [(c[0] + a, c[1] + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+        for s in zone["spots"] + [{"id": k, "stand": zone[k][2:]} for k in ("book", "basket")]:
+            assert (int(s["stand"][0] // CELL), int(s["stand"][1] // CELL)) in seen, f"wanderfield: {s['id']} can't be reached"
+    return free
 
 
 def cove_ground(water, pier):

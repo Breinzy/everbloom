@@ -21,7 +21,7 @@ SELL.truffle = 45;
 const PUPS = {grey: 'Yuuki', blonde: 'Pika'};
 const PP = {digging: null, sniff: null, clods: [], pops: [], bone: 0};
 function pupsOf() { return save.pups || (save.pups = {dug: {}, sniffed: {}, holes: {}, digs: 0, sniffs: 0}); }
-const OUTDOORS = ['home', 'whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove'];
+const OUTDOORS = ['home', 'whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'wanderfield'];
 const outdoors = (id = G.zone) => OUTDOORS.includes(id);
 function pawLabel() {
   const b = $('#sniff');

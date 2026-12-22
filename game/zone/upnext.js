@@ -15,6 +15,7 @@ const pairOK = (a, b) => {
   const p = [a, b].sort().join('-');
   if (p === 'home-town') return save.rescued.includes('fox');       // the brambles on the south lane
   if (p === 'lake-whisperwood' || p === 'cove-town') return has('rod');
+  if (p === 'home-wanderfield') return fieldOpen();                 // the old gate at the top of the ranch (field.js)
   return true;
 };
 function nxLinks(id) {

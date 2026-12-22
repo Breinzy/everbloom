@@ -256,9 +256,9 @@ function growUp(K, quiet) {
   const p = kinPos(K);
   K.role = 'grown'; K.where = 'field'; K.left = dayNum();
   persist();
-  if (quiet) return;
-  if (Z.id === 'home' && !night()) FAM_.walk[K.id] = {from: p, to: FIELD_GATE, t0: G.t, d: Math.hypot(FIELD_GATE[0] - p[0], FIELD_GATE[1] - p[1]) / 46};
-  toast(`${K.name} is all grown up!`, `${natureOf(K) ? `And ${natureOf(K)} ${kinWord(K.kind)} in the valley. ` : ''}Off to the field, to run about with the others.`, `coat_${K.kind}_${K.coat}`);
+  if (quiet || !fieldOpen()) return;                                      // the very first of them opens the gate (field.js)
+  if (Z.id === 'home' && !night()) famWalk(K, p, FIELD_GATE);
+  toast(`${K.name} is all grown up!`, `${natureOf(K) ? `And ${natureOf(K)} ${kinWord(K.kind)} in the valley. ` : ''}Off to Wanderfield, to run about with the others.`, `coat_${K.kind}_${K.coat}`);
 }
 
 // ------------------------------------------------------------------ now and then: something's glowing, an egg's wobbling, somebody's grown
@@ -279,7 +279,18 @@ const _ranchTickFam = ranchTick;
 ranchTick = function (dt) { _ranchTickFam(dt); famTick(dt); };
 
 // ------------------------------------------------------------------ drawing them at the ranch
-const FIELD_GATE = [908, 470];                                     // the gate to the field (field.js)
+const FIELD_GATE = [586, 24];                                      // the gate to Wanderfield (field.js)
+// off across the ranch by the paths, round whatever's in the way. o: {home, delay, speed}
+function famWalk(K, from, to, o = {}) {
+  const a = nearestFree(from[0], from[1]) || from, b = nearestFree(to[0], to[1]) || to, pts = [from, a].concat(findPath(a, b) || [b], [to]);
+  let len = 0;
+  const at = pts.map((p, i) => i ? (len += Math.hypot(p[0] - pts[i - 1][0], p[1] - pts[i - 1][1])) : 0);
+  FAM_.walk[K.id] = {pts, at, len, t0: G.t + (o.delay || 0), d: Math.max(.1, len / (o.speed || 58)), home: o.home};
+}
+function famAlong(go, f) {
+  const s = Math.max(0, f) * go.len, i = Math.max(1, go.at.findIndex(d => d >= s)), a = go.pts[i - 1], b = go.pts[i], n = go.at[i] - go.at[i - 1];
+  return {p: famLerp(a, b, n ? (s - go.at[i - 1]) / n : 1), left: b[0] < a[0] - .5 || (Math.abs(b[0] - a[0]) <= .5 && go.pts[go.pts.length - 1][0] < go.pts[0][0])};
+}
 const famLerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 // where a little one is now: toddling round the tree by day, still by night
 function kinPos(K, t = G.t) {
@@ -312,10 +323,11 @@ function famItems(items, t) {
     if (!rescued(K.kind)) continue;
     const go = FAM_.walk[K.id];
     if (go) {                                                               // on its way through the gate, or home from it
-      const f = Math.min(1, (t - go.t0) / go.d), p = famLerp(go.from, go.to, f), back = !go.home && f > .82 && f < .9;
+      const f = Math.min(1, (t - go.t0) / go.d);
       if (f >= 1) delete FAM_.walk[K.id];
-      const hop = Math.round(Math.abs(Math.sin(t * 9)) * 2);
-      items.push([p[1], () => feetFlip(`coat_${K.kind}_${K.coat}_${back ? 'joy' : 'open'}`, p[0], p[1] - (back ? 0 : hop), back ? false : go.to[0] > go.from[0])]);
+      if (f < 0) continue;
+      const {p, left} = famAlong(go, f);
+      items.push([p[1], () => { if (go.wait) feetFlip(`coat_${K.kind}_${K.coat}_joy`, p[0], p[1], false); else roamStep(K.kind, K.coat, p[0], p[1], left, t, true); }]);
       continue;
     }
     if (K.role !== 'kit' && (K.where !== 'barn' || dark)) continue;          // out in the field, in town, or in the barn, asleep in the hay
