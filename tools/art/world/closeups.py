@@ -39,6 +39,8 @@ def render(rows, pal):
                 im.putpixel((x, y), c if len(c) == 4 else c + (255,))
     return im
 
+from world import brookfriends as B  # noqa: E402  (the logs)
+
 ROOT = os.path.join(os.path.dirname(__file__), "..", "..", "..")
 ZONES = os.path.join(ROOT, "game", "zone", "zones")
 W, H = 96, 100
@@ -157,6 +159,41 @@ def plain_stump(z):
     return im
 
 
+# ------------------------------------------------------------------ the mill pond, for the otter
+def pond():
+    """The bank along the top, reeds and pads at the edges, and open water for the jam."""
+    z = zone("town")
+    g = z["_ground"]
+    w, h, bank = 99, 108, (122, 104, 72)
+    lite = g.getpixel((60, 690))[:3]; deep = g.getpixel((130, 690))[:3]; shade = g.getpixel((130, 641))[:3]
+    im = Image.new("RGBA", (w, h), lite + (255,))
+    im.paste(zone("meadow")["_ground"].crop((150, 60, 150 + w, 90)), (0, 0))
+    edge = [21, 21, 21, 21, 20, 20, 20, 20, 20, 19, 19, 19, 19, 19, 19, 18, 18, 18, 18, 18, 18, 18, 18, 18, 18]
+    px = im.load()
+    for x in range(w):
+        e = edge[min(24, min(x, w - 1 - x) // 2)]
+        px[x, e] = bank + (255,); px[x, e + 1] = shade + (255,); px[x, e + 2] = shade + (255,)
+        for y in range(e + 3, h):
+            d = ((x - 52) / 47) ** 2 + ((y - 70) / 34) ** 2
+            px[x, y] = (deep if d < 1 else lite) + (255,)
+    for (sx, sy), (x, y) in {(110, 675): (1, 100), (170, 679): (88, 101), (150, 715): (44, 102)}.items():   # its lily pads
+        im.alpha_composite(lily(g, sx, sy), (x, y))
+    for n, x, b in (("reeds0", 6, 24), ("reeds3", 14, 23), ("reeds2", 74, 22), ("grass2", 30, 17), ("bush2", 45, 15)):
+        put(im, z, n, x, b)
+    return im
+
+
+def lily(g, x, y):
+    """A pad off the pond, its water left behind."""
+    c = g.crop((x, y, x + 10, y + 7)).copy(); px = c.load()
+    for j in range(c.height):
+        for i in range(c.width):
+            r, gg, b, a = px[i, j]
+            if b > gg:
+                px[i, j] = (0, 0, 0, 0)
+    return c
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -249,6 +286,8 @@ def sprites():
         "cu_stake": stake(), "cu_stake_lit": stake(True),
         "cu_pad1": pad(1), "cu_pad2": pad(2), "cu_pad3": pad(3),
         "cu_slot": slot(), "cu_slot_on": slot(True),
+        "cu_pond": pond(),
+        "cu_log_h2": B.log_h(2, 1, 10), "cu_log_h2b": B.log_h(2, 5, 10), "cu_log_v2": B.log_v(2, 2, 12), "cu_log_v2b": B.log_v(2, 7, 12), "cu_log_v3": B.log_v(3, 3, 12),
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
     }
 

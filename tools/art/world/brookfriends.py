@@ -303,11 +303,11 @@ def _endgrain(im, cx, cy, rx, ry):
             im.putpixel((x, y), c + (255,))
 
 
-def log_h(n, seed=1):
+def log_h(n, seed=1, h=9):
     """Lying across the water, both sawn ends showing. n cells long."""
     import random
     rnd = random.Random(seed)
-    w, h = n * LOG_CW - 2, 9
+    w = n * LOG_CW - 2
     im = Image.new("RGBA", (w, h + 1), (0, 0, 0, 0))
     for y in range(h):
         for x in range(2, w - 2):
@@ -326,20 +326,20 @@ def log_h(n, seed=1):
             im.putpixel((x, 1), _MOSS[0] + (255,))
             if rnd.random() < .5:
                 im.putpixel((x, 2), _MOSS[1] + (255,))
-    _endgrain(im, 2.5, 4.5, 2.6, 4.6)
-    _endgrain(im, w - 2.5, 4.5, 2.6, 4.6)
+    _endgrain(im, 2.5, h / 2, 2.6, h / 2 + .1)
+    _endgrain(im, w - 2.5, h / 2, 2.6, h / 2 + .1)
     for x in range(1, w - 1):                           # the waterline lapping along its underside
         if (x * 7 + seed) % 5 < 3:
             im.putpixel((x, h), OTTER_PAL["R"] + (200,))
     return im
 
 
-def log_v(n, seed=2):
+def log_v(n, seed=2, ch=LOG_CH):
     """Lying pointing away up the pond: the near sawn end at the bottom, the
     far end a rounded rim at the top. n cells long."""
     import random
     rnd = random.Random(seed)
-    w, h = 10, n * LOG_CH - 2
+    w, h = 10, n * ch - 2
     im = Image.new("RGBA", (w + 2, h + 1), (0, 0, 0, 0))
     for y in range(2, h - 3):
         for x in range(w):

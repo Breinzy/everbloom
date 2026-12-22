@@ -1,20 +1,19 @@
 'use strict';
-// The otter pup: the log jam on the mill pond (animal_rescue.md, rescue 4).
-// Bram's old mill logs have drifted into the boom on the pond and boxed him in:
-// he's on the left, the minnows he's after are on the right, and three logs lie
-// across the lane between them. The current runs one way under each log (a
-// little chevron in the water ahead of it shows which), so a tap slides a loose
-// log one space that way. A log with something in its way knocks against it,
-// and whatever's in the way bobs: another log, one of the two stones that don't
-// move, or the boom. The logs have to go in the right order: seven logs, twelve
-// pushes at the least, and every layout the logs can get into still has a way
-// out, so nothing she does can make it worse.
+// The otter pup: the log jam on the mill pond (animal_rescue.md, rescue 4), on a
+// screen of its own (closeup.js). Bram's old mill logs have drifted into the boom
+// on the pond and boxed him in: he's on the left, the minnows he's after are on
+// the right, and three logs lie across the lane between them. The current runs
+// one way under each log (a little chevron in the water ahead of it shows which),
+// so a tap floats a loose log one space that way. A log with something in its way
+// knocks against it, and whatever's in the way bobs: another log, one of the two
+// stones that don't move, or the boom. The logs have to go in the right order:
+// seven logs, twelve pushes at the least, and every layout the logs can get into
+// still has a way out, so nothing she does can make it worse. Three knocks in a
+// row and a log worth pushing gleams.
 // He swims forward whenever the lane opens, and keeps nosing at the log in his
-// way. Pika (or Yuuki) will walk along the bank and point a paw at a log that's
-// worth pushing, any time; the push is still hers to make.
-// When he reaches the minnows he dives, comes up at the bank by her feet with a
-// shell, and puts it in her hand. At home he still does his loops in the pond,
-// and now and then, when she's near, he hauls out on the bank with his shell.
+// way. When he reaches the minnows he dives, comes up at the bank by her feet
+// with a shell, and puts it in her hand. At home he still does his loops in the
+// pond, and now and then, when she's near, he hauls out on the bank with his shell.
 // save.rx.otter: {o: [how many spaces each log has moved]}, kept at every push.
 // save.mem.otter: {shell: true, day}. Loaded after brook.js (BRK, OTR, brookCard).
 
@@ -26,14 +25,15 @@ const OJ = {
   art: ['log_v2', 'log_v3', 'log_v2b', 'log_h2', 'log_h2b', 'log_h2', 'log_h2b'],
   rocks: [[2, 1, 'pond_rock'], [4, 0, 'pond_rock2']],
   stand: [140, 637],      // her spot on the bank above the jam
-  pika: [120, 637], yuuki: [160, 638],
-  focus: [117.5, 676],
   sit: [127, 649],        // where he comes up with the shell, at the water's edge by her feet
 };
 const OJ_START = OJ.logs.map(() => 0);
-const ojColX = c => OJ.x + c * OJ.cw + OJ.cw / 2;
-const ojRowY = r => OJ.y + r * OJ.ch;
-const OJ_LANE_FOOT = ojRowY(OJ.lane) + 10;                       // his waterline, along the lane
+// close up, the same jam with spaces a fingertip wide (48 by 44 px on a phone)
+const OJ_CU = {...OJ, w: 99, h: 108, bg: 'cu_pond', place: 'The Mill Pond', x: 5, y: 30, ch: 12};
+const OG = () => CU.on ? OJ_CU : OJ;                              // whichever's showing
+const ojColX = c => OG().x + c * OJ.cw + OJ.cw / 2;
+const ojRowY = r => OG().y + r * OG().ch;
+const ojLaneFoot = () => ojRowY(OJ.lane) + 10;                    // his waterline, along the lane
 
 function ojCells(i, o) {
   const [k, c, r, n, d] = OJ.logs[i], s = o[i] * d, out = [];
@@ -98,85 +98,67 @@ function ojSaved() {
 }
 
 // ------------------------------------------------------------------ what's going on right now (never saved)
-const OT = () => W_.otter || (W_.otter = {o: ojSaved(), slide: {}, knock: null, bob: {}, boom: null, lit: null, x: null, at: null,
-  nudgeAt: 0, knockedAt: {}, dart: -9, ending: null, cheerAt: 0});
-const OJ_HOW = 'Slide the logs so he can reach the fish. Tap a log to push it along the current.';
-function ojLine(text, secs = 2.4, who = '') { if (uiOn('#toast')) hideToast(); bubble(text, witch.x, cam.y, secs, who); }
-function ojSay(text, secs = 2.2, who = '') { if (!MG || G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; ojLine(text, secs, who); }
-const ojHelper = () => dogKey('blonde') ? 'blonde' : dogKey('grey') ? 'grey' : null;
-const OJ_PUP = {grey: 'Yuuki', blonde: 'Pika'};
+const OT = () => W_.otter || (W_.otter = {o: ojSaved(), slide: {}, knock: null, bob: {}, boom: null, lit: null, x: null,
+  nudgeAt: 0, knocks: 0, knockedAt: {}, dart: -9, ending: null});
+const OJ_HOW = 'Clear a path to the fish! Tap a log to float it one space along the current.';
 
 // ------------------------------------------------------------------ starting
 function otterMeet() {
   if (G.busy || MG || !otterAbout()) return;
-  const first = !save.met.includes('otter');
   meet('otter');
-  otterGame(first);
+  otterGame();
 }
-function otterGame(first) {
-  if (!brookArt(Z)) { setTimeoutGame(() => { if (!MG && otterAbout()) otterGame(first); }, .3); return; }
+function otterGame() {
+  if (!brookArt(Z) || !cuReady()) { setTimeoutGame(() => { if (!MG && otterAbout()) otterGame(); }, .3); return; }
   if (typeof YU !== 'undefined' && YU.phase) endPlay(30);
-  const st = OT();
-  Object.assign(st, {o: ojSaved(), slide: {}, knock: null, bob: {}, boom: null, lit: null, ending: null, knockedAt: {}});
-  const helper = ojHelper();
-  mgStart({k: 'otter', how: OJ_HOW, pips: false, zoom: 2, focus: OJ.focus,
-    helper: helper || 'blonde', help: helper ? otterHelp : null, offer: otterOffer,
-    tap: otterTap, tick: otterTick, items: otterItems, fx: otterFx,
+  Object.assign(OT(), {o: ojSaved(), slide: {}, knock: null, bob: {}, boom: null, lit: null, x: null, ending: null, knocks: 0, knockedAt: {}, nudgeAt: G.t});
+  mgStart({k: 'otter', how: OJ_HOW, pips: false, cu: OJ_CU,
+    tap: otterTap, tick(dt) { const st = OT(); if (!st.ending) ojSwim(st, dt); }, items: otterItems, fx: otterFx,
     abort() {
       const s = W_.otter;
       if (!s) return;
-      s.lit = null; s.slide = {}; s.knock = null;
-      if (s.ending && !s.ending.card) { s.ending.card = true; otterHome(); }
+      if (s.ending) { otterHome(); delete W_.otter; }                 // (he's free already: the card, then)
+      else Object.assign(s, {lit: null, slide: {}, knock: null, x: null});
     },
   });
   witch.dir = 'down'; witch.flip = false;
-  const pika = dogKey('blonde'), yuuki = dogKey('grey'), mid = [ojColX(3), ojRowY(2)];
-  if (pika) dogGo(pika, OJ.pika, {speed: 60, pose: 'down_poise', face: mid});
-  if (yuuki) dogGo(yuuki, OJ.yuuki, {speed: 60, pose: 'down_idle', face: [ojColX(5), ojRowY(2)]});
-  const moved = st.o.some(n => n > 0);
-  ojLine(moved ? 'Shh, I’m back. Let’s get you to those minnows.'
-    : first ? 'An otter pup, boxed in by the logs! And the minnows are right there…' : 'Still stuck, little one? Let’s shift these logs.', 3, look && look.name);
 }
 
 // ------------------------------------------------------------------ taps
 // which log a tap is on: the space it's in, or a log's edge within a step of it
 function ojLogAt(o, x, y) {
+  const J = OG();
   let best = null;
   o.forEach((_, i) => {
     const cells = ojCells(i, o), [c0, r0] = cells[0], [c1, r1] = cells[cells.length - 1];
-    const x0 = OJ.x + c0 * OJ.cw, x1 = OJ.x + (c1 + 1) * OJ.cw, y0 = ojRowY(r0), y1 = ojRowY(r1 + 1);
+    const x0 = J.x + c0 * J.cw, x1 = J.x + (c1 + 1) * J.cw, y0 = ojRowY(r0), y1 = ojRowY(r1 + 1);
     const dx = Math.max(x0 - x, 0, x - x1), dy = Math.max(y0 - y, 0, y - y1), d = Math.hypot(dx, dy);
     if (d <= 2.5 && (!best || d < best[1])) best = [i, d];
   });
   return best ? best[0] : null;
 }
-const ojOtterXY = st => [st.x === null ? ojColX(ojReach(st.o)) : st.x, OJ_LANE_FOOT - 5];
+const ojOtterXY = st => [st.x === null ? ojColX(ojReach(st.o)) : st.x, ojLaneFoot() - 5];
 function otterTap(x, y) {
-  const st = OT();
+  const st = OT(), J = OG();
   if (st.ending) return;
-  const o = st.o;
-  if (near(x, y, ojOtterXY(st), 8)) {                              // him: a chirp, and a nose at the log in his way
-    rxSound('squeak', {x, y});
-    st.nudgeAt = G.t;
-    heartsAt(ojOtterXY(st)[0], OJ_LANE_FOOT - 16, 1);
-    ojSay('He keeps nosing at the log in his way.', 2);
+  const i = ojLogAt(st.o, x, y);
+  if (i !== null) {
+    const sl = st.slide[i];
+    if (sl && G.t - sl.t0 < .3) return;                            // still sliding from the last tap
+    const ahead = ojAhead(st.o, i);
+    if (ahead.what === undefined) ojPush(i); else ojKnock(i, ahead);
     return;
   }
-  const i = ojLogAt(o, x, y);
-  if (i === null) {
-    const rock = OJ.rocks.find(([c, r]) => near(x, y, [ojColX(c), ojRowY(r) + 5], 7));
-    if (rock) { rings.push({x: ojColX(rock[0]), y: ojRowY(rock[1]) + 8, t: G.t}); rxSound('stone', {x, y, k: .4}); ojSay('That stone’s set fast. It won’t budge.', 2); return; }
-    if (near(x, y, [ojColX(OJ.cols - 1), OJ_LANE_FOOT - 4], 9)) { st.dart = G.t; rxSound('plip', {x, y}); ojSay('The minnows flick away and come straight back.', 2); return; }
-    if (x > OJ.x - 2 && x < OJ.x + OJ.cols * OJ.cw + 2 && y > OJ.y - 2 && y < ojRowY(OJ.rows) + 2) {
-      rings.push({x, y, t: G.t}); rxSound('plip', {x, y}); ojSay('Tap a log to push it.', 1.8);
-    }
+  if (near(x, y, ojOtterXY(st), 9)) {                              // him: a chirp, and a nose at the log in his way
+    rxSound('squeak');
+    st.nudgeAt = G.t - 9;
+    heartsAt(ojOtterXY(st)[0], ojLaneFoot() - 16, 1);
     return;
   }
-  const sl = st.slide[i];
-  if (sl && G.t - sl.t0 < .3) return;                              // still sliding from the last tap
-  const g = ojGrid(o), ahead = ojAhead(o, i, g);
-  if (ahead.what === undefined) { ojPush(i); return; }
-  ojKnock(i, ahead);
+  const rock = J.rocks.find(([c, r]) => near(x, y, [ojColX(c), ojRowY(r) + 5], 8));
+  if (rock) { rings.push({x: ojColX(rock[0]), y: ojRowY(rock[1]) + 8, t: G.t}); rxSound('stone', {k: .4}); cuHint('That stone won’t budge, but the logs will.', 2.4); return; }
+  if (near(x, y, [ojColX(J.cols - 1), ojLaneFoot() - 4], 9)) { st.dart = G.t; rxSound('plip'); return; }
+  if (y > J.y - 6) { rings.push({x, y, t: G.t}); rxSound('plip'); }
 }
 // a loose log: one space along, kept at once
 function ojPush(i) {
@@ -184,98 +166,66 @@ function ojPush(i) {
   st.slide[i] = {t0: G.t, from: o[i]};
   o[i]++;
   rxKeep('otter', {o: o.slice()});
-  if (st.lit !== null) { st.lit = null; if (MG) MG.lit = null; }
+  st.lit = null; st.knocks = 0;
   const [cx, cy] = ojLogMid(i, o);
-  rxSound('splosh', {x: cx, y: cy, k: .7});
-  setTimeoutGame(() => rings.push({x: cx, y: cy + 4, t: G.t}), .12);
+  rxSound('splosh', {k: .7});
+  setTimeoutGame(() => { if (mgOn('otter')) rings.push({x: cx, y: cy + 4, t: G.t}); }, .12);
   const after = ojReach(o);
   if (ojFree(o)) { otterFreed(); return; }
-  if (after > before) {
-    setTimeoutGame(() => { if (mgOn('otter')) { rxSound('squeak', {x: ojColX(after), y: OJ_LANE_FOOT}); heartsAt(ojColX(after), OJ_LANE_FOOT - 16, 2); } }, .5 + (after - before) * .45);
-    if (G.t > st.cheerAt) { st.cheerAt = G.t + 6; setTimeoutGame(() => ojSay(['There he goes!', 'He’s through! Keep going…'][after > 2 ? 1 : 0], 1.8, look && look.name), .6); }
-  }
+  if (after > before) setTimeoutGame(() => {                       // a gap opens: on he swims
+    if (mgOn('otter')) { rxSound('squeak'); heartsAt(ojColX(after), ojLaneFoot() - 16, 2); }
+  }, .5 + (after - before) * .45);
 }
-// a log that's stuck: it knocks against what's in the way, and that bobs
+// a log that's stuck: it knocks against what's in the way, and that bobs. A few
+// knocks in a row, and a log that's worth pushing next gleams till she does
 function ojKnock(i, ahead) {
-  const st = OT(), [k, , , , d] = OJ.logs[i];
+  const st = OT(), J = OG(), [k, , , , d] = J.logs[i];
   st.knock = {i, t0: G.t};
   const [lx, ly] = ojLead(i, st.o);
-  rxSound('knock', {x: lx, y: ly, k: .8});
+  rxSound('knock', {k: .8});
   if (typeof ahead.what === 'number') st.bob[ahead.what] = G.t;
   else if (ahead.what === 'rock') rings.push({x: ojColX(ahead.c), y: ojRowY(ahead.r) + 8, t: G.t});
-  else st.boom = {x: k === 'h' ? (d > 0 ? OJ.x + OJ.cols * OJ.cw + 1 : OJ.x - 2) : lx, y: k === 'v' ? (d > 0 ? ojRowY(OJ.rows) + 1 : OJ.y - 1) : ly, t0: G.t};
+  else st.boom = {x: k === 'h' ? (d > 0 ? J.x + J.cols * J.cw + 1 : J.x - 2) : lx, y: k === 'v' ? (d > 0 ? ojRowY(J.rows) + 1 : J.y - 1) : ly, t0: G.t};
   const was = st.knockedAt[i];
   st.knockedAt[i] = G.t;
   if (was && G.t - was < 1.2) return;                              // a second tap of the same knock
-  const n = mgMiss();
-  const what = typeof ahead.what === 'number' ? 'another log' : ahead.what === 'rock' ? 'a stone' : 'the boom';
-  if (n === 1) ojSay(`Bonk. It’s up against ${what}. Something else has to move first.`, 2.6);
-  else if (n > 2 && n % 3 === 0) ojSay(`That one’s stuck against ${what}. Try another.`, 2.2);
+  mgMiss();
+  if (++st.knocks >= 3) st.lit = ojNext(st.o);
+  cuHint(typeof ahead.what === 'number' ? 'Bonk! Another log is in its way. Move that one first.'
+    : ahead.what === 'rock' ? 'Bonk! It’s up against a stone. Try another log.' : 'That log’s gone as far as it can. Try another.', 2.8);
 }
 // where a log's front end is, and its middle (for sounds and rings)
 function ojLead(i, o) {
-  const [k, , , n, d] = OJ.logs[i], cells = ojCells(i, o), [c, r] = d > 0 ? cells[n - 1] : cells[0];
-  return k === 'h' ? [OJ.x + (c + (d > 0 ? 1 : 0)) * OJ.cw, ojRowY(r) + 5] : [ojColX(c), ojRowY(r + (d > 0 ? 1 : 0))];
+  const J = OG(), [k, , , n, d] = J.logs[i], cells = ojCells(i, o), [c, r] = d > 0 ? cells[n - 1] : cells[0];
+  return k === 'h' ? [J.x + (c + (d > 0 ? 1 : 0)) * J.cw, ojRowY(r) + 5] : [ojColX(c), ojRowY(r + (d > 0 ? 1 : 0))];
 }
 function ojLogMid(i, o) {
   const cells = ojCells(i, o), [c0, r0] = cells[0], [c1, r1] = cells[cells.length - 1];
   return [(ojColX(c0) + ojColX(c1)) / 2, (ojRowY(r0) + ojRowY(r1 + 1)) / 2];
 }
 
-// ------------------------------------------------------------------ a pup shows the way
-function otterHelp() {
-  const st = OT(), who = ojHelper(), d = who && dogKey(who);
-  if (st.ending) return;
-  const i = ojNext(st.o);
-  if (i === null) return;
-  if (!d) { st.lit = i; ojSay('That log looks loose. Give it a push!', 2.4); return; }
-  const [mx, my] = ojLogMid(i, st.o);
-  let bx = Math.max(110, Math.min(160, mx));
-  if (Math.abs(bx - OJ.stand[0]) < 10) bx = bx < OJ.stand[0] ? OJ.stand[0] - 13 : OJ.stand[0] + 12;
-  ojSay(`${OJ_PUP[who]} trots along the bank, eyes on the logs…`, 2.4);
-  dogGo(d, [bx, 637], {speed: 60, pose: 'down_poise', face: [mx, my], then: () => {
-    if (!mgOn('otter') || st.ending) return;
-    const j = ojNext(st.o);                                        // the logs may have moved while she went
-    if (j === null) return;
-    st.lit = j;
-    dogPose(d, 'down_paw', ojLogMid(j, st.o));
-    rxSound('yip', {x: d.x, y: d.y, who: OJ_PUP[who]});
-    ojSay(`${OJ_PUP[who]} holds a paw out at that log. Push it!`, 2.6);
-  }});
-}
-function otterOffer() {
-  const d = dogKey(MG.helper);
-  if (!d) return;
-  dogPose(d, 'down_paw', [witch.x, witch.y]);
-  rxSound(d.key === 'grey' ? 'arf' : 'yip', {x: d.x, y: d.y, who: OJ_PUP[d.key]});
-  ojSay(d.key === 'grey' ? 'Yuuki’s wagging at the logs. She’d show you, if you ask.' : 'Pika’s watching the logs. She’d show you, if you ask.', 3);
-}
-
 // ------------------------------------------------------------------ he swims on whenever he can
-function otterTick(dt) {
-  const st = OT();
-  if (st.ending) return;
-  ojSwim(st, dt);
-}
 function ojSwim(st, dt) {
-  const want = ojColX(ojReach(st.o));
+  const reach = ojReach(st.o), want = ojColX(reach);
   if (st.x === null) st.x = want;
   if (Math.abs(want - st.x) > .2) st.x += Math.sign(want - st.x) * Math.min(Math.abs(want - st.x), 26 * dt);
-  else if (G.t - st.nudgeAt > 3.6 && ojReach(st.o) < OJ.cols - 1) {     // a nose at the log in his way
+  else if (G.t - st.nudgeAt > 3.6 && reach < OJ.cols - 1) {        // a nose at the log in his way
     st.nudgeAt = G.t;
-    const g = ojGrid(st.o), j = g[(ojReach(st.o) + 1) + ',' + OJ.lane];
+    const j = ojGrid(st.o)[(reach + 1) + ',' + OJ.lane];
     if (typeof j === 'number') setTimeoutGame(() => { if (W_.otter === st) st.bob[j] = G.t; }, .18);
   }
 }
 
 // ------------------------------------------------------------------ freed: the minnows, the dive, the shell
 // Home and the shell are kept first (rescued, Bram's thanks, the shell in her bag,
-// what he remembers), then it plays out, then the card.
+// what he remembers), then it plays out, then the card. Close up he swims through
+// to the fish and pops up for joy; then the pond's back, he dives, and comes up at
+// the bank by her feet with a shell.
 function otterFreed() {
   const st = OT();
   if (st.ending || rescued('otter')) return;
   const f = friend('bram');
-  st.ending = {t: G.t + .35, from: st.x, bram: heartsOf(f.pts)};
+  st.ending = {t: G.t + .35, from: st.x, bram: heartsOf(f.pts), cu: true};
   save.rescued.push('otter'); meet('otter');
   f.pts += 6;
   gain('seashell', 1);
@@ -283,20 +233,23 @@ function otterFreed() {
   if (save.rx) delete save.rx.otter;
   persist();
   st.lit = null;
-  if (MG) { MG.help = null; MG.how = 'Go on, little one…'; mgHint(); }
+  cuHow('He’s through!'); cuHint('He’s through!', 9);
   const at = (s, fn) => setTimeoutGame(() => { if (W_.otter === st && st.ending) fn(); }, s);
-  at(.5, () => ojLine('The way’s clear! Go on, little one…', 2.2, look && look.name));
-  at(1.75, () => { rxSound('splash', {x: ojColX(OJ.cols - 1), y: OJ_LANE_FOOT}); rings.push({x: ojColX(OJ.cols - 1), y: OJ_LANE_FOOT - 2, t: G.t}); });
-  at(2.1, () => rings.push({x: ojColX(OJ.cols - 1) + 3, y: OJ_LANE_FOOT, t: G.t}));
-  at(3.2, () => ojLine('He dived… where’s he gone?', 1.8, look && look.name));
-  at(4.25, () => { rxSound('plop', {x: OJ.sit[0], y: OJ.sit[1]}); rings.push({x: OJ.sit[0], y: OJ.sit[1] - 1, t: G.t}); witch.dir = 'side'; witch.flip = false; });
-  at(4.9, () => ojLine('Oh! He’s brought something up…', 2, look && look.name));
-  at(5.9, () => { rxSound('chime', {note: 84}); setTimeoutGame(() => rxSound('chime', {note: 91}), .25); });
-  at(6.3, () => { heartsAt(witch.x - 3, witch.y - 40, 3); ojLine('A shell! For me? Thank you, little one.', 2.6, look && look.name); });
-  at(7.6, () => heartsAt(OJ.sit[0], OJ.sit[1] - 22, 2));
-  at(8.6, () => { if (mgOn('otter')) mgEnd(); G.busy = true; });
-  at(9.2, () => { G.busy = false; st.ending.card = true; otterHome(); });
-  setTimeoutGame(() => { if (W_.otter === st) delete W_.otter; }, 16);
+  at(1.7, () => { if (!mgOn('otter')) return; rxSound('squeak'); heartsAt(ojColX(OJ.cols - 1) - 4, ojLaneFoot() - 20, 3); });
+  at(3, () => {
+    if (!mgOn('otter')) return;                                    // left already (abort has put the card up)
+    mgEnd(); G.busy = true;
+    st.ending = {t: G.t - 1.45, from: ojColX(OJ.cols - 1) - 4, bram: st.ending.bram};
+    const x = ojColX(OJ.cols - 1), y = ojLaneFoot();               // (the pond's own places again)
+    at(.3, () => { rxSound('splash', {x, y}); rings.push({x, y: y - 2, t: G.t}); });
+    at(.65, () => rings.push({x: x + 3, y, t: G.t}));
+    at(2.8, () => { rxSound('plop', {x: OJ.sit[0], y: OJ.sit[1]}); rings.push({x: OJ.sit[0], y: OJ.sit[1] - 1, t: G.t}); witch.dir = 'side'; witch.flip = false; });
+    at(4.45, () => { rxSound('chime', {note: 84}); setTimeoutGame(() => rxSound('chime', {note: 91}), .25); });
+    at(4.8, () => { heartsAt(witch.x - 3, witch.y - 40, 3); say('A shell! For me? Thank you, little one.', 2.4, look && look.name); });
+    at(6.1, () => heartsAt(OJ.sit[0], OJ.sit[1] - 22, 2));
+    at(7.4, () => { G.busy = false; otterHome(); });
+    setTimeoutGame(() => { if (W_.otter === st) delete W_.otter; }, 13);
+  });
 }
 function otterHome() {
   const st = W_.otter, f = friend('bram'), before = st && st.ending ? st.ending.bram : heartsOf(f.pts) - 1;
@@ -311,17 +264,17 @@ function ojLogDraw(items, st, i, alpha = 1, drift = 0) {
   const [k, c, r, n, d] = OJ.logs[i], sl = st.slide[i];
   let v = st.o[i];
   if (sl) { const kk = Math.min(1, (G.t - sl.t0) / .3); v = sl.from + (st.o[i] - sl.from) * ease(kk); if (kk >= 1) delete st.slide[i]; }
-  let x = OJ.x + (k === 'h' ? c + v * d : c) * OJ.cw + 1, y = ojRowY(k === 'v' ? r + v * d : r) + 1;
+  let x = OG().x + (k === 'h' ? c + v * d : c) * OJ.cw + 1, y = ojRowY(k === 'v' ? r + v * d : r) + 1;
   if (k === 'h') x += drift * d; else y += drift * d;
   const kn = st.knock;
   if (kn && kn.i === i) { const kk = (G.t - kn.t0) / .22; if (kk < 1) { const p = Math.sin(kk * Math.PI) * 1.5 * d; if (k === 'h') x += p; else y += p; } else st.knock = null; }
   const b = st.bob[i];
   if (b !== undefined) { const kk = (G.t - b) / .5; if (kk < 1) y += Math.round(Math.sin(kk * Math.PI * 2) * 1.2 * (1 - kk) + (kk < .5 ? .6 : 0)); else delete st.bob[i]; }
-  const name = OJ.art[i], h = Z.sprites[name][3];
+  const name = (CU.on ? 'cu_' : '') + OJ.art[i], h = Z.sprites[name][3];
   items.push([y + h - 1, () => sprite(name, Math.round(x), Math.round(y), alpha)]);
 }
 function ojBoomDraw(alpha = 1) {
-  const x0 = OJ.x - 2, x1 = OJ.x + OJ.cols * OJ.cw + 1, y0 = OJ.y - 1, y1 = ojRowY(OJ.rows) + 1;
+  const J = OG(), x0 = J.x - 2, x1 = J.x + J.cols * J.cw + 1, y0 = J.y - 1, y1 = ojRowY(OJ.rows) + 1;
   const gap0 = ojRowY(OJ.lane) - 1, gap1 = ojRowY(OJ.lane + 1);
   const bm = OT().boom, bob = (x, y) => {
     if (!bm) return 0;
@@ -342,7 +295,7 @@ function ojBoomDraw(alpha = 1) {
   ctx.globalAlpha = 1;
 }
 function ojMinnows(items, st, alpha = 1, scatter = 0) {
-  const x = ojColX(OJ.cols - 1), y = OJ_LANE_FOOT - 1, dart = G.t - st.dart < .35 ? 2 : 0;
+  const x = ojColX(OJ.cols - 1), y = ojLaneFoot() - 1, dart = G.t - st.dart < .35 ? 2 : 0;
   if (scatter > 0) {
     items.push([y, () => {
       ctx.globalAlpha = Math.max(0, 1 - scatter);
@@ -356,21 +309,21 @@ function ojMinnows(items, st, alpha = 1, scatter = 0) {
 function otterItems(items, t) {
   const st = OT();
   if (st.ending) { ojEndItems(items, st, t); return; }
-  if (!rescued('otter')) ojSwim(st, 0);
-  items.push([OJ.y - 20, () => ojBoomDraw()]);
+  items.push([OG().y - 20, () => ojBoomDraw()]);
   st.o.forEach((_, i) => ojLogDraw(items, st, i));
-  for (const [c, r, name] of OJ.rocks) items.push([ojRowY(r) + 10, () => sprite(name, OJ.x + c * OJ.cw + 1, ojRowY(r) + 1)]);
+  for (const [c, r, name] of OJ.rocks) items.push([ojRowY(r) + 10, () => sprite(name, ojColX(c) - OJ.cw / 2 + 1, ojRowY(r) + 1)]);
   ojMinnows(items, st);
-  const [ox] = ojOtterXY(st), nk = (G.t - st.nudgeAt) / .4, push = nk < 1 ? Math.sin(nk * Math.PI) * 2 : 0;
-  items.push([OJ_LANE_FOOT, () => feet(`otter_swim${Math.floor(t * 2.4) % 2}`, ox + push, OJ_LANE_FOOT + 2)]);
+  const ox = CU.on ? ojOtterXY(st)[0] : ojColX(ojReach(st.o));       // in the pond he just waits; close up he swims
+  const nk = (G.t - st.nudgeAt) / .4, push = nk < 1 ? Math.sin(nk * Math.PI) * 2 : 0;
+  items.push([ojLaneFoot(), () => feet(`otter_swim${Math.floor(t * 2.4) % 2}`, ox + push, ojLaneFoot() + 2)]);
 }
-// chevrons in the water ahead of each log: which way the current takes it. A soft glow on the one a pup points at.
+// chevrons in the water ahead of each log: which way the current takes it. A soft glow on the one to push, a few knocks in.
 function otterFx(t) {
   const st = OT();
   if (st.ending) { ojEndFx(st, t); return; }
   st.o.forEach((_, i) => {
     if (st.slide[i]) return;
-    const [k, , , , d] = OJ.logs[i], [lx, ly] = ojLead(i, st.o), ph = (t * .9 + i * .37) % 1, a = Math.sin(ph * Math.PI) * .55;
+    const [k, , , , d] = OJ.logs[i], [lx, ly] = ojLead(i, st.o), ph = (t * .9 + i * .37) % 1, a = CU.on ? .35 + Math.sin(ph * Math.PI) * .6 : Math.sin(ph * Math.PI) * .55;
     const step = Math.round(ph * 2) * d;
     ctx.globalAlpha = a;
     for (let j = -2; j <= 2; j++) {
@@ -382,26 +335,26 @@ function otterFx(t) {
   });
   if (st.lit !== null && st.lit !== undefined) {
     const [mx, my] = ojLogMid(st.lit, st.o);
-    glowAt(mx, my, 16, .26 + .1 * Math.sin(t * 4), '255,236,170');
+    cuGlow(mx, my, 18, .26 + .1 * Math.sin(t * 4), '255,236,170');
     drawSparkle(mx + 4, my - 6, t, true);
   }
 }
 
 // the ending: he swims to the minnows and dives; a trail of bubbles to the bank; up he comes with a shell
 function ojEndItems(items, st, t) {
-  const E = st.ending, e = G.t - E.t, mx = ojColX(OJ.cols - 1);
+  const E = st.ending, e = E.cu ? Math.min(1.5, (G.t - E.t) * .8) : G.t - E.t, mx = ojColX(OJ.cols - 1);
   const fade = e < 9.5 ? 1 : Math.max(0, 1 - (e - 9.5) / 2.5), drift = e < 9.5 ? 0 : (e - 9.5) * 1.6;
   if (fade > 0) {
-    items.push([OJ.y - 20, () => ojBoomDraw(fade)]);
+    items.push([OG().y - 20, () => ojBoomDraw(fade)]);
     st.o.forEach((_, i) => ojLogDraw(items, st, i, fade, drift));
-    for (const [c, r, name] of OJ.rocks) items.push([ojRowY(r) + 10, () => sprite(name, OJ.x + c * OJ.cw + 1, ojRowY(r) + 1)]);
+    for (const [c, r, name] of OJ.rocks) items.push([ojRowY(r) + 10, () => sprite(name, ojColX(c) - OJ.cw / 2 + 1, ojRowY(r) + 1)]);
   }
   if (e < 1.75) ojMinnows(items, st);
   else if (e < 2.6) ojMinnows(items, st, 1, (e - 1.75) / .85);
-  const foot = OJ_LANE_FOOT + 2, swim = name => (x, y) => items.push([y, () => feet(name, x, y)]);
+  const foot = ojLaneFoot() + 2, swim = name => (x, y) => items.push([y, () => feet(name, x, y)]);
   if (e < 0) swim(`otter_swim${Math.floor(t * 2.4) % 2}`)(E.from, foot);
   else if (e < 1.3) swim(`otter_swim${Math.floor(t * 4) % 2}`)(E.from + (mx - 4 - E.from) * ease(e / 1.3), foot);
-  else if (e < 1.55) swim('otter_joy')(mx - 4, foot - 2);                              // up out of the water, a look at them…
+  else if (e < 1.55) swim('otter_joy')(mx - (E.cu ? 6 : 4), foot - 2 - (E.cu ? Math.abs(Math.sin(G.t * 7)) * 3 : 0));                              // up out of the water, a look at them…
   else if (e < 1.8) swim('otter_dive0')(mx - 2, foot);                                // …and down he goes
   else if (e < 2.05) swim('otter_dive1')(mx, foot);
   else if (e < 4.25) {                                                                 // bubbles, under the water, to the bank
@@ -418,6 +371,7 @@ function ojEndItems(items, st, t) {
   }
 }
 function ojEndFx(st, t) {
+  if (st.ending.cu) return;
   const e = G.t - st.ending.t;
   if (e > 5.3 && e < 6.4) drawSparkle(OJ.sit[0] + 1, OJ.sit[1] - 12, (e - 5.3) * 1.1, true);
 }
@@ -425,9 +379,8 @@ function ojEndFx(st, t) {
 // ------------------------------------------------------------------ in town: the jam's always there till he's free
 function otterTownItems(items) {
   const st = W_.otter;
-  if (st && st.ending) { if (mgOn('otter')) return; ojEndItems(items, st, G.t); return; }
+  if (st && st.ending) { if (!st.ending.cu) ojEndItems(items, st, G.t); return; }
   if (!otterAbout()) return;
-  if (mgOn('otter')) { MG.items(items, G.t); return; }
   const s = OT();
   s.o = ojSaved();
   otterItems(items, G.t);
