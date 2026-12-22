@@ -13,6 +13,9 @@ And the pieces the puzzles put on them:
               of sawn wood with the twine knotted round it
   cu_pad1..3  a dark patch of earth under a singing mushroom, with one, two or
               three cream dots: which note it is, even in the dark
+  cu_wood     the grass by the hollow log, a trodden spot at every step (the fox)
+  cu_cover, cu_twigs, cu_snug   a bush to hide in, dry twigs, and the corner of
+              pink blanket it drags home to its basket
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -20,6 +23,7 @@ And the pieces the puzzles put on them:
     python3 tools/art/world/closeups.py [--preview out.png]
 """
 import json
+import math
 import os
 import sys
 
@@ -298,6 +302,92 @@ def tray():
     return im
 
 
+# ------------------------------------------------------------------ Whisperwood, for the fox's trail
+# Six patches across and seven down (game/zone/trail.js, which has the same map):
+# S the log's mouth, B a bush to hide in, t dry twigs, r something in the way, G the blanket
+TRAIL = ["LLLSrB", "tB...B", "B.tt.t", "t..B.B", ".B.tt.", "rrt.B.", "GGB..."]
+TW, TH, TX, TY = 15, 15, 3, 13                                     # a patch's size, and where the first one starts
+
+
+def wood():
+    """Close in on the grass by the hollow log, a trodden spot at every step of the way."""
+    z = zone("whisperwood"); w, h = 96, TY + TH * 7 + 2
+    g = z["_ground"]
+    im = Image.new("RGBA", (w, h)); im.paste(g.crop((300, 476, 396, 536)), (0, 0)); im.paste(g.crop((300, 476, 396, 536)).transpose(Image.FLIP_LEFT_RIGHT), (0, 60))
+    px = im.load()
+    lit, edge = (172, 214, 118), (160, 206, 110)
+    for r, row in enumerate(TRAIL):
+        for c, ch in enumerate(row):
+            if ch in "LrG":
+                continue
+            cx, cy = TX + c * TW + 7, TY + r * TH + 10
+            for y in range(-3, 4):
+                for x in range(-6, 7):
+                    d = (x / 6.4) ** 2 + (y / 3.4) ** 2
+                    if d < 1 and 0 <= cx + x < w and 0 <= cy + y < h:
+                        px[cx + x, cy + y] = (lit if d < .55 else edge if (x + y) % 2 else px[cx + x, cy + y][:3]) + (255,)
+    put(im, z, "flowers_b1", 8, 96) if "flowers_b1" in z["sprites"] else None
+    st = plain_stump(z)
+    paste(im, st, TX + 7 - 4, TY + 5 * TH - 3)                       # in the way: a stump, and a couple of stones
+    rk = part(z, "rock")
+    paste(im, rk, TX + 4 * TW + 1, TY + 4); paste(im, rk, TX + 4 * TW + 6, TY + 8)
+    return im
+
+
+def blob(w, h, balls, ink, pal):
+    """A bush: round clumps of leaves, back to front, each lit from the top left and
+    shaded where it tucks under the next; the dark line only round the outside."""
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); px = im.load(); on = set()
+    for cx, cy, r in balls:
+        for y in range(1, h - 1):
+            for x in range(1, w - 1):
+                dx, dy = x - cx, (y - cy) * 1.1
+                d = math.hypot(dx, dy)
+                if d > r:
+                    continue
+                k = (dx * .6 + dy) / r
+                c = pal[3] if d > r - .9 and k > .1 else pal[0] if k < -.55 else pal[1] if k < .42 else pal[2]
+                px[x, y] = c + (255,); on.add((x, y))
+    for x, y in on:
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + a, y + b) not in on:
+                px[x + a, y + b] = ink + (255,)
+    return im
+
+
+def cover(kind=0):
+    """A little bush, big enough for a fox kit to vanish behind: plain, or in flower."""
+    im = blob(21, 16, [(6, 6.5, 4.6), (14.5, 6, 4.6), (10, 5, 4.4), (4.6, 10.5, 3.9), (16, 10.4, 3.9), (10.4, 10, 5)],
+              (36, 74, 66), [(150, 206, 108), (112, 178, 96), (84, 150, 88), (62, 122, 82)])
+    px = im.load()
+    for x, y in ((5, 4), (13, 3), (9, 7), (3, 9), (15, 9), (11, 11)):     # leaves catching the light
+        px[x, y] = (186, 228, 130, 255); px[x + 1, y + 1] = (170, 218, 120, 255)
+    if kind:
+        for x, y in ((7, 5), (14, 6), (5, 11), (12, 9), (17, 11)):
+            for a, b in ((0, 0), (1, 0), (0, 1), (1, 1)):
+                px[x + a, y + b] = ((255, 214, 232) if a + b == 0 else (244, 150, 190)) + (255,)
+    return im
+
+
+TWIGS = check([
+    "..........kkk.",
+    "kkk.....kkhbk.",
+    "kbhkk.kkhbkk..",
+    ".kkbhkhbkk....",
+    "...kkbbhkkk...",
+    "..kkhbkkbhkkk.",
+    ".khbkk..kkbhbk",
+    ".kkk......kkk.",
+], "twigs")
+TWIG_PAL = {"k": (88, 58, 44), "b": (176, 126, 82), "h": (222, 180, 126), "d": (130, 88, 58)}
+
+
+def snug():
+    """At home, its basket: a corner of the pink blanket, dragged in over the rim."""
+    rows = check([".kkkkkkkk..", "kPwPwPwPwk.", "kwPwPwPwPk.", "kPwPwPwPwk.", ".kPwPwPwk..", "..kwPwPk...", "...kPwk....", "....kk....."], "snug")
+    return render(rows, {"k": (170, 74, 112), "P": (240, 146, 180), "w": (255, 218, 230)})
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -393,6 +483,7 @@ def sprites():
         "cu_pond": pond(),
         "cu_log_h2": B.log_h(2, 1, 10), "cu_log_h2b": B.log_h(2, 5, 10), "cu_log_v2": B.log_v(2, 2, 12), "cu_log_v2b": B.log_v(2, 7, 12), "cu_log_v3": B.log_v(3, 3, 12),
         "cu_pine": pine(), "cu_tray": tray(), **{"cu_bit_" + n: bit(n) for n in BITS},
+        "cu_wood": wood(), "cu_cover": cover(), "cu_cover_b": cover(1), "cu_twigs": render(TWIGS, TWIG_PAL), "cu_snug": snug(),
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
     }
 

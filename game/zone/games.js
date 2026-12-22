@@ -2,9 +2,7 @@
 // Little rescue games: each friend is won round its own way, by playing, not by
 // waiting. None can be lost: a miss just means another go, and if it's taking a
 // while the game quietly makes it easier.
-//   the fox kit   peekaboo: it peeks out of the hollow log, its eyes in the dark
-//                 mouth or its ears over the top; tap the log while it's out to
-//                 toss it a crumb. Three crumbs and it trots out to her.
+//   the fox kit   a trail of crumbs, from bush to bush: its own file (trail.js)
 //   the bunny     follow the thread: its own file, with its art (rescues.js)
 //   the hedgehog  hum along with its breathing: a soft glow swells and settles
 //                 round it; tap as it settles, and it uncurls a little each time
@@ -140,94 +138,6 @@ const hand = () => [witch.x + (witch.dir === 'side' ? (witch.flip ? 6 : -6) : 3)
 function heartsAt(x, y, n = 3) { for (let i = 0; i < n; i++) hearts.push({x: x - 4 + i * 4, y, t: G.t + i * .2}); }
 // a crumb in flight: a little gold-brown fleck with a highlight
 function drawCrumb(x, y) { dot(x, y, '#c9853f'); dot(x + 1, y, '#e8b060'); dot(x, y + 1, '#9a5a2a'); dot(x + 1, y + 1, '#c9853f'); }
-
-// ------------------------------------------------------------------ the fox kit: peekaboo at the log
-// Where it peeks: its eyes in the log's dark mouth, or its ears and eyes over the top (stood behind the log)
-function foxSpots() {
-  const [lx, ly] = Z.log;
-  return [{kind: 'eyes', x: lx + 6, y: ly + 9}, {kind: 'top', x: lx + 14, y: ly + 1}, {kind: 'top', x: lx + 27, y: ly + 1}];
-}
-function foxGame() {
-  const spots = foxSpots();
-  G.lure = true;
-  mgStart({k: 'fox', need: 3, how: 'Tap the log when it peeks out, to share a crumb.', cu: {live: [297, 536, 96, 88], place: 'The Hollow Log'},
-    peek: null, next: G.t + 1.4, last: -1, missed: 0, crumb: null, out: false,
-    tick() {
-      const p = this.peek;
-      if (this.out) return;
-      if (p && G.t > p.t0 + p.dur) {                               // it ducks back in
-        if (!p.fed) {
-          this.missed++;
-          if (this.missed === 1) mgSay('So quick! It’ll peek out again.', 2.4);
-          if (this.missed === 2) mgSay('Next time it peeks, it’ll stay till you tap.', 2.8);
-        }
-        this.peek = null; G.eyes = false;
-        this.next = G.t + .8 + rand() * .7;
-      }
-      if (!this.peek && !this.crumb && G.t > this.next && this.n < this.need) {
-        let i;
-        do i = Math.floor(rand() * spots.length); while (i === this.last && spots.length > 1);
-        this.last = i;
-        // after two misses it peeks out and waits for her, however long she takes
-        const dur = this.missed >= 2 ? Infinity : this.n === 0 && !this.missed ? 2.6 : 2;
-        this.peek = {i, t0: G.t, dur, fed: false};
-        if (spots[i].kind === 'eyes') G.eyes = true;
-      }
-      const c = this.crumb;
-      if (c && G.t - c.t0 > .38 && !c.landed) {                    // the crumb lands: a nibble, and a heart
-        c.landed = true;
-        heartsAt(c.to[0], c.to[1] - 10, 1);
-      }
-      if (c && G.t - c.t0 > .9) this.crumb = null;
-      if (this.n >= this.need && !this.peek && !this.crumb && !this.out) this.comeOut();
-    },
-    tap(x, y) {
-      if (this.out || this.crumb) return;
-      const p = this.peek, s = p && spots[p.i];
-      // while it's out, a tap anywhere on the log counts, and it counts the moment she taps
-      const hit = s && !p.fed && G.t - p.t0 > .05 &&
-        (onLog(x, y) || (s.kind === 'eyes' ? Math.hypot(x - s.x, y - s.y) < 16 : Math.abs(x - s.x) < 16 && y > s.y - 20 && y < s.y + 10));
-      if (!hit) { mgSay(p ? 'Tap the log while it’s peeking!' : 'Shh… watch the log. It’ll peek out.'); return; }
-      p.fed = true;
-      this.n++; mgHint();
-      const stay = this.n >= this.need ? .38 + .5 : .38 + .8;    // it waits for the crumb, has a nibble, then ducks
-      p.dur = G.t - p.t0 + stay;
-      this.crumb = {t0: G.t, from: hand(), to: [s.x, s.kind === 'eyes' ? s.y + 2 : s.y - 3]};
-    },
-    comeOut() {
-      this.out = true; G.eyes = false;
-      say('There you are. Come on, little one, let’s get you somewhere warm.', 3);
-      setTimeoutGame(() => { if (!mgOn('fox')) return; G.eyes = true; }, 1.2);
-      setTimeoutGame(() => { if (!mgOn('fox')) return; G.eyes = false; G.foxOut = G.t; }, 2.4);
-      setTimeoutGame(() => { if (!mgOn('fox')) return; heartsAt(Z.logMouth[0] + 2, Z.logMouth[1] - 18); }, 3.4);
-      setTimeoutGame(() => { if (!mgOn('fox')) return; mgEnd(); G.busy = true; rescue('fox'); }, 4.4);
-    },
-    items(items) {
-      const p = this.peek;
-      if (!p || spots[p.i].kind !== 'top') return;
-      const s = spots[p.i], k = G.t - p.t0, left = p.t0 + p.dur - G.t;
-      const up = Math.min(1, k / .25, Math.max(0, left / .25));        // rising, then ducking
-      const name = p.fed ? 'fox_joy' : 'fox_open', [, , w, h] = Z.sprites[name];
-      const rise = Math.round(up * 13), top = s.y - rise;                // ears first, then the eyes over the top
-      items.push([Z.log[1] + Z.log[3] - 1.5, () => {
-        const r = Z.sprites[name];
-        ctx.save(); ctx.beginPath(); ctx.rect(s.x - w, top - 1, w * 2, s.y + 2 - top); ctx.clip();
-        ctx.drawImage(sheetOf(r), r[0], r[1], w, h, Math.round(s.x - w / 2), top, w, h);
-        ctx.restore();
-      }]);
-    },
-    fx(t) {
-      const c = this.crumb;
-      if (c && !c.landed) { const [x, y] = arc(c.from, c.to, (G.t - c.t0) / .38, 12); drawCrumb(x, y); }
-      if (this.peek && !this.peek.fed && G.t - this.peek.t0 < .22) {            // a rustle, just before it shows
-        const s = spots[this.peek.i];
-        for (let i = 0; i < 3; i++) dot(s.x - 4 + i * 4 + Math.sin(t * 30 + i), s.y - (s.kind === 'top' ? 1 : 9) - (G.t - this.peek.t0) * 12, '#fff6d8');
-      }
-    },
-    abort() { G.lure = false; G.eyes = false; G.foxOut = 0; },
-  });
-  say('Shh… here it comes. Have a crumb, little one.', 3);
-}
 
 // ------------------------------------------------------------------ the hedgehog: hum with its breathing
 const HOG_BREATH = 2.6;

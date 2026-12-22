@@ -1182,7 +1182,7 @@ function peek() {
   setTimeoutGame(() => { G.eyes = false; G.logBangUntil = G.t + 1.1; }, .5);
   setTimeoutGame(() => { show('#toast', false); show('#reveal', true); }, 1.7);
 }
-// "Help it out": the peekaboo starts right there, nothing to fetch and nothing to wait for
+// "Help it out": its puzzle starts right there, nothing to fetch and nothing to wait for
 function finish() {
   show('#reveal', false);
   G.done = true;
@@ -1191,7 +1191,7 @@ function finish() {
   pup.mode = 'follow'; pup.pose = null;
   G.busy = false;
   witch.dir = 'side'; witch.flip = true;
-  foxGame();                                                       // peekaboo (games.js)
+  foxGame();                                                       // its trail of crumbs (trail.js)
 }
 // Back in Whisperwood with the three clues found and the fox not yet home (after a
 // reload, say): the log sparkles again and Yuuki trots back to it, so it's one tap away.

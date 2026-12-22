@@ -252,7 +252,6 @@ function farmItems(items, t) {
     const [lx, ly] = Z.logMouth;
     if (has('blanket')) items.push([ly + 10, () => sprite('blanket', lx - 30, ly + 2)]);
     if (G.foxOut) items.push([ly + 11, () => sprite(G.t - G.foxOut > 1.2 ? 'fox_joy' : 'fox_open', lx - 6, ly - 14)]);
-    if (mgOn('fox')) MG.items(items, t);                           // peeking over the log (games.js)
   }
 }
 const DROP = ['..k..', '.kWk.', 'kWwBk', 'kwBBk', '.kkk.'];
@@ -406,11 +405,11 @@ function pupFarmHint() {
   pup.arrive = () => { G.bangUntil = G.t + 1.6; setTimeoutGame(() => { pup.mode = 'follow'; }, 1.8); };
 }
 
-// ------------------------------------------------------------------ the fox kit: back at the log, the peekaboo starts again
+// ------------------------------------------------------------------ the fox kit: back at the log, its puzzle again
 function lureAtLog() {
   if (MG || save.rescued.includes('fox')) return;
   pup.mode = 'follow'; pup.pose = null;
-  foxGame();                                                       // peekaboo (games.js)
+  foxGame();                                                       // its trail of crumbs (trail.js)
 }
 // later: it's saved (home, gifts, beds) right now, but the card waits for the
 // rescue's own ending to play out (rescueCard)

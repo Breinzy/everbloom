@@ -133,7 +133,7 @@ function rescueIdea() {
     if (!G.done && clue) return {key: 'fox:clue:' + clue.id, icon: 'paw', text: `Look for clues in Whisperwood`, zone: 'whisperwood', at: clue.spark,
       plain: `${G.found.length} of 3 found. Tap anything that sparkles or looks out of place. Stuck? Tap the paw and Pika will sniff one out.`};
     return {key: 'fox:log', icon: 'fox', text: 'Help the fox kit in the hollow log', zone: 'whisperwood', at: W.logStand,
-      plain: 'It’s hiding in the hollow log in Whisperwood. Tap the log, then tap it again each time the fox kit peeks out.'};
+      plain: 'It’s hiding in the hollow log in Whisperwood. Tap the log, then lay a trail of crumbs to the blanket. It dares two steps in the open before it needs a bush.'};
   }
   const k = SPINE.filter(k => !ANIMALS[k].soon).find(k => !rescued(k)), zone = k && rescueZone(k);
   if (!k || !zone || !nxReach(zone)) return null;
