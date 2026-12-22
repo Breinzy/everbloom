@@ -50,7 +50,7 @@ function pupGame() {
   delete W_.dragon;
   const st = FBS(), n = save && save.rx && save.rx.dragon && save.rx.dragon.n;
   st.n = n === 1 || n === 2 ? n : 0;
-  mgStart({k: 'dragon', how: FB_HOW, pips: false, cu: FB_CU, tap: fbTap, drag: fbDrag, tick: fbTick, items: fbItems, fx: fbFx,
+  mgStart({k: 'dragon', how: FB_HOW, cu: FB_CU, tap: fbTap, drag: fbDrag, tick: fbTick, items: fbItems, fx: fbFx,
     abort() { const s = W_.dragon; delete W_.dragon; if (s && s.ending) pupAdopted(); },
   });
 }

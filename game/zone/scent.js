@@ -36,7 +36,7 @@ function scentGame() {
   delete W_.clementine;
   const st = SCS(), s = save.rx && save.rx.clementine;
   st.at = (s && scGood(s.at)) || ['06'];
-  mgStart({k: 'clementine', how: SC_HOW, pips: false, cu: SC_CU, tap: scTap, items: scItems, fx: scFx,
+  mgStart({k: 'clementine', how: SC_HOW, cu: SC_CU, tap: scTap, items: scItems, fx: scFx,
     abort() { const q = W_.clementine; delete W_.clementine; if (q && q.ending) dogOut('clementine', 'joy'); },
   });
 }

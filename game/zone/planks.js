@@ -30,7 +30,7 @@ function planksGame() {
   delete W_.domino;
   const st = PKS(), s = save.rx && save.rx.domino && save.rx.domino.laid, good = [];
   if (Array.isArray(s) && s.length <= PK_AT.length && s.every(i => Number.isInteger(i) && i >= 0 && i < PK_SET.length && pkFits(good, i) && good.push(i)) && !pkDone(good)) st.laid = good;
-  mgStart({k: 'domino', how: PK_HOW, pips: false, cu: PK_CU, tap: pkTap, items: pkItems, fx: pkFx,
+  mgStart({k: 'domino', how: PK_HOW, cu: PK_CU, tap: pkTap, items: pkItems, fx: pkFx,
     abort() { const q = W_.domino; delete W_.domino; if (q && q.ending) dogOut('domino', 'joy'); },
   });
 }

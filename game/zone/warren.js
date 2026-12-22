@@ -20,7 +20,7 @@ function warrenGame() {
   delete W_.biscuit;
   const st = WRS(), s = save.rx && save.rx.biscuit && save.rx.biscuit.b, ok = typeof s === 'string' && /^[wbg]{0,4}(\/[wbg]{0,4}){3}$/.test(s) && ['w', 'b', 'g'].every(c => s.split(c).length === 5) && !wrDone(s.split('/'));
   st.b = (ok ? s : WR_FROM).split('/');
-  mgStart({k: 'biscuit', how: WR_HOW, pips: false, cu: WR_CU, tap: wrTap, items: wrItems, fx: wrFx,
+  mgStart({k: 'biscuit', how: WR_HOW, cu: WR_CU, tap: wrTap, items: wrItems, fx: wrFx,
     abort() { const q = W_.biscuit; delete W_.biscuit; if (q && q.ending) dogOut('biscuit', 'joy'); },
   });
 }

@@ -14,7 +14,7 @@
 
 const DOGS = {
   biscuit: {owner: 'rosie', name: 'Biscuit', breed: 'corgi', zone: 'meadow', by: 'warren', off: [34, 6], pup: 'grey', show: 'burrow', see: 'A very round bottom, wiggling. That’s Biscuit!',
-    ask: 'Biscuit’s still not home. My corgi, round as a bun. She chases the rabbits in Clover Meadow, and I think one’s finally led her down a hole. Could Yuuki dig her out? I’d be ever so grateful.',
+    ask: 'Biscuit’s still not home. My corgi, round as a bun. She chases the rabbits in Clover Meadow, and I think one’s finally led her down a hole. Would you and the pups have a look? I’d be ever so grateful.',
     lost: 'Rosie’s corgi. Stuck down a rabbit hole by the warren in Clover Meadow. Tap her when you see her, or let Yuuki listen out for her.',
     wrong: 'Pika sniffs the wind, then looks at you. Yuuki’s the one with the ears.',
     found: 'Biscuit, dusty and delighted! She licks Yuuki’s whole face, then bolts for Bramblebrook.',
@@ -22,11 +22,11 @@ const DOGS = {
     after: 'Biscuit’s back in the bread window, snoring. Business has never been better.',
     pat: ['Biscuit wiggles her whole back end at you.', 'Biscuit sniffs your pockets for crumbs. Rosie’s been spoiling her.', 'Biscuit flops over for a belly rub. Her belly is mostly bun.']},
   juniper: {owner: 'bram', name: 'Juniper', breed: 'husky', zone: 'ridge', by: 'snowman', off: [-34, 14], pup: 'grey', show: 'drift', see: 'The snow’s steaming, just there. Somebody’s under it!',
-    ask: 'My husky, Juniper. Went up Mistpine after the snow hares a few days back. Hasn’t come down. She’s strong, but she’s old. Your little grey one. She’s a digger, isn’t she?',
+    ask: 'My husky, Juniper. Went up Mistpine after the snow hares a few days back. Hasn’t come down. She’s strong, but she’s old. Your little grey one’s got good ears. Might hear her under all that snow.',
     lost: 'Bram’s old husky. Snowed in up on Mistpine Ridge, near the snowman. Tap her when you see her, or let Yuuki listen out for her.',
     wrong: 'Pika sits down in the snow, very concerned. Yuuki’s the one with the ears.',
     found: 'Juniper, frosty-whiskered and wagging! One last shake, all over everyone, then she bounds off down the mountain.',
-    thanks: 'Juniper. Daft old girl. …Thank you. Truly. Here, take these. And give your digger a scratch behind the ears from me.',
+    thanks: 'Juniper. Daft old girl. …Thank you. Truly. Here, take these. And give your little grey one a scratch behind the ears from me.',
     after: 'Juniper sits on the jetty with me now. Scares the fish. Don’t care.',
     pat: ['Juniper leans her whole weight on your legs. It’s like being hugged by a rug.', 'Juniper sings you a little husky song. Bram pretends not to hear.', 'Juniper sniffs your hand, then goes back to watching the fish.']},
   clementine: {owner: 'june', name: 'Clementine', breed: 'beagle', zone: 'whisperwood', by: 'pick1', off: [-8, -30], pup: 'blonde', lead: 'lead_clementine', show: 'ferns', see: 'That’s a tail. In the ferns. And it’s wagging!',
@@ -39,7 +39,7 @@ const DOGS = {
     pat: ['Clementine sniffs your shoes very thoroughly. She’s investigating.', 'Clementine howls one small, polite howl at you.', 'Clementine rests her chin on your boot and sighs, happily.']},
   domino: {owner: 'felix', name: 'Domino', breed: 'dalmatian', zone: 'cove', by: 'hut', off: [-26, 16], pup: 'blonde', lead: 'lead_domino', show: 'boat', see: 'A spotty tail, under the old boat. Domino?',
     ask: 'Domino slipped her lead at Gull Cove! My dalmatian: spots everywhere, can’t resist a gull. Here’s her lead. That fancy nose of Pika’s could find her, I’d bet the shop on it.',
-    lost: 'Felix’s dalmatian. Ran off chasing gulls at Gull Cove. Look for a spotty tail near the beach hut, or let Pika sniff her lead.',
+    lost: 'Felix’s dalmatian. Ran off chasing gulls at Gull Cove. Look for a spotty tail under the old boat, or let Pika sniff her lead.',
     wrong: 'Yuuki sniffs Domino’s lead, then sits on it. Pika’s the nose of the family.',
     found: 'Domino! Covered in sand, and very pleased with herself. She barks at the gull and hops into the Dumpling to wait for the ride home.',
     thanks: 'Domino! You’ve been in the sea again, haven’t you! Thank you, truly. I’ll tell everyone what you did. Twice. Here, on the house.',
@@ -48,7 +48,7 @@ const DOGS = {
 };
 const DOG_KEYS = Object.keys(DOGS);
 ITEMS.lead_clementine = {name: 'Clementine’s lead', plural: 'Clementine’s lead', kind: 'keep', icon: 'lead_clementine', note: 'June’s beagle is lost in Whisperwood. Tap the paw there and Pika will sniff it, or look for her tail in the ferns.'};
-ITEMS.lead_domino = {name: 'Domino’s lead', plural: 'Domino’s lead', kind: 'keep', icon: 'lead_domino', note: 'Felix’s dalmatian is lost at Gull Cove. Tap the paw there and Pika will sniff it, or look for a spotty tail near the beach hut.'};
+ITEMS.lead_domino = {name: 'Domino’s lead', plural: 'Domino’s lead', kind: 'keep', icon: 'lead_domino', note: 'Felix’s dalmatian is lost at Gull Cove. Tap the paw there and Pika will sniff it, or look for a spotty tail under the old boat.'};
 DOG_KEYS.forEach(k => ['open', 'teary', 'joy', 'closed'].forEach(m => giftImg(`dog_${k}_${m}`)));
 ['burrow0', 'burrow1', 'drift0', 'drift1', 'ferns0', 'ferns1', 'boat0', 'boat1', 'lead_clementine', 'lead_domino'].forEach(giftImg);
 
@@ -351,7 +351,7 @@ readyIdeas = function () {
       const at = G.zone === D.zone && (D.pup === 'grey' || DG.lead) ? dogAt(k) : null;
       dogs.push({key: 'dog:' + k, icon: `dog_${k}_teary`, text: `Find ${D.name}`, zone: D.zone, at,
         plain: D.pup === 'grey' ? `${who}’s ${D.breed} is stuck${k === 'juniper' ? ' in a snowdrift' : ' down a rabbit hole'}. Tap her when you see her, or tap the paw there and Yuuki will show you the way.`
-          : `${who}’s ${D.breed} is lost out there. Tap the paw there: Pika will sniff her lead and follow the trail. Keep up with her!`});
+          : `${who}’s ${D.breed} is lost out there. Tap her when you see her, or tap the paw there: Pika will sniff her lead and lead the way. Keep up with her!`});
     }
     if (st === 'found') dogs.push({key: 'doghome:' + k, icon: `dog_${k}_joy`, text: `${D.name} is home! See ${who}`, zone: 'town', at: folkSpot(D.owner),
       plain: `${D.name} ran straight home. Chat with ${who} in Bramblebrook.`});

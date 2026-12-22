@@ -112,7 +112,7 @@ function otterGame() {
   if (!brookArt(Z) || !cuReady()) { setTimeoutGame(() => { if (!MG && otterAbout()) otterGame(); }, .3); return; }
   if (typeof YU !== 'undefined' && YU.phase) endPlay(30);
   Object.assign(OT(), {o: ojSaved(), slide: {}, knock: null, bob: {}, boom: null, lit: null, x: null, ending: null, knocks: 0, knockedAt: {}, nudgeAt: G.t});
-  mgStart({k: 'otter', how: OJ_HOW, pips: false, cu: OJ_CU,
+  mgStart({k: 'otter', how: OJ_HOW, cu: OJ_CU,
     tap: otterTap, tick(dt) { const st = OT(); if (!st.ending) ojSwim(st, dt); }, items: otterItems, fx: otterFx,
     abort() {
       const s = W_.otter;

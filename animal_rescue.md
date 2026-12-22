@@ -161,7 +161,7 @@ Report which encounters you completed, what changed, which tests you actually ra
 
 Kept up to date as each encounter lands, so an interrupted session can pick up from the first unchecked item.
 
-- [x] Shared: camera close-up (zoomTo), drags beside taps (mgPointer), the dog help button and second-mistake offer (mgMiss), saved steps (save.rx), card after the ending (rescue(k, later)), pups given parts (dogGo)
+- [x] Shared: camera close-up (zoomTo), drags beside taps (mgPointer), saved steps (save.rx), card after the ending (rescue(k, later)), pups given parts (dogGo)
 - [x] 1. Bunny · Follow the thread (rescues.js, art in tools/art/world/rescues.py; played through at 390×844 in emulated Chromium: normal path, two misses, help, tracing, reloads midway and in the ending, double taps, old and fresh saves, ranch ribbon). Made harder: four ropes, top one first (same tests again, plus a snag and a save from the three-rope layout)
 - [x] 2. Owl · Your own call (owl.js; singing mushrooms in tools/art/world/rescues.py, head tilt in owl.py; played through at 390×844 in emulated Chromium, day and night: normal path, two misses, help, replaying the call, reloads mid-echo, mid-wrap, mid-song and in the ending, double taps, old (hoot-back) and fresh saves, her song at the nest box on a later night and from the care card; sound checked for errors and level only, not by ear). Made a memory game: four growing rounds and the wrap between (played through with two slips, help, Hear it again; reloads after a round, mid-wrap, after it, mid-teach and in the ending; double taps; hoot-back, echoed and half-echoed older saves; about 67 s for a quick player)
 - [x] 3. Red panda · Give it a quiet way down (panda.js; two lower boughs on the old pine in tools/art/world/ridge.py, the panda's gaze and ear flick, moss, long grass and the held blanket in tools/art/world/rescues.py). Played through at 390×844 in emulated Chromium: the normal path, two misses and the offer, Ask Yuuki, each slip (the open, under the tree, the moss, Pika in the long grass, Pika on bare ground), a finger drag, tapping a settled pup, reloads midway and mid-hop, a triple tap on the blanket, a reload in the ending, old and fresh saves, nothing spent, the back-to-back nap by the ranch perch
@@ -175,13 +175,15 @@ Kept up to date as each encounter lands, so an interrupted session can pick up f
 - [x] 10. White stag: draw the bunny, the fox and then the stag in the stars, each with one line; he crosses the moon pool and she puts the wreath on him (stars.js). Every friend she's helped is in the glade after
 
   1 to 10 were each played through with real taps at 390×844 in emulated Chromium: the normal path, wrong moves and their hints, the late gleam, a reload midway and in the ending, the x midway and in the ending, double and triple taps, nothing spent, rewards once. All but the red panda were also opened at 375×667. Not tried on a physical iPhone, and no sound judged by ear
-- [ ] 11 to 15 open on the close-up screen already, with their first games (played through there); their new puzzles are still to come
-- [ ] 11. Bat pup · Floor 7
-- [ ] 12. Mole · Floor 17
-- [ ] 13. Axolotl · Floor 27
-- [ ] 14. Tortoise · Floor 37
-- [ ] 15. Snow leopard · Floor 47
-- [ ] 16. Biscuit
-- [ ] 17. Juniper
-- [ ] 18. Clementine
-- [ ] 19. Domino
+- [x] 11. Bat pup · Floor 7: put the glowcaps out in rings, so it's dark where it wants to sleep (glowcaps.js)
+- [x] 12. Mole · Floor 17: watch its ridge cross the floor, then tap the hill it went under; worms to throw her off (moletrail.js)
+- [x] 13. Axolotl · Floor 27: turn the channels so both springs run down to its pool (springs.js)
+- [x] 14. Tortoise · Floor 37: roll sixteen fallen stones away, each only the way its arrow points, so it's all in the order (stones.js)
+- [x] 15. Snow leopard · Floor 47: her turn to hide: tap the heap of snow it can't see from where it sits, or from either end of its prowl, four rooms, then let it find her (hideseek.js)
+- [x] 16. Biscuit: sort the rabbits back into their own burrows, and they thump her out (warren.js)
+- [x] 17. Juniper: hot and cold under the snow while it snows; three hares, then her, and a very big shake (drift.js)
+- [x] 18. Clementine: follow the scent, flower, mushroom, berries, leaf, through a clearing full of false trails (scent.js)
+- [x] 19. Domino: lay the planks end to end with their spots matching, out to the old boat (planks.js)
+
+  11 to 19 were played through the same way as 1 to 10, at 390×844 and opened at 375×667, all in emulated Chromium. Odd or broken saves start their puzzle fresh. The lost dogs can be spotted and tapped (a bottom, a drift, a tail in the ferns, a tail under a boat), or the right pup leads her there; owners and reunions are as they were
+- [x] The "Ask Pika" / "Ask Yuuki" button and the on-the-map puzzle bar are gone from the code (games.js): the screen is the animal and the objective, nothing else

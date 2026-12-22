@@ -243,7 +243,7 @@ function owlGame() {
   rx = rxOf('owl');
   const round = Math.min(OWL_ROUNDS.length, rx.round || 0), wrapped = !!rx.wrapped;
   const teach = wrapped && round >= OWL_ROUNDS.length;
-  mgStart({k: 'owl', pips: false, cu: OWL_CU, how: '',
+  mgStart({k: 'owl', cu: OWL_CU, how: '',
     phase: teach ? 'teach' : 'rest', call: rx.call.slice(), round, input: [], song: teach ? (rx.song || []).slice(0, 2) : [],
     band: wrapped, calls: [], hootT: -9, tiltT: -9, joyT: -9, glow: null, last: null, lastAt: -9, slips: 0, wrong: null,
     tap: owlMgTap, tick: owlTick, items: owlMgItems, fx: owlMgFx,

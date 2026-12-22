@@ -92,7 +92,7 @@ function fawnGame() {
   const st = FNS(), n = save && save.rx && save.rx.fawn && save.rx.fawn.n;
   st.n = Number.isInteger(n) && n > 0 && n < 6 ? n : 0;
   st.deal = fnDeal(st.n);
-  mgStart({k: 'fawn', how: FN_ROUNDS[st.n].how, pips: false, cu: FN_CU, tap: fnTap, tick: fnTick, under: fnUnder, items: fnItems, fx: fnFx,
+  mgStart({k: 'fawn', how: FN_ROUNDS[st.n].how, cu: FN_CU, tap: fnTap, tick: fnTick, under: fnUnder, items: fnItems, fx: fnFx,
     abort() { const s = W_.fawn && W_.fawn.game; delete W_.fawn; if (s && s.ending) rescueCard(); },
   });
 }

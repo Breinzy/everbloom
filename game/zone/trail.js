@@ -49,7 +49,7 @@ function foxGame() {
   const st = FTS();
   st.at = ftSaved(); st.bush = st.at.slice();
   G.eyes = false;
-  mgStart({k: 'fox', how: FT_HOW, pips: false, cu: FT_CU, tap: ftTap, tick: ftTick, items: ftItems, fx: ftFx,
+  mgStart({k: 'fox', how: FT_HOW, cu: FT_CU, tap: ftTap, tick: ftTick, items: ftItems, fx: ftFx,
     abort() { const s = W_.fox; delete W_.fox; G.lure = false; if (s && s.ending) rescueCard(); else G.eyes = true; },
   });
 }

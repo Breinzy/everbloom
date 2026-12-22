@@ -24,7 +24,7 @@ function driftGame() {
   const st = DRS(), s = save.rx && save.rx.juniper;
   st.n = s && Number.isInteger(s.n) && s.n > 0 && s.n <= DR_HARES ? s.n : 0;
   drHide(st);
-  mgStart({k: 'juniper', how: drBig(st) ? 'Juniper’s under there. Brush the snow away: grass means she’s right beside.' : DR_HOW, pips: false, cu: DR_CU, tap: drTap, items: drItems, fx: drFx,
+  mgStart({k: 'juniper', how: drBig(st) ? 'Juniper’s under there. Brush the snow away: grass means she’s right beside.' : DR_HOW, cu: DR_CU, tap: drTap, items: drItems, fx: drFx,
     abort() { const q = W_.juniper; delete W_.juniper; if (q && q.ending) dogOut('juniper', 'joy'); },
   });
 }

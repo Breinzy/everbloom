@@ -53,7 +53,7 @@ function stagGame() {
   st.at = SY_STEPS[Math.min(2, st.n)].slice();
   SY_PICS.slice(0, st.n).forEach(p => { if (SY_PALS[p.who]) st.came[p.who] = -9; });
   if (st.n === 3) { st.at = SY_BOW.slice(); st.bow = G.t; }
-  mgStart({k: 'stag', how: st.n === 3 ? SY_GIVE : syPic(st).how, pips: false, cu: SY_CU, tap: syTap, drag: syDrag, tick: syTick, items: syItems, fx: syFx,
+  mgStart({k: 'stag', how: st.n === 3 ? SY_GIVE : syPic(st).how, cu: SY_CU, tap: syTap, drag: syDrag, tick: syTick, items: syItems, fx: syFx,
     abort() { const s = W_.stag; delete W_.stag; G.camFocus = null; if (s && s.ending) { STAG_.after = {pos: STAG_END.slice()}; rescueCard(); } },
   });
 }

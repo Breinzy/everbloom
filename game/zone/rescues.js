@@ -240,7 +240,7 @@ function threadGame() {
   if (!rxArt() || !ties() || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'meadow' && !rescued('bunny')) threadGame(); }, .3); return; }
   const st = BN();
   Object.assign(st, {sel: null, tug: null, snag: null, show: null, litShow: 0, ending: null});
-  mgStart({k: 'bunny', how: BN_HOW, pips: false, cu: BN_CU,
+  mgStart({k: 'bunny', how: BN_HOW, cu: BN_CU,
     tap: threadTap, drag: threadDrag, drop: threadDrop, items: threadScene, fx: threadFx,
     tick(dt) { st.litShow += ((st.sel ? st.lit[st.sel.T.id] || 0 : 0) - st.litShow) * Math.min(1, dt * 7); },
     abort() { const s = W_.bunny; if (s) { s.sel = null; s.snag = null; if (s.ending) { s.ending = null; rescueCard(); } } },

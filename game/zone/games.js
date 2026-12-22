@@ -8,74 +8,32 @@
 //   the goat kid  stones piled into steps down: its own file (steps.js)
 //   the red panda clear the branches, three of a kind: its own file, with its art (panda.js)
 //   the fawn      hide-and-seek in the reeds at the lake (fawn.js, with its art)
-// While a game is on, every tap in the world goes to it (she stays put), and
-// the hint bar says what to do, with a pip for each step. Leaving the place
-// puts it away; she can come back and start again whenever she likes.
-//
-// What the newer puzzles (animal_rescue.md) add, all optional per game:
-//   zoom, focus   the camera leans in on the scene (zoomTo, game.js) and back out after
-//   pips: false   no counter: the scene itself shows how far she's got
+// Each one opens on a screen of its own (closeup.js): the animal and its puzzle, one
+// line saying what to do, and an x to come back later. Nothing else, and nobody to
+// ask: when she's stuck a while, the scene itself lets the right thing gleam.
+//   cu            the scene: {w, h, bg, place, tint}, or {live: [x, y, w, h], place} for
+//                 the place itself. Taps come in the scene's own coordinates
+//   how           the one line
+//   tap, tick, under, items, fx, abort   what the game does with taps, time and drawing
 //   drag, drop    a finger that moves: drag(x, y) as it goes, drop(x, y) where it lifts.
 //                 It's a tap first, where it went down, so a tap always works too
-//   cu            the puzzle on a screen of its own, close up (closeup.js): {w, h, bg,
-//                 place, tint}, or {live: [x, y, w, h], place} for the place itself.
-//                 Its taps come in the scene's coordinates, the card
-//                 shows how and nothing else, and it closes when the game ends
-//   help, helper  a dog who can help (helper: her key), on a button in the hint bar
-//                 any time; after a second mistake (mgMiss) the button nudges and the
-//                 game's offer() has her say so. help() shows the way but leaves the
-//                 last step to her, and helping changes nothing about the reward
 // Loaded after wild.js; shares the page's globals.
 
 let MG = null;          // the game under way: {k, zone, need, n, how, tap(x, y), tick(dt), items(items, t), fx(t), abort()}
 const mgOn = k => MG && MG.k === k;
 function mgStart(game) {
-  MG = Object.assign({t: G.t, n: 0, zone: Z.id, sayAt: 0, misses: 0, helped: 0, offered: false}, game);
+  MG = Object.assign({t: G.t, n: 0, zone: Z.id, misses: 0, sayAt: 0}, game);
   G.busy = true;
-  if (MG.cu) cuOpen(MG.cu);
-  else {
-    if (MG.zoom) zoomTo(MG.zoom);
-    if (MG.focus) G.camFocus = MG.focus;
-  }
+  cuOpen(MG.cu);
   mgHint();
 }
-const PUP_NAME = key => (P.pets[key] && P.pets[key].name) || (key === 'grey' ? 'Yuuki' : 'Pika');
-function mgHint() {
-  if (!MG) return;
-  if (MG.cu) { cuHow(MG.how); return; }                              // close up: the objective, alone
-  const pips = MG.pips === false ? '' : `<span class="pips">${Array.from({length: MG.need}, (_, i) => `<i class="${i < MG.n ? 'on' : ''}"></i>`).join('')}</span>`;
-  const help = MG.help ? `<button id="mg-help" class="${MG.offered ? 'nudge' : ''}"><img src="icons/paw.png" alt="" width="18" height="18">Ask ${PUP_NAME(MG.helper || 'blonde')}</button>` : '';
-  // a game can offer to show its puzzle again ({label, fn}): beside the dog, if there's one
-  const again = MG.again ? `<button id="mg-again">${MG.again.label}</button>` : '';
-  // shown even with tips off (asks.js): it's how the game is played, not a tip
-  $('#hintbar').innerHTML = `${MG.how}${pips}${again ? `<div class="mg-btns">${again}${help}</div>` : help}`;
-  const b = $('#mg-help');
-  if (b) b.addEventListener('click', mgHelp);
-  const a = $('#mg-again');
-  if (a) a.addEventListener('click', () => { if (MG && MG.again) MG.again.fn(); });
-  G.hintUntil = Infinity;
-  show('#hintbar', true);
-}
-function mgHelp() {
-  if (!MG || !MG.help) return;
-  MG.helped++; MG.offered = false;
-  mgHint();
-  MG.help();
-}
-// a mistake: the first, the scene shows her why (the game does that); the second, a dog offers
-function mgMiss() {
-  if (!MG) return 0;
-  MG.misses++;
-  if (MG.misses === 2 && MG.help && !MG.helped) { MG.offered = true; mgHint(); if (MG.offer) MG.offer(); }
-  return MG.misses;
-}
+function mgHint() { if (MG) cuHow(MG.how); }
+// a mistake: the scene shows her why (the game does that), and this keeps count
+function mgMiss() { return MG ? ++MG.misses : 0; }
 function mgEnd() {
   if (!MG) return;
-  const g = MG;
   MG = null; MGP = null; G.busy = false; hideHint();
-  if (g.cu) cuClose();
-  if (g.zoom) zoomTo(1);
-  if (g.focus) G.camFocus = null;
+  cuClose();
   if (typeof dogsFree === 'function') dogsFree();
 }
 // A finger on the world while a game takes drags (game.js asks before the joystick
@@ -112,7 +70,7 @@ function mgAbort() { const g = MG; if (!g) return; mgEnd(); if (g.abort) g.abort
 function mgSay(text, secs = 2.2) {
   if (G.t < MG.sayAt) return;
   MG.sayAt = G.t + secs + .6;
-  if (MG.cu) cuHint(text, secs + .4); else say(text, secs);           // (close up, in the objective's place for a moment)
+  cuHint(text, secs + .4);                                           // in the objective's place for a moment
 }
 function mgTick(dt) {
   if (!MG) return;

@@ -56,7 +56,7 @@ function axoGame() {
   st.rot = [...(typeof s === 'string' && /^[0-3]{25}$/.test(s) ? s : SP_FROM)].map(Number);
   spFlow(st, true);
   if (st.done[0] && st.done[1]) { st.rot = [...SP_FROM].map(Number); st.since = [{}, {}]; st.done = [0, 0]; spFlow(st, true); }
-  mgStart({k: 'axolotl', how: SP_HOW, pips: false, cu: SP_CU, tap: spTap, tick: spTick, items: spItems, fx: spFx,
+  mgStart({k: 'axolotl', how: SP_HOW, cu: SP_CU, tap: spTap, tick: spTick, items: spItems, fx: spFx,
     abort() { const q = W_.axolotl; delete W_.axolotl; if (q && q.ending) mfCard('axolotl'); },
   });
 }

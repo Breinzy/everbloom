@@ -27,7 +27,7 @@ function hogGame() {
   const st = NSS(), kept = save && save.rx && save.rx.hedgehog && save.rx.hedgehog.in;
   st.in = new Set(Array.isArray(kept) ? kept.filter(i => NS_GAPS[i]) : []);
   st.rot = NS_PILE.map(p => p.r); st.turned = NS_PILE.map(() => -9);
-  mgStart({k: 'hedgehog', how: NS_HOW, pips: false, cu: NS_CU, tap: nsTap, drag: nsDrag, drop: nsDrop, items: nsItems, fx: nsFx,
+  mgStart({k: 'hedgehog', how: NS_HOW, cu: NS_CU, tap: nsTap, drag: nsDrag, drop: nsDrop, items: nsItems, fx: nsFx,
     abort() { const s = W_.hedgehog; delete W_.hedgehog; if (s && s.ending) rescueCard(); },
   });
   if (st.in.size >= NS_GAPS.length) nsWarm();

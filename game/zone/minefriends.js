@@ -15,7 +15,7 @@
 //
 // The mole (floor 17, the Old Workings): it tunnels round and round under a ring of
 // molehills, popping up for a frightened peek. She follows the ridge in the earth with
-// her eyes and has a worm waiting where it stops (moletrail.js); found four times, it
+// her eyes and taps the hill it stops under (moletrail.js); found four times, it
 // comes out to her boots. It lives in the grotto's molehills (or the moving boxes in the
 // cabin); its gift is whatever it pushes up (a geode, mostly), and its help, softer
 // soil for the radishes and carrots.
@@ -62,31 +62,31 @@ const MF = {
     home: 'Sleeps upside down in the grotto’s hollow, and flits about at night.',
     wait: 'Hangs among the drying herbs in the kitchen, waiting for a grotto of its own.',
     cabin: {x: 142, base: 229}, likes: 'Fruit is its favourite.',
-    todo: () => 'Too scared to come down off its root on floor 7. Lay the blanket, turn your lantern down, and keep still.'},
+    todo: () => 'Too shy of the light to come down off its root on floor 7. Tap the glowcaps to sleep, one ring at a time.'},
   mole: {floor: 17, name: 'Mole', icon: 'a_mole', where: 'the mine, floor 17',
     fav: ['truffle', 'carrot', 'radish'], pet: 'It sniffs your hand all over with its pink nose, then leans its whole weight on your thumb.',
     home: 'Lives in the grotto’s molehills, and pops up to say hello.',
     wait: 'Has made a nest in the moving boxes, waiting for a grotto of its own.',
     cabin: {x: 150, base: 356}, likes: 'Carrots and radishes are its favourites, and a truffle is a feast.',
-    todo: () => 'Tunnelling round and round under floor 17. Watch the ridge in the earth, and set a worm by the molehill it’s heading for.'},
+    todo: () => 'Tunnelling round and round under floor 17. Watch the ridge in the earth, and tap the molehill it stops under.'},
   axolotl: {floor: 27, name: 'Axolotl', icon: 'a_axolotl', where: 'the mine, floor 27',
     fav: ['anyfish'], pet: 'It noses your fingertip, frills fluttering, and smiles its enormous smile.',
     home: 'Bobs about in the lily pond with just its smile showing.',
     wait: 'Is staying in the kitchen aquarium, walking the sand, waiting for a lily pond of its own.',
     cabin: {x: 171, base: 307}, likes: 'Any little fish is its favourite.',
-    todo: () => 'Lost in a crystal pool on floor 27. Drop a bloodworm in the water just in front of its nose, where it’s looking.'},
+    todo: () => 'Its pool on floor 27 has nearly dried up. Turn the channels in the rock till both springs run down to it.'},
   tortoise: {floor: 37, name: 'Tortoise hatchling', icon: 'a_tortoise', where: 'the mine, floor 37',
     fav: ['strawberry', 'pumpkin', 'sunflower'], pet: 'It stretches its neck right out for a scratch under the chin, and shuts its eyes.',
     home: 'Basks on the warm sand in the sunny grove, and potters about after the sun.',
     wait: 'Basks on the warm hearthstones by the fire, waiting for a sunny grove of its own.',
     cabin: {x: 178, base: 101}, likes: 'Strawberries are its favourite, and it would do anything for a bite of pumpkin or a sunflower.',
-    todo: () => 'Shut in a warm nook on floor 37. Ease the rocks aside one at a time, but only while its head is out, so it can see you’re helping.'},
+    todo: () => 'Shut in by fallen stones on floor 37. Roll them away one at a time: each one only goes the way its arrow points.'},
   snowleopard: {floor: 47, name: 'Snow leopard cub', icon: 'a_snowleopard', where: 'the mine, floor 47',
     fav: ['skewer', 'stew', 'anyfish'], pet: 'It wraps its enormous tail round your wrist, and chews your sleeve, very gently.',
     home: 'Sits by the frost pool, pouncing at snowflakes, and curls up in its tail at night.',
     wait: 'Curls up on the rug upstairs in the cabin, waiting for a frost pool of its own.',
     cabin: {x: 92, base: 152}, likes: 'A skewer is its favourite, and it would never say no to a bowl of stew, or a fish.',
-    todo: () => 'Playing hide-and-seek among the ice pillars on floor 47. Watch for its tail flicking out, and tap that pillar.'},
+    todo: () => 'Playing hide-and-seek on floor 47, and it wants to be the one who seeks. Hide behind the heap of snow it can’t see from where it’s sitting.'},
 };
 for (const [k, F] of Object.entries(MF)) {
   ANIMALS[k] = {name: F.name, where: F.where, icon: F.icon};
@@ -96,8 +96,6 @@ VOICE.batpup = VOICE.mole = VOICE.axolotl = 'squeak';
 VOICE.tortoise = 'huff';
 VOICE.snowleopard = 'mrrp';
 const mfS = () => save.mf || (save.mf = {paid: {}});
-// what a bat pup likes on its blanket: anything sweet, cheapest first
-const BAT_SWEET = ['berries', 'apple', 'pear', 'strawberry', 'plum', 'peach', 'dewberry', 'honeymelon'];
 
 // ------------------------------------------------------------------ where each lives
 // its own place in the habitat it loves (the first patch of that kind she made), or null
@@ -204,7 +202,7 @@ function batMeet() {
 // A patch of soft earth in the old workings, five molehills round it in a ring, and
 // a ridge in the ground going round and round between them: a mole pup, tunnelling
 // in circles, too frightened to come up for more than a peek. She follows its ridge
-// with her eyes and has a worm waiting at the hill it stops under (moletrail.js);
+// with her eyes and taps the hill it stops under (moletrail.js);
 // four found and it trusts her, and comes right up to her boots.
 const MOLE = {c: [128, 164], rx: 46, ry: 28, stand: [128, 230]};
 MOLE.hills = Array.from({length: 5}, (_, i) => {
@@ -333,7 +331,7 @@ function moleMeet() {
 const AXP = {tx: 4, ty: 7, w: 8, h: 5};                       // the pool, in tiles
 const AXO = {c: [AXP.tx * MN_T + AXP.w * 8, AXP.ty * MN_T + AXP.h * 8 + .5], rx: 44, ry: 22, stand: [128, 206], bank: [128, 183]};
 const AXH = {x: 0, y: 0};                                    // where it is in the kitchen aquarium, for a tap
-// in the water: is (x, y) in the pool, with room for a worm to sink?
+// in the water: is (x, y) in the pool, away from the edge?
 const axoWet = (x, y) => ((x - AXO.c[0]) / 58) ** 2 + ((y - AXO.c[1]) / 33) ** 2 < 1;
 // the axolotl under the water: a shadow on the bottom, the sprite a little faded,
 // and a slow sheen of light across it
@@ -657,7 +655,6 @@ function mfKept(k) {
   persist();
   return true;
 }
-function mfRescue(k) { if (mfKept(k)) mfCard(k); }
 function mfCard(k) {
   if (sfxOn()) jingle('rescue');
   const A = ANIMALS[k], kind = MINE_HAB[k], H = HAB[kind], home = !!mfSlot(k);

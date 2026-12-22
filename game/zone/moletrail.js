@@ -51,7 +51,7 @@ function moleGame() {
   delete W_.mole;
   const st = MTS(), s = save.rx && save.rx.mole;
   st.n = s && Number.isInteger(s.n) && s.n > 0 && s.n < 4 ? s.n : 0;
-  mgStart({k: 'mole', how: MT_WATCH, pips: false, cu: MT_CU, tap: mtTap, tick: mtTick, under: mtUnder, items: mtItems, fx: mtFx,
+  mgStart({k: 'mole', how: MT_WATCH, cu: MT_CU, tap: mtTap, tick: mtTick, under: mtUnder, items: mtItems, fx: mtFx,
     abort() { const q = W_.mole; delete W_.mole; if (q && q.ending) mfCard('mole'); },
   });
   mtPeek(st);

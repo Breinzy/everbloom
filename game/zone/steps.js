@@ -57,7 +57,7 @@ function goatGame() {
   delete W_.goat;
   const st = GSS();
   st.piles = gsSaved(); st.best = gsFar(st.piles);
-  mgStart({k: 'goat', how: GS_HOW, pips: false, cu: GS_CU, tap: gsTap, tick: gsTick, items: gsItems, fx: gsFx,
+  mgStart({k: 'goat', how: GS_HOW, cu: GS_CU, tap: gsTap, tick: gsTick, items: gsItems, fx: gsFx,
     abort() { const s = W_.goat; delete W_.goat; if (s && s.ending) rescueCard(); },
   });
   if (st.best === 4) gsDown();

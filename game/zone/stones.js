@@ -38,7 +38,7 @@ function tortGame() {
   delete W_.tortoise;
   const st = TSS(), s = save.rx && save.rx.tortoise && save.rx.tortoise.gone;
   if (typeof s === 'string' && s.length === TS_STONES.length && /^[01]*0[01]*$/.test(s)) st.gone = [...s].map(Number);
-  mgStart({k: 'tortoise', how: TS_HOW, pips: false, cu: TS_CU, tap: tsTap, items: tsItems, fx: tsFx,
+  mgStart({k: 'tortoise', how: TS_HOW, cu: TS_CU, tap: tsTap, items: tsItems, fx: tsFx,
     abort() { const q = W_.tortoise; delete W_.tortoise; if (q && q.ending) mfCard('tortoise'); },
   });
 }

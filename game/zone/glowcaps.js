@@ -43,7 +43,7 @@ function batGame() {
   delete W_.batpup;
   const st = GCS();
   gcSaved(st); st.wake = G.t - 9;
-  mgStart({k: 'batpup', how: GC_RINGS[st.n].how, pips: false, cu: GC_CU, tap: gcTap, tick: gcTick, under: gcUnder, items: gcItems, fx: gcFx,
+  mgStart({k: 'batpup', how: GC_RINGS[st.n].how, cu: GC_CU, tap: gcTap, tick: gcTick, under: gcUnder, items: gcItems, fx: gcFx,
     abort() { const s = W_.batpup; delete W_.batpup; if (s && s.ending) mfCard('batpup'); },
   });
 }

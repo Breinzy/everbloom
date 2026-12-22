@@ -118,16 +118,6 @@ img { image-rendering: pixelated; }
 #bar { position: absolute; left: 14px; right: 14px; bottom: 18px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 /* its own row, just over the buttons: squeezed in between them, a phone only had room for a word a line */
 #hintbar { position: absolute; left: 0; right: 0; bottom: calc(100% + 10px); max-width: 330px; margin: 0 auto; padding: 8px 12px; background: rgba(59, 29, 58, .82); border-radius: 12px; color: var(--paper); font-size: 13px; line-height: 17px; font-weight: 700; text-align: center; }
-#hintbar .pips { display: flex; justify-content: center; gap: 5px; margin-top: 5px; }
-#hintbar .pips i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 246, 232, .28); }
-#hintbar .pips i.on { background: #f7a8c4; box-shadow: 0 0 0 2px rgba(247, 168, 196, .35); }
-/* a dog who can help with a rescue puzzle (games.js): a fingertip-sized button, nudging after a second mistake */
-#hintbar #mg-help, #hintbar #mg-again { display: flex; align-items: center; gap: 6px; width: max-content; min-height: 44px; margin: 8px auto 0; padding: 0 16px; border: 0; border-radius: 22px;
-  background: rgba(255, 246, 232, .16); color: var(--paper); font: inherit; font-size: 13px; cursor: pointer; }
-/* and a second, for a game that can show its puzzle again (the owl sings its song again) */
-#hintbar .mg-btns { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
-#hintbar .mg-btns button { margin: 0 !important; }
-#hintbar #mg-help.nudge { background: rgba(247, 168, 196, .45); animation: pulse 1.3s ease-in-out infinite; }
 /* the owl's song on its care card: a group of dots for each note (owl.js) */
 .tune { display: inline-flex; gap: 2px; margin-left: 6px; vertical-align: middle; }
 .tune i { width: 6px; height: 6px; border-radius: 50%; box-shadow: 1px 1px 0 rgba(40, 30, 50, .45); }

@@ -42,7 +42,7 @@ function leoGame() {
   delete W_.snowleopard;
   const st = HSS(), s = save.rx && save.rx.snowleopard;
   st.n = s && Number.isInteger(s.n) && s.n > 0 && s.n < 5 ? s.n : 0;
-  mgStart({k: 'snowleopard', how: HS_HOW[st.n], pips: false, cu: HS_CU, tap: hsTap, tick: hsTick, under: hsUnder, items: hsItems, fx: hsFx,
+  mgStart({k: 'snowleopard', how: HS_HOW[st.n], cu: HS_CU, tap: hsTap, tick: hsTick, under: hsUnder, items: hsItems, fx: hsFx,
     abort() { const q = W_.snowleopard; delete W_.snowleopard; if (q && q.ending) mfCard('snowleopard'); },
   });
   hsEnter(st);

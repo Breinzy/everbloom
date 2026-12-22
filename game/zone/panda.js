@@ -110,7 +110,7 @@ function pandaGame() {
   const st = PD();
   Object.assign(st, {bits: s.bits, gone: new Set(s.gone), tray: [], fly: {}, pops: [], nudge: {}, full: 0, fulls: 0, lit: [], hop: null, look: null, joyT: -9, flickAt: -9, ending: null});
   st.level = pdLevel(st.gone);
-  mgStart({k: 'redpanda', how: PD_HOW, pips: false, cu: PD_CU, tap: pandaTap, items: pandaItems, fx: pandaFx,
+  mgStart({k: 'redpanda', how: PD_HOW, cu: PD_CU, tap: pandaTap, items: pandaItems, fx: pandaFx,
     abort() { const s = W_.redpanda; delete W_.redpanda; if (s && s.ending) rescueCard(); },   // (it's down already: the card, then)
   });
   if (st.level >= 3) pandaDown();                                  // (a reload just as the last three went)
