@@ -739,8 +739,8 @@ TORT_SCUTES_L = ["......kkkkk",
                  "..kccccdaaa",
                  "..kccccdddd",
                  ".kddddddbbb",
-                 ".keeeeedbbb",
-                 "keeeeeedbbb",
+                 ".kjjjjjdbbb",
+                 "kjjjjjjdbbb",
                  "kdddddddddd",
                  "kRRdRRRdRRR",
                  "krrdrrrdrrr",
@@ -770,8 +770,8 @@ def tort_colour(rows, lit):
 
 
 def tort_shell_rows():
-    rows = [r + r[:-1][::-1].replace('a', 'A').replace('b', 'B').replace('c', 'C').replace('e', 'E') for r in TORT_SCUTES_L]
-    return tort_colour(rows, set('abce'))
+    rows = [r + r[:-1][::-1].replace('a', 'A').replace('b', 'B').replace('c', 'C').replace('j', 'J') for r in TORT_SCUTES_L]
+    return tort_colour(rows, set('abcj'))
 
 
 def tort_head(g, cx, top, rx=5.6, ry=4.7):

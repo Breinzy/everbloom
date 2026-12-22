@@ -29,9 +29,8 @@
 //
 // The tortoise hatchling (floor 37, the Ember Deep): it crept into a warm nook after
 // the heat, and a fall of rocks shut it in. It pops its head in at the least thing.
-// She kneels at the rocks and eases them aside one at a time, but only while its head
-// is out and it can see she's helping; a rattle while it's tucked in only means a
-// longer wait. Five, and it plods out to her boot. It basks on the sand in the sunny
+// Each stone only rolls the way its arrow points, so she finds the order they'll go in
+// (stones.js), and it plods out to her boot. It basks on the sand in the sunny
 // grove (or on the hearthstones by the fire); its gift is something warm it found
 // pottering about, and its help, it nibbles the weeds round the sunniest crops.
 //
@@ -461,19 +460,11 @@ function axoMeet() {
 // A warm room in the Ember Deep round a great outcrop of rock, with a nook in its far
 // side. A hatchling crept in after the warmth, and a fall of rocks shut it in: three
 // across the mouth of the nook and two in front, with a gap between those. She kneels
-// a little way back, in line with the gap, where it can see her and she hides none of
-// the rocks (and, leaning in, she can reach them all). Rolled
-// aside, each comes to rest a little way along (an ordinary rock again), and the way
-// out is clear.
-const TORT = {nook: [120, 145], stand: [120, 206], side: [158, 214], boot: [148, 230]};
+// a little way back, in line with the gap, and rolls the stones away (stones.js).
+const TORT = {nook: [120, 145], stand: [120, 206]};
 const TORT_ROCKS = [150, 151, 152, 166, 168];                 // the tiles: across the mouth, then in front
-// where each rolls to: away from the middle. The middle one can only go once one of
-// its neighbours has, through the space it left
-const TORT_ROLL = {150: 148, 166: 164, 152: 154, 168: 170};
 // what she says goes under her here, not over her head: over her head is the nook
 const tortSay = (text, secs) => bubble(text, witch.x, witch.y + 74, secs);
-function tortMgSay(text, secs = 2.2) { if (MG.cu) { mgSay(text, secs); return; } if (G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; tortSay(text, secs); }
-const tortRock = (m, i) => TORT_ROCKS.includes(i) && m.rocks.has(i) && !m.rocks.get(i).moved ? m.rocks.get(i) : null;
 // set a rock down on a tile, or lift it off one: the floor under it solid or open again
 function tortSolid(m, i, on) {
   const zs = zones.mine, per = MN_T / MN_C, GWm = m.TW * per, tx = i % m.TW, ty = Math.floor(i / m.TW);
@@ -482,14 +473,6 @@ function tortSolid(m, i, on) {
     if ((x === 0 && m.tiles[i - 1] === MN_WALL) || (x === per - 1 && m.tiles[i + 1] === MN_WALL) || (y === per - 1 && m.tiles[i + m.TW] === MN_WALL)) continue;
     zs.solid[(ty * per + y) * GWm + tx * per + x] = on ? 1 : 0;
   }
-}
-// draw a rock somewhere other than its tile: as it rolls
-function tortRockAt(items, m, r, x, y, sort) {
-  const img = mnRockArt(m.depth, m.round, r);
-  items.push([sort, () => {
-    footShadow(x, y + 6, Math.min(7, img.width / 2 - 1), 1.6, 0, .22);
-    ctx.drawImage(img, q(x - Math.floor(img.width / 2)), q(y + 8 - img.height - 1));
-  }]);
 }
 // the hatchling, face on, at x, base; with a shiver when it's frightened
 function tortSit(items, look, x, base, shake) {
@@ -543,8 +526,8 @@ MN_DEN.tortoise = {
     return true;
   },
   items(m, items, t) {
-    if (!mfArt(Z) || rescued('tortoise')) return;
-    if (mgOn('tortoise')) { MG.items(items, t); return; }
+    if (!mfArt(Z)) return;
+    if (rescued('tortoise')) { tsWorldItems(items, t); return; }
     const look = tortIdle(t);
     tortSit(items, look, TORT.nook[0], TORT.nook[1], look === 'tort_teary');
   },
@@ -557,130 +540,9 @@ function tortMeet() {
     witch.dir = 'up';
     if (first) tracked('tortoise', 'A tortoise hatchling on floor 37 of the mine, shut in a warm nook behind a fall of rocks.');
     mnFX('tuck', {x: TORT.nook[0], y: TORT.nook[1]});
-    tortSay(first ? 'A tortoise hatchling! It pops its head in the moment it sees her. The rocks would roll, if she went gently… but it has to see that she’s helping.'
-              : 'She kneels at the gap in the rocks again, very quietly.', first ? 4.6 : 2.4);
-    setTimeoutGame(() => tortGame(), first ? 3.8 : 1.4);
-  });
-}
-function tortGame() {
-  const OUT = 2.5, WARN = .8, PEEK = .9, ROLL = .75, JOY = 1.1;
-  [[pup, -24], [tag, 24]].forEach(([d, dx]) => {            // the pups sit back, out of the way of the rocks
-    if (!d || d.hidden) return;
-    const at = nearestFree(witch.x + dx, witch.y + 18);
-    if (at) { d.x = at[0]; d.y = at[1]; d.path = []; d.v = 0; d.dir = 'up'; }
-  });
-  mgStart({k: 'tortoise', need: 5, how: 'When its head is all the way out, tap a rock to ease it aside.', cu: {live: [TORT.nook[0] - 48, TORT.nook[1] - 34, 96, 84], place: 'The Ember Deep'},
-    a: {mode: 'in', t0: G.t, dur: 1.8, shake: -9},
-    roll: null, done: 0, bad: 0, nag: 0,
-    set(mode, dur) { const a = this.a; a.mode = mode; a.t0 = G.t; a.dur = dur; },
-    // back in its shell: for a while, less as it gets braver, longer if she's rattled it
-    hide(extra = 0) {
-      this.set('in', Math.max(1.2, 2.6 - this.n * .3) + Math.random() * .8 + extra);
-      mnFX('tuck', {x: TORT.nook[0], y: TORT.nook[1], k: .7});
-    },
-    tap(x, y) {
-      if (this.done || this.roll) return;
-      const m = mm(), a = this.a;
-      let r = null, bd = 13;
-      for (const i of TORT_ROCKS) { const q = tortRock(m, i); if (!q) continue; const d = Math.hypot(x - (q.tx * MN_T + 8), y - (q.ty * MN_T + 9)); if (d < bd) { bd = d; r = q; } }
-      if (!r) { if (Math.abs(x - TORT.nook[0]) < 40 && y < TORT.stand[1] - 2) tortMgSay('Tap one of the rocks, when its head is out.', 2); return; }
-      if (a.mode !== 'out') {                                // it can't see she's helping: the rattle frightens it
-        a.shake = G.t; this.bad++;
-        mnFX('wobble', {x: TORT.nook[0], y: TORT.nook[1], k: .6});
-        const was = a.mode;
-        this.hide(1.5);
-        tortMgSay(was === 'peek' ? 'Nearly… wait till its whole head is out, so it can see what you’re doing.'
-            : was === 'warn' ? 'Too late: it was just going back in. Wait for it to look out again.'
-            : 'Shh… it’s tucked in tight. Wait till its head is out, so it can see you’re helping.', 3);
-        return;
-      }
-      const dest = r.i !== 151 ? TORT_ROLL[r.i] : !m.rocks.has(150) ? 149 : !m.rocks.has(152) ? 153 : -1;
-      if (dest < 0) { tortMgSay('That one’s wedged in by the rocks either side. Ease one of those away first.', 2.8); return; }
-      // it rolls: off its tile, along the floor, and down on its new one
-      m.rocks.delete(r.i); tortSolid(m, r.i, false);
-      const tx = dest % m.TW, ty = Math.floor(dest / m.TW);
-      this.roll = {r, from: [r.tx * MN_T + 8, r.ty * MN_T + 8], to: [tx * MN_T + 8, ty * MN_T + 8], dest, t: G.t};
-      witch.patAt = G.t;
-      faceToward(witch, r.tx * MN_T + 8 - witch.x, r.ty * MN_T + 8 - witch.y);
-      if (witch.dir === 'down') witch.dir = 'up';
-      this.set('watch', ROLL);
-      mnFX('roll', {x: r.tx * MN_T + 8, y: r.ty * MN_T + 8, k: .8});
-    },
-    tick(dt) {
-      if (this.done) { this.finaleTick(dt); return; }
-      const a = this.a, m = mm(), age = G.t - a.t0;
-      if (!this.nag && this.n === 0 && !this.bad && G.t - this.t > 12) { this.nag = 1; tortMgSay('Watch it: it peeks, and then its head comes all the way out. That’s when.', 3.2); }
-      if (this.roll && G.t - this.roll.t > ROLL) {             // down it comes, an ordinary rock again
-        const R = this.roll, r = R.r, d = R.dest;
-        r.i = d; r.tx = d % m.TW; r.ty = Math.floor(d / m.TW); r.moved = true;
-        m.rocks.set(d, r); tortSolid(m, d, true);
-        mnFX('thump', {x: R.to[0], y: R.to[1], k: .6});
-        this.roll = null;
-        this.n++; mgHint();
-        heartsAt(TORT.nook[0], TORT.nook[1] - 18, 1);
-        this.set('joy', JOY);
-        mnFX('squeak', {x: TORT.nook[0], y: TORT.nook[1], k: .35});
-        if (this.n >= this.need) { setTimeoutGame(() => this.finale(), .7); return; }
-        tortMgSay(['It watched the whole time. It looks a little less frightened.', 'Another! It cranes its neck to see where that one went.', 'It’s watching you now, not the rocks.', 'One more, and the way out is clear.'][this.n - 1], 2.6);
-        return;
-      }
-      if (a.mode === 'in' && age > a.dur) { this.set('peek', PEEK); mnFX('tuck', {x: TORT.nook[0], y: TORT.nook[1], k: .35}); }
-      else if (a.mode === 'peek' && age > a.dur) this.set('out', OUT + this.n * .3);
-      else if (a.mode === 'out' && age > a.dur) this.set('warn', WARN);
-      else if (a.mode === 'warn' && age > a.dur) this.hide();
-      else if (a.mode === 'joy' && age > a.dur) this.hide(-.6);
-    },
-    // all clear: she backs off to one side, and out it comes, step by careful step
-    finale() {
-      if (this.done) return;
-      this.done = G.t;
-      this.a = {mode: 'wait', t0: G.t, x: TORT.nook[0], y: TORT.nook[1]};
-      walkTo(TORT.side[0], TORT.side[1], () => { faceToward(witch, -1, 0); this.a.mode = 'down'; this.a.t0 = G.t; });
-      tortSay('The way is clear. She shuffles back to give it room, and waits…', 3.4);
-    },
-    finaleTick(dt) {
-      const a = this.a;
-      if (a.mode === 'wait' && G.t - this.done > 4) { a.mode = 'down'; a.t0 = G.t; }        // in case she couldn't get there
-      if (a.mode === 'down') {                               // out of the nook, face on, down past the pups
-        a.y = Math.min(TORT.boot[1] - 2, a.y + 22 * dt);
-        if (a.y >= TORT.boot[1] - 2) { a.mode = 'turn'; a.t0 = G.t; }
-      } else if (a.mode === 'turn' && G.t - a.t0 > .6) { a.mode = 'plod'; a.t0 = G.t; }
-      else if (a.mode === 'plod') {                          // and side on, plodding over to her boot
-        const dx = TORT.boot[0] - a.x, dy = TORT.boot[1] - a.y, d = Math.hypot(dx, dy);
-        if (d < .6) {
-          a.mode = 'home'; a.t0 = G.t;
-          witch.dir = 'down';
-          heartsAt(a.x, a.y - 18, 2);
-          mnFX('squeak', {x: a.x, y: a.y, k: .5});
-          tortSay('It plods right up to her toes, and bumps its nose against her boot. Found you.', 3);
-          setTimeoutGame(() => { mgEnd(); mfRescue('tortoise'); }, 2.8);
-        } else { a.x += dx / d * Math.min(d, 11 * dt); a.y += dy / d * Math.min(d, 11 * dt); }
-      }
-    },
-    items(items, t) {
-      const a = this.a, m = mm();
-      if (this.roll) {                                       // a rock on its way, with a little hop as it turns over
-        const R = this.roll, k = Math.min(1, (G.t - R.t) / ROLL), e = k * k * (3 - 2 * k);
-        const x = R.from[0] + (R.to[0] - R.from[0]) * e, y = R.from[1] + (R.to[1] - R.from[1]) * e - Math.abs(Math.sin(k * Math.PI * 2)) * 1.5;
-        tortRockAt(items, m, R.r, x, y, Math.max(R.from[1], R.to[1]) + 6);
-      }
-      if (this.done) {
-        if (a.mode === 'wait') { tortSit(items, 'tort_open', a.x, a.y); return; }
-        if (a.mode === 'down') { tortSit(items, 'tort_open', a.x, a.y - Math.floor(t * 4) % 2); return; }
-        if (a.mode === 'turn') { tortSit(items, 'tort_joy', a.x, a.y); return; }
-        const step = a.mode === 'plod' ? Math.floor(t * 4) % 2 : 0, look = a.mode === 'home' ? 'tort_walk_joy' : 'tort_walk_' + step;
-        items.push([a.y, () => { footShadow(a.x, a.y, 11, 1.8, 0, .22); feet(look, a.x, a.y); }]);
-        return;
-      }
-      const age = G.t - a.t0, shake = G.t - a.shake < .5 || a.mode === 'warn';
-      let look = 'tort_in';
-      if (a.mode === 'peek') look = age > .2 ? 'tort_in_peek' : 'tort_in';
-      else if (a.mode === 'out') look = (t % 2.6) < .14 ? 'tort_closed' : 'tort_open';
-      else if (a.mode === 'warn') look = 'tort_teary';
-      else if (a.mode === 'watch') look = 'tort_open';
-      else if (a.mode === 'joy') look = age < JOY - .3 ? 'tort_joy' : 'tort_open';
-      tortSit(items, look, TORT.nook[0], TORT.nook[1], shake);
-    },
+    tortSay(first ? 'A tortoise hatchling, walled in! It pops its head in the moment it sees her.'
+              : 'She kneels at the gap in the rocks again, very quietly.', first ? 3 : 1.6);
+    setTimeoutGame(() => tortGame(), first ? 2.6 : 1.1);
   });
 }
 

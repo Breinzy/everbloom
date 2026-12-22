@@ -32,6 +32,8 @@ And the pieces the puzzles put on them:
   cu_earth    soft earth in the Old Workings, under a timbered wall (the mole)
   cu_springs  a crystal cave wall, two springs at the top and a basin below;
               cu_ch_i0/1, cu_ch_l0..3, cu_ch_x, the stone channels that turn (the axolotl)
+  cu_ember    a warm ledge in the Ember Deep, from above, with fire in its cracks;
+              cu_st_0..15, the stones on it, each with the way it rolls carved in (the tortoise)
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -1032,6 +1034,84 @@ def channel(kind, rot):
     return im
 
 
+EMBER = [(56, 34, 40), (84, 54, 54), (106, 72, 66), (124, 88, 78), (152, 112, 96)]
+FIRE = [(122, 42, 32), (214, 92, 42), (255, 168, 78), (255, 232, 160)]
+STONE = [[(52, 34, 46), (92, 76, 88), (140, 122, 130), (166, 148, 152), (206, 190, 186)], [(56, 32, 36), (108, 72, 66), (160, 114, 96), (186, 140, 116), (224, 184, 154)],
+         [(44, 34, 52), (78, 70, 94), (118, 110, 136), (144, 136, 160), (188, 180, 198)]]
+# the stones: x, y, how wide, how tall, which way (the same list as stones.js)
+STX, STY, STT = 3, 14, 15
+STONES = [(1, 5, 3, 1, "r"), (4, 3, 1, 3, "u"), (2, 2, 3, 1, "l"), (1, 2, 1, 3, "u"), (1, 0, 3, 1, "r"), (0, 2, 1, 3, "d"), (2, 1, 3, 1, "r"), (5, 0, 1, 3, "d"),
+          (5, 3, 1, 3, "d"), (3, 6, 3, 1, "l"), (1, 6, 2, 1, "l"), (0, 5, 1, 2, "d"), (1, 1, 1, 1, "l"), (0, 1, 1, 1, "u"), (4, 0, 1, 1, "u"), (0, 0, 1, 1, "u")]
+
+
+def ember():
+    """The ledge from above: big flat slabs with the glow coming up between them."""
+    w, h = 96, 134; r = random.Random(12)
+    pts = [(i * 19 + (j % 2) * 9 + r.uniform(-5, 5), j * 17 + r.uniform(-4, 4), r.random()) for j in range(-1, 10) for i in range(-1, 7)]
+    im = Image.new("RGBA", (w, h)); px = im.load()
+    for y in range(h):
+        for x in range(w):
+            near = sorted((math.hypot(x - a, y - b), a, b, v) for a, b, v in pts)[:2]
+            e = near[1][0] - near[0][0]; _, a, b, v = near[0]; mx, my = (x + (a + near[1][1]) / 2) / 2, (y + (b + near[1][2]) / 2) / 2
+            hot = math.sin(mx * .09 + 1.2) + math.sin(my * .07 + mx * .03) + .35 * math.sin(x * .5 + y * .4)      # some of the cracks have fire in them
+            if e < 1.3:
+                c = FIRE[2] if hot > 1.05 else FIRE[1] if hot > .5 else FIRE[0] if hot > -.1 else EMBER[0]
+            elif e < 2.6:
+                c = FIRE[0] if hot > .75 else EMBER[1] if (x - a) + (y - b) > 0 else EMBER[4]
+            else:
+                n = r.random()
+                c = EMBER[3] if v > .7 else EMBER[1] if v < .2 else EMBER[2]
+                c = EMBER[1] if n < .03 else EMBER[4] if n < .045 else c
+            px[x, y] = c + (255,)
+    return im
+
+
+def emberstone(i):
+    _, _, cw, ch, d = STONES[i]; P = STONE[(i * 5 + cw) % 3]; w, h = cw * STT, ch * STT
+    im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(40 + i); W, H = w - 1, h - 1
+
+    def inside(x, y, x0=0, y0=0, x1=None, y1=None, k=3):
+        x1, y1 = W - 1 if x1 is None else x1, H - 1 if y1 is None else y1
+        if not (x0 <= x <= x1 and y0 <= y <= y1):
+            return False
+        a, b = min(x - x0, x1 - x), min(y - y0, y1 - y)
+        return a + b >= k - (1 if (x // 3 + y // 3 + i) % 3 == 0 else 0)
+    for y in range(H):
+        for x in range(W):
+            if not inside(x, y):
+                continue
+            top = inside(x, y, 1, 1, W - 2, H - 5)                    # the flat of it; the rest is its side
+            if not all(inside(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                c = P[0]
+            elif not top:
+                c = P[1] if y > H - 6 else P[2]
+            elif not inside(x, y - 1, 1, 1, W - 2, H - 5) or not inside(x - 1, y, 1, 1, W - 2, H - 5):
+                c = P[4]
+            else:
+                n = r.random(); c = P[2] if n < .07 else P[4] if n < .09 else P[3]
+            px[x, y] = c + (255,)
+    # the arrow: cut into the flat of it, with the glow in the bottom of the cut
+    dx, dy = {"u": (0, -1), "r": (1, 0), "d": (0, 1), "l": (-1, 0)}[d]; cx, cy = W // 2, (H - 4) // 2
+    ln = max(3, (w if dx else h) // 2 - 6); pts = set()
+    put = lambda a, b: pts.add((cx + dx * a + (b if dy else 0), cy + dy * a + (b if dx else 0)))
+    for k in range(5 if ln == 3 else 6):                              # its head, a solid three-corner
+        for b in range(-k, k + 1):
+            if k < (4 if ln == 3 else 5):
+                put(ln + (1 if ln == 3 else 0) - k, b)
+    for k in range(-ln, ln - (2 if ln == 3 else 3)):                  # and its tail
+        for b in (-1, 0, 1):
+            put(k, b)
+    for x, y in pts:
+        for a, b in ((0, 1), (1, 0), (1, 1)):
+            if (x + a, y + b) not in pts and 0 < x + a < W and 0 < y + b < H and px[x + a, y + b][3]:
+                px[x + a, y + b] = P[4] + (255,)
+    for x, y in pts:
+        if 0 <= x < W and 0 <= y < H:
+            edge = (x, y - 1) not in pts or (x - 1, y) not in pts
+            px[x, y] = (FIRE[0] if edge else FIRE[2]) + (255,)
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -1134,7 +1214,7 @@ def sprites():
         **{"cu_in_" + n: decoy(n) for n in DECOYS}, "cu_skinny": render(SKINNY, {"k": (44, 50, 56), "h": (150, 210, 124), "g": (98, 172, 104), "G": (70, 140, 96), "D": (54, 112, 86), "t": (190, 142, 100), "T": (146, 104, 78)}),
         "cu_starry": starry(), "cu_wreath": rim(outer(render(WREATH, {"g": (104, 184, 112), "G": (66, 140, 92), "w": (250, 250, 255), "y": (250, 212, 110), "p": (246, 160, 196), "P": (222, 112, 164)})), (30, 48, 62)),
         "cu_hollows": hollows(), "cu_cap_on": cap(True), "cu_cap_off": cap(False), "cu_tuft": tuft(),
-        "cu_springs": springs(), "cu_ch_x": channel("x", 0), **{"cu_ch_i%d" % i: channel("i", i) for i in range(2)}, **{"cu_ch_l%d" % i: channel("l", i) for i in range(4)},
+        "cu_ember": ember(), **{"cu_st_%d" % i: emberstone(i) for i in range(16)}, "cu_springs": springs(), "cu_ch_x": channel("x", 0), **{"cu_ch_i%d" % i: channel("i", i) for i in range(2)}, **{"cu_ch_l%d" % i: channel("l", i) for i in range(4)},
         "cu_earth": earth(), "cu_yard": yard(), "cu_ball0": toy(), "cu_ball1": toy(1),
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
     }
