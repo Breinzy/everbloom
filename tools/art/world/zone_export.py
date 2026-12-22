@@ -1050,6 +1050,7 @@ def main(out):
     from world import dormouse as DM
     for m in DM.MOODS:                                             # the dormouse's face, for his chats
         save_icon("dm_" + m, DM.sit(m), 4)
+    save_icon("dm_curl", DM.curl(True), 3)                         # asleep in the roots, for the first morning's marker
     for n in DM.KEEPSAKES:                                         # Hazel's keepsakes, from his stash
         save_icon("ks_" + n, DM.keepsake(n))
     from world import gifts as GF
