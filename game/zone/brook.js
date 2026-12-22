@@ -94,7 +94,7 @@ function pupMeet() {
 const DOGHOUSE = [532, 700];                                      // in Theo's garden, between the door and the hen run
 const doghouseUp = () => questOf('ada').i >= 2;
 // where the pup is in town, and how it sits: before it's Theo's, near the bridge (beside Theo when he's there)
-function pupSpot() {
+function bridgeSpot() {
   const st = pupStage(), th = npc('theo');
   if (!st || !th || Z.id !== 'town') return null;
   const beside = () => {                                          // at his heel, or at his feet where there's no room (on the bridge)
@@ -117,7 +117,7 @@ function pupTownItems(items, t) {
   }
   if (doghouseUp() && inView(DOGHOUSE[0], DOGHOUSE[1], 30)) items.push([DOGHOUSE[1], () => feet('doghouse', DOGHOUSE[0], DOGHOUSE[1])]);
   if (mgOn('dragon')) return;
-  const p = pupSpot();
+  const p = bridgeSpot();
   if (!p || !inView(p.x, p.y - 10, 30)) return;
   if (st === 'home') dragonFetch(items, p, t);
   // just out: it trots over from her feet
@@ -343,7 +343,7 @@ fishTap = function (x, y) { return (save && !CAST && !MG && brookTap(x, y)) || _
 const _townTapBK = townTap;
 townTap = function (x, y) {
   if (G.zone === 'town' && save) {
-    const p = pupSpot();
+    const p = bridgeSpot();
     if (p && Math.abs(x - p.x) <= 10 && y > p.y - 20 && y < p.y + 3) { pupPat(p); return true; }
     if (doghouseUp() && Math.abs(x - DOGHOUSE[0]) <= 10 && y > DOGHOUSE[1] - 16 && y < DOGHOUSE[1] + 3) {
       walkTo(DOGHOUSE[0] - 4, DOGHOUSE[1] + 14, () => {

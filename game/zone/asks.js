@@ -1,42 +1,35 @@
 // Only when she asks.
 //
-// Tips: off unless she turns them on (Journal, Up next). The how-tos, the
-// little pointing tips and the Up next nudges all stay quiet until then; the
-// journal's Up next page and its arrow are always there when she wants an idea.
+// The old bar of hints along the bottom and its nudges are off for good: Pika knows
+// what's next (pika.js), and the little lessons say how things work (lessons.js).
+// The journal's Up next page is always there when she wants an idea.
 //
-// The paw: a tap opens a little menu, Yuuki: dig or Pika: sniff. Each pup does
-// her own job, and says so plainly when there's nothing about for it.
+// The paw: a tap opens a little menu, Yuuki or Pika. Each pup does her own job, and
+// says so plainly when there's nothing about for it.
 
-// ------------------------------------------------------------------ tips, on request
-const tipsOn = () => !!(save && save.opts && save.opts.tips);
-const _setHintAsk = setHint;
-setHint = function (html, secs) { if (tipsOn()) _setHintAsk(html, secs); };
-const _tipTickAsk = tipTick;
-tipTick = function () {
-  if (tipsOn()) { _tipTickAsk(); return; }
-  if (tipNow) { show('#tip', false); tipNow = null; }
-};
-const _barTickAsk = barTick;
-barTick = function (dt) { if (tipsOn()) _barTickAsk(dt); };
+// ------------------------------------------------------------------ quiet
+setHint = function () {};
+barTick = function () {};
 
 const _upNextHtmlAsk = upNextHtml;
 upNextHtml = function () {
-  const on = tipsOn();
+  const on = learnOn();
   return _upNextHtmlAsk() +
-    `<div class="need tips"><div style="flex: 1">Tips as you play<small>${on ? 'Little how-tos pop up as you go.' : 'Off. Turn them on for little how-tos as you go.'}</small></div>` +
+    `<button class="need tap how" data-howto="1">${img('book', .75)}<div style="flex: 1; text-align: left">How everything works<small>Every tool, every place, and what it’s for.</small></div><span class="go">›</span></button>` +
+    `<div class="need tips"><div style="flex: 1">Little lessons<small>${on ? 'A word about each new thing, the first time you meet it.' : 'Off. Turn them on for a word about each new thing.'}</small></div>` +
     `<button class="btn sm${on ? '' : ' ghost'}" data-tips="1">${on ? 'On' : 'Off'}</button></div>`;
 };
 const _bindUpNextAsk = bindUpNext;
 bindUpNext = function () {
   _bindUpNextAsk();
-  const b = $('#sheet-body').querySelector('[data-tips]');
+  const body = $('#sheet-body'), b = body.querySelector('[data-tips]');
+  body.querySelector('[data-howto]')?.addEventListener('click', openHowto);
   if (b) b.addEventListener('click', () => {
     save.opts = save.opts || {};
-    save.opts.tips = !save.opts.tips;
-    if (!save.opts.tips) { hideHint(); G.nxBar = null; }
-    else for (const k of Object.keys(save.tut)) if (k.startsWith('tip_')) delete save.tut[k];   // fresh: each one shows again, once
+    save.opts.learn = !learnOn();
+    if (save.opts.learn) for (const k of Object.keys(save.tut)) if (k.startsWith('l_')) delete save.tut[k];   // fresh: what she hasn't tried yet shows again
     persist();
-    const top = $('#sheet-body').scrollTop; openJournal('next'); $('#sheet-body').scrollTop = top;
+    const top = body.scrollTop; openJournal('next'); $('#sheet-body').scrollTop = top;
   });
 };
 

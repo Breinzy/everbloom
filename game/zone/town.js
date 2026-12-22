@@ -686,7 +686,6 @@ function townEntered(id) {
   if (id !== 'town') return;
   placeFolk();
   if (!save.tut.town) {
-    save.tut.town = 1; persist();
-    setTimeoutGame(() => toast('Bramblebrook', 'Say hello to the neighbours! Tap someone to chat. A gift a day makes friends faster.', 'heart'), 3);
+    save.tut.town = 1; persist();                                      // (a word about the neighbours: lessons.js)
   }
 }
