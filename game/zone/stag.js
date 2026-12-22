@@ -103,21 +103,20 @@ exitTick = function () { if (save && !G.intro) veilSync(); _exitTickStag(); };
 function stonesText() {
   const s = zones.whisperwood && zones.whisperwood.Z.spots.find(s => s.id === 'moonstones');
   if (!s) return;
-  const S = save.stag || {};
   s.text = rescued('stag') ? 'The star stones, either side of the deer path to the Moonlit Glade. The mist has gone for good.'
     : veilOpen() ? 'The mist has parted! The stars on the stones are glowing, and the deer path shines silver. Go on through.'
-    : stagHere() && !S.legend && dmOf().name ? `Two old stones with a star carved on each, and a cold silver mist between them, thick as a curtain. ${dmName()} might know about them.`
     : 'Two old stones with a star carved on each, either side of a deer path. A cold silver mist hangs in it, thick as a curtain.';
 }
-// a tap on the stones before she's heard the story: Hazel's own note, if the dormouse is still asleep
+// a tap on the stones tells their story there and then (Hazel's own note), so there's no
+// walking home to hear it first; the dormouse tells it too, if she talks to him before she goes
 const _lookAtStag = lookAt;
 lookAt = function (s) {
   if (s.id === 'moonstones' && save) {
     stonesText();
-    if (stagHere() && !stagS().legend && !dmOf().name) {
+    if (stagHere() && !stagS().legend) {
       witch.dir = 'up';
       stagS().legend = true; persist();
-      say('A note in Hazel’s recipe book: “The star stones. They part for one who has helped every lost friend in the valley.” The mist stirs…', 5);
+      say('A note in Hazel’s recipe book: “The star stones. They part for one the lost things follow home.” The mist stirs…', 5);
       meet('stag');
       return;
     }
@@ -135,9 +134,9 @@ function stagLegend() {
   const next = (face, line, label, on) => dmCard({face, line, intro: true, btns: [{label, on}]});
   next('open', 'Oh, sit with me a moment. There’s one more friend I should tell you about. The oldest one of all.', 'Go on', () =>
     next('talk', 'Above the Old Oak in Whisperwood there are two stones with stars carved on them, and a deer path between, full of silver mist. It never lifts.', 'Never?', () =>
-      next('open', 'Well. Hardly ever. Hazel said it parts for someone who’s helped every lost friend in the valley. Past it is the Moonlit Glade. And the white stag.', 'A white stag?', () =>
+      next('open', 'Well. Hardly ever. Hazel said it parts for someone the lost things follow home. Past it is the Moonlit Glade. And the white stag.', 'A white stag?', () =>
         next('joy', 'White as frost, with little stars on his antlers! Every year Hazel wove him a starlight wreath, from the glade’s own star lilies.', 'And then?', () =>
-          next('talk', 'Well, you’ve helped every one of them. I’d say that mist is parting for you right now. Go and say hello!', 'I’ll find him', () => {
+          next('talk', 'Well, look how many have followed you home! I’d say that mist is parting for you right now. Go and say hello!', 'I’ll find him', () => {
             stagS().legend = true; meet('stag'); persist();
             dmClose();
           })))));
@@ -422,18 +421,13 @@ hintFor = function () {
 
 // ------------------------------------------------------------------ the journal, Up next, the dormouse's tips
 HOME_LINE.stag = 'In his Moonlit Glade. On clear nights he comes to stand by the Everbloom.';
-RESCUE_LINE.stag = () => stagS().legend ? 'The mist has parted! Go to the star stones above the Old Oak.' : 'Hazel’s dormouse knows a story about the last friend.';
+RESCUE_LINE.stag = () => stagS().legend ? 'The mist has parted! Go to the star stones above the Old Oak.' : 'Starlight, up past the two old stones above the Old Oak in Whisperwood…';
 const STONES_AT = [69, 76];
 function stagIdea() {
-  const S = stagS(), dm = dmOf();
+  const S = stagS();
   if (!S.legend) {
-    if (dm.name && dm.awake) {
-      const H = dmHome();
-      return {key: 'stag:legend', icon: 'dm_open', text: `${dmName()} has a story for you`, zone: 'home', at: [H.x, H.base],
-        plain: 'Tap Hazel’s dormouse in the Everbloom and say hello. He remembers one more friend: the oldest one.'};
-    }
     return {key: 'stag:stones', icon: 'paw', text: 'Look at the star stones above the Old Oak', zone: 'whisperwood', at: STONES_AT,
-      plain: 'Two old stones in the top corner of Whisperwood, with mist between them. Tap them.'};
+      plain: 'Two old stones in the top corner of Whisperwood, above the Old Oak, with silver mist between them. Tap them.'};
   }
   if (G.zone === 'moonglade') return {key: 'stag:play', icon: 'a_stag', text: 'Tap a star stone', zone: 'moonglade', at: Z.stand,
     plain: 'Draw your friends in the stars, each with one line, and he’ll come closer.'};

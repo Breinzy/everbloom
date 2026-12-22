@@ -324,7 +324,7 @@ function arrowTap(x, y) {
   const a = !arrowing && G.way && wayAnchor();
   if (!a) return false;
   const [ax, ay] = wayOnScreen(a);
-  if (Math.abs(x - ax) > 12 || Math.abs(y - ay) > 14) return false;
+  if (Math.abs(x - ax) > 14 || Math.abs(y - ay) > 15) return false;
   const l = Z.id !== G.way.zone && nxRoute(Z.id, G.way.zone);
   if (l && l.exit) { const [x0, y0, x1, y1] = l.exit.box; walkTo((x0 + x1) / 2, (y0 + y1) / 2); return true; }
   const [tx, ty] = l && l.spot ? l.spot.at : nxAt(G.way);
@@ -333,7 +333,7 @@ function arrowTap(x, y) {
   return true;
 }
 // where the arrow is drawn: over the thing, or at the edge nearest it, clear of the buttons
-const wayOnScreen = a => [clamp(a.x, cam.x + 10, cam.x + VW - 10), clamp(a.y, cam.y + 66, cam.y + VH - 60)];
+let wayOnScreen = a => [clamp(a.x, cam.x + 10, cam.x + VW - 10), clamp(a.y, cam.y + 66, cam.y + VH - 60)];
 function drawWay(t) {
   if (!G.way || G.intro || G.fade || sheetOpen() || G.talk || G.card) return;
   const a = wayAnchor();

@@ -271,6 +271,40 @@ body.hearts-on #toast { top: 112px; }
 #pawmenu b { display: block; font: 400 18px/20px 'Pixelify Sans', sans-serif; }
 #pawmenu small { display: block; font-size: 13px; line-height: 16px; font-weight: 800; color: var(--rose); }
 #sniff.on { background: #fff4f8; }
+#sniff.nudge::after { content: ''; position: absolute; inset: -6px; border: 3px solid #ffd257; border-radius: 50%; animation: nudge 1.8s ease-out infinite; pointer-events: none; }
+@keyframes nudge { 0% { transform: scale(.86); opacity: 0 } 25% { opacity: 1 } 100% { transform: scale(1.28); opacity: 0 } }
+/* what Pika sees: a gold ring with the night in it, and whoever it is coming clear */
+#vision { position: absolute; left: 0; top: 0; pointer-events: none; }
+#vision .orb { position: absolute; left: -52px; top: -52px; width: 104px; height: 104px; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 4px solid #ffd257; box-shadow: 0 0 0 3px var(--ink), 0 0 26px 8px #ffdf8a90, inset 0 0 18px #ffb3d0a0; background: radial-gradient(circle at 50% 42%, #a566a8 0, #6b3a80 52%, #3b2256 100%); transform: scale(0); opacity: 0; transition: transform .28s ease-in, opacity .28s; }
+#vision.on .orb { transform: scale(1); opacity: 1; transition: transform .5s cubic-bezier(.2, 1.5, .4, 1), opacity .3s; }
+#vision .orb i { position: absolute; width: 6px; height: 6px; border-radius: 50%; background: #fff0b8; opacity: .9; }
+#vision .orb i:nth-child(1) { left: 20px; top: 24px; animation: blink 1.1s infinite; } #vision .orb i:nth-child(2) { right: 18px; top: 32px; width: 4px; height: 4px; animation: blink .8s infinite; } #vision .orb i:nth-child(3) { left: 30px; bottom: 16px; width: 4px; height: 4px; animation: blink 1.4s infinite; }
+#vision .orb::after { content: ''; position: absolute; left: 41px; bottom: -22px; width: 11px; height: 11px; border-radius: 50%; background: #ffd257; box-shadow: 0 0 0 2px var(--ink), 9px 15px 0 -2px #ffd257, 9px 15px 0 0 var(--ink); }
+#vision-in { display: flex; filter: brightness(0) blur(3px) opacity(.6); transform: scale(.7); transition: filter .6s, transform .6s cubic-bezier(.2, 1.6, .4, 1); }
+#vision.clear #vision-in, #vision.on.clear #vision-in { filter: drop-shadow(0 0 6px #fff3c4) blur(0); transform: scale(1.12); }
+/* the marker */
+#mark { position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .2s; }
+#mark.off { opacity: 0; }
+#mark svg { position: absolute; left: -40px; top: -40px; overflow: visible; }
+#mark-ic { position: absolute; left: -25px; top: -25px; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--paper); border: 3px solid var(--ink); box-shadow: inset 0 0 0 3px #ffd257, 0 3px 6px #371d4050; }
+#mark .pulse { position: absolute; left: -25px; top: -25px; width: 50px; height: 50px; border-radius: 50%; border: 3px solid #ffd257; animation: mpulse 1.9s ease-out infinite; }
+@keyframes mpulse { 0% { transform: scale(1); opacity: .9 } 100% { transform: scale(1.7); opacity: 0 } }
+#mark-l { position: absolute; left: 0; top: 0; padding: 1px 8px 2px; border-radius: 9px; background: rgba(59, 29, 58, .82); color: var(--paper); font: 400 14px/17px 'Pixelify Sans', sans-serif; white-space: nowrap; }
+#mark-l.gone, #goal .gone { display: none; }
+#goal { position: absolute; top: 84px; left: max(12px, calc(50% - 178px)); right: max(12px, calc(50% - 178px)); display: flex; align-items: center; gap: 9px; padding: 8px 6px 9px 10px; }
+#goal-ic { flex: none; width: 46px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: #fff0c9; box-shadow: inset 0 0 0 2px #ffd257; }
+#goal .gt { flex: 1; min-width: 0; }
+#goal b { display: block; font: 400 17px/19px 'Pixelify Sans', sans-serif; text-wrap: balance; }
+#goal small { display: block; margin-top: 2px; font-size: 13px; line-height: 16px; font-weight: 800; color: var(--muted); }
+#goal-kick { display: block; font-size: 12px; line-height: 15px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; color: var(--rose); }
+#goal.says b { font: 800 15px/19px Nunito, sans-serif; text-wrap: pretty; }
+#goal.low { top: auto !important; bottom: 104px; }
+#goal .btn { flex: none; min-height: 44px; padding: 6px 12px; }
+#goal-x { flex: none; width: 34px; height: 44px; padding: 0; border: 0; background: none; color: var(--muted); font: 800 15px/1 Nunito, sans-serif; cursor: pointer; }
+body.hearts-on #goal { top: 112px; }
+.mgoal { position: absolute; width: 0; height: 0; pointer-events: none; animation: bob 1.2s ease-in-out infinite; }
+.mgoal span { position: absolute; left: -20px; top: -58px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--paper); border: 3px solid var(--ink); box-shadow: inset 0 0 0 3px #ffd257; }
+.mgoal img { transform: rotate(45deg); }
 .need.tips { margin-top: 16px; }
 #iteminfo { position: absolute; width: 270px; padding: 10px 14px 12px; border-radius: 14px; box-shadow: 0 4px 0 var(--ink); z-index: 5; }
 #iteminfo .ii-head { display: flex; align-items: center; gap: 8px; }
@@ -366,7 +400,7 @@ body.hearts-on #toast { top: 112px; }
 #cu-x { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }   /* a way out, small, in the corner */
 #cu-x svg { display: block; margin: auto; width: 26px; height: 26px; }
 #closeup.hide #cu-x { pointer-events: none; }                        /* put away, it mustn't catch a tap meant for what's under it */
-#stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #area, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
+#stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #mark, #stage.cu #vision, #stage.cu #goal, #stage.cu #area, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
 </style>
 </head>
 <body>
@@ -395,6 +429,13 @@ body.hearts-on #toast { top: 112px; }
 
   <div id="bubble" class="hide"><div id="bubble-who"></div><p id="bubble-text"></p><svg class="heart" viewBox="0 0 13 10" width="13" height="10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f47494" d="M3 0h1v1H3zM9 0h1v1H9zM2 1h3v1H2zM8 1h3v1H8zM1 2h5v1H1zM7 2h5v1H7zM0 3h13v1H0zM1 4h11v1H1zM2 5h9v1H2zM3 6h7v1H3zM4 7h5v1H4zM5 8h3v1H5zM6 9h1v1H6z"/></svg></div>
   <div id="tip" class="hide"><div class="in"><span id="tip-text"></span><i id="tip-arrow"></i></div></div>
+  <!-- what Pika sees, the marker over the place, and the card that says where (pika.js) -->
+  <div id="vision" class="off" aria-hidden="true"><div class="orb"><i></i><i></i><i></i><span id="vision-in"></span></div></div>
+  <div id="mark" class="off" aria-hidden="true"><i class="pulse"></i><svg id="mark-ptr" viewBox="-40 -40 80 80" width="80" height="80"><path d="M19 -14 L38 0 L19 14 Z" fill="#ffd257" stroke="#492c41" stroke-width="3" stroke-linejoin="round"/></svg><span id="mark-ic"></span><b id="mark-l" class="gone"></b></div>
+  <div id="goal" class="panel hide" role="status" aria-live="polite">
+    <span id="goal-ic"></span><div class="gt"><span id="goal-kick"></span><b id="goal-text"></b><small id="goal-where"></small></div>
+    <button id="goal-go" class="btn sm">Go there</button><button id="goal-x" type="button" aria-label="Hide the marker">✕</button>
+  </div>
   <div id="area" class="hide" aria-live="polite"><small id="area-zone">Whisperwood</small><b id="area-name"></b></div>
 
   <div id="card" class="panel hide" role="dialog" aria-labelledby="card-title">
@@ -487,8 +528,8 @@ body.hearts-on #toast { top: 112px; }
     <button id="sniff" class="round" aria-label="Ask a pup"><img src="icons/paw.png" alt="" width="33" height="33"></button>
   </div>
   <div id="pawmenu" class="panel hide" role="menu" aria-label="Ask a pup">
-    <button data-paw="dig" role="menuitem"><span class="face"></span><span class="what"><b>Yuuki</b><small>Dig</small></span></button>
-    <button data-paw="sniff" role="menuitem"><span class="face"></span><span class="what"><b>Pika</b><small>Sniff</small></span></button>
+    <button data-paw="dig" role="menuitem"><span class="face"></span><span class="what"><b>Yuuki</b><small>Find a treasure</small></span></button>
+    <button data-paw="sniff" role="menuitem"><span class="face"></span><span class="what"><b>Pika</b><small>What’s next?</small></span></button>
   </div>
   <div id="closeup" class="hide" aria-live="polite">
     <div id="cu-card">
@@ -584,6 +625,8 @@ body.hearts-on #toast { top: 112px; }
 <script src="springs.js"></script>
 <script src="stones.js"></script>
 <script src="hideseek.js"></script>
+<script src="path.js"></script>
+<script src="pika.js"></script>
 <script src="dev.js"></script>
 </body>
 </html>

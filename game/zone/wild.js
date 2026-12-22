@@ -18,7 +18,7 @@
 
 ANIMALS.hedgehog.where = 'Clover Meadow';
 ANIMALS.goat = {name: "Nora's goat kid", where: 'Mistpine Ridge', icon: 'a_goat', side: true};
-const SPINE = ['fox', 'bunny', 'hedgehog', 'fawn', 'owl', 'redpanda', 'stag'];
+const SPINE = ['fox', 'bunny', 'hedgehog', 'fawn', 'redpanda', 'owl', 'stag'];   // up round the lake and the ridge, then home through the old woods
 const W_ = {};                    // the rescue under way, per friend: {phase, t, ...}
 const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
 const rescued = k => save.rescued.includes(k);
