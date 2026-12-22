@@ -415,8 +415,8 @@ def car(frame=0, packed=True, pups=True):
             s.put(18, by - 6, GREY_PUP[2]); s.put(19, by - 6, GREY_PUP[3])
         # Queso in the hatch window, unimpressed
         for x, y in ((5, by + 1), (6, by + 1), (5, by + 2), (6, by + 2)):
-            s.put(x, y, (250, 236, 214))
-        s.put(5, by, (150, 104, 84)); s.put(6, by, (150, 104, 84)); s.put(6, by + 2, (60, 120, 200))
+            s.put(x, y, (255, 252, 248))
+        s.put(5, by, (255, 252, 248)); s.put(6, by, (244, 164, 92)); s.put(6, by + 2, (60, 120, 200))
     return s.img
 
 

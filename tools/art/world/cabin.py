@@ -222,12 +222,12 @@ def paint_pets(im):
         for x, y in ((cx - 2, h - 6), (cx + 2, h - 6)):
             if 0 <= x < w:
                 p[x, y] = dark
-    mx = w // 2                                                       # Queso, cream with dark points, in the middle
+    mx = w // 2                                                       # Queso, white with a touch of orange, in the middle
     for x, y in ((mx - 1, h - 8), (mx + 1, h - 8), (mx - 1, h - 7), (mx, h - 7), (mx + 1, h - 7), (mx - 1, h - 6), (mx, h - 6),
                  (mx + 1, h - 6), (mx - 1, h - 5), (mx, h - 5), (mx + 1, h - 5)):
-        p[x, y] = (250, 236, 214)
-    for x, y in ((mx - 1, h - 8), (mx + 1, h - 8), (mx, h - 6)):
-        p[x, y] = (150, 104, 84)
+        p[x, y] = (255, 252, 248)
+    p[mx, h - 7] = (244, 164, 92)
+    p[mx, h - 6] = (226, 128, 138)
 
 
 def paint_tree(im):

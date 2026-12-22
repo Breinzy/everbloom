@@ -9,6 +9,7 @@ its colours come from its coat. Layer names, back to front: tail, body, earl,
 earr, head (ears may be asked for in front: face["front"]).
 """
 import json
+import math
 import os
 import sys
 
@@ -487,17 +488,29 @@ def pika(baby=False):
     return shihtzu(wide=.9)
 
 
+def rings(L, path, key, at):
+    """Rings round a tail: path is its middle line, at the stretches along it that
+    are coloured. Each ring bows a little, as if it goes round the back."""
+    pts, run = [], 0
+    for (x0, y0), (x1, y1) in zip(path, path[1:]):
+        d = math.hypot(x1 - x0, y1 - y0)
+        pts += [(x0 + (x1 - x0) * i / 24, y0 + (y1 - y0) * i / 24, run + d * i / 24) for i in range(24)]
+        run += d
+    for c in L.key:
+        x, y = c[0] + .5 - CX, c[1] + .5 - FLOOR
+        d, t = min((math.hypot(x - px, y - py), t) for px, py, t in pts)
+        if any(t0 <= t + d * d * .035 < t1 for t0, t1 in at):
+            L.key[c] = key
+
+
 def queso(baby=False):
-    """A flame point: cream, with his face, ears, paws and tail dipped in orange."""
+    """White all over, a touch of orange down his forehead, and rings on his tail."""
     tail = Layer()
-    tail.shape([(14, -5), (22, -1), (31, -2), (38, -8), (40, -17), (37, -26), (32, -30), (28.6, -27), (31, -21), (30, -14), (24, -11), (15, -12)], "s", vol=(28, -13, 14, 16), add=True)
-    tail.shape([(26, -32), (44, -32), (44, -21), (28, -20)], "t")
-    tail.hair([[(20, -5), (25, -4.6)], [(28, -6), (32, -8)], [(34, -13), (35, -17)]])
+    tail.shape([(14, -5), (22, -1), (31, -2), (38, -8), (40, -17), (37, -26), (32, -30), (28.6, -27), (31, -21), (30, -14), (24, -11), (15, -12)], "c", vol=(28, -13, 14, 16), add=True)
+    rings(tail, [(15, -8), (22, -6.4), (29, -6.6), (34, -10.6), (35.6, -18), (33.6, -25), (31, -29)], "o", ((7, 10.4), (14, 17.4), (21, 24.4), (28, 31.4)))
     body = Layer()
     body.shape(mir([(0, -28), (10, -27), (14.4, -19), (18.6, -9), (18.4, -2), (13, 0), (0, 0)]), "c", vol=(0, -13, 20, 17), add=True)
-    legs(body, 4.8, 4, -13, "c", "s", -5)
-    for s in (-1, 1):
-        body.shape([(s * 11, -4), (s * 15, -5.4), (s * 21, -4), (s * 21, 2), (s * 10, 2)], "s")
+    legs(body, 4.8, 4, -13, "c")
     body.hair([[(-14, -6), (-13.4, -10), (-11, -12)], [(14, -6), (13.4, -10), (11, -12)]])
     ban = Layer()                                                       # his gold bandana, on a red collar
     ban.shape(mir([(0, -20), (8, -20.6), (13.4, -23), (15.4, -19.6), (9, -15.6), (0, -14.4)]), "R", vol=(0, -18, 16, 5), add=True)
@@ -508,27 +521,27 @@ def queso(baby=False):
         e = Layer()
         q = [(6.6, -46), (11, -57), (18.6, -65, 1), (23, -54), (23.4, -42), (14, -39)]
         i = [(12.4, -45), (14.6, -53), (18.6, -59.4, 1), (20.6, -51), (20.4, -43)]
-        e.shape(q if s > 0 else flip(q), "s", vol=(s * 15, -48, 10, 18), add=True)
+        e.shape(q if s > 0 else flip(q), "c", vol=(s * 15, -48, 10, 18), add=True)
         e.shape(i if s > 0 else flip(i), "i", band=1)
         ears[n] = e
     head = Layer()
     head.shape(mir([(0, -52), (10, -51.4), (19, -46.4), (23.6, -38), (25, -30), (21.6, -22.6), (13, -18.2), (0, -17.4)]), "c", vol=(0, -35, 25, 18), add=True)
-    head.shape(mir([(0, -43), (6, -43.6), (13, -42.4), (17.4, -37.4), (16, -31.6), (10.4, -28), (7.6, -22.8), (0, -21.6)]), "p")                 # the warm mask, soft at its edge
-    head.shape(mir([(0, -40), (4.4, -39.4), (7, -34), (6.8, -27.4), (3, -24), (0, -23.4)]), "q")
-    head.shape(mir([(0, -30.4), (4, -29.6), (7, -26), (5, -22), (0, -21.6)]), "m")
-    head.hair([[(-4, -50), (-3.4, -47)], [(0, -50.4), (0, -46.4)], [(4, -50), (3.4, -47)]], key="p", band=1)
-    head.ell(0, -30.4, 2.3, 1.5, "n", band=1)
-    head.ink([(0, -28), (0, -27), (-1, -26), (-2, -26), (1, -26), (2, -26), (-3, -27), (3, -27)], (128, 66, 60))
+    head.shape(mir([(0, -56), (11.4, -56), (10.4, -50), (8, -46.6), (6.4, -43), (3.4, -40.4), (0, -37)]), "p", band=1)      # the touch of orange, soft at its edge
+    head.shape([(-1.5, -56), (1.5, -56), (1.5, -46), (.5, -42), (-.5, -42), (-1.5, -46)], "o", smooth=False, band=1)
+    for s in (-1, 1):                                                   # and three soft stripes in it
+        head.shape([(s * 5.4, -56), (s * 8.4, -56), (s * 7, -49.4), (s * 5, -46), (s * 4.4, -47), (s * 5.2, -50)], "o", smooth=False, band=1)
+    head.shape([(-2.6, -32.2), (2.6, -32.2), (2.2, -30.2), (.6, -28.9), (-.6, -28.9), (-2.2, -30.2)], "n", smooth=False, band=1)
+    head.ink([(0, -28), (0, -27), (-1, -26), (-2, -26), (1, -26), (2, -26), (-3, -27), (3, -27)], (128, 66, 72))
     for s in (-1, 1):                                                   # whiskers
         for x0, y0, x1, y1 in ((19, -28.6, 25, -30.4), (19, -26, 24.6, -26), (18, -23.6, 23, -22)):
-            head.hair([[(s * x0, y0), (s * x1, y1)]], key="w", band=0)
+            head.hair([[(s * x0, y0), (s * x1, y1)]], key="w", band=1)
     return {"layers": dict(tail=tail, body=body, tag=ban, **ears, head=head),
             "face": face({}, (10.6, -36.5), -26, -52, cheeks=[16, -30], iris="b", whisk=[26, -27])}
 
 
 COATS["yuuki"] = {"own": {"q": (166, 158, 184), "c": (255, 248, 234), "z": (255, 248, 234), "m": (255, 252, 244), "n": (56, 36, 51), "R": (226, 96, 138), "B": (238, 112, 152), "Y": (250, 190, 74)}}
 COATS["pika"] = {"own": {"q": (234, 190, 114), "c": (255, 244, 222), "z": (238, 198, 126), "m": (255, 250, 236), "n": (65, 37, 42), "R": (92, 146, 220), "B": (120, 170, 232), "Y": (250, 190, 74)}}
-COATS["queso"] = {"own": {"c": (252, 236, 222), "p": (248, 198, 152), "q": (240, 158, 100), "m": (255, 244, 234), "s": (222, 122, 66), "t": (190, 90, 48), "i": (250, 186, 176), "n": (112, 54, 62), "R": (196, 70, 84), "Y": (250, 186, 66), "w": (232, 172, 160)}}
+COATS["queso"] = {"own": {"c": (255, 251, 247), "p": (253, 210, 160), "o": (243, 160, 90), "i": (250, 186, 186), "n": (222, 118, 130), "R": (196, 70, 84), "Y": (250, 186, 66), "w": (232, 178, 190)}}
 KINDS.update(yuuki=yuuki, pika=pika, queso=queso)
 
 

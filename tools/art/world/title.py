@@ -92,7 +92,7 @@ def picture():
     # the three of them, sitting on the road under the arch
     grey = with_tail(render(dog.GREY_BODY, dog.GREY), render(dog.TAIL, dog.GREY), (dog.YUUKI["front_tail_at"][0] - 3, 10))
     blonde = with_tail(render(dog.BLONDE_BODY, dog.BLONDE), render(dog.TAIL, dog.BLONDE), (dog.PIKA["front_tail_at"][0] - 3, 10))
-    queso = render(cat.BODY, cat.PALETTE)
+    queso = with_tail(render(cat.BODY, cat.PALETTE), render(cat.TAIL, cat.PALETTE), (14, 6))
     gy = 86
     gx, bx = W // 2 - 34, W // 2 + 15                # Yuuki is the broad one, Pika the slim one
     for x0, x1 in ((gx, gx + 21), (W // 2 - 6, W // 2 + 11), (bx + 1, bx + 18)):
@@ -103,7 +103,7 @@ def picture():
                     img.putpixel((x, y), (int(c[0] * .78), int(c[1] * .8), int(c[2] * .86), 255))
     F.blit(img, grey, gx, gy - grey.height)
     F.blit(img, blonde.transpose(Image.FLIP_LEFT_RIGHT), bx, gy - blonde.height)
-    F.blit(img, queso, W // 2 + 2 - queso.width // 2, gy + 2 - queso.height)
+    F.blit(img, queso, W // 2 - 8, gy + 2 - queso.height)
     return img
 
 
