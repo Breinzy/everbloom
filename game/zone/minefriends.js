@@ -35,10 +35,10 @@
 // pottering about, and its help, it nibbles the weeds round the sunniest crops.
 //
 // The snow leopard cub (floor 47, the Frost Vaults): playing hide-and-seek among five
-// pillars of ice, all on its own. Its fat spotty tail gives it away: she taps the pillar
-// it flicks out from, and it peeks out, thrilled, and dashes off to hide again (and,
-// from the third, sneaks between pillars, with a puff of snow). Five, and it creeps out
-// and pounces on her boots. It sits by the frost pool, pouncing at snowflakes (or curls
+// pillars of ice, all on its own, its fat spotty tail flicking out from behind them.
+// She plays too, and hides behind the heaps of snow it can't see from where it's
+// looking (hideseek.js); then she lets it find her, and its tail goes round her ankle.
+// It sits by the frost pool, pouncing at snowflakes (or curls
 // up on the rug in the cabin); its gift is something it found, batting about in the
 // snow, and its help, the frost wisps' breath can't chill her any more.
 // Loaded after mineart.js; shares the page's globals.
@@ -549,20 +549,14 @@ function tortMeet() {
 // ------------------------------------------------------------------ the snow leopard cub's den: floor 47
 // A hall in the Frost Vaults with five pillars of ice in it, three at the back and two
 // in front. A cub has been playing hide-and-seek among them all on its own, for a long
-// time. She crouches in front of the pillars; it hides, and now and then its fat spotty
-// tail flicks out from behind one. Tap that pillar while the tail's out, and she's found
-// it: it peeks out, thrilled, and dashes off to hide behind another. A tap on the right
-// pillar too soon only sends it scampering off somewhere else; a wrong one, only snow.
-// From the third find it sneaks about while it's hidden: a puff of snow at the pillar it
-// leaves, and one at the pillar it comes to. Five, and it has had enough of hiding: it
-// creeps out, wiggles, and pounces on her boots.
+// time; now and then its fat spotty tail flicks out from behind one. She crouches down
+// in front of the pillars and plays too, only this time she hides (hideseek.js).
 const LEO = {stand: [136, 233]};
 const LEO_ICE = [0, 2, 1, 1, 0];                              // which pillar art: the back three, then the front two
 const LEO_HW = [8, 8, 12];                                    // how far the ice reaches either side of the middle, at the bottom
 const leoPillars = m => m.things.filter(t => t.id === 'icepillar');
 // what she says goes under her here: over her head are the pillars
 const leoSay = (text, secs) => bubble(text, witch.x, witch.y + 74, secs);
-function leoMgSay(text, secs = 2.2, now) { if (MG.cu) { if (now) MG.sayAt = 0; mgSay(text, secs); return; } if (!now && G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; leoSay(text, secs); }
 // the pillar under a tap, if any
 function leoPillarAt(m, x, y) {
   let best = null, bd = 99;
@@ -581,33 +575,6 @@ function leoIce(items, P) {
 function leoTail(items, P, side, t) {
   const f = [0, 1, 2, 1][Math.floor(t * 7) % 4];
   items.push([P.base - 1, () => feetFlip('leo_tail_' + f, leoTailX(P, side), P.base - 2, side < 0)]);
-}
-// the cub sat peeking out round a pillar, half behind it
-function leoPeek(items, P, side, look) {
-  const x = P.x + side * 13;
-  items.push([P.base - 1, () => { footShadow(x + side * 3, P.base - 1, 8, 1.6, 0, .2); feetFlip(look, x, P.base - 1, side < 0); }]);
-}
-// side on: running, crouched, leaping. It faces right as drawn
-function leoSide(items, look, x, y, left, lift = 0) {
-  items.push([y, () => { footShadow(x, y, lift ? 7 : 10, 1.6, 0, lift ? .14 : .2); feetFlip(look, x, y - lift, left); }]);
-}
-// a puff of snow where it slipped away, or a sprinkle off the top of a pillar
-function leoPuffs(items, puffs) {
-  for (const p of puffs) {
-    const age = G.t - p.t, life = p.sift ? 1.1 : .9, n = p.small ? 6 : 13, r = p.small ? 11 : 22;
-    if (age < 0 || age > life) continue;
-    items.push([p.y + 2, () => {
-      for (let k = 0; k < n; k++) {
-        const a = k * 2.4 + p.x, fall = p.sift, x = fall ? p.x + (k - 6) * 1.6 + Math.sin(age * 6 + k) * 1.5 : p.x + Math.cos(a) * age * r * (.6 + (k % 3) * .25),
-              y = fall ? p.y + age * (26 + (k % 4) * 6) + (k % 3) * 2 : p.y - 2 - age * 10 + Math.sin(a) * age * r * .35;
-        ctx.globalAlpha = Math.max(0, 1 - age / life) * .95;
-        ctx.fillStyle = k % 3 ? '#eef4fc' : '#b7c5e0';
-        const big = k % 3 === 1 && age < life * .6;
-        ctx.fillRect(q(x), q(y), big ? 2 : 1, big ? 2 : 1);
-      }
-      ctx.globalAlpha = 1;
-    }]);
-  }
 }
 // while she isn't playing yet: its tail flicks out from one pillar, then another
 function leoIdle(m, items, t) {
@@ -662,8 +629,7 @@ MN_DEN.snowleopard = {
   items(m, items, t) {
     if (!mfArt(Z)) return;
     for (const P of leoPillars(m)) leoIce(items, P);
-    if (rescued('snowleopard')) return;
-    if (mgOn('snowleopard')) { MG.items(items, t); return; }
+    if (rescued('snowleopard')) { hsWorldItems(items, t); return; }
     leoIdle(m, items, t);
   },
 };
@@ -675,170 +641,11 @@ function leoMeet() {
     witch.dir = 'up';
     if (first) tracked('snowleopard', 'A snow leopard cub on floor 47 of the mine, playing hide-and-seek among the ice pillars all on its own.');
     mnFX('mrrp', {x: 136, y: 140, k: .6});
-    leoSay(first ? 'A snow leopard cub! It ducks behind the ice the moment it sees her… then its tail pokes out the other side. It wants to play.'
-             : 'She crouches down in front of the pillars again. Ready or not…', first ? 4.2 : 2.2);
-    setTimeoutGame(() => leoGame(), first ? 3.4 : 1.4);
+    leoSay(first ? 'A snow leopard cub, playing hide-and-seek all on its own! It covers its eyes with its tail. Her turn to hide…'
+             : 'It covers its eyes with its tail. Her turn to hide…', first ? 3.4 : 1.6);
+    setTimeoutGame(() => leoGame(), first ? 2.8 : 1.1);
   });
 }
-// close up: all five pillars, and room for its dash between them
-function leoView(Ps) {
-  const xs = Ps.map(p => p.x), ys = Ps.map(p => p.base), x0 = Math.min(...xs) - 26, x1 = Math.max(...xs) + 26, y0 = Math.min(...ys) - 40, y1 = Math.max(...ys) + 12;
-  return [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)];
-}
-function leoGame() {
-  const RUN = 95, FOUND = 1.3, GRACE = .25;
-  [[pup, -36], [tag, 36]].forEach(([d, dx]) => {            // the pups sit by her and watch, out of the way of a pounce
-    if (!d || d.hidden) return;
-    const at = nearestFree(witch.x + dx, witch.y + 16);
-    if (at) { d.x = at[0]; d.y = at[1]; d.path = []; d.v = 0; d.dir = 'up'; }
-  });
-  const Ps = leoPillars(mm());
-  mgStart({k: 'snowleopard', need: 5, how: 'When its tail flicks out from behind a pillar, tap that pillar.', cu: {live: leoView(Ps), place: 'The Frost Vaults'},
-    a: {mode: 'hide', p: 1, side: 1, t0: G.t, dur: 1.6, sneak: 0},
-    last: {p: -1, until: 0}, puffs: [], done: 0, miss: 0, nag: 0,
-    // behind a pillar, for a little while; once it's grown bold, it may creep to another while it's out of sight
-    hide(p) {
-      const a = this.a;
-      Object.assign(a, {mode: 'hide', p, t0: G.t, dur: 1.4 + Math.random() * 1.2, sneak: this.n >= 2 && Math.random() < .55 ? .35 + Math.random() * .3 : 0});
-    },
-    // off to hide behind another: from where it is, round to one side of that pillar
-    dash(from, x, y) {
-      const a = this.a, others = Ps.map((_, i) => i).filter(i => i !== a.p && i !== this.lastP);
-      const p = others[Math.floor(Math.random() * others.length)], side = Math.random() < .5 ? -1 : 1, P = Ps[p];
-      this.lastP = a.p;
-      Object.assign(a, {mode: 'dash', p, side, x0: x, y0: y, x1: P.x + side * 19, y1: P.base + 2, t0: G.t});
-      a.T = Math.hypot(a.x1 - x, a.y1 - y) / RUN;
-      mnFX('skitter', {x, y, k: .8});
-    },
-    tap(x, y) {
-      if (this.done) return;
-      const a = this.a, m = mm();
-      let P = leoPillarAt(m, x, y);
-      if (!P && a.mode === 'flick' && Math.abs(x - leoTailX(Ps[a.p], a.side)) < 10 && y > Ps[a.p].base - 16 && y < Ps[a.p].base + 3) P = Ps[a.p];
-      if (!P) { leoMgSay('Watch the pillars: its tail gives it away.', 2); return; }
-      const i = Ps.indexOf(P);
-      if (a.mode === 'found' || a.mode === 'dash' || a.mode === 'slip') return;     // it's in plain sight, off to hide
-      faceToward(witch, P.x - witch.x, P.base - witch.y);
-      if (witch.dir === 'down') witch.dir = 'up';
-      if (i !== a.p) {                                              // only snow
-        this.miss++;
-        this.puffs.push({x: P.x, y: P.base - 34, t: G.t, sift: 1});
-        mnFX('flump', {x: P.x, y: P.base, k: .3});
-        leoMgSay(['Only snow behind that one.', 'Nobody there… just a little drift of snow.', 'Not that one. Somewhere, something sniggers.'][this.miss % 3], 2);
-        return;
-      }
-      const flick = a.mode === 'flick' || (this.last.p === i && G.t < this.last.until);
-      if (!flick) {                                                 // it heard her coming, and it's off
-        this.puffs.push({x: P.x, y: P.base - 2, t: G.t});
-        this.dash(i, P.x + (Math.random() < .5 ? -1 : 1) * 12, P.base);
-        leoMgSay('It heard her coming, and it’s off! Wait for its tail to give it away.', 2.6);
-        return;
-      }
-      // found it!
-      const side = a.mode === 'flick' ? a.side : this.last.side;
-      Object.assign(a, {mode: 'found', side, t0: G.t});
-      this.last.until = 0;
-      this.n++; mgHint();
-      heartsAt(P.x + side * 13, P.base - 26, 1);
-      mnFX('mrrp', {x: P.x, y: P.base, k: .8});
-      if (this.n >= this.need) { setTimeoutGame(() => this.finale(), .9); leoMgSay('Found you again! It squirms all over with glee.', 2.2, 1); return; }
-      leoMgSay(['Found you! It squeaks with delight, and dashes off to hide again.', 'Found it again! It’s getting sneaky now: watch for little puffs of snow.',
-                'Found you! It wiggles all over, thrilled to bits.', 'One more! It can hardly keep still.'][this.n - 1], 2.6, 1);
-    },
-    tick(dt) {
-      if (this.done) { this.finaleTick(dt); return; }
-      const a = this.a, age = G.t - a.t0, P = Ps[a.p];
-      if (!this.nag && this.n === 0 && !this.miss && G.t - this.t > 12) { this.nag = 1; leoMgSay('Look for a fat spotty tail, flicking out from the side of a pillar.', 3.2); }
-      if (a.mode === 'hide') {
-        if (a.sneak && age > a.dur * a.sneak) {                     // creeping to the next pillar along, out of sight
-          a.sneak = 0;
-          let b = -1, bd = 1e9;
-          Ps.forEach((Q, i) => { const d = Math.hypot(Q.x - P.x, Q.base - P.base); if (i !== a.p && d < bd) { bd = d; b = i; } });
-          if (Math.random() < .5) { const alt = Ps.map((_, i) => i).filter(i => i !== a.p && i !== b); b = alt[Math.floor(Math.random() * alt.length)]; }
-          this.puffs.push({x: P.x + (Math.random() < .5 ? -9 : 9), y: P.base - 1, t: G.t}, {x: Ps[b].x + (Math.random() < .5 ? -9 : 9), y: Ps[b].base - 1, t: G.t + .45});
-          mnFX('skitter', {x: P.x, y: P.base, k: .45});
-          a.p = b; a.t0 = G.t; a.dur = Math.max(1.2, a.dur * .7);
-        } else if (age > a.dur) {
-          Object.assign(a, {mode: 'flick', side: Math.random() < .5 ? -1 : 1, t0: G.t, dur: Math.max(1, 1.9 - this.n * .18)});
-          this.puffs.push({x: leoTailX(P, a.side) + a.side * 5, y: P.base - 2, t: G.t, small: 1});
-          mnFX('flick', {x: leoTailX(P, a.side), y: P.base, k: .7});
-        }
-      } else if (a.mode === 'flick' && age > a.dur) {               // in again: a moment's grace for a tap that was on its way
-        this.last = {p: a.p, side: a.side, until: G.t + GRACE};
-        this.hide(a.p);
-      } else if (a.mode === 'found' && age > FOUND) {
-        this.dash(a.p, P.x + a.side * 13, P.base - 1);
-      } else if (a.mode === 'dash' && age > a.T) {                // and round behind the pillar it goes
-        a.mode = 'slip'; a.t0 = G.t;
-      } else if (a.mode === 'slip' && age > .3) {
-        this.puffs.push({x: P.x + a.side * 9, y: P.base - 1, t: G.t, small: 1});
-        mnFX('flump', {x: P.x, y: P.base, k: .25});
-        this.hide(a.p);
-      }
-      if (this.puffs.length > 12) this.puffs = this.puffs.filter(p => G.t - p.t < .8);
-    },
-    // five: out it creeps, low to the snow, wiggles, and pounces
-    finale() {
-      if (this.done) return;
-      const P = Ps[this.a.p], x0 = P.x + this.a.side * 13, side = x0 < witch.x ? -1 : 1;
-      this.done = G.t;
-      this.a = {mode: 'out', x0, y0: P.base + 2, x1: witch.x + side * 42, y1: witch.y - 8, side, t0: G.t};
-      this.a.T = Math.hypot(this.a.x1 - x0, this.a.y1 - this.a.y0) / 60;
-      mnFX('skitter', {x: x0, y: P.base, k: .6});
-      leoSay('It has had enough of hiding. Out it creeps, low to the snow, its eyes on her boots…', 3.2);
-    },
-    finaleTick(dt) {
-      const a = this.a, age = G.t - a.t0;
-      if (a.mode === 'out' && age > a.T) { a.mode = 'wiggle'; a.t0 = G.t; witch.dir = 'down'; }
-      else if (a.mode === 'wiggle' && age > 1.4) { a.mode = 'leap'; a.t0 = G.t; mnFX('hop', {x: a.x1, y: a.y1, k: .6}); }
-      else if (a.mode === 'leap' && age > .42) {
-        a.mode = 'home'; a.t0 = G.t;
-        mnFX('flump', {x: witch.x, y: witch.y, k: .6});
-        mnFX('purr', {x: witch.x, y: witch.y, secs: 2.4});
-        heartsAt(witch.x + a.side * 8, witch.y - 22, 2);
-        this.puffs.push({x: witch.x + a.side * 8, y: witch.y + 3, t: G.t});
-        leoSay('Pounce! It lands right on her boots, and hangs on tight, purring. Found you.', 3);
-        setTimeoutGame(() => { mgEnd(); mfRescue('snowleopard'); }, 2.8);
-      }
-    },
-    items(items, t) {
-      const a = this.a;
-      leoPuffs(items, this.puffs);
-      if (this.done) {
-        const left = a.side > 0;                                    // it faces her
-        if (a.mode === 'out') {
-          const k = Math.min(1, (G.t - a.t0) / a.T);
-          leoSide(items, 'leo_run_' + Math.floor(t * 9) % 2, a.x0 + (a.x1 - a.x0) * k, a.y0 + (a.y1 - a.y0) * k, a.x1 < a.x0);
-        } else if (a.mode === 'wiggle') leoSide(items, 'leo_crouch_' + Math.floor(t * 8) % 2, a.x1, a.y1, left);
-        else if (a.mode === 'leap') {
-          const k = Math.min(1, (G.t - a.t0) / .42), x = a.x1 + (witch.x + a.side * 8 - a.x1) * k, y = a.y1 + (witch.y + 3 - a.y1) * k;
-          leoSide(items, 'leo_leap', x, y, left, Math.round(Math.sin(k * Math.PI) * 10));
-        } else {
-          // sat on her boots, its tail curled round her ankle
-          const x = witch.x + a.side * 8, y = witch.y + 3, look = G.t - a.t0 < 2 ? 'leo_joy' : (t % 3) < .15 ? 'leo_closed' : 'leo_open';
-          items.push([y, () => { footShadow(x, y, 9, 1.8, 0, .22); feetFlip(look, x, y, a.side > 0); }]);
-        }
-        return;
-      }
-      const P = Ps[a.p];
-      if (a.mode === 'flick') leoTail(items, P, a.side, G.t - a.t0);
-      else if (a.mode === 'found') leoPeek(items, P, a.side, G.t - a.t0 < FOUND - .35 ? 'leo_joy' : 'leo_open');
-      else if (a.mode === 'dash') {
-        const k = Math.min(1, (G.t - a.t0) / a.T);
-        leoSide(items, 'leo_run_' + Math.floor(t * 10) % 2, a.x0 + (a.x1 - a.x0) * k, a.y0 + (a.y1 - a.y0) * k, a.x1 < a.x0);
-      } else if (a.mode === 'slip') {                              // round the back of it, the pillar in front
-        const k = Math.min(1, (G.t - a.t0) / .3), x = P.x + a.side * (19 - 15 * k);
-        items.push([P.base - 1, () => { feetFlip('leo_run_' + Math.floor(t * 10) % 2, x, P.base + 2 - Math.round(5 * k), a.side > 0); }]);
-      }
-    },
-  });
-}
-// its tail, flicked out from behind the ice: a soft "fft" of fur over snow, twice
-FX.flick = (o = {}) => {
-  const {pan, k} = spotOf(o), t = SND.now();
-  SND.hiss({kind: 'pink', t, type: 'bandpass', f: 520, f2: 880, q: 1.4, a: .02, d: .09, peak: .028 * k, pan, send: .1});
-  SND.hiss({kind: 'pink', t: t + .13, type: 'bandpass', f: 780, f2: 540, q: 1.4, a: .02, d: .08, peak: .02 * k, pan, send: .1});
-};
 
 // ------------------------------------------------------------------ a friend found: the card
 const MFC = {card: null};

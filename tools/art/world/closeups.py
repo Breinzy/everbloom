@@ -34,6 +34,9 @@ And the pieces the puzzles put on them:
               cu_ch_i0/1, cu_ch_l0..3, cu_ch_x, the stone channels that turn (the axolotl)
   cu_ember    a warm ledge in the Ember Deep, from above, with fire in its cracks;
               cu_st_0..15, the stones on it, each with the way it rolls carved in (the tortoise)
+  cu_frost    a snowy hall in the Frost Vaults; cu_ice_f and cu_ice_c, a frosted block of ice
+              and a clear one; cu_heap, cu_heap_b, a heap of snow and what's left of one;
+              cu_paws, the marks where it stops to look (the snow leopard)
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -1112,6 +1115,116 @@ def emberstone(i):
     return im
 
 
+FROST = [(44, 60, 92), (74, 98, 136), (106, 136, 174), (142, 174, 206), (206, 230, 246)]
+SNOW = [(122, 146, 188), (164, 186, 218), (196, 214, 236), (222, 234, 248), (250, 253, 255)]
+
+
+def frost():
+    """A hall of blue ice, its floor deep in snow, with icicles along the top."""
+    w, h = 96, 134
+    im = rockface(w, h, FROST, 41, 17); px = im.load(); r = random.Random(8)
+    for y in range(24, h):
+        for x in range(w):
+            lip = 27 + math.sin(x * .13 + .6) * 2 + math.sin(x * .41) * 1
+            if y < lip:
+                continue
+            b = math.sin(x * .07 + 1.4 * math.sin(y * .08)) + math.sin(y * .12 - x * .05 + 2)
+            c = SNOW[3] if b > .9 else SNOW[1] if b < -1.35 else SNOW[2]
+            n = r.random()
+            c = SNOW[4] if y < lip + 1.5 or n < .012 else SNOW[1] if n < .024 else c
+            px[x, y] = c + (255,)
+    for x0, y0, n in ((8, 60, 13), (70, 50, 15), (40, 88, 12), (82, 104, 10), (14, 112, 15), (60, 126, 13)):      # drifts: a soft lit edge, and its shade
+        for i in range(n):
+            y = y0 - int(round(math.sin(i / (n - 1) * math.pi) * 2))
+            if x0 + i < w:
+                px[x0 + i, y] = SNOW[4] + (255,); px[x0 + i, y + 1] = SNOW[1] + (255,)
+    for x, ln, wd in ((3, 12, 5), (11, 7, 3), (17, 15, 5), (26, 8, 3), (35, 11, 5), (44, 6, 3), (52, 13, 5), (61, 7, 3), (69, 10, 5), (78, 6, 3)):      # icicles
+        for k in range(ln):
+            half = wd / 2 * (1 - k / ln)
+            for i in range(-3, 4):
+                if abs(i) <= half + .4 and 0 <= x + i < w:
+                    px[x + i, k] = (SNOW[4] if i < 0 else FROST[3] if i == 0 else FROST[2]) + (255,)
+            for i in (-int(half) - 1, int(half) + 1):
+                if 0 <= x + i < w:
+                    px[x + i, k] = FROST[0] + (255,)
+    return im
+
+
+def iceblock(clear):
+    """A squat block of ice, a cap of snow on it. Frosted: white right through. Clear:
+    only its edges and a shine, and whatever's behind it showing."""
+    rows = ["......kkkkk......",
+            "....kkSSSSSkk....",
+            "...kSSSSSSSSSk...",
+            "..kSSSSSSSSSSsk..",
+            "..kSsSSSSssSssk..",
+            ".kllsssllfssfffk.",
+            ".klLLfflLfffddfk.",
+            ".klLfffLLffdddfk.",
+            "klLLffLLfffddddfk",
+            "klLfffLfffffdddfk",
+            "klLffffffffLdddfk",
+            "klffffflfffLfddfk",
+            "klffffLlffLfffdfk",
+            "klfffLlfffffffdfk",
+            "klfffLffffffffdfk",
+            "klffffffffffdfdfk",
+            "kSlffffsffffddfSk",
+            "kSSslfsSSsfffsSSk",
+            ".kSSSSSSSSSSSSSk.",
+            "..kkkkkkkkkkkkk.."]
+    P = {"k": (52, 72, 116), "S": SNOW[4], "s": SNOW[2], "l": (206, 224, 244), "L": (178, 202, 232), "f": (138, 164, 206), "d": (104, 130, 180)} if not clear else \
+        {"k": (44, 104, 160), "S": SNOW[4], "s": SNOW[2], "l": (190, 240, 255), "L": (255, 255, 255), "f": None, "d": (96, 190, 232)}
+    im = Image.new("RGBA", (17, len(rows))); px = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch == ".":
+                continue
+            c = P[ch]
+            if clear and ch in "fd" and y > 4:
+                px[x, y] = (112, 206, 244, 105 if ch == "f" else 150)
+            elif clear and ch == "l" and y > 4:
+                px[x, y] = (214, 246, 255, 190)
+            elif c:
+                px[x, y] = c + (255,)
+    return im
+
+
+def heap(flat):
+    rows = ["......kkkkkkk......",
+            "....kkSSSSSSskk....",
+            "...kSSSSSSSssssk...",
+            "..kSSSSSSSssssssk..",
+            ".kSSSSsSSsssssaask.",
+            ".kSSSsSSsssssaaaak.",
+            "kSSSSSssssssaaaaaak",
+            "kSSsSssssssaaaaaaak",
+            "ksssssssaaaaaaaaaak",
+            ".kkaaaaaaaaaaaaakk.",
+            "...kkkkkkkkkkkkk..."] if not flat else \
+           [".kk......kk....kk..",
+            "kSSkkk.kkSSkk.kSSk.",
+            "kSSSssaaassSSkSsssk",
+            "kssssaaaaaassssssak",
+            ".kkaaaakkkaaaaaakk.",
+            "...kkkk...kkkkkk..."]
+    P = {"k": (92, 118, 166), "S": SNOW[4], "s": SNOW[3], "a": SNOW[2]}
+    im = Image.new("RGBA", (19, len(rows))); px = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                px[x, y] = P[ch] + (255,)
+    return im
+
+
+def paws():
+    im = Image.new("RGBA", (15, 9)); px = im.load()
+    for x0, y0 in ((0, 3), (8, 0)):
+        for x, y in ((0, 1), (2, 0), (4, 1), (1, 3), (2, 3), (3, 3), (1, 4), (2, 4), (3, 4), (2, 2)):
+            px[x0 + x, y0 + y] = (112, 138, 188, 255)
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -1214,6 +1327,7 @@ def sprites():
         **{"cu_in_" + n: decoy(n) for n in DECOYS}, "cu_skinny": render(SKINNY, {"k": (44, 50, 56), "h": (150, 210, 124), "g": (98, 172, 104), "G": (70, 140, 96), "D": (54, 112, 86), "t": (190, 142, 100), "T": (146, 104, 78)}),
         "cu_starry": starry(), "cu_wreath": rim(outer(render(WREATH, {"g": (104, 184, 112), "G": (66, 140, 92), "w": (250, 250, 255), "y": (250, 212, 110), "p": (246, 160, 196), "P": (222, 112, 164)})), (30, 48, 62)),
         "cu_hollows": hollows(), "cu_cap_on": cap(True), "cu_cap_off": cap(False), "cu_tuft": tuft(),
+        "cu_frost": frost(), "cu_ice_f": iceblock(False), "cu_ice_c": iceblock(True), "cu_heap": heap(False), "cu_heap_b": heap(True), "cu_paws": paws(),
         "cu_ember": ember(), **{"cu_st_%d" % i: emberstone(i) for i in range(16)}, "cu_springs": springs(), "cu_ch_x": channel("x", 0), **{"cu_ch_i%d" % i: channel("i", i) for i in range(2)}, **{"cu_ch_l%d" % i: channel("l", i) for i in range(4)},
         "cu_earth": earth(), "cu_yard": yard(), "cu_ball0": toy(), "cu_ball1": toy(1),
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
