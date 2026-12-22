@@ -1,8 +1,9 @@
 'use strict';
 // The playtest panel, for trying the game end to end without waiting on the
 // clock. Off unless the page is opened with ?dev=1 (it stays on in this
-// browser until ?dev=0). Time skips move the valley's clock (G.clock), so the
-// crops, the folk, the weather and the daily bushes all move forward together.
+// browser until ?dev=0). One row moves the valley's clock (G.clock): the light, the
+// folk, the weather. The other moves the real one (save.skip): the garden, eggs, and
+// everything that comes round once a day.
 // Five quick taps on the clock's time do the same. Loaded last; shares the page's globals.
 
 const DEV = (() => {
@@ -15,10 +16,15 @@ const DEV = (() => {
 
 function devSkip(secs) {
   if (RECORD) { G.warp += secs; } else { G.clock += secs * 1000; save.clock = G.clock; }
-  const now = clockNow();
-  for (const b of save.beds) tickBed(b, now);
   refreshDaily();
   if (G.zone === 'town') placeFolk();
+  persist();
+}
+// the real clock, put on a bit: the garden, eggs, little ones, and everything that's once a day
+function devReal(secs) {
+  save.skip = (save.skip || 0) + secs;
+  for (const b of save.beds) tickBed(b);
+  refreshDaily();
   persist();
 }
 // seconds from now until the next time the clock reads `hour`:00
@@ -51,7 +57,8 @@ function openDev() {
   const b = (id, label) => `<button class="btn sm" data-dev="${id}">${label}</button>`;
   openSheet('dev', 'Playtest tools', 'sun',
     `<p class="lede">For trying things out. The valley's clock reads ${now.toLocaleString([], {weekday: 'short', hour: 'numeric', minute: '2-digit'})}.</p>` +
-    `<h4>Time</h4><div class="devrow">${b('h1', '+1 hour')}${b('h6', '+6 hours')}${b('morning', 'Next morning')}${b('night', 'Tonight')}</div>` +
+    `<h4>The valley’s clock</h4><div class="devrow">${b('h1', '+1 hour')}${b('h6', '+6 hours')}${b('morning', 'Next morning')}${b('night', 'Tonight')}</div>` +
+    `<h4>Real time (garden, eggs, daily things)</h4><div class="devrow">${b('r1', '+1 hour')}${b('r8', '+8 hours')}${b('r24', '+1 day')}</div>` +
     `<h4>Farm and bag</h4><div class="devrow">${b('ripen', 'Ripen all beds')}${b('coins', '+250 coins')}${b('kit', 'Treat ingredients')}</div>` +
     `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Finish clearing')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
@@ -67,7 +74,10 @@ function devDo(id, el) {
   const done = (title, text, icon = 'sun') => { openDev(); toast(title, text, icon); };
   if (id === 'h1') { devSkip(3600); return done('+1 hour', 'The clock moved on an hour.'); }
   if (id === 'h6') { devSkip(6 * 3600); return done('+6 hours', 'The clock moved on six hours.'); }
-  if (id === 'morning') { devSkip(untilHour(7)); return done('Good morning!', 'It\'s 7 am. The bushes and hives are full again.'); }
+  if (id === 'r1') { devReal(3600); return done('+1 real hour', 'The garden and any egg are an hour further on.'); }
+  if (id === 'r8') { devReal(8 * 3600); return done('+8 real hours', 'As if you’d been away overnight.'); }
+  if (id === 'r24') { devReal(86400); return done('+1 real day', 'A new day: bushes, hives, gifts and cuddles.'); }
+  if (id === 'morning') { devSkip(untilHour(7)); return done('Good morning!', 'It\'s 7 am in the valley.'); }
   if (id === 'night') { devSkip(untilHour(21)); return done('Good evening', 'It\'s 9 pm. Night friends are about.', 'moon'); }
   if (id === 'ripen') { const n = devRipen(); return done(n ? 'All ripe!' : 'Nothing growing', n ? `${n} bed${n > 1 ? 's are' : ' is'} ready to pick.` : 'Plant something first.'); }
   if (id === 'coins') { coins(250); return done('+250 coins', 'Spend them at Felix\'s.', 'coin'); }
@@ -140,7 +150,7 @@ function devDo(id, el) {
   if (id === 'bloom') {
     const bl = bloomOf();
     if (bl.shown >= 5) return done('Fully grown', 'The Everbloom is as big as it gets.', 'heart');
-    bl.stage = bl.shown + 1; bl.day = dayKey(); persist();
+    bl.stage = bl.shown + 1; bl.day = storyKey(); persist();
     closeSheet();
     if (G.zone !== 'home') toast('The Everbloom grew', 'Go home to watch it.', 'heart');
     return;

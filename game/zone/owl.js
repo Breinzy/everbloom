@@ -640,5 +640,5 @@ drawGift = function (k, t) {
 const _perkLineOwl = perkLine;
 perkLine = (k, n) => k === 'owl' && n === 3 ? (giftsOf(), ' Now it helps out: it keeps watch over the garden at night, so moonblooms and star lilies grow faster.') : _perkLineOwl(k, n);
 const _growBoostOwl = growBoost;
-growBoost = crop => _growBoostOwl(crop) * (crop && CROPS[crop] && CROPS[crop].rule === 'night' && save && save.trust && helps('owl') ? 1.25 : 1);
+growBoost = crop => _growBoostOwl(crop) * (crop && CROPS[crop] && CROPS[crop].moon && save && save.trust && helps('owl') ? 1.25 : 1);
 

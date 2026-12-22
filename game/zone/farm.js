@@ -1,13 +1,13 @@
 'use strict';
-// Everbloom's farm: sixteen beds in the garden at home, ten crops that grow on
-// the valley's clock, one big bag, and the cauldron that turns crops into treats.
+// Everbloom's farm: sixteen beds in the garden at home, ten crops that grow in
+// real time, one big bag, and the cauldron that turns crops into treats.
 // Every action is a tap, with no tools: tap an empty bed to plant, a dry one
 // to water, a ripe one to harvest.
 //
-// Growing: a crop needs `grow` seconds of growing, split into `waters`
-// stretches. Watering starts the next stretch; when it ends the soil dries
-// and the crop waits, thirsty. Nothing ever wilts or dies. Sunflowers only
-// grow while the sun is up; moonblooms and star lilies only at night.
+// Growing: a crop needs one watering and `grow` real seconds, and it grows
+// whether the game's open or not: five minutes for a radish, overnight for a
+// moonbloom, two days for a star lily. Until it's watered it waits. Nothing
+// ever wilts or dies.
 //
 // Progress: each friend she rescues brings seeds she can't get any other way
 // and digs two new beds. Rescues never need a crop: she finds a friend and
@@ -18,16 +18,16 @@
 
 const MIN = 60, HOUR = 3600;
 const CROPS = {
-  radish:     {name: 'Radish', plural: 'Radishes', grow: 3 * HOUR, waters: 1, yield: 2, note: 'Plant after breakfast, pick before lunch.'},
-  carrot:     {name: 'Carrot', plural: 'Carrots', grow: 8 * HOUR, waters: 1, yield: 2, note: 'Crunchy. Bunnies go wild for them.'},
-  strawberry: {name: 'Strawberry', plural: 'Strawberries', grow: 24 * HOUR, waters: 2, yield: 3, note: 'Sweet, red and a little bit sun-warm.'},
-  pumpkin:    {name: 'Pumpkin', plural: 'Pumpkins', grow: 48 * HOUR, waters: 2, yield: 1, note: 'Big, round and very proud of itself.'},
-  lavender:   {name: 'Lavender', plural: 'Lavender', grow: 36 * HOUR, waters: 2, yield: 3, note: 'Smells like a nap in the sun.'},
-  sunflower:  {name: 'Sunflower', plural: 'Sunflowers', grow: 24 * HOUR, waters: 2, yield: 2, rule: 'day', note: 'Only grows while the sun is up.'},
-  dewberry:   {name: 'Dewberry', plural: 'Dewberries', grow: 60 * HOUR, waters: 3, yield: 3, note: 'Every berry holds a drop of morning.'},
-  moonbloom:  {name: 'Moonbloom', plural: 'Moonblooms', grow: 24 * HOUR, waters: 3, yield: 2, rule: 'night', note: 'Only grows by moonlight.'},
-  honeymelon: {name: 'Honeymelon', plural: 'Honeymelons', grow: 72 * HOUR, waters: 3, yield: 1, note: 'Takes three whole days. Worth every minute.'},
-  starlily:   {name: 'Star lily', plural: 'Star lilies', grow: 36 * HOUR, waters: 3, yield: 1, rule: 'night', note: 'Opens a little more each night. Legendary.'},
+  radish:     {name: 'Radish', plural: 'Radishes', grow: 5 * MIN, yield: 2, note: 'Up before the kettle’s boiled.'},
+  carrot:     {name: 'Carrot', plural: 'Carrots', grow: 15 * MIN, yield: 2, note: 'Crunchy. Bunnies go wild for them.'},
+  strawberry: {name: 'Strawberry', plural: 'Strawberries', grow: 1 * HOUR, yield: 3, note: 'Sweet, red and a little bit sun-warm.'},
+  pumpkin:    {name: 'Pumpkin', plural: 'Pumpkins', grow: 4 * HOUR, yield: 1, note: 'Big, round and very proud of itself.'},
+  lavender:   {name: 'Lavender', plural: 'Lavender', grow: 2 * HOUR, yield: 3, note: 'Smells like a nap in the sun.'},
+  sunflower:  {name: 'Sunflower', plural: 'Sunflowers', grow: 6 * HOUR, yield: 2, note: 'Turns its face to watch you go by.'},
+  dewberry:   {name: 'Dewberry', plural: 'Dewberries', grow: 8 * HOUR, yield: 3, note: 'Every berry holds a drop of morning.'},
+  moonbloom:  {name: 'Moonbloom', plural: 'Moonblooms', grow: 8 * HOUR, yield: 2, moon: 1, note: 'Plant it before bed, and it’s in bloom by breakfast.'},
+  honeymelon: {name: 'Honeymelon', plural: 'Honeymelons', grow: 24 * HOUR, yield: 1, note: 'Takes a whole day. Worth every minute.'},
+  starlily:   {name: 'Star lily', plural: 'Star lilies', grow: 48 * HOUR, yield: 1, moon: 1, note: 'Two whole days, opening a little at a time. Legendary.'},
 };
 const ANIMALS = {
   fox:      {name: 'Fox kit', where: 'Whisperwood', icon: 'fox'},
@@ -75,7 +75,7 @@ const farmZ = () => zones.home.Z.farm;
 const isOpen = i => farmZ().order.indexOf(i) < save.open;
 const has = (item, n = 1) => (save.bag[item] || 0) >= n;
 function freshSave() {
-  const now = clockNow(), f = farmZ();
+  const now = realNow(), f = farmZ();
   // an empty bag: the seeds come in the post (mail.js), and the blanket is packed in a box in the cabin
   const s = {v: 1, zone: 'home', bag: {}, beds: f.beds.map(() => null),
              open: f.open, met: [], rescued: [], daily: {}, lastSeed: 'radish', tut: {}, story: {done: false}, folk: {}};
@@ -95,9 +95,9 @@ function loadSave() {
   // days of the real clock carries on from now (and any time the playtest panel skipped)
   G.clock = save && save.clock || (save ? Date.now() + (save.skew || 0) * 1000 : new Date().setHours(7, 0, 0, 0));
   if (save && !save.clockV && new Date(G.clock).getHours() < 6) G.clock = new Date(G.clock).setHours(7, 0, 0, 0);   // not in the small hours
-  if (save && !save.clockV) clockMigrate(save);
+  if (save && (save.clockV || 0) < 2) clockMigrate(save);
   save = save || freshSave();
-  save.clockV = 1; save.clock = G.clock; delete save.skew;
+  save.clockV = 2; save.clock = G.clock; delete save.skew;
   // a game from before the tips: she knows her way round the garden already
   if (!G.fresh && !save.tut.tips) for (const k of ['walk', 'pick', 'plant', 'explore']) save.tut['tip_' + k] = 1;
   save.tut.tips = 1;
@@ -106,21 +106,26 @@ function loadSave() {
   // an old save opened box 2 and was closed before the blanket landed in the bag: it's there now
   if (save.cabin && (save.cabin.unpacked || []).includes(2) && !has('blanket')) save.bag.blanket = 1;
   G.done = save.story.done;                                                // she's found the fox kit
-  const now = clockNow();
-  for (const b of save.beds) tickBed(b, now);
+  for (const b of save.beds) tickBed(b);
 }
-// Crops used to grow in real minutes; now they grow in the valley's hours. A bed already
-// growing keeps its place: the same share grown, the same share watered.
-const OLD_GROW = {radish: 180, carrot: 900, strawberry: 2700, pumpkin: 10800, lavender: 7200, sunflower: 21600,
-                  dewberry: 28800, moonbloom: 21600, honeymelon: 86400, starlily: 129600};
+// A game from before the two clocks (its garden grew in the valley's hours, or in the very
+// first days in real minutes, always with a few waterings): a bed keeps the share it's
+// grown, and one that's been watered is watered for good. The little ones' ages were
+// counted in the valley's days (families.js).
+const OLD_GROW = [{radish: 180, carrot: 900, strawberry: 2700, pumpkin: 10800, lavender: 7200, sunflower: 21600,
+                   dewberry: 28800, moonbloom: 21600, honeymelon: 86400, starlily: 129600},
+                  {radish: 10800, carrot: 28800, strawberry: 86400, pumpkin: 172800, lavender: 129600, sunflower: 86400,
+                   dewberry: 216000, moonbloom: 86400, honeymelon: 259200, starlily: 129600}];
 function clockMigrate(s) {
+  const old = OLD_GROW[s.clockV || 0], now = Date.now();
   for (const b of s.beds) {
-    if (!b || !OLD_GROW[b.crop]) continue;
-    const k = CROPS[b.crop].grow / OLD_GROW[b.crop];
-    b.g = b.ripe ? CROPS[b.crop].grow : Math.min(CROPS[b.crop].grow, b.g * k);
-    if (b.wetTo) b.wetTo = Math.min(CROPS[b.crop].grow, b.wetTo * k);
-    b.last = Math.min(b.last || G.clock, G.clock);
+    if (!b || !old[b.crop]) continue;
+    const full = CROPS[b.crop].grow;
+    b.g = b.ripe ? full : Math.min(full * .98, b.g / old[b.crop] * full);
+    delete b.wetTo; b.last = now;
   }
+  const days = new Date(G.clock).setHours(12, 0, 0, 0) / 864e5 - new Date(now - DAWN).setHours(12, 0, 0, 0) / 864e5;
+  for (const K of Object.values((s.fam || {}).kin || {})) if (K.born) K.born = Math.round(K.born - days);
 }
 let dirty = 0;
 function persist() {
@@ -142,8 +147,20 @@ const itemName = (item, n) => n === 1 ? ITEMS[item].name : ITEMS[item].plural;
 const bagLine = () => 'Into your bag.';
 function meet(animal) { if (!save.met.includes(animal)) { save.met.push(animal); persist(); } }
 
-// daily things (berry bushes, the hives) come back every morning
-const dayKey = () => new Date(clockNow()).toDateString();
+// ------------------------------------------------------------------ which day is it?
+// A real day, from 5 in the morning (so a late night is still today): the berries, the hives,
+// gifts, digs, a cuddle's worth, the notes on the board. (The r keeps it apart from the
+// valley's days, which old saves are full of.)
+const DAWN = 5 * 3600e3;
+const dayKey = () => 'r' + new Date(realNow() - DAWN).toDateString();
+const dayNum = () => Math.floor(new Date(realNow() - DAWN).setHours(12, 0, 0, 0) / 864e5);
+// one of the valley's own days, midnight to midnight
+const valleyKey = () => new Date(clockNow()).toDateString();
+const valleyNum = () => Math.floor(new Date(clockNow()).setHours(12, 0, 0, 0) / 864e5);
+// what happens overnight (the tree grows, the post comes, the neighbours clear a patch, a
+// shy newcomer turns up): a night's sleep in the valley will do it, and so will a real one.
+// Nothing in the story ever has to wait for tomorrow
+const storyKey = () => new Date(clockNow() - 6 * 3600e3).toDateString() + '/' + dayKey();
 const spotDone = s => s.daily ? save.daily[Z.id + ':' + s.id] === dayKey() : s.done;
 function markSpot(s) { if (s.daily) save.daily[Z.id + ':' + s.id] = dayKey(); else s.done = true; persist(); }
 function refreshDaily() {
@@ -151,31 +168,15 @@ function refreshDaily() {
   for (const s of Z.spots) if (s.prop) for (const p of props) if (p.sprite === s.prop) p.bare = spotDone(s);
 }
 
-// ------------------------------------------------------------------ growing on the clock
-// ms between t0 and t1 when a crop with this rule can grow ('day': 6am to 6pm)
-function growTime(rule, t0, t1) {
-  if (!rule || t1 <= t0) return Math.max(0, t1 - t0);
-  let t = t0, sum = 0;
-  while (t < t1) {
-    const d = new Date(t), h = d.getHours(), day = h >= 6 && h < 18;
-    const b = new Date(d); b.setMinutes(0, 0, 0); b.setHours(h < 6 ? 6 : h < 18 ? 18 : 30);
-    const end = Math.min(t1, Math.max(t + 1000, b.getTime()));
-    if ((rule === 'day') === day) sum += end - t;
-    t = end;
-  }
-  return sum;
-}
-const ruleOK = (rule, ms = clockNow()) => !rule || (rule === 'night') === night(ms);
+// ------------------------------------------------------------------ growing, by the real clock
+// One drink and it grows till it's ripe, while she plays and while she's away.
 let growBoost = crop => 1;               // a friend's help can speed the garden up, crop by crop (gifts.js, owl.js)
-function tickBed(b, now) {
+function tickBed(b, now = realNow()) {
   if (!b) return;
   if (b.wet && !b.ripe) {
-    const c = CROPS[b.crop];
-    b.g = Math.min(b.wetTo, b.g + growTime(c.rule, b.last, now) / 1000 * growBoost(b.crop));
-    if (b.g >= b.wetTo - 1e-6) {
-      b.wet = false;
-      if (b.g >= c.grow - 1e-6) { b.g = c.grow; b.ripe = true; }
-    }
+    const full = CROPS[b.crop].grow;
+    b.g += Math.max(0, now - b.last) / 1000 * growBoost(b.crop);       // (a phone's clock put back just waits)
+    if (b.g >= full - 1e-6) { b.g = full; b.ripe = true; b.wet = false; }
   }
   b.last = now;
 }
@@ -185,7 +186,7 @@ function bedStage(b) {
   const f = b.g / CROPS[b.crop].grow;
   return f <= 0 ? 0 : f < 1 / 3 ? 1 : f < 2 / 3 ? 2 : 3;
 }
-const bedState = b => !b ? 'empty' : b.ripe ? 'ripe' : !b.wet ? 'thirsty' : !ruleOK(CROPS[b.crop].rule) ? 'sleeping' : 'growing';
+const bedState = b => !b ? 'empty' : b.ripe ? 'ripe' : !b.wet ? 'thirsty' : 'growing';
 function span(secs) {
   secs = Math.max(0, Math.round(secs));
   if (secs < 60) return 'under a minute';
@@ -195,11 +196,10 @@ function span(secs) {
   return `${m} min`;
 }
 function growLine(b) {
-  const c = CROPS[b.crop], left = c.grow - b.g, more = Math.ceil((c.grow - (b.wetTo || 0)) / (c.grow / c.waters) - 1e-6);
+  const c = CROPS[b.crop], left = c.grow - b.g;
   if (b.ripe) return `${c.name} · ready to pick!`;
   if (!b.wet) return `${c.name} · thirsty`;
-  const when = c.rule && !ruleOK(c.rule) ? (c.rule === 'night' ? ' · sleeping until dark' : ' · sleeping until morning') : '';
-  return `${c.name} · ready in ${span(left / growBoost(b.crop))}${more > 0 ? `, and ${more} more watering${more > 1 ? 's' : ''}` : ''}${when}`;
+  return `${c.name} · ready in ${span(left / growBoost(b.crop))}`;
 }
 let tickAcc = 0;
 function farmTick(dt) {
@@ -207,7 +207,7 @@ function farmTick(dt) {
   tickAcc += dt;
   if (tickAcc < .2) return;
   tickAcc = 0;
-  const now = clockNow();
+  const now = realNow();
   save.beds.forEach((b, i) => {
     if (!b) return;
     const was = bedStage(b), ripe = b.ripe;
@@ -253,8 +253,6 @@ function farmItems(items, t) {
   }
 }
 const DROP = ['..k..', '.kWk.', 'kWwBk', 'kwBBk', '.kkk.'];
-const MOON = ['.kk.', 'kMk.', 'kMMk', '.kk.'];
-const SUN = ['.y.y.', 'y.Y.y', '.YYY.', 'y.Y.y', '.y.y.'];
 const PAL = {k: '#3b4a7a', W: '#ffffff', w: '#bfe6ff', B: '#6fb8ec', M: '#fff3c4', Y: '#ffd24a', y: '#ffb84a'};
 const grid = (rows, x, y, pal = PAL) => rows.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') dot(x + i, y + j, pal[ch]); }));
 function drawFarmFx(t) {
@@ -266,7 +264,6 @@ function drawFarmFx(t) {
       if (fx.clouds.some(c => c.i === i)) return;
       if (st === 'thirsty') grid(DROP, px - 2, top - 7 + Math.round(Math.sin(t * 3 + i) * 1.2));
       else if (st === 'ripe') drawSparkle(px + 4, top - 1, t + i * .37, true);
-      else if (st === 'sleeping') grid(CROPS[b.crop].rule === 'night' ? MOON : SUN, px - 2, top - 6);
     });
     for (const c of fx.clouds) {
       const k = (G.t - c.t) / 1.3, [px, py] = bedXY(c.i);
@@ -334,7 +331,7 @@ function farmTap(x, y) {
   const i = bedAt(x, y);
   if (i < 0) return false;
   const b = save.beds[i], st = isOpen(i) ? bedState(b) : 'wild';
-  if (st === 'growing' || st === 'sleeping') { sayAt(i, growLine(b)); return true; }   // just a look: no need to walk over
+  if (st === 'growing') { sayAt(i, growLine(b)); return true; }   // just a look: no need to walk over
   const bd = Z.farm.beds[i];
   walkTo(bd.stand[0], bd.stand[1], () => { witch.dir = 'up'; setTimeoutGame(() => tend(i), .1); });
   return true;
@@ -351,7 +348,7 @@ function plant(i, crop) {
   closeSheet();
   if (save.beds[i] || !has('seed_' + crop)) return;
   take('seed_' + crop, 1);
-  save.beds[i] = {crop, g: 0, wet: false, last: clockNow()};
+  save.beds[i] = {crop, g: 0, wet: false, last: realNow()};
   save.lastSeed = crop;
   const [px, py] = bedXY(i);
   fx.puffs.push({x: px, y: py - 1, t: G.t});
@@ -359,12 +356,8 @@ function plant(i, crop) {
   persist();
   if (!save.tut.water) { save.tut.water = 1; setTimeoutGame(() => sayAt(i, 'Planted! Tap it again to water it.', 3.2), .3); }
 }
-// a drink: the crop grows through its next stretch (her watering can, or the rain)
-function soak(b) {
-  const c = CROPS[b.crop], seg = c.grow / c.waters;
-  b.wet = true; b.last = clockNow();
-  b.wetTo = Math.min(c.grow, (Math.floor(b.g / seg + 1e-6) + 1) * seg);
-}
+// a drink (her watering can, or the rain), and it's off
+function soak(b) { b.wet = true; b.last = realNow(); }
 function water(i) {
   const b = save.beds[i];
   G.acting = true;
@@ -458,8 +451,8 @@ function openSeeds(i) {
   if (!seeds.length) { sayAt(i, 'No seeds left! Harvests give seeds back, and new friends bring new kinds.', 3.4); return; }
   seeds.sort((a, b) => (b === save.lastSeed) - (a === save.lastSeed));
   const rows = seeds.map(c => {
-    const C = CROPS[c], rule = C.rule ? ` · ${C.rule === 'day' ? 'by day' : 'by night'}` : '';
-    return `<button class="pick" data-plant="${c}">${img('seed_' + c, .75)}<div><b>${C.name}</b><small>${span(C.grow)} · ${C.waters} watering${C.waters > 1 ? 's' : ''}${rule}</small></div><span class="count">×${save.bag['seed_' + c]}</span></button>`;
+    const C = CROPS[c];
+    return `<button class="pick" data-plant="${c}">${img('seed_' + c, .75)}<div><b>${C.name}</b><small>Ready in ${span(C.grow)}</small></div><span class="count">×${save.bag['seed_' + c]}</span></button>`;
   }).join('');
   openSheet('seeds', 'Plant a seed', 'seed_' + seeds[0], `<div class="picks">${rows}</div>`);
   $('#sheet-body').querySelectorAll('[data-plant]').forEach(el => el.addEventListener('click', () => plant(i, el.dataset.plant)));
@@ -474,7 +467,7 @@ function itemDetail(item) {
   let line = I.note || '';
   if (I.kind === 'seeds') {
     const C = CROPS[I.crop];
-    line = `Grows in ${span(C.grow)} with ${C.waters} watering${C.waters > 1 ? 's' : ''}. ${C.rule ? C.note : ''}`;
+    line = `Plant it, water it once, and it’s ready in ${span(C.grow)}. It grows while you’re away, too.`;
   }
   if (FISH[item]) line += ` ${whenLine(FISH[item])}.`;
   const uses = usedIn(I.crop || item), worth = priceOf(item);

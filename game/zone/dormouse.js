@@ -317,7 +317,7 @@ const lower2 = s => s.toLowerCase();
 function dmWants() {
   const crops = new Set(Object.keys(save.everSeed || {}));
   for (const c of Object.keys(CROPS)) if (has('seed_' + c)) crops.add(c);
-  const out = [...crops].map(c => [c, CROPS[c].grow <= 8 * HOUR ? 3 : CROPS[c].grow <= 24 * HOUR && !CROPS[c].rule ? 2 : 1]);
+  const out = [...crops].map(c => [c, CROPS[c].grow <= HOUR ? 3 : CROPS[c].grow <= 6 * HOUR ? 2 : 1]);
   out.push(['berries', 3]);
   if (save.rescued.length) out.push(['honey', 1]);
   if (has('rod')) out.push(['anyfish', 1]);
@@ -326,7 +326,7 @@ function dmWants() {
 function dmBundle(h, want) {
   const crops = Object.keys(save.everSeed || {}).filter(c => c !== want).sort((a, b) => CROPS[b].grow - CROPS[a].grow).slice(0, 3);
   const r = h % 4;
-  if (crops.length && r < 2) { const c = crops[h % crops.length]; return {seed: c, n: CROPS[c].grow > 48 * HOUR || CROPS[c].rule ? 2 : 3}; }
+  if (crops.length && r < 2) { const c = crops[h % crops.length]; return {seed: c, n: CROPS[c].grow > 8 * HOUR || CROPS[c].moon ? 2 : 3}; }
   if (r === 2 && want !== 'honey') return {item: 'honey', n: 2};
   return {coins: 40 + (h >>> 3) % 5 * 10};
 }

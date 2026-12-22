@@ -44,7 +44,7 @@ const TREE_PARTS = [
   {id: 'blossom', name: 'The Blossom',
    hello: 'Oh, the blossom! That wants the softest things. Dew and moonlight, honey, the sea… and every kind of weather.',
    bundles: [
-     {id: 'dew', name: 'Dew and Moonlight', note: 'Grown at home. Moonbloom only grows by night.', slots: [{item: 'dewberry', n: 3}, {item: 'moonbloom', n: 2}], coins: 110},
+     {id: 'dew', name: 'Dew and Moonlight', note: 'Grown at home. Plant them before bed, and they’re ready by breakfast.', slots: [{item: 'dewberry', n: 3}, {item: 'moonbloom', n: 2}], coins: 110},
      {id: 'sea', name: 'Seaside', note: 'Any three different fish from Gull Cove.', slots: [{any: FISH_SEA, n: 3}], coins: 120},
      {id: 'weather', name: 'All Weathers', note: 'Fish that only bite in rain, sun, cloud or fog. Any three.', slots: [{any: FISH_WEATHER, n: 3}], coins: 120},
      {id: 'honeypot', name: 'Honey Pot', note: 'Sweet as can be.', slots: [{item: 'honey', n: 4}, {item: 'honeymelon', n: 1}], coins: 100},
@@ -200,11 +200,10 @@ ranchTick = function (dt) {
 function bundleMorning() {
   bnWater = G.t + 2;
   const B_ = bundlesOf(), today = dayKey();
-  if (bundleParts() < 2 || B_.watered === today || new Date(clockNow()).getHours() < 6) return;
+  if (bundleParts() < 2 || B_.watered === today) return;
   B_.watered = today;
-  const now = clockNow();
   let n = 0;
-  save.beds.forEach((b, i) => { if (b && !b.wet && !b.ripe && isOpen(i)) { tickBed(b, now); soak(b); n++; } });
+  save.beds.forEach((b, i) => { if (b && !b.wet && !b.ripe && isOpen(i)) { soak(b); n++; } });
   persist();
   if (n && G.zone === 'home') setTimeoutGame(() => toast('The Everbloom watered the garden', `${n} bed${n > 1 ? 's' : ''}. Its roots reach all the way there now.`, 'bundle'), 1);
 }

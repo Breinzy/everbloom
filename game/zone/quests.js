@@ -135,7 +135,7 @@ function favour(k) {
   if (!q || !f || !f.met) return null;
   if (st.seen) return q;
   if (Object.keys(q.need).some(i => FAVOUR_WAITS[i] && !FAVOUR_WAITS[i]())) return null;
-  return heartsOf(f.pts) >= st.i + 1 && st.day !== dayKey() ? q : null;
+  return heartsOf(f.pts) >= st.i + 1 && st.day !== storyKey() ? q : null;
 }
 const asked = k => !!favour(k) && questOf(k).seen;
 const fresh = k => !!favour(k) && !questOf(k).seen;
@@ -187,7 +187,7 @@ function handOver(k) {
   }
   const before = heartsOf(f.pts);
   f.pts += 6;
-  st.i++; st.seen = false; st.day = dayKey();
+  st.i++; st.seen = false; st.day = storyKey();
   for (let i = 0; i < 4; i++) hearts.push({x: n.x - 6 + i * 4, y: n.y - 52, t: G.t + i * .15});
   const bits = [];
   setTimeoutGame(() => {

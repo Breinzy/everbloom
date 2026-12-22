@@ -32,7 +32,6 @@ ranchSave = function () { _ranchSaveGift(); giftsOf(); };
 const friendHearts = k => heartsOfTrust(trustOf(k).pts);
 const giftFriend = k => !!PERKS[k] && save.rescued.includes(k);
 const helps = k => giftFriend(k) && friendHearts(k) >= 3;
-const awakeDay = () => new Date(clockNow()).getHours() >= 6;          // a new day's gifts appear at 6 am
 
 // the hedgehog's help: a fifth faster. Safe before the ranch's save is set up.
 growBoost = crop => save && save.trust && save.rescued && save.rescued.includes('hedgehog') && heartsOfTrust((save.trust.hedgehog || {}).pts || 0) >= 3 ? 1.2 : 1;
@@ -63,7 +62,7 @@ function giftFor(k) {
   if (k === 'hedgehog') return {mushroom: 2 + ((r >>> 3) % 3 === 0 ? 1 : 0)};
   return h >= 3 ? {pinecone: 1, wood: 3} : {pinecone: 1};
 }
-const giftWaiting = k => giftFriend(k) && friendHearts(k) >= 2 && giftsOf().got[k] !== dayKey() && awakeDay();
+const giftWaiting = k => giftFriend(k) && friendHearts(k) >= 2 && giftsOf().got[k] !== dayKey();
 const giftsWaiting = () => save && save.rescued ? Object.keys(PERKS).filter(giftWaiting) : [];
 function giftLine(k, g) {
   if (k === 'fox') return g.shiny ? 'A shiny marble! The fox kit\'s very best treasure, and it gave it to you.'
@@ -88,7 +87,7 @@ function collect(k) {
 // ------------------------------------------------------------------ the fox's dig
 // today's spot, the same wherever she asks from (the journal can point at it from town)
 function digSpot(anywhere) {
-  if ((Z.id !== 'home' && !anywhere) || !save || !zones.home || !helps('fox') || giftsOf().dug === dayKey() || !awakeDay()) return null;
+  if ((Z.id !== 'home' && !anywhere) || !save || !zones.home || !helps('fox') || giftsOf().dug === dayKey()) return null;
   const zs = zones.home, Zh = zs.Z, E = Zh.everbloom, n = save.bloom ? save.bloom.shown : 0;
   const st = E && E.stages[n], r = st && Zh.sprites[st.sprite];
   const open = (x, y) => !zs.solid[Math.floor(y / zs.C) * zs.GW + Math.floor(x / zs.C)];
@@ -126,7 +125,7 @@ function digUp() {
 // each morning, one overgrown bed in the garden, until they're all open
 function bunnyDig() {
   const g = giftsOf(), today = dayKey();
-  if (g.bedDay === today || !helps('bunny') || !awakeDay()) return;
+  if (g.bedDay === today || !helps('bunny')) return;
   g.bedDay = today;
   const F = farmZ();
   if (F && save.open < F.beds.length) {

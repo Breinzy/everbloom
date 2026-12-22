@@ -1231,13 +1231,23 @@ function sniff() {
 // ------------------------------------------------------------------ clock, loop and input
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const RECORD_START = new Date(2026, 11, 5, 15, 40, 0);   // Sat 3:40 pm, for the video
-// The valley keeps its own clock, like a farming game's: a minute passes for every real
-// second (about twenty minutes from 6 am to 2 am), and only while she's out and about.
-// Menus, cards, chats and the story hold it still, and nothing grows while the game is
-// shut. The cabin bed moves it on to any hour (sleep.js); at 2 am she nods off. It's kept
-// in the save as G.clock (ms, read like a date). The recorder's clock starts at
-// RECORD_START and can be fast-forwarded (EB.warp).
-const CLOCK_RATE = 60;
+// There are two clocks.
+//
+// The valley's own, G.clock (ms, read like a date, kept in the save): an hour there lasts
+// six real minutes, so 6 am to 2 am is two hours of play, and it only runs while she's out
+// and about. Menus, cards, chats and the story hold it still. The cabin bed moves it on to
+// any hour (sleep.js); at 2 am she nods off. It's the light, the weather, who's about,
+// what's biting, and the mornings the story waits for.
+//
+// And the real one, realNow(): what grows (the garden, an egg, a little one) and what comes
+// round once a day (the berries, the gifts, a cuddle's worth) go by her own hours and days,
+// whether the game's open or shut, and sleeping in the valley doesn't hurry them. farm.js
+// has the keys: dayKey (a real day), valleyKey (one of the valley's), and storyKey (either).
+//
+// The recorder's clock starts at RECORD_START and can be fast-forwarded (EB.warp); there,
+// both are the same.
+const CLOCK_RATE = 10;
+const realNow = () => RECORD ? clockNow() : Date.now() + (save && save.skip || 0) * 1000;     // skip: the playtest panel's
 const clockNow = () => RECORD ? RECORD_START.getTime() + G.t * 1000 + G.warp * 1000 : G.clock || Date.now();
 function gameClock(dt) {
   if (RECORD || !save || !G.clock || G.intro || G.sleeping || modal()) return;

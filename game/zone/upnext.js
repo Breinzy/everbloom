@@ -80,7 +80,7 @@ function nxGet(item) {
     const C_ = CROPS[item], mine = save.beds.map((b, i) => [b, i]).filter(([b, i]) => b && b.crop === item && isOpen(i));
     const ripe = mine.find(([b]) => b.ripe), dry = mine.find(([b]) => !b.wet && !b.ripe);
     if (ripe) return {icon: item, text: `Pick your ${lc(C_.plural)}`, zone: 'home', at: bedXY(ripe[1]), plain: 'They\'re ripe in the garden. Tap the bed to pick them.'};
-    if (dry) return {icon: item, text: `Water your ${lc(C_.plural)}`, zone: 'home', at: bedXY(dry[1]), plain: 'Thirsty crops stop growing. Tap the bed to water it.'};
+    if (dry) return {icon: item, text: `Water your ${lc(C_.plural)}`, zone: 'home', at: bedXY(dry[1]), plain: 'One drink, and it grows all by itself. Tap the bed to water it.'};
   }
   const wild = ZONE_IDS.filter(id => id !== 'flat' && zones[id] && nxReach(id)).flatMap(id => zones[id].Z.spots
     .filter(s => s.daily && s.give && s.give[0] === item && save.daily[id + ':' + s.id] !== today).map(s => ({id, s})))
@@ -165,7 +165,7 @@ function readyIdeas() {
   const ripe = save.beds.findIndex((b, i) => b && b.ripe && isOpen(i));
   if (ripe >= 0) add({key: 'ripe', icon: save.beds[ripe].crop, text: `Pick your ${lc(CROPS[save.beds[ripe].crop].plural)}`, zone: 'home', at: bedXY(ripe), plain: 'Ripe and ready in the garden. Tap the bed to pick them.'});
   const dry = save.beds.findIndex((b, i) => b && !b.wet && !b.ripe && isOpen(i));
-  if (dry >= 0) add({key: 'dry', icon: 'w_rain', text: 'Water the garden', zone: 'home', at: bedXY(dry), plain: 'Thirsty crops stop growing. Tap a dry bed to water it.'});
+  if (dry >= 0) add({key: 'dry', icon: 'w_rain', text: 'Water the garden', zone: 'home', at: bedXY(dry), plain: 'One drink, and they grow all by themselves, even while you’re away. Tap a dry bed to water it.'});
   for (const w of save.ncOrder) {
     const n = save.nc[w], N = NC[w];
     if (n.stage !== 'shy') continue;

@@ -190,7 +190,7 @@ function alecSit() {
 }
 function alecSaid() {
   const S = alecSave();
-  if (S.hi !== dayKey()) { S.hi = dayKey(); S.hugs = 0; }
+  if (S.hi !== valleyKey()) { S.hi = valleyKey(); S.hugs = 0; }
   S.hugs = (S.hugs || 0) + 1; S.ever = 1;
   persist();
 }
@@ -200,7 +200,7 @@ function alecSave() {
   if (!S.knew) S.knew = r.slice();                     // a game from before: old news
   else if (S.knew.length !== r.length) {                // someone new came home: he'll want to talk about it, today and tomorrow
     const fresh = r.filter(k => !S.knew.includes(k) && ALEC_NEWS[k]);
-    if (fresh.length) S.news = {k: fresh[fresh.length - 1], day: dayNum()};
+    if (fresh.length) S.news = {k: fresh[fresh.length - 1], day: valleyNum()};
     S.knew = r.slice();
   }
   return S;
@@ -239,11 +239,11 @@ const ALEC_NEWS = {
 };
 function alecLine(dozing) {
   if (dozing) return oneOf(ALEC_SAYS.doze);
-  const h = new Date(clockNow()).getHours(), S = alecSave(), first = S.hi !== dayKey();
+  const h = new Date(clockNow()).getHours(), S = alecSave(), first = S.hi !== valleyKey();
   const n = (save.rescued || []).length, day = alecDay(), wx = weatherNow();
   if (first && h >= 5 && h < 11) return oneOf(ALEC_SAYS.morning);
-  const news = S.news && dayNum() - S.news.day <= 1 && ALEC_NEWS[S.news.k];
-  if (news && S.newsSaid !== dayKey()) { S.newsSaid = dayKey(); return news; }
+  const news = S.news && valleyNum() - S.news.day <= 1 && ALEC_NEWS[S.news.k];
+  if (news && S.newsSaid !== valleyKey()) { S.newsSaid = valleyKey(); return news; }
   const extra = news ? [news] : [];
   if (n === 1) extra.push('“Your first rescue! I’m so proud of you.”');
   if (n >= 2) extra.push(`“That’s ${n} animals now. Hazel would be proud of you.”`);

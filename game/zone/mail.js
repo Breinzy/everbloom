@@ -89,7 +89,7 @@ function mailTick(dt) {
   if (!save || G.intro) return;
   if ((mailCheck -= dt) <= 0) {
     mailCheck = 1;
-    const m = mailOf(), today = dayKey();
+    const m = mailOf(), today = storyKey();
     for (const [id, L] of Object.entries(MAIL))
       if (L.after && !m.box.includes(id) && !m.read.includes(id) && !(id in m.due) && L.after()) { m.due[id] = today; persist(); }
     for (const id of Object.keys(m.due)) if (m.due[id] !== today) { delete m.due[id]; m.box.push(id); persist(); }

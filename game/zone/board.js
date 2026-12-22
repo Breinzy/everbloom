@@ -113,7 +113,7 @@ function boardCard() {
   $('#gift-text').textContent = '';
   $('#gift-list').innerHTML = `<div class="letter wanted">${bdText(b)}<div class="sig">${BD_SIG[b.k]}</div></div>` +
     `<div class="need"><span class="ics">${img(ITEMS[b.item].icon, iconSize(ITEMS[b.item].icon)[0] <= 32 ? 1 : .5)}</span>` +
-    `<div style="flex: 1">${bdNeed(b).replace(/^./, c => c.toUpperCase())}<small>${ok ? 'You have everything!' : `You have ${Math.min(countOf(b.item), b.n)} of ${b.n}. Up till tonight.`}</small></div>` +
+    `<div style="flex: 1">${bdNeed(b).replace(/^./, c => c.toUpperCase())}<small>${ok ? 'You have everything!' : `You have ${Math.min(countOf(b.item), b.n)} of ${b.n}. Up all day.`}</small></div>` +
     `<button class="btn sm" id="board-give"${ok ? '' : ' disabled'}>Leave them</button></div>` +
     `<p class="also">Also pinned up: ${BOARD_OLD}</p>`;
   $('#gift-ok').textContent = ok ? 'Not now' : 'Okay';
@@ -180,7 +180,7 @@ newIdeas = function () {
   else if (!bdCan(b)) {
     (G.nxTapped = G.nxTapped || {}).boardgather = 1;              // nowhere to point: the first tap opens the hint
     out.push({key: 'boardgather', icon: b.item, text: `${FOLK[b.k].name}’s note: ${bdNeed(b)}`, zone: Z.id, at: null,
-      plain: `${ITEMS[b.item].note || 'Keep an eye out.'} The note stays up till tonight.`});
+      plain: `${ITEMS[b.item].note || 'Keep an eye out.'} The note stays up all day.`});
   }
   return out;
 };

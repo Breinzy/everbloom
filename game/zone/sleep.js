@@ -2,8 +2,9 @@
 // ------------------------------------------------------------------ bedtime
 // The valley keeps its own clock (game.js), and it only runs while she plays. Her
 // bed in the cabin moves it on: tap it and pick an hour, from a nap to the next
-// morning. The garden grows while she sleeps (and the rain waters it), and the
-// mornings come round: berries, gifts, the post. Near midnight she starts to yawn;
+// morning. A morning brings what happens overnight: the post, the tree, whoever's
+// moved in. The garden, the berries and the gifts go by real hours and days, so
+// they're no quicker for it (though rain in the night waters it). Near midnight she starts to yawn;
 // at 2 am she nods off wherever she is, and the pups see her home to wake at 6.
 // Nothing is lost. Loaded after mail.js; shares the page's globals.
 
@@ -38,23 +39,17 @@ function openSleep() {
     (later.length ? `<h4>Or wake up later today</h4><div class="hours">${later.map(chip).join('')}</div>` : '') +
     '<h4>Or wake up tomorrow</h4>' +
     `<div class="hours">${after.map(chip).join('')}</div>` +
-    '<p class="lede small">The garden keeps growing while you sleep. The berries, the hives and the post come round each morning.</p>');
+    '<p class="lede small">A new morning brings the post, and anything the neighbours were up to overnight. The garden, the berries and your friends’ gifts keep real hours, like you do.</p>');
   $('#sheet-body').querySelectorAll('[data-wake]').forEach(el => el.addEventListener('click', () => sleepUntil(+el.dataset.wake)));
 }
 
 // ------------------------------------------------------------------ sleeping: the hours pass in the dark
-// The beds grow an hour at a time, so a rain shower in the night waters the thirsty ones.
+// A shower any time in the night waters the thirsty beds.
 function passTime(from, to) {
   const wet = ms => ['rain', 'storm'].includes(wxFixed || weatherOf(spellOf(ms)));
-  for (let t = from; t < to;) {
-    const n = Math.min(to, t + HR);
-    save.beds.forEach((b, i) => {
-      if (!b) return;
-      tickBed(b, n);
-      if (!b.wet && !b.ripe && isOpen(i) && wet(n)) { soak(b); b.last = n; }
-    });
-    t = n;
-  }
+  let rained = false;
+  for (let t = from; t < to && !rained; t += HR) rained = wet(t);
+  if (rained || wet(to)) save.beds.forEach((b, i) => { if (b && !b.wet && !b.ripe && isOpen(i)) soak(b); });
 }
 function sleepUntil(t, nodded) {
   if (G.sleeping || !save) return;

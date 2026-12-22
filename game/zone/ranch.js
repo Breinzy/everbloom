@@ -298,7 +298,7 @@ function sixAm() {
 }
 function finishClearing() {
   const c = save.clearing;
-  if (!c || clockNow() < c.ready) return;
+  if (!c || (clockNow() < c.ready && (!c.day || c.day === dayKey()))) return;          // a night in the valley, or a real one
   save.habitats[c.patch] = c.kind; save.habOrder.push(c.patch); save.clearing = null;
   gain('wood', WOOD);
   persist();
@@ -319,7 +319,7 @@ function reveal() {
 // one new friend a day at most: the habitat with the fewest newcomers so far goes first,
 // and in it, a friend she's glimpsed at the woods' edge
 function startCaller() {
-  const today = dayKey();
+  const today = storyKey();
   if (save.ncDay === today) return;
   let best = null;
   for (const kind of HAB_KINDS) {
@@ -335,7 +335,7 @@ function startCaller() {
   persist();
 }
 function ranchMorning() {
-  const today = dayKey();
+  const today = storyKey();
   if (save.ranchDay === today) return;
   save.ranchDay = today;
   for (const w of save.ncOrder) { const n = save.nc[w]; if (n.stage === 'tracks' && n.day !== today) { n.stage = 'shy'; n.day = today; } }
@@ -358,7 +358,7 @@ function ranchTick(dt) {
 // there were a home here it liked. Never one whose habitat she has room in.
 function visitorToday() {
   if (Z.id !== 'home' || !save.rescued.length) return null;
-  const today = dayKey(), h = new Date(clockNow()).getHours();
+  const today = storyKey(), h = new Date(clockNow()).getHours();
   if (G.visitor && G.visitor.day === today) return G.visitor.gone ? null : G.visitor;
   if (save.glimpseDay === today || h < 7 || h >= 19) return null;
   const built = builtKinds();
@@ -379,7 +379,7 @@ function glimpse(v) {
   const N = NC[v.who], n = save.glimpsed[v.who] || 0;
   v.leaving = G.t;
   save.glimpsed[v.who] = n + 1;
-  save.glimpseDay = dayKey();
+  save.glimpseDay = storyKey();
   persist();
   say(n ? N.again : N.glimpse, 5);
   if (!n) setTimeoutGame(() => toast('Noted in your journal', `${N.name}: ${N.note}`, 'book'), 5.2);
@@ -547,7 +547,7 @@ function orderClearing(k, kind) {
   const [, cost] = nextStep();
   if ((save.coins || 0) < cost) return;
   coins(-cost);
-  save.clearing = {patch: k, kind, ready: sixAm()};
+  save.clearing = {patch: k, kind, ready: sixAm(), day: dayKey()};
   persist();
   closeSheet();
   loadLayer(kind);
@@ -660,7 +660,7 @@ const _ranchSave = ranchSave;
 ranchSave = function () {
   _ranchSave();
   // a new game's tree waits for a morning; one from before it was the Everbloom grows as soon as she's home
-  if (!save.bloom) save.bloom = {stage: 0, shown: 0, day: G.fresh || !save.rescued.length ? dayKey() : null};
+  if (!save.bloom) save.bloom = {stage: 0, shown: 0, day: G.fresh || !save.rescued.length ? storyKey() : null};
 };
 // the tree as it stands: its sprite, sway, petals, and lanterns that glow after dark
 function bloomProp(Zh, n) {
@@ -681,9 +681,8 @@ function bloomLayer(Zh, solid, GW) {
 }
 // a stage a morning, once she's seen the last one and the ranch has earned it
 function bloomGrow() {
-  const b = bloomOf(), today = dayKey();
+  const b = bloomOf(), today = storyKey();
   if (b.stage >= 5 || b.day === today || b.stage > b.shown) return;
-  if (b.day && new Date(clockNow()).getHours() < 6) return;
   if (bloomMerit() <= b.stage) return;
   b.stage++; b.day = today;
   persist();
@@ -749,7 +748,7 @@ function bloomLook() {
   witch.dir = 'up';
   if (n === 5 && !b.letter) {
     say('Something is tucked inside the hollow…', 2.4);
-    b.letter = dayKey(); persist();
+    b.letter = storyKey(); persist();
     G.busy = true;
     setTimeoutGame(() => letterCard(true), 2.2);
     return;
