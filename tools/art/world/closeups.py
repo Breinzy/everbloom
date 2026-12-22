@@ -30,6 +30,8 @@ And the pieces the puzzles put on them:
   cu_hollows  a rock face in the Mossy Hollows, a ledge at its foot; cu_cap_on and
               cu_cap_off, a glowcap awake and asleep (the bat pup)
   cu_earth    soft earth in the Old Workings, under a timbered wall (the mole)
+  cu_springs  a crystal cave wall, two springs at the top and a basin below;
+              cu_ch_i0/1, cu_ch_l0..3, cu_ch_x, the stone channels that turn (the axolotl)
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -958,6 +960,78 @@ def earth():
     return im
 
 
+CRYSTAL = [(40, 34, 58), (62, 54, 84), (82, 73, 106), (100, 91, 126), (128, 118, 156)]
+SPX, SPY, SPT, SPN = 3, 16, 18, 5                                   # the channels: where they start, their size, how many across
+GEMS = {"v": [(74, 48, 128), (134, 92, 206), (182, 142, 246), (232, 214, 255)], "b": [(38, 70, 128), (74, 132, 212), (128, 190, 246), (220, 244, 255)], "p": [(122, 46, 104), (212, 98, 168), (246, 150, 204), (255, 222, 242)]}
+
+
+def shard(im, x, base, h, w, lean, g):
+    """One crystal, standing on its foot: a lit side, a dark side and a bright edge."""
+    P = GEMS[g]; px = im.load()
+    for k in range(h):
+        y = base - k; half = w / 2 * (1 if k < h * .62 else max(.12, (h - k) / (h * .38))); cx = x + lean * k / h
+        for i in range(int(round(cx - half)) - 1, int(round(cx + half)) + 2):
+            if 0 <= i < im.width and 0 <= y < im.height:
+                e = i < cx - half + .2 or i > cx + half - .2 or k == h - 1
+                px[i, y] = (P[0] if e else P[3] if i - cx < -half * .35 and k % 7 != 3 else P[2] if i < cx + .4 else P[1]) + (255,)
+
+
+def springs():
+    w, h = 96, 138
+    im = rockface(w, h, CRYSTAL, 31, 15); px = im.load()
+    x1, y1 = SPX + SPT * SPN, SPY + SPT * SPN
+    for y in range(SPY - 2, y1 + 2):                                  # the recess the channels sit in
+        for x in range(SPX - 1, x1 + 1):
+            px[x, y] = (30, 25, 46, 255)
+    for y in range(y1 + 2, h):                                        # the basin: a ledge, and a hollow in it
+        for x in range(w):
+            d = ((x - 47.5) / 45) ** 2 + (max(0, y - (y1 + 8)) / 25) ** 2
+            if y > y1 + 6 and d < 1:
+                c = CRYSTAL[0] if d > .86 or y < y1 + 9 else (52, 46, 74) if d > .6 else (60, 53, 84)
+                n = (x * 7 + y * 11 + x * y % 7) % 31
+                c = (74, 66, 100) if n == 0 and d < .8 else c
+                px[x, y] = c + (255,)
+            elif y == y1 + 6 or (y > y1 + 6 and d < 1.12):
+                px[x, y] = CRYSTAL[4] + (255,)
+    for x in range(w):                                                # a shaded lip under the channels
+        px[x, y1 + 2] = CRYSTAL[0] + (255,)
+    for a in ((5, 14, 9, 4, -2, "b"), (10, 14, 13, 5, 1, "b"), (16, 14, 7, 4, 2, "b"), (80, 14, 7, 4, -2, "p"), (86, 14, 13, 5, 0, "p"), (92, 14, 9, 4, 2, "p"),
+              (30, 13, 6, 3, -1, "v"), (47, 13, 10, 5, 0, "v"), (52, 13, 7, 4, 2, "v"), (66, 13, 6, 3, 1, "v"), (3, 118, 9, 4, 0, "v"), (93, 120, 10, 4, -1, "b"), (89, 137, 7, 4, 1, "v"), (6, 137, 8, 4, -1, "b")):
+        shard(im, *a)
+    return im
+
+
+def channel(kind, rot):
+    """A square of stone with a channel cut in it. The light stays put as it turns."""
+    n = SPT; im = Image.new("RGBA", (n, n)); px = im.load()
+    ways = {"i": [(rot % 2), (rot % 2) + 2], "l": [rot, (rot + 1) % 4], "x": [0, 1, 2, 3]}[kind]
+    a, b = 6, 11                                                      # the channel, across
+
+    def cut(x, y):
+        if a <= x <= b and a <= y <= b:
+            return True
+        return (0 in ways and a <= x <= b and y < a) or (2 in ways and a <= x <= b and y > b) or (1 in ways and a <= y <= b and x > b) or (3 in ways and a <= y <= b and x < a)
+    base = CRYSTAL if kind != "x" else [(66, 46, 96), (92, 66, 130), (118, 88, 160), (144, 112, 190), (186, 156, 226)]
+    for y in range(n):
+        for x in range(n):
+            if cut(x, y):
+                c = (28, 32, 58) if not cut(x, y - 1) or not cut(x - 1, y) else (44, 52, 86)
+            elif x in (0, n - 1) and y in (0, n - 1):
+                c = (30, 25, 46)
+            elif x == 0 or y == 0:
+                c = base[3]
+            elif x == n - 1 or y == n - 1:
+                c = base[0]
+            elif cut(x, y + 1) or cut(x + 1, y):
+                c = base[1]
+            elif cut(x, y - 1) or cut(x - 1, y):
+                c = base[4]
+            else:
+                c = base[1] if (x * 5 + y * 3) % 17 == 0 else base[3] if (x * 3 + y * 7) % 23 == 0 else base[2]
+            px[x, y] = c + (255,)
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -1060,6 +1134,7 @@ def sprites():
         **{"cu_in_" + n: decoy(n) for n in DECOYS}, "cu_skinny": render(SKINNY, {"k": (44, 50, 56), "h": (150, 210, 124), "g": (98, 172, 104), "G": (70, 140, 96), "D": (54, 112, 86), "t": (190, 142, 100), "T": (146, 104, 78)}),
         "cu_starry": starry(), "cu_wreath": rim(outer(render(WREATH, {"g": (104, 184, 112), "G": (66, 140, 92), "w": (250, 250, 255), "y": (250, 212, 110), "p": (246, 160, 196), "P": (222, 112, 164)})), (30, 48, 62)),
         "cu_hollows": hollows(), "cu_cap_on": cap(True), "cu_cap_off": cap(False), "cu_tuft": tuft(),
+        "cu_springs": springs(), "cu_ch_x": channel("x", 0), **{"cu_ch_i%d" % i: channel("i", i) for i in range(2)}, **{"cu_ch_l%d" % i: channel("l", i) for i in range(4)},
         "cu_earth": earth(), "cu_yard": yard(), "cu_ball0": toy(), "cu_ball1": toy(1),
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
     }

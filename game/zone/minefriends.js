@@ -21,9 +21,9 @@
 // soil for the radishes and carrots.
 //
 // The axolotl (floor 27, the Crystal Caves): lost in a pool lit from underneath, too
-// shy to come near. She drops a bloodworm in the water just in front of its nose,
-// where it's looking, and it swims to it; three, each a little nearer the bank, and
-// it swims right into her jar. It bobs about in the lily pond with just its smile
+// shy to come near, with its water running low. She turns the channels in the rock till
+// both springs run down to it (springs.js), and it comes up to the top and swims right
+// into her jar. It bobs about in the lily pond with just its smile
 // showing (or walks the sand in the kitchen aquarium); its gift is something pretty
 // from the bottom of the pond, and its help, a livelier pond: rarer fish bite there.
 //
@@ -328,18 +328,14 @@ function moleMeet() {
 
 // ------------------------------------------------------------------ the axolotl's den: floor 27
 // A pool in the crystal caves, lit from underneath, and something small and pink lost
-// in it: an axolotl pup, too shy to come near. She scoops a pinch of bloodworms out of
-// the silt at the edge and drops one in the water just in front of its nose, where it's
-// looking (a trail of tiny bubbles drifts the way it faces). It swims to each one, and
-// each time it settles a little nearer the bank; three, and it swims into her jar.
-// Too close and it darts off; behind it, or too far off, and it never sees the worm.
+// in it: an axolotl pup, too shy to come near, and its water's running low. She turns
+// the stone channels in the wall till both springs run down to it again (springs.js),
+// and it swims into her jar.
 const AXP = {tx: 4, ty: 7, w: 8, h: 5};                       // the pool, in tiles
 const AXO = {c: [AXP.tx * MN_T + AXP.w * 8, AXP.ty * MN_T + AXP.h * 8 + .5], rx: 44, ry: 22, stand: [128, 206], bank: [128, 183]};
 const AXH = {x: 0, y: 0};                                    // where it is in the kitchen aquarium, for a tap
 // in the water: is (x, y) in the pool, with room for a worm to sink?
 const axoWet = (x, y) => ((x - AXO.c[0]) / 58) ** 2 + ((y - AXO.c[1]) / 33) ** 2 < 1;
-// its mouth, and its middle: where it eats, and what's too close
-const axoMouth = a => [a.x + a.dir * 13, a.y + 1];
 // the axolotl under the water: a shadow on the bottom, the sprite a little faded,
 // and a slow sheen of light across it
 // under the water the pool's cyan light washes pink to lilac, so it's drawn a little pinker
@@ -383,19 +379,6 @@ function axoUp(items, x, y, look, t) {
     feet(look, x, y);
     ctx.globalAlpha = .7; ctx.fillStyle = '#d4f8ff';
     ctx.fillRect(Math.round(x) - 8, Math.round(y) - 1, 6, 1); ctx.fillRect(Math.round(x) + 1, Math.round(y) - 1, 7, 1);
-    ctx.globalAlpha = 1;
-  }]);
-}
-// where it's looking: a few tiny bubbles drifting out ahead of its nose
-function axoGaze(items, a, t) {
-  const [mx, my] = axoMouth(a);
-  items.push([a.y + 7.1, () => {
-    for (let j = 0; j < 4; j++) {
-      const p = (t * .55 + j / 4) % 1, x = mx + a.dir * (3 + p * 30), y = my - 1 - p * 2 + Math.sin(t * 3 + j * 2) * 1.2;
-      ctx.globalAlpha = Math.sin(p * Math.PI) * .9;
-      dot(x, y, '#f4feff');
-      if (j % 2) dot(x + a.dir, y - 1, '#bdeff6');
-    }
     ctx.globalAlpha = 1;
   }]);
 }
@@ -453,8 +436,8 @@ MN_DEN.axolotl = {
     return true;
   },
   items(m, items, t) {
-    if (!mfArt(Z) || rescued('axolotl')) return;
-    if (mgOn('axolotl')) { MG.items(items, t); return; }
+    if (!mfArt(Z)) return;
+    if (rescued('axolotl')) { spWorldItems(items, t); return; }
     const s = axoIdle(t);
     if (s.up) { axoUp(items, s.up[0], s.up[1], s.look, t); return; }
     if (!s.under) axoUnder(items, s, 'axo_swim_' + [0, 1, 0, 2][Math.floor(t * 5) % 4], t, .8);
@@ -468,165 +451,9 @@ function axoMeet() {
     witch.dir = 'up';
     if (first) tracked('axolotl', 'An axolotl pup on floor 27 of the mine, lost in a crystal pool and too shy to come near.');
     mnFX('plip', {x: AXO.c[0], y: AXO.c[1]});
-    say(first ? 'An axolotl pup! It flicks away from her and hangs in the deep end, frills trembling. She scoops a pinch of bloodworms out of the silt at the edge…'
-              : 'She scoops a few more bloodworms out of the silt, and kneels by the water.', first ? 4.4 : 2.6);
-    setTimeoutGame(() => axoGame(), first ? 3.6 : 1.6);
-  });
-}
-function axoGame() {
-  const SWIM = 20, CHASE = 34, DART = 72, EAT = 1.7;
-  [[pup, -22], [tag, 22]].forEach(([d, dx]) => {            // the pups sit by her, out of the water
-    if (!d || d.hidden) return;
-    const at = nearestFree(witch.x + dx, witch.y + 4);
-    if (at) { d.x = at[0]; d.y = at[1]; d.path = []; d.v = 0; d.dir = 'up'; }
-  });
-  mgStart({k: 'axolotl', need: 3, how: 'Drop a bloodworm in the water just in front of its nose, where it’s looking.', cu: {live: [AXO.c[0] - 66, Math.round(AXO.c[1]) - 48, 132, 96], place: 'The Crystal Caves'},
-    a: {x: AXO.c[0] + 26, y: AXO.c[1] - 14, dir: -1, mode: 'look', t0: G.t, dur: 3, tx: 0, ty: 0, shy: 0, seen: -9},
-    worm: null, done: 0, miss: 0, nag: 0,
-    // somewhere new to drift to: a little nearer the bank with every worm
-    spot() {
-      const a = this.a, y0 = AXO.c[1] - AXO.ry + this.n * 7;
-      for (let k = 0; k < 16; k++) {
-        const x = AXO.c[0] + (Math.random() * 2 - 1) * AXO.rx, y = Math.min(AXO.c[1] + AXO.ry, y0 + Math.random() * 26);
-        if (Math.abs(x - a.x) > 26) return [x, y];
-      }
-      return [AXO.c[0] - (a.x - AXO.c[0]) * .8, a.y];
-    },
-    go(mode, tx, ty) { const a = this.a; a.mode = mode; a.tx = tx; a.ty = ty; a.t0 = G.t; if (Math.abs(tx - a.x) > 2) a.dir = tx > a.x ? 1 : -1; },
-    // it stops and looks: towards the open water, mostly
-    look(secs) {
-      const a = this.a;
-      a.mode = 'look'; a.t0 = G.t; a.dur = secs || 3.2 + Math.random() * 1.6;
-      a.dir = Math.abs(a.x - AXO.c[0]) > 14 ? (a.x < AXO.c[0] ? 1 : -1) : (Math.random() < .5 ? 1 : -1);
-    },
-    // does it see a worm here? In front of its nose, not too far, and the more she's
-    // missed, the wider it looks
-    sees(x, y) {
-      const a = this.a, [mx, my] = axoMouth(a), dx = (x - mx) * a.dir, dy = Math.abs(y - my), w = 1 + Math.min(this.miss, 4) * .15;
-      return dx > -2 && dx < 64 * w && dy < (9 + dx * .45) * w ? 'yes' : dx <= -2 ? 'behind' : 'far';
-    },
-    tooClose(x, y) { const a = this.a; return Math.hypot(x - (a.x + a.dir * 4), (y - a.y) * 1.3) < 11; },
-    tap(x, y) {
-      if (this.done) return;
-      if (!axoWet(x, y)) { if (Math.hypot(x - AXO.c[0], y - AXO.c[1]) < 80) mgSay('Drop it in the water, just in front of its nose.', 2); return; }
-      if (this.worm && !this.worm.sink) return;                // one at a time: it's after that one
-      this.worm = {x, y, t: G.t, from: hand(), landed: 0, sink: 0};
-      faceToward(witch, x - witch.x, y - witch.y);
-      if (witch.dir === 'down') witch.dir = 'up';
-      mnFX('toss', {x, y, k: .5});
-    },
-    tick(dt) {
-      if (this.done) { this.finaleTick(dt); return; }
-      const a = this.a, w = this.worm;
-      if (!this.nag && !w && G.t - this.t > 10) { this.nag = 1; mgSay('See the little bubbles drifting off its nose? That’s the way it’s looking. Drop a worm there.', 3.4); }
-      // a worm landing in the water
-      if (w && !w.landed && G.t - w.t > .45) {
-        w.landed = G.t;
-        MA_RIPPLES.push({x: w.x, y: w.y, t: G.t, rx: 7});
-        mnFX('plip', {x: w.x, y: w.y, k: .7});
-        if (this.tooClose(w.x, w.y)) {
-          w.sink = G.t; this.miss++;
-          const [tx, ty] = this.spot();
-          this.go('dart', tx, ty); a.shy = G.t;
-          mnFX('splash', {x: a.x, y: a.y, k: .4});
-          mgSay('Too close! It darts away. Drop it a little in front of its nose, not on top of it.', 2.8);
-        } else if (a.mode === 'look' || a.mode === 'swim') {
-          const s = this.sees(w.x, w.y);
-          if (s === 'yes') {
-            this.go('chase', w.x - a.dir * 13, w.y - 1);
-            a.seen = G.t;                                                  // a little '!' over its head
-            mnFX('squeak', {x: a.x, y: a.y, k: .4});
-          } else {
-            w.sink = G.t; this.miss++;
-            mgSay(s === 'behind' ? 'It didn’t see that one: it fell behind it. Drop it where its nose is pointing.' : 'Too far off for it to notice. A little nearer its nose.', 2.8);
-          }
-        } else { w.sink = G.t; }
-      }
-      if (w && w.sink && G.t - w.sink > 2.2) this.worm = null;
-      // and it moves
-      const step = (sp, then) => {
-        const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
-        if (d <= sp * dt) { a.x = a.tx; a.y = a.ty; then(); return; }
-        a.x += dx / d * sp * dt; a.y += dy / d * sp * dt;
-      };
-      if (a.mode === 'look' && G.t - a.t0 > a.dur) { const [tx, ty] = this.spot(); this.go('swim', tx, ty); }
-      else if (a.mode === 'swim') step(SWIM, () => this.look());
-      else if (a.mode === 'dart') step(DART, () => this.look(4.2));
-      else if (a.mode === 'chase') step(CHASE, () => {
-        a.mode = 'eat'; a.t0 = G.t;
-        setTimeoutGame(() => { if (this.worm) this.worm = null; mnFX('munch', {x: a.x, y: a.y, k: .7}); }, .25);
-        setTimeoutGame(() => mnFX('munch', {x: a.x, y: a.y, k: .5}), .8);
-      });
-      else if (a.mode === 'eat' && G.t - a.t0 > EAT) {
-        this.n++; mgHint();
-        heartsAt(a.x, a.y - 16, 2);
-        if (this.n >= this.need) { this.finale(); return; }
-        mgSay(['It gulps it down, and hangs there a moment, looking right at her. Again!', 'Another! It isn’t darting off any more. It’s nearly at the bank.'][this.n - 1], 2.8);
-        this.look(3.6);
-      }
-    },
-    // three: it swims to the shallows by her; she lowers her jar, and in it goes
-    finale() {
-      const a = this.a;
-      this.done = G.t; this.worm = null;
-      this.go('home', AXO.bank[0] - 34, AXO.bank[1] - 5);                     // round to the shallows at her left,
-      this.jar = {x: AXO.bank[0] - 18, y: AXO.bank[1] + 3, t: G.t};            // where she can be seen doing it
-      faceToward(witch, -1, 0);
-      say('She kneels at the edge and lowers her jar into the shallows…', 2.8);
-      mnFX('plop', {x: this.jar.x, y: this.jar.y, k: .5});
-    },
-    finaleTick(dt) {
-      const a = this.a;
-      if (a.mode === 'home') {
-        const dx = a.tx - a.x, dy = a.ty - a.y, d = Math.hypot(dx, dy);
-        if (d < 1 && G.t - this.done > 1.6) { a.mode = 'peek'; a.t0 = G.t; mnFX('plip', {x: a.x, y: a.y}); return; }
-        if (d >= 1) { a.x += dx / d * Math.min(d, 26 * dt); a.y += dy / d * Math.min(d, 26 * dt); }
-      } else if (a.mode === 'peek' && G.t - a.t0 > 1.4) {
-        a.mode = 'in'; a.t0 = G.t;
-        mnFX('splash', {x: this.jar.x, y: this.jar.y, k: .35});
-        MA_RIPPLES.push({x: this.jar.x, y: this.jar.y, t: G.t, rx: 8});
-      } else if (a.mode === 'in' && G.t - a.t0 > .9) {
-        a.mode = 'held'; a.t0 = G.t;
-        const [hx, hy] = hand();
-        heartsAt(hx, hy - 12);
-        mnFX('squeak', {x: hx, y: hy});
-        say('It swims right into her jar, and smiles up at her through the glass. Found you.', 3);
-        setTimeoutGame(() => { mgEnd(); mfRescue('axolotl'); }, 2.8);
-      }
-    },
-    items(items, t) {
-      const a = this.a, w = this.worm, frame = 'axo_swim_' + [0, 1, 0, 2][Math.floor(t * (a.mode === 'dart' ? 14 : 6)) % 4];
-      // the worm: in the air, then wriggling as it sinks (or as it waits to be eaten)
-      if (w) {
-        if (!w.landed) { const [x, y] = arc(w.from, [w.x, w.y], Math.min(1, (G.t - w.t) / .45), 14); items.push([999, () => feet('mf_bloodworm_' + (Math.floor(t * 8) % 2), x, y)]); }
-        else {
-          const k = w.sink ? Math.min(1, (G.t - w.sink) / 2.2) : 0;
-          items.push([w.y, () => feet('mf_bloodworm_' + (Math.floor(t * 5) % 2), w.x, w.y + 2 + k * 4, (1 - k) * .9)]);
-        }
-      }
-      if (this.jar && a.mode !== 'held') items.push([this.jar.y + 1, () => {      // her jar, half in the water
-        feet(a.mode === 'in' && G.t - a.t0 > .45 ? 'mf_jar_axo' : 'mf_jar', this.jar.x, this.jar.y + 1);
-        ctx.globalAlpha = .55; ctx.fillStyle = '#9fe6f0'; ctx.fillRect(Math.round(this.jar.x) - 5, Math.round(this.jar.y) - 4, 10, 5); ctx.globalAlpha = 1;
-      }]);
-      if (a.mode === 'held') { const [hx, hy] = hand(); items.push([witch.y + 1, () => feet('mf_jar_axo', hx, hy + 6)]); return; }
-      if (a.mode === 'peek') { axoUp(items, a.x, a.y + 3, G.t - a.t0 > .5 ? 'axo_float_joy' : 'axo_float_open', t); return; }
-      if (a.mode === 'in') { if (G.t - a.t0 < .45) axoUnder(items, a, frame, t, .9 - (G.t - a.t0)); return; }
-      let look = frame;
-      if (a.mode === 'look') look = G.t - a.shy < 5 && G.t - a.t0 < 1.2 ? 'axo_look_teary' : (t % 3.1) < .14 ? 'axo_look_closed' : 'axo_look';
-      if (a.mode === 'eat') look = G.t - a.t0 > EAT - .7 ? 'axo_look_joy' : Math.floor(t * 6) % 2 ? 'axo_look_closed' : 'axo_look';
-      const bob = a.mode === 'look' || a.mode === 'eat' ? Math.round(Math.sin(t * 2.2) * .8) : 0;
-      axoUnder(items, {x: a.x, y: a.y + bob, dir: a.dir}, look, t, this.n >= 2 ? .94 : .88);
-      if (a.mode === 'look') axoGaze(items, a, t);
-      if (G.t - a.seen < .8) {
-        const k = G.t - a.seen, x = Math.round(a.x + a.dir * 4) - 1, y = Math.round(a.y - 14 - Math.min(1, k * 8) * 3);
-        items.push([999, () => {
-          ctx.globalAlpha = Math.min(1, (.8 - k) * 6);
-          ctx.fillStyle = '#4a2838'; ctx.fillRect(x - 1, y - 1, 4, 7); ctx.fillRect(x - 1, y + 6, 4, 4);
-          ctx.fillStyle = '#fff6f8'; ctx.fillRect(x, y, 2, 5); ctx.fillRect(x, y + 7, 2, 2);
-          ctx.globalAlpha = 1;
-        }]);
-      }
-    },
+    say(first ? 'An axolotl pup! Frills trembling, in the last of the water. The springs that feed its pool have been turned away…'
+              : 'She kneels by the water, and looks up at the springs.', first ? 3.4 : 1.6);
+    setTimeoutGame(() => axoGame(), first ? 2.8 : 1.1);
   });
 }
 
