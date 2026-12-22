@@ -27,6 +27,8 @@ And the pieces the puzzles put on them:
               cu_skinny, a very thin tree to hide behind (the fawn)
   cu_starry   the Moonlit Glade at midnight: sky, pines, moon pool; cu_wreath, the
               star lily wreath (the white stag)
+  cu_hollows  a rock face in the Mossy Hollows, a ledge at its foot; cu_cap_on and
+              cu_cap_off, a glowcap awake and asleep (the bat pup)
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -784,6 +786,130 @@ WREATH = check([
     "...ggwgg...", ".gGwywGgg..", ".gg.w...gG.", "wGg......gw", "ywg.....gwy", "wGg......gw", ".gG.....pg.", "..gGw.wpPp.", "...gwywGp..", "....gwg...."], "wreath")
 
 
+# ------------------------------------------------------------------ down the mine: a rock face, close up
+def rockface(w, h, pal, seed, cell=17):
+    """Rounded blocks fitted together: each lit from the upper left, dark in the joints.
+    pal: joint, dark, face, light, rim."""
+    r = random.Random(seed); pts = []
+    for j in range(-1, h // cell + 2):
+        for i in range(-1, w // cell + 2):
+            pts.append((i * cell + (j % 2) * cell / 2 + r.uniform(-4, 4), j * cell * .86 + r.uniform(-3, 3), r.random()))
+    im = Image.new("RGBA", (w, h)); px = im.load()
+    for y in range(h):
+        for x in range(w):
+            near = sorted((((x - a) * .92) ** 2 + ((y - b) * 1.08) ** 2, a, b, v) for a, b, v in pts)[:2]
+            d0, d1 = math.sqrt(near[0][0]), math.sqrt(near[1][0]); e = d1 - d0; _, a, b, v = near[0]
+            side = ((x - a) + (y - b) * 1.3) / cell
+            if e < 1.5:
+                c = pal[0]
+            elif e < 3.6 and side > .15:
+                c = pal[1]
+            elif e < 3.4 and side < -.35:
+                c = pal[4]
+            else:
+                c = pal[3] if v > .72 or side < -.62 else pal[1] if v < .16 else pal[2]
+                n = (x * 7 + y * 13 + (x * y) % 11) % 61
+                c = pal[1] if n == 0 else pal[3] if n == 1 else c
+            px[x, y] = c + (255,)
+    return im
+
+
+HOLLOWS = [(58, 50, 66), (78, 70, 88), (98, 88, 108), (114, 105, 124), (138, 128, 146)]
+MOSSY = [(70, 100, 72), (92, 130, 80), (124, 164, 92), (164, 200, 112)]
+
+
+def moss(im, x0, y0, n, seed, down=1, wide=9):
+    """A cushion of moss, hanging in little tufts off whatever it's on."""
+    r = random.Random(seed); px = im.load()
+    for i in range(n):
+        x = x0 + int((i / max(1, n - 1) - .5) * wide * 2); ln = max(1, int((1 - abs(i / max(1, n - 1) - .5) * 1.7) * r.uniform(4, 9)))
+        for k in range(ln):
+            y = y0 + k * down
+            for q in (0, 1):
+                if 0 <= x + q < im.width and 0 <= y < im.height:
+                    c = MOSSY[3] if k == 0 and r.random() < .5 else MOSSY[2] if k < ln * .4 else MOSSY[1] if k < ln - 1 else MOSSY[0]
+                    px[x + q, y] = c + (255,)
+
+
+def hollows():
+    """The rock face the glowcaps grow on, and the mossy ledge under it."""
+    w, h = 96, 126
+    im = rockface(w, h, HOLLOWS, 7); px = im.load()
+    for y in range(h):                                                # darker up in the roof, and down the sides
+        for x in range(w):
+            k = 1 - .3 * max(0, 1 - y / 26) - .2 * max(0, abs(x - 48) - 34) / 14
+            px[x, y] = tuple(int(v * k) for v in px[x, y][:3]) + (255,)
+    for i, (x, y, n, wd) in enumerate(((6, 0, 11, 14), (30, 0, 8, 9), (70, 0, 9, 10), (92, 0, 9, 10), (2, 46, 5, 6), (95, 62, 5, 6), (0, 84, 4, 5))):
+        moss(im, x, y, n * 2, 40 + i, 1, wd)
+    top = [106 + (1 if (x // 7) % 3 == 0 else 0) + (1 if x < 14 or x > 84 else 0) for x in range(w)]
+    for x in range(w):                                                # the ledge
+        for y in range(top[x], h):
+            k = y - top[x]; n = (x * 11 + y * 5 + (x * y) % 13) % 43
+            c = (44, 38, 52) if k == 0 else MOSSY[3] if k == 1 and x % 5 != 2 else MOSSY[2] if k < 4 - (x * 7 % 3 == 0) else MOSSY[1] if k < 9 + (x * 5 % 4) else MOSSY[0]
+            c = MOSSY[1] if c == MOSSY[2] and n == 0 else MOSSY[2] if c == MOSSY[1] and n < 2 else c
+            px[x, y] = c + (255,)
+    for x, y in ((9, 114), (22, 120), (78, 113), (88, 119), (70, 121), (4, 122)):      # little pale flowers
+        for a, b in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+            px[x + a, y + b] = (214, 226, 214, 255)
+        px[x, y] = (240, 214, 130, 255)
+    return im
+
+
+CAP = check([
+    "......kkkkk......",
+    "....kkwwLLLkk....",
+    "...kwwLLLLLLLk...",
+    "..kwLLOOLLLLLlk..",
+    ".kwLLLOOLLLOLLlk.",
+    ".kLLLLLLLLLLLllk.",
+    "kLOLLLLLLOOLLLllk",
+    "kLLLLLLLLOOLLlllk",
+    ".kllllllllllllkk.",
+    "..kkkssssssskk...",
+    "....kSSSSSSSk....",
+    "....kSeSSSeSk....",
+    "....kSESmSESk....",
+    "....kbSSSSSbk....",
+    ".....kSSSSSk.....",
+    "......kkkkk......"], "cap")
+
+
+def cap(on):
+    pal = {"k": (34, 66, 74), "w": (250, 255, 226), "L": (186, 244, 178), "l": (126, 208, 154), "O": (255, 252, 214), "s": (196, 176, 148), "S": (255, 244, 220), "e": (52, 42, 60), "E": (52, 42, 60), "m": (214, 112, 122), "b": (255, 190, 178)}
+    if not on:                                                       # asleep: its light out, its eyes shut
+        pal = {"k": (36, 34, 56), "w": (128, 142, 164), "L": (92, 106, 136), "l": (72, 82, 114), "O": (122, 132, 158), "s": (98, 88, 104), "S": (150, 140, 152), "e": (150, 140, 152), "E": (62, 52, 76), "m": (150, 140, 152), "b": (164, 136, 152)}
+    im = render(CAP, pal)
+    if not on:
+        for x in (5, 7, 9, 11):
+            im.putpixel((x, 12), (62, 52, 76, 255))
+        for x in (6, 10):
+            im.putpixel((x, 12), (150, 140, 152, 255)); im.putpixel((x, 13), (62, 52, 76, 255))
+    return im
+
+
+def tuft():
+    """The bit of ledge and moss a glowcap grows from."""
+    im = Image.new("RGBA", (21, 9), (0, 0, 0, 0)); px = im.load()
+    for y, (a, b) in enumerate(((3, 17), (1, 19), (1, 19), (2, 18), (4, 16))):
+        for x in range(a, b + 1):
+            c = MOSSY[3] if y == 0 and x % 4 != 1 else MOSSY[2] if y < 2 else HOLLOWS[3] if y == 2 and x < 9 else HOLLOWS[1] if y > 2 else HOLLOWS[2]
+            px[x, y] = c + (255,)
+    for x, n in ((3, 3), (6, 2), (11, 4), (15, 3), (18, 2)):
+        for y in range(2, 2 + n):
+            px[x, y] = MOSSY[1 if y < 1 + n else 0] + (255,)
+    return rim_all(im, HOLLOWS[0])
+
+
+def rim_all(im, ink):
+    px = im.load(); on = {(x, y) for x in range(im.width) for y in range(im.height) if px[x, y][3]}
+    for x, y in on:
+        for a, b in ((1, 0), (-1, 0), (0, 1)):
+            p = (x + a, y + b)
+            if p not in on and 0 <= p[0] < im.width and 0 <= p[1] < im.height:
+                px[p] = ink + (255,)
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -885,6 +1011,7 @@ def sprites():
         **{"cu_marsh_" + k: marsh(k) for k in ("grass", "mud", "pool")}, **{"cu_reeds%d" % i: clump(20 + i) for i in range(3)}, "cu_parted": clump(31, True),
         **{"cu_in_" + n: decoy(n) for n in DECOYS}, "cu_skinny": render(SKINNY, {"k": (44, 50, 56), "h": (150, 210, 124), "g": (98, 172, 104), "G": (70, 140, 96), "D": (54, 112, 86), "t": (190, 142, 100), "T": (146, 104, 78)}),
         "cu_starry": starry(), "cu_wreath": rim(outer(render(WREATH, {"g": (104, 184, 112), "G": (66, 140, 92), "w": (250, 250, 255), "y": (250, 212, 110), "p": (246, 160, 196), "P": (222, 112, 164)})), (30, 48, 62)),
+        "cu_hollows": hollows(), "cu_cap_on": cap(True), "cu_cap_off": cap(False), "cu_tuft": tuft(),
         "cu_yard": yard(), "cu_ball0": toy(), "cu_ball1": toy(1),
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
     }

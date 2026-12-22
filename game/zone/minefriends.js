@@ -5,11 +5,10 @@
 // the grotto, ranch.js), or waits in the cabin till she has one; it's cared for
 // like any friend at the ranch, and gives back the same way.
 //
-// The bat pup (floor 7, the Mossy Hollows): it hangs from a root, shaking, too
-// scared to come down. She lays the blanket with something sweet on it, turns
-// her lantern down low, and keeps still: each quiet moment it flutters a little
-// lower, and a fidget sends it back up a step. (Nothing to bring: a handful of
-// berries from her pocket will do.) On the blanket it eats, and comes
+// The bat pup (floor 7, the Mossy Hollows): it hangs from a root, shaking, too scared
+// to come down. She lays the blanket with a few berries on it, and it's a ring of
+// glowcaps that's keeping it up there: she hushes them, one ring after another
+// (glowcaps.js), till it's dark enough to flutter down. Then it eats, and comes
 // home in her hood. By day it sleeps upside down in the grotto's hollow; at night
 // it flits about. Its gift is seeds from its midnight feasts; its help, the fruit
 // in the garden grows a little faster.
@@ -132,8 +131,6 @@ nxWhere = function (k) { if (!MF[k]) return _nxWhereMF(k); const s = mfSlot(k); 
 const BAT = {root: [184, 160], hang: [184, 214], blanket: [184, 240], lay: [184, 256], wait: [150, 268],
   caps: [[168, 183], [173, 185], [199, 184]]};                 // glowcaps at the foot of the rock: enough light to see it by, lantern down
 const MF_CAP = mnGrid(MN_MUSH, MN_MUSH_PAL, 5, 4);
-// how it comes down: from the root, in smaller and lower loops, to the blanket
-const BAT_LV = [null, {y: 214, h: 27, rx: 22, ry: 7}, {y: 226, h: 18, rx: 15, ry: 5}, {y: 234, h: 9, rx: 8, ry: 3}, {y: 240, h: 0, rx: 0, ry: 0}];
 const MFB = {laid: null};                     // the blanket, once she's laid it, with what's on it
 MN_DEN.batpup = {
   floor: 7, title: 'something squeaks in the dark',
@@ -183,11 +180,9 @@ MN_DEN.batpup = {
     items.push([186, () => { for (const [x, y] of BAT.caps) ctx.drawImage(MF_CAP, x - 2, y - 3); }]);
     if (MFB.laid) items.push([BAT.blanket[1] - 6, () => {
       feet('mf_blanket', BAT.blanket[0], BAT.blanket[1]);
-      const G_ = mgOn('batpup') && MG;
-      if (!(G_ && G_.ate && G.t - G_.ate > 3.4)) giftIcon(ITEMS[MFB.laid] ? ITEMS[MFB.laid].icon : MFB.laid, BAT.blanket[0] + 6, BAT.blanket[1] - 2);
+      if (!rescued('batpup')) giftIcon(ITEMS[MFB.laid] ? ITEMS[MFB.laid].icon : MFB.laid, BAT.blanket[0] + 6, BAT.blanket[1] - 2);
     }]);
-    if (rescued('batpup')) return;
-    if (mgOn('batpup')) { MG.items(items, t); return; }
+    if (rescued('batpup')) { gcWorldItems(items, t); return; }
     const blink = (t % 3.3) < .16, shiver = Math.round(Math.sin(t * 31) * .6);
     items.push([BAT.hang[1] - 29, () => feet(blink ? 'bat_hang_closed' : 'bat_hang_teary', BAT.hang[0] + shiver, BAT.hang[1])]);
   },
@@ -206,84 +201,6 @@ function batMeet() {
     setTimeoutGame(() => walkTo(BAT.wait[0], BAT.wait[1], () => { faceToward(witch, BAT.hang[0] - witch.x, BAT.hang[1] - witch.y); batGame(); }), 2.2);
   });
 }
-// where the pup is in its flight at a level, at time t: [x, ground y, height]
-function batAt(L, t, ph) {
-  const a = t * 2.6 + ph;
-  return [BAT.hang[0] + Math.cos(a) * L.rx, L.y + Math.sin(a) * L.ry, L.h + Math.sin(t * 5.1) * (L.h ? 1.5 : 0)];
-}
-function batGame() {
-  const quiet = 2.3;
-  mgStart({k: 'batpup', need: 4, how: 'Your lantern is too bright for it. Tap yourself to turn it down.', cu: {live: [124, 176, 96, 100], place: 'The Mossy Hollows', cast: ['witch']},
-    lit: true, still: G.t, lv: 0, from: 0, at: G.t, ph: 0, ate: 0, nag: 0,
-    tap(x, y) {
-      const me = Math.abs(x - witch.x) < 12 && y > witch.y - 40 && y < witch.y + 4;
-      if (this.ate) return;
-      if (me && this.lit) {
-        this.lit = false; this.still = G.t; MN_LAMP.to = .28;
-        mnFX('tuck', {x: witch.x, y: witch.y});
-        this.how = 'Keep very still, and let it come to you.'; mgHint();
-        mgSay('Down low… there. Now, still as a stone.', 2.6);
-        return;
-      }
-      if (me) { mgSay('Low and soft. It doesn’t like the light.', 2); return; }
-      this.still = G.t;
-      if (this.lit) { mgSay('It squints at your lantern and hides behind its wings.', 2.4); return; }
-      if (this.lv > 1) {
-        this.go(this.lv - 1);
-        mnFX('flap', {x: BAT.hang[0], y: BAT.hang[1], k: .7});
-        mgSay(pickOne(['She shifts her feet. Flap flap flap: back up it goes.', 'A pebble crunches underfoot. It flits back up.', 'Oops. Too fidgety: up it goes again.']), 2.4);
-      } else mgSay('Shh. It’s watching you…', 1.8);
-    },
-    go(lv) {
-      const now = this.pos(G.t);
-      this.from = now; this.lv = lv; this.at = G.t; this.n = lv; mgHint();
-    },
-    // where it is now: on the root, easing between loops, or on the blanket
-    pos(t) {
-      if (this.lv === 0) return null;
-      const L = BAT_LV[this.lv], to = batAt(L, t, this.ph), k = Math.min(1, (t - this.at) / 1.1), e = k * k * (3 - 2 * k);
-      const from = this.from || [BAT.hang[0], BAT.hang[1] - 8, 12];
-      return [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e, from[2] + (to[2] - from[2]) * e];
-    },
-    tick() {
-      if (this.ate) return;
-      if (this.lit && !this.nag && G.t - this.t > 7) { this.nag = 1; mgSay('It squints at the light. Tap yourself to turn your lantern down.', 3); }
-      if (this.lit || G.t - this.still < quiet || G.t - this.at < 1.2) return;
-      this.still = G.t;
-      if (this.lv === 0) mgSay('It lets go of the root!', 2);
-      this.go(this.lv + 1);
-      mnFX('flap', {x: BAT.hang[0], y: BAT.hang[1], k: .6});
-      if (this.lv === 4) this.land();
-    },
-    land() {
-      this.ate = G.t;
-      setTimeoutGame(() => { mnFX('munch', {x: BAT.blanket[0], y: BAT.blanket[1]}); }, 1.2);
-      setTimeoutGame(() => { mnFX('munch', {x: BAT.blanket[0], y: BAT.blanket[1], k: .8}); say('Nom, nom, nom. Its whole face is in it.', 2.6); }, 2.1);
-      setTimeoutGame(() => { heartsAt(BAT.blanket[0], BAT.blanket[1] - 24); mnFX('squeak', {x: BAT.blanket[0], y: BAT.blanket[1]}); }, 3.6);
-      setTimeoutGame(() => { MN_LAMP.to = 1; mgEnd(); mfRescue('batpup'); }, 5);
-    },
-    items(items, t) {
-      if (this.lv === 0) {                                       // on the root, peeking out at her
-        const look = this.lit ? ((t % 2.1) < .2 ? 'bat_hang_closed' : 'bat_hang_teary') : (t % 3.1) < .14 ? 'bat_hang_closed' : 'bat_hang_open';
-        items.push([BAT.hang[1] - 29, () => feet(look, BAT.hang[0] + (this.lit ? Math.round(Math.sin(t * 31) * .6) : 0), BAT.hang[1])]);
-        return;
-      }
-      const p = this.pos(G.t), eating = this.ate && G.t - this.ate > 1;
-      if (eating || (this.lv === 4 && G.t - this.at > 1.1)) {      // down on the blanket, tucking in
-        const munch = Math.floor(t * 5) % 2, k = G.t - this.ate;
-        items.push([BAT.blanket[1] + 1, () => feet(k > 3.4 ? 'bat_joy' : munch ? 'bat_closed' : 'bat_joy', BAT.blanket[0] - 3, BAT.blanket[1] - 1 - (munch && k < 3.4 ? 1 : 0))]);
-        return;
-      }
-      const [x, gy, h] = p, beat = ['up', 'mid', 'down', 'mid'][Math.floor(t * 11) % 4];
-      items.push([gy, () => {
-        footShadow(x, gy, 6, 1.6, 0, .18);
-        feet(`bat_fly_${beat}${this.lv >= 3 ? '_joy' : ''}`, x, gy - h);
-      }]);
-    },
-    abort() { MN_LAMP.to = 1; },
-  });
-}
-
 // ------------------------------------------------------------------ the mole's den: floor 17
 // A patch of soft earth in the old workings, five molehills round it in a ring, and
 // a ridge in the ground going round and round between them: a mole pup, tunnelling
@@ -1368,11 +1285,16 @@ FX.flick = (o = {}) => {
 
 // ------------------------------------------------------------------ a friend found: the card
 const MFC = {card: null};
-function mfRescue(k) {
-  if (save.rescued.includes(k)) return;
+// safe, and saved: before anything's celebrated, and only the once
+function mfKept(k) {
+  if (save.rescued.includes(k)) return false;
   save.rescued.push(k); meet(k);
   delete mfS().paid[k];
   persist();
+  return true;
+}
+function mfRescue(k) { if (mfKept(k)) mfCard(k); }
+function mfCard(k) {
   if (sfxOn()) jingle('rescue');
   const A = ANIMALS[k], kind = MINE_HAB[k], H = HAB[kind], home = !!mfSlot(k);
   const first = kind === 'grotto' && !builtKinds().has('grotto') && mineFriends().filter(m => MINE_HAB[m] === 'grotto').length === 1;
