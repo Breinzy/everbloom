@@ -47,6 +47,9 @@ And the pieces the puzzles put on them:
               to step, cu_scent, a step she's sure of; cu_log, the
               log the order's laid out on; cu_fern_0/1, the ferns with Clementine's tail in
               them, cu_fern_f, the same ferns in front of her
+  cu_cove     Gull Cove at low tide: the sandbar with the old boat, shallow water, her
+              own beach; cu_pl_h, cu_pl_v, a plank; cu_pip_1..6, the spots on half a plank;
+              cu_stone_s, a stone to start or end on; cu_gull_0..2, a gull stood, and flying
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -1550,6 +1553,122 @@ def orderlog():
     return im
 
 
+SHALLOWS = [(58, 134, 168), (84, 168, 190), (118, 198, 206), (160, 222, 218), (222, 246, 238)]
+BEACH = [(206, 172, 122), (226, 194, 142), (240, 212, 162), (250, 230, 190)]
+
+
+def cove():
+    """Gull Cove, the tide a long way out: a sandbar over there, a beach over here."""
+    w, h = 96, 138; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(23)
+    bar = lambda x, y: ((x - 80) / 34) ** 2 + ((y - 42) / 17) ** 2 + .05 * math.sin(x * .5) + .05 * math.sin(y * .7 + x * .2)
+    shore = lambda x: 106 + 1.6 * math.sin(x * .12 + 1) + math.sin(x * .31) - 21 * smooth((x - 70) / 14.)
+    for y in range(h):
+        for x in range(w):
+            n = r.random(); b, d = bar(x, y), y - shore(x)
+            if y < 17:
+                c = (178, 222, 240) if y < 7 else (204, 234, 242) if y < 12 else (232, 244, 238)
+            elif y < 19:
+                c = (52, 112, 156)
+            elif d >= 0:
+                c = SHALLOWS[4] if d < 1.2 else BEACH[0] if d < 3 else BEACH[1] if d < 5 else BEACH[2]
+                c = BEACH[3] if d > 5 and n < .05 else BEACH[1] if d > 5 and n < .11 else c
+            elif b < 1.3 and y > 19:
+                c = BEACH[2] if b < .8 else BEACH[1] if b < .93 else BEACH[0] if b < 1 else SHALLOWS[4] if b < 1.06 else SHALLOWS[3] if b < 1.17 else SHALLOWS[2]
+                c = BEACH[3] if b < .8 and n < .07 else c
+            else:
+                deep = 0 if y < 26 + 2 * math.sin(x * .2) else 1 if y < 40 + 3 * math.sin(x * .13 + 1) else 2
+                wv = math.sin(y * .8 + 2.2 * math.sin(x * .1 + y * .03)) + .5 * math.sin(x * .27)
+                c = SHALLOWS[deep + 1] if wv > 1.1 else SHALLOWS[deep]
+                if d > -5 or (d > -8 and wv > .4):
+                    c = SHALLOWS[3]
+            px[x, y] = c + (255,)
+    for cx, cy, s_ in ((16, 7, 1), (52, 5, .8)):                         # clouds
+        for y in range(-3, 3):
+            for x in range(-11, 12):
+                if ((x / 10 / s_) ** 2 + (y / 2.6 / s_) ** 2 < 1 or ((x + 2) / 5 / s_) ** 2 + ((y + 2) / 2.8 / s_) ** 2 < 1) and y < 2 and 0 <= cx + x < w and cy + y >= 0:
+                    px[cx + x, cy + y] = (255, 255, 255, 255)
+    for y in range(6, 19):                                            # the lighthouse on the point
+        for x in range(33, 39):
+            half = 1.6 + (y - 6) * .09
+            if abs(x - 35.5) < half + .5:
+                px[x, y] = (((222, 92, 86) if (y - 9) // 3 % 2 == 0 and y > 8 else (255, 246, 214) if y < 9 else (250, 246, 240)) if x < 37 else ((180, 70, 76) if (y - 9) // 3 % 2 == 0 and y > 8 else (214, 206, 214))) + (255,)
+    px[35, 5] = px[36, 5] = (120, 60, 70, 255)
+    for x in range(24, 47):
+        if abs(x - 35) < 11 - abs(x % 3 - 1):
+            px[x, 18] = (110, 146, 96, 255); px[x, 17 if abs(x - 35) < 7 else 18] = (134, 172, 108, 255)
+    for x, y, c in ((8, 128, 0), (90, 101, 1), (61, 110, 1), (72, 52, 0), (92, 34, 1), (25, 134, 1), (50, 134, 0)):      # shells and pebbles
+        px[x, y] = ((250, 200, 200) if c == 0 else (176, 160, 160)) + (255,); px[x + 1, y] = ((236, 160, 170) if c == 0 else (140, 126, 134)) + (255,)
+        px[x, y - 1] = ((255, 236, 230) if c == 0 else (206, 194, 190)) + (255,)
+    for y in range(38, 62):                                            # an old post, for a gull to stand on
+        for x in range(12, 17):
+            px[x, y] = ((74, 52, 52) if x in (12, 16) or y == 38 else (170, 132, 100) if x == 13 else (134, 100, 82)) + (255,)
+    for x in range(9, 20):
+        px[x, 62] = SHALLOWS[4] + (255,)
+        if x % 3:
+            px[x, 63] = SHALLOWS[3] + (255,)
+    return im
+
+
+def smooth(t):
+    t = max(0, min(1, t))
+    return t * t * (3 - 2 * t)
+
+
+def plankpiece(flat):
+    """A short white-painted plank, a groove across the middle. (flat: laid sideways.)"""
+    w, h = 12, 22; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(41)
+    for y in range(h):
+        for x in range(w):
+            if x in (0, w - 1) and y in (0, h - 1):
+                continue
+            e = x in (0, w - 1) or y in (0, h - 1)
+            c = (84, 58, 58) if e else (255, 251, 242) if x < 3 or y == 1 else (222, 206, 192) if x == w - 2 or y == h - 2 else (246, 238, 226)
+            if not e and y in (10, 11) and (x < 3 or x > 8 or y == 10):
+                c = (196, 170, 156) if y == 10 else (255, 251, 242)
+            px[x, y] = c + (255,)
+    return im.transpose(Image.Transpose.TRANSPOSE) if flat else im
+
+
+PIPS = {1: ((224, 82, 92), [(1, 1)]), 2: ((58, 124, 214), [(0, 0), (2, 2)]), 3: ((58, 158, 92), [(0, 0), (1, 1), (2, 2)]), 4: ((158, 92, 204), [(0, 0), (2, 0), (0, 2), (2, 2)]),
+        5: ((232, 138, 40), [(0, 0), (2, 0), (1, 1), (0, 2), (2, 2)]), 6: ((92, 66, 66), [(0, 0), (2, 0), (0, 1), (2, 1), (0, 2), (2, 2)])}
+
+
+def pips(n):
+    im = Image.new("RGBA", (10, 10)); px = im.load(); c, at = PIPS[n]
+    for a, b in at:
+        for dx in range(2):
+            for dy in range(2):
+                px[1 + a * 3 + dx, 1 + b * 3 + dy] = (tuple(int(v * .82) for v in c) if dx and dy else c) + (255,)
+    return im
+
+
+def markstone():
+    """A flat pale stone with room for spots: the walkway starts and ends on one."""
+    im = Image.new("RGBA", (16, 16)); px = im.load()
+    f = lambda x, y: (abs((x - 7.5) / 8.1) ** 3 + abs((y - 7.5) / 8.1) ** 3)
+    for y in range(16):
+        for x in range(16):
+            if f(x, y) <= 1:
+                e = any(f(x + a, y + b) > 1 for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+                px[x, y] = ((86, 80, 98) if e else (170, 164, 178) if y > 12 or x > 12 else (238, 234, 236) if y < 4 or x < 3 else (218, 212, 218)) + (255,)
+    return im
+
+
+GULL = [(["....kkk.....", "...kWWWk....", "...kWeWkk...", "...kWWWOOk..", "...kWWkkk...", "..kWWWWk....", ".kGGGWWk....", "kGGGGGWk....", "kkGGGGWk....", "k.kkkkk.....", "....o.o.....", "...oo.oo...."], 12),
+        (["kk........kk", "kGk..kkk.kGk", "kGGkkWWWkGGk", ".kGGkWeWkGk.", "..kGGWWWOOk.", "...kGWWWkk..", "....kWWWk...", ".....kkk....", ".....o.o....", "............", "............", "............"], 12),
+        (["............", ".....kkk....", "....kWWWk...", "....kWeWkk..", ".kkkGWWWOOk.", "kGGGGWWWGGk.", "kkkkkWWWkkkk", ".....kkk....", ".....o.o....", "............", "............", "............"], 12)]
+
+
+def gull(i):
+    P = {"k": (70, 74, 96), "W": (255, 255, 255), "G": (176, 188, 208), "e": (40, 40, 56), "O": (250, 168, 56), "o": (232, 140, 48)}
+    im = Image.new("RGBA", (12, 12)); px = im.load()
+    for y, row in enumerate(GULL[i][0]):
+        for x, ch in enumerate(row[:12]):
+            if ch != ".":
+                px[x, y] = P[ch] + (255,)
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -1652,6 +1771,7 @@ def sprites():
         **{"cu_in_" + n: decoy(n) for n in DECOYS}, "cu_skinny": render(SKINNY, {"k": (44, 50, 56), "h": (150, 210, 124), "g": (98, 172, 104), "G": (70, 140, 96), "D": (54, 112, 86), "t": (190, 142, 100), "T": (146, 104, 78)}),
         "cu_starry": starry(), "cu_wreath": rim(outer(render(WREATH, {"g": (104, 184, 112), "G": (66, 140, 92), "w": (250, 250, 255), "y": (250, 212, 110), "p": (246, 160, 196), "P": (222, 112, 164)})), (30, 48, 62)),
         "cu_hollows": hollows(), "cu_cap_on": cap(True), "cu_cap_off": cap(False), "cu_tuft": tuft(),
+        "cu_cove": cove(), "cu_pl_h": plankpiece(True), "cu_pl_v": plankpiece(False), "cu_stone_s": markstone(), **{"cu_pip_%d" % n: pips(n) for n in PIPS}, **{"cu_gull_%d" % i: gull(i) for i in range(3)},
         "cu_ferns": fernclearing(), "cu_scent": scent(True), "cu_step": scent(False), "cu_log": orderlog(), "cu_fern_0": fernbed(0), "cu_fern_1": fernbed(1), "cu_fern_f": fernbed(0, True),
         **{"cu_sc_" + k: scentthing(k) for k in SCENTS},
         "cu_ridge": ridge(), **{"cu_snow_%d" % i: snowpatch(i) for i in range(3)}, **{"cu_dug_%d%s" % (i, "ab"[v]): dug(i, v) for i in range(4) for v in (0, 1)},

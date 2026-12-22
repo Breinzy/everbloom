@@ -297,8 +297,8 @@ def boat(wag):
                 e = y < top + 1 or y == 18 or abs(u) > .95
                 plank = (y - top) / (18.5 - top)
                 c = (62, 40, 48) if e else (118, 188, 196) if plank < .2 else (84, 156, 172) if plank < .44 else (64, 128, 150) if plank < .7 else (244, 236, 220) if plank < .84 else (196, 96, 84)
-                if not e and .2 < plank < .7 and (x * 7 + y * 3) % 23 < 2:
-                    c = (178, 142, 112)                               # the paint's gone, here and there
+                if not e and plank < .7 and abs(plank * 10 % 2.4 - 1.2) < .22:
+                    c = (52, 104, 128)                                # one plank over the next
                 put(x, y, c)
     for x in range(9, 35):                                            # the keel
         if abs((x - 21.5) / 16) < .72:
