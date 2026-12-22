@@ -21,6 +21,13 @@ Once she finds an animal, she can rescue it on that visit. Supply all props with
 - Yuuki is the stockier grey-and-white Shih Tzu. She is playful, enthusiastic, affectionate and good at digging and physical tasks. Pika is the slimmer blonde-and-white Shih Tzu. She is composed, observant and good at sniffing out clues.
 - After the first mistake, show a useful reaction in the environment. After the second, offer a dog's help. Let the player request help at any time. Gradually reveal the solution while leaving the final action to the player. Give the same rewards with or without help.
 
+## What changed after playing it (these win over anything else in this file)
+
+- **Its own screen.** Tapping the animal opens a close-up card (`closeup.js`): the scene on top, the place's name and one short objective under it, and a small x to come back later. Nothing else on it: no "Ask Pika", no helper pups, no button row, no chatter, no counters. Only the animal and the objective.
+- **Help is quiet.** No dog's help and no offer. After about three slips the right thing gleams in the scene. A mistake swaps the objective for a one-line hint for a moment.
+- **A little harder.** A real puzzle with some planning or memory in it, never timing. No dead ends that can't be stepped back from.
+- **The owl's song** is a memory test of three rounds: 3 notes, then 4, then 5.
+
 ## Implementation order
 
 Build and test one complete encounter at a time. Unless I specify a smaller scope, work through the phases in order. Prioritize a polished first phase for Christmas. Preserve working interactions where the brief only calls for a refinement.
@@ -158,13 +165,17 @@ Kept up to date as each encounter lands, so an interrupted session can pick up f
 - [x] 1. Bunny · Follow the thread (rescues.js, art in tools/art/world/rescues.py; played through at 390×844 in emulated Chromium: normal path, two misses, help, tracing, reloads midway and in the ending, double taps, old and fresh saves, ranch ribbon). Made harder: four ropes, top one first (same tests again, plus a snag and a save from the three-rope layout)
 - [x] 2. Owl · Your own call (owl.js; singing mushrooms in tools/art/world/rescues.py, head tilt in owl.py; played through at 390×844 in emulated Chromium, day and night: normal path, two misses, help, replaying the call, reloads mid-echo, mid-wrap, mid-song and in the ending, double taps, old (hoot-back) and fresh saves, her song at the nest box on a later night and from the care card; sound checked for errors and level only, not by ear). Made a memory game: four growing rounds and the wrap between (played through with two slips, help, Hear it again; reloads after a round, mid-wrap, after it, mid-teach and in the ending; double taps; hoot-back, echoed and half-echoed older saves; about 67 s for a quick player)
 - [x] 3. Red panda · Give it a quiet way down (panda.js; two lower boughs on the old pine in tools/art/world/ridge.py, the panda's gaze and ear flick, moss, long grass and the held blanket in tools/art/world/rescues.py). Played through at 390×844 in emulated Chromium: the normal path, two misses and the offer, Ask Yuuki, each slip (the open, under the tree, the moss, Pika in the long grass, Pika on bare ground), a finger drag, tapping a settled pup, reloads midway and mid-hop, a triple tap on the blanket, a reload in the ending, old and fresh saves, nothing spent, the back-to-back nap by the ranch perch
-- [ ] 4. Otter · The log jam
-- [ ] 5. Fox kit · Let it choose you
-- [ ] 6. Hedgehog · A pocket of warmth
-- [ ] 7. Fawn · Read the reeds
-- [ ] 8. Nora's goat · A brave last hop
-- [ ] 9. Dragon · A game of fetch
-- [ ] 10. White stag · The friends who brought you here
+- [x] The close-up screen for all of them (closeup.js; painted scenes and pieces in tools/art/world/closeups.py), and 1 to 3 moved onto it without the pups. The owl's song is 3, 4 and 5 notes. The red panda's puzzle is new, since the old one was the two pups' jobs: clear the branches, three of a kind (panda.js)
+- [x] 4. Otter: slide the logs of a jam out of its way (otter.js)
+- [x] 5. Fox kit: lay a trail of crumbs from bush to bush to the hollow log, never more than two open steps at a time (trail.js). Later: a corner of its blanket in the home basket
+- [x] 6. Hedgehog: tuck eight leaves round it, each turned to fit its own gap (nest.js). Later: a leaf still stuck on its back
+- [x] 7. Fawn: hide and seek in six places, every clue staying put: its ears among nearly-ears, hoofprints tangled with ducks' feet, both again but harder, what the pool can see, and a very thin tree (reeds.js). Later: it hides behind a very thin tree when she comes near
+- [x] 8. Nora's goat: pile the stones into steps down, steady stones on top (steps.js). Later: it comes to the fence to see about her sleeve
+- [x] 9. Dragon: roll the ball so it bumps its way to the pup, three goes, 3 then 5 then 7 rolls at best (fetch.js). Later: Theo and Dragon at the same game in town
+- [x] 10. White stag: draw the bunny, the fox and then the stag in the stars, each with one line; he crosses the moon pool and she puts the wreath on him (stars.js). Every friend she's helped is in the glade after
+
+  1 to 10 were each played through with real taps at 390×844 in emulated Chromium: the normal path, wrong moves and their hints, the late gleam, a reload midway and in the ending, the x midway and in the ending, double and triple taps, nothing spent, rewards once. All but the red panda were also opened at 375×667. Not tried on a physical iPhone, and no sound judged by ear
+- [ ] 11 to 15 open on the close-up screen already, with their first games (played through there); their new puzzles are still to come
 - [ ] 11. Bat pup · Floor 7
 - [ ] 12. Mole · Floor 17
 - [ ] 13. Axolotl · Floor 27
