@@ -94,7 +94,7 @@ function pupMeet() {
 const ROLL = .75, FETCH = [2.9, 3.3, 2.3];
 function pupGame() {
   witch.dir = 'down';
-  mgStart({k: 'dragon', need: 3, how: 'Wait till it peeks out, then roll the ball to the glowing spot.',
+  mgStart({k: 'dragon', need: 3, how: 'Wait till it peeks out, then roll the ball to the glowing spot.', cu: {live: [270, 316, 96, 84], place: 'Under the Bridge'},
     phase: 'wait', ph0: G.t, peek: {t0: G.t + .4, dur: 2.2}, nextPeek: 0, waits: 0, from: null,
     ring() { return BPUP.rings[Math.min(this.n, 2)]; },
     feetBall() { return [BPUP.stand[0] + 5, BPUP.stand[1] + 5]; },
@@ -566,7 +566,7 @@ readyIdeas = function () {
   const jam = [OJ.x + OJ.cols * OJ.cw / 2, OJ.y + OJ.rows * OJ.ch / 2];
   if (save.met.includes('otter') && !rescued('otter'))
     add.push({key: 'otter', icon: 'a_otter', text: 'Help the otter pup through the log jam', zone: 'town', at: jam,
-      plain: 'On the mill pond by Bram’s boathouse. Tap a log to slide it along the current, the way the ripples point, and clear the lane to the minnows. Stuck? Ask Pika.'});
+      plain: 'On the mill pond by Bram’s boathouse. Tap a log to slide it along the current, the way the ripples point, and clear the lane to the minnows.'});
   const late = !save.met.includes('otter') && !rescued('otter') ? [{key: 'meet:otter', icon: 'paw', text: 'Someone’s stuck on the mill pond', zone: 'town', at: jam,
     plain: 'Old logs have jammed up on the mill pond in Bramblebrook, and someone small is boxed in. Tap the logs.'}] : [];
   const st = b.pup;

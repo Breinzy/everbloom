@@ -95,6 +95,7 @@ const FWS = {peek: null};
 
 // her words, said just below her, so the reeds stay in sight; in the game, not too often
 function fsay(text, secs = 2.2) {
+  if (MG && MG.cu) { mgSay(text, secs); return; }
   if (MG) { if (G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; }
   bubble(text, witch.x, witch.y + 8, secs);
   G.bubbleAt[1] += $('#bubble').offsetHeight / 2;
@@ -135,7 +136,7 @@ function fawnMeet() {
 function fawnGame(start) {
   const name = () => pup.key === 'blonde' ? 'Pika' : 'Yuuki';
   const LEAP = .8, POP = .6, OUT = 1;
-  mgStart({k: 'fawn', need: 3, how: 'It’s hiding in the reeds! Watch for its ears, then tap that clump.',
+  mgStart({k: 'fawn', need: 3, how: 'It’s hiding in the reeds! Watch for its ears, then tap that clump.', cu: {live: [285, 214, 99, 134], place: 'The Misty Reeds'},
     cur: start, phase: 'hide', ph0: G.t, round0: G.t, flick: null, nextFlick: G.t + 1.3, creeps: 0, creep: null, nextCreep: 0,
     misses: 0, wrong: 0, nextDecoy: G.t + 3, critters: [], help: null, from: start, to: start,
     // how long between ear flicks: longer each round, shorter for every miss
@@ -191,7 +192,6 @@ function fawnGame(start) {
         reedRustle(others[Math.floor(rand() * others.length)], .5);
         this.nextDecoy = G.t + (this.n > 1 ? 1.4 : 2.2) + rand() * 1.6;
       }
-      // taking a while: the pup's nose
       if (!this.help && (G.t - this.round0 > 9 || this.misses >= 2)) this.startHelp();
       if (this.help && this.help.arrived && this.help.bed !== this.cur && !this.creep) this.sendHelp();
     },
@@ -223,29 +223,10 @@ function fawnGame(start) {
       this.home = nearestFree(witch.x + side * 15, witch.y + 1) || [witch.x + side * 15, witch.y + 1];
       this.from = this.cur; this.phase = 'out'; this.ph0 = G.t;
     },
-    startHelp() {
-      if (pup.key !== 'blonde') upFront('blonde');                  // Pika's nose, if she's along
-      this.help = {bed: -1, arrived: false};
-      fsay(`${name()}’s nose is twitching…`, 2);
-      this.sendHelp();
-    },
-    sendHelp() {
-      const h = this.help, [bx, base] = FAWN_BEDS[this.cur];
-      h.bed = this.cur; h.arrived = false;
-      const stand = nearestFree(bx + (bx >= witch.x ? -21 : 21), base + 5), path = stand && findPath(pupFrom(), stand);
-      if (!path) { h.arrived = true; return; }
-      Object.assign(pup, {mode: 'trail', act: null, actUntil: 0, hold: false, speed: 46, sniffing: true, path});
-      pup.arrive = () => {
-        pup.speed = 0; pup.sniffing = false; pup.dir = 'side'; pup.flip = bx > pup.x;
-        pupLook('side_snuffle'); pup.actUntil = 0;                    // hers till the fawn's found
-        if (this.help) this.help.arrived = true;
-      };
-    },
-    helpDone() {
-      if (!this.help) return;
-      this.help = null;
-      Object.assign(pup, {mode: 'follow', act: null, hold: false, path: [], arrive: null, speed: 0, sniffing: false, happy: 1.2});
-    },
+    // taking a while: its ears can't keep still, and the tips show over the reeds
+    startHelp() { this.help = {bed: this.cur, arrived: true}; fsay('Look closely… its ears are twitching.', 2.4); },
+    sendHelp() { this.help.bed = this.cur; },
+    helpDone() { this.help = null; },
     items(items, t) {
       const k = G.t - this.ph0, mood = this.n >= 2 ? 'fawn_joy' : 'fawn_open';
       if (this.phase === 'hide') {

@@ -150,7 +150,7 @@ function foxSpots() {
 function foxGame() {
   const spots = foxSpots();
   G.lure = true;
-  mgStart({k: 'fox', need: 3, how: 'Tap the log when it peeks out, to share a crumb.',
+  mgStart({k: 'fox', need: 3, how: 'Tap the log when it peeks out, to share a crumb.', cu: {live: [297, 536, 96, 88], place: 'The Hollow Log'},
     peek: null, next: G.t + 1.4, last: -1, missed: 0, crumb: null, out: false,
     tick() {
       const p = this.peek;
@@ -233,7 +233,7 @@ function foxGame() {
 const HOG_BREATH = 2.6;
 function hogGame() {
   W_.hedgehog = {phase: 'game', t: G.t, n: 0};
-  mgStart({k: 'hedgehog', need: 4, how: 'Hum along with its breathing: tap each time the glow settles round it.',
+  mgStart({k: 'hedgehog', need: 4, how: 'Hum along with its breathing: tap each time the glow settles round it.', cu: {live: [R('hedgehog').at[0] - 48, R('hedgehog').at[1] - 50, 96, 84], place: 'Clover Meadow'},
     notes: [], missed: 0,
     phase() { return ((G.t - this.t) % HOG_BREATH) / HOG_BREATH; },      // 0: a big breath in, .5: settled
     inTime() { return Math.abs(this.phase() - .5) < (this.missed > 2 ? .2 : .14); },
@@ -299,7 +299,7 @@ function goatGame() {
   const mids = ['ml', 'mr'], wob1 = mids[Math.floor(rand() * 2)], safe = mids.find(m => m !== wob1);
   const wob2 = GOAT_ROCKS[safe].to[Math.floor(rand() * 2)];
   W_.goat = {phase: 'game', t: G.t, on: 'top', pos: W('top'), wobbly: [wob1, wob2]};
-  mgStart({k: 'goat', need: 3, how: 'Toss a carrot onto a rock it can hop to. Not a cracked one: those wobble!',
+  mgStart({k: 'goat', need: 3, how: 'Toss a carrot onto a rock it can hop to. Not a cracked one: those wobble!', cu: {live: [rock.x - 3, rock.y - 14, 96, 100], place: 'The Goat Rocks'},
     rock, W, toss: null, hop: null, shake: null, tried: {},
     rockAt(x, y) {
       for (const [id, r] of Object.entries(GOAT_ROCKS)) {

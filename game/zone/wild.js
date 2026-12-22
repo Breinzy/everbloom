@@ -147,7 +147,7 @@ const FIRST_LINE = {
   bunny: 'A bunny, caught in the old berry cage’s ropes! Shh, it’s all right…',
   hedgehog: 'A little hedgehog, curled up tight and shivering by the leaves. Poor thing, it’s so cold…',
   goat: 'A goat kid, stuck up on the rocks! It hopped up, and now it daren’t hop down.',
-  redpanda: 'A red panda, way up the old pine! It keeps peeking down at the pups…',
+  redpanda: 'A red panda, way up the old pine! The branches under it are full of leaves and cones…',
 };
 function approach(k) {
   if (MG) return;

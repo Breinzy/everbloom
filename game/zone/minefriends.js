@@ -213,7 +213,7 @@ function batAt(L, t, ph) {
 }
 function batGame() {
   const quiet = 2.3;
-  mgStart({k: 'batpup', need: 4, how: 'Your lantern is too bright for it. Tap yourself to turn it down.',
+  mgStart({k: 'batpup', need: 4, how: 'Your lantern is too bright for it. Tap yourself to turn it down.', cu: {live: [124, 176, 96, 100], place: 'The Mossy Hollows', cast: ['witch']},
     lit: true, still: G.t, lv: 0, from: 0, at: G.t, ph: 0, ate: 0, nag: 0,
     tap(x, y) {
       const me = Math.abs(x - witch.x) < 12 && y > witch.y - 40 && y < witch.y + 4;
@@ -417,7 +417,7 @@ function moleGame() {
     const at = nearestFree(witch.x + dx, witch.y + 4);
     if (at) { d.x = at[0]; d.y = at[1]; d.path = []; d.v = 0; d.dir = 'up'; }
   });
-  mgStart({k: 'mole', need: 3, how: 'Watch the ridge in the earth. Tap the molehill it’s heading for, to set a worm by it.',
+  mgStart({k: 'mole', need: 3, how: 'Watch the ridge in the earth. Tap the molehill it’s heading for, to set a worm by it.', cu: {live: [MOLE.c[0] - 61, MOLE.c[1] - 58, 122, 100], place: 'The Old Workings'},
     at: 0, step: 1, ph: 'way', t0: G.t, worm: null, ate: 0, nag: 0, done: 0,
     dur() { return {way: TUN[Math.min(this.n, 2)] * (Math.abs(this.step) > 1 ? .85 : 1), rise: RISE, up: UP, eat: EAT, down: .5}[this.ph]; },
     to() { return (this.at + this.step + 10) % 5; },
@@ -695,7 +695,7 @@ function axoGame() {
     const at = nearestFree(witch.x + dx, witch.y + 4);
     if (at) { d.x = at[0]; d.y = at[1]; d.path = []; d.v = 0; d.dir = 'up'; }
   });
-  mgStart({k: 'axolotl', need: 3, how: 'Drop a bloodworm in the water just in front of its nose, where it’s looking.',
+  mgStart({k: 'axolotl', need: 3, how: 'Drop a bloodworm in the water just in front of its nose, where it’s looking.', cu: {live: [AXO.c[0] - 66, Math.round(AXO.c[1]) - 48, 132, 96], place: 'The Crystal Caves'},
     a: {x: AXO.c[0] + 26, y: AXO.c[1] - 14, dir: -1, mode: 'look', t0: G.t, dur: 3, tx: 0, ty: 0, shy: 0, seen: -9},
     worm: null, done: 0, miss: 0, nag: 0,
     // somewhere new to drift to: a little nearer the bank with every worm
@@ -860,7 +860,7 @@ const TORT_ROCKS = [150, 151, 152, 166, 168];                 // the tiles: acro
 const TORT_ROLL = {150: 148, 166: 164, 152: 154, 168: 170};
 // what she says goes under her here, not over her head: over her head is the nook
 const tortSay = (text, secs) => bubble(text, witch.x, witch.y + 74, secs);
-function tortMgSay(text, secs = 2.2) { if (G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; tortSay(text, secs); }
+function tortMgSay(text, secs = 2.2) { if (MG.cu) { mgSay(text, secs); return; } if (G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; tortSay(text, secs); }
 const tortRock = (m, i) => TORT_ROCKS.includes(i) && m.rocks.has(i) && !m.rocks.get(i).moved ? m.rocks.get(i) : null;
 // set a rock down on a tile, or lift it off one: the floor under it solid or open again
 function tortSolid(m, i, on) {
@@ -957,7 +957,7 @@ function tortGame() {
     const at = nearestFree(witch.x + dx, witch.y + 18);
     if (at) { d.x = at[0]; d.y = at[1]; d.path = []; d.v = 0; d.dir = 'up'; }
   });
-  mgStart({k: 'tortoise', need: 5, how: 'When its head is all the way out, tap a rock to ease it aside.',
+  mgStart({k: 'tortoise', need: 5, how: 'When its head is all the way out, tap a rock to ease it aside.', cu: {live: [TORT.nook[0] - 48, TORT.nook[1] - 34, 96, 84], place: 'The Ember Deep'},
     a: {mode: 'in', t0: G.t, dur: 1.8, shake: -9},
     roll: null, done: 0, bad: 0, nag: 0,
     set(mode, dur) { const a = this.a; a.mode = mode; a.t0 = G.t; a.dur = dur; },
@@ -1088,7 +1088,7 @@ const LEO_HW = [8, 8, 12];                                    // how far the ice
 const leoPillars = m => m.things.filter(t => t.id === 'icepillar');
 // what she says goes under her here: over her head are the pillars
 const leoSay = (text, secs) => bubble(text, witch.x, witch.y + 74, secs);
-function leoMgSay(text, secs = 2.2, now) { if (!now && G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; leoSay(text, secs); }
+function leoMgSay(text, secs = 2.2, now) { if (MG.cu) { if (now) MG.sayAt = 0; mgSay(text, secs); return; } if (!now && G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; leoSay(text, secs); }
 // the pillar under a tap, if any
 function leoPillarAt(m, x, y) {
   let best = null, bd = 99;
@@ -1206,6 +1206,11 @@ function leoMeet() {
     setTimeoutGame(() => leoGame(), first ? 3.4 : 1.4);
   });
 }
+// close up: all five pillars, and room for its dash between them
+function leoView(Ps) {
+  const xs = Ps.map(p => p.x), ys = Ps.map(p => p.base), x0 = Math.min(...xs) - 26, x1 = Math.max(...xs) + 26, y0 = Math.min(...ys) - 40, y1 = Math.max(...ys) + 12;
+  return [Math.round(x0), Math.round(y0), Math.round(x1 - x0), Math.round(y1 - y0)];
+}
 function leoGame() {
   const RUN = 95, FOUND = 1.3, GRACE = .25;
   [[pup, -36], [tag, 36]].forEach(([d, dx]) => {            // the pups sit by her and watch, out of the way of a pounce
@@ -1214,7 +1219,7 @@ function leoGame() {
     if (at) { d.x = at[0]; d.y = at[1]; d.path = []; d.v = 0; d.dir = 'up'; }
   });
   const Ps = leoPillars(mm());
-  mgStart({k: 'snowleopard', need: 5, how: 'When its tail flicks out from behind a pillar, tap that pillar.',
+  mgStart({k: 'snowleopard', need: 5, how: 'When its tail flicks out from behind a pillar, tap that pillar.', cu: {live: leoView(Ps), place: 'The Frost Vaults'},
     a: {mode: 'hide', p: 1, side: 1, t0: G.t, dur: 1.6, sneak: 0},
     last: {p: -1, until: 0}, puffs: [], done: 0, miss: 0, nag: 0,
     // behind a pillar, for a little while; once it's grown bold, it may creep to another while it's out of sight

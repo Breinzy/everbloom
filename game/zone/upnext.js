@@ -105,7 +105,7 @@ const RESCUE_MEET = {
 const RESCUE_HOW = {
   bunny: 'Tap the bunny in Clover Meadow. Tap a knot, then the knot at the other end of the same rope. The rope on top has to come off first.',
   hedgehog: 'It’s by the leaf pile in Clover Meadow. Tap it, then tap each time the glow settles round it.',
-  redpanda: 'Tap the old pine on Mistpine Ridge. Its eyes go to whichever pup is in its way: find each one somewhere better to be.',
+  redpanda: 'Tap the red panda up the old pine on Mistpine Ridge. Pick three things that match to clear the branches, and it can climb down.',
 };
 function lureIdea(L, key) {
   const who = lc(ANIMALS[L.animal].name), lure = lc(L.name);

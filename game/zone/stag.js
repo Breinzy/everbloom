@@ -189,7 +189,7 @@ function stagGame() {
   hideToast();
   G.camFocus = [Z.pool[0], 222];
   STAG_.watch = []; STAG_.lit = [];
-  mgStart({k: 'stag', need: 3, how: 'Watch the stars light on the stones, then tap the stones in the same order.',
+  mgStart({k: 'stag', need: 3, how: 'Watch the stars light on the stones, then tap the stones in the same order.', cu: {live: [39, 88, 182, 226], place: 'The Moonlit Glade'},
     phase: 'wait', ph0: G.t, waitFor: 2.4, seq: stagSeq(3), shown: 0, pos: 0, slow: 0, misses: 0, last: 0,
     pos2: STAG_STEPS[0].slice(), walk: null,
     on() { return this.slow ? .85 : .6; },
