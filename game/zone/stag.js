@@ -149,6 +149,8 @@ function stoneAt(x, y, r = 13) {
   (Z.stones || []).forEach(([sx, sy], i) => { const d = Math.hypot(x - sx, y - (sy - 6)); if (d < bd) { bd = d; best = i; } });
   return best;
 }
+// the star stone nearest her: where the marker goes
+const starStone = () => { const [x, y] = Z.stand; return Z.stones.slice().sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0]; };
 function stagTap(x, y) {
   if (Z.id !== 'moonglade' || !save || MG || STAG_.scene) return false;
   const [sx, sy] = stagHome(), onHim = Math.hypot(x - sx, y - (sy - 16)) < 18;
@@ -430,7 +432,7 @@ function stagIdea() {
     return {key: 'stag:stones', icon: 'paw', text: 'Look at the star stones above the Old Oak', zone: 'whisperwood', at: STONES_AT,
       plain: 'Two old stones in the top corner of Whisperwood, above the Old Oak, with silver mist between them. Tap them.'};
   }
-  if (G.zone === 'moonglade') return {key: 'stag:play', icon: 'a_stag', text: 'Tap a star stone', zone: 'moonglade', at: Z.stand,
+  if (G.zone === 'moonglade') return {key: 'stag:play', icon: 'a_stag', text: 'Tap a star stone', zone: 'moonglade', at: starStone(),
     plain: 'Draw your friends in the stars, each with one line, and he’ll come closer.'};
   return {key: 'stag:go', icon: 'a_stag', text: 'Go through the mist to the Moonlit Glade', zone: 'whisperwood', at: [STONES_AT[0], 40],
     plain: 'The mist between the star stones, above the Old Oak, has parted for you. Go on through.'};

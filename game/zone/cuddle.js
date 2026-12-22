@@ -806,4 +806,4 @@ function sitWithPet(x, y) {
   return sitWith(a.key);
 }
 const _tapWorldCK = tapWorld;
-tapWorld = function (x, y) { if (!MG && !sheetOpen() && !G.talk && sitWithPet(x, y)) return; _tapWorldCK(x, y); };
+tapWorld = function (x, y) { if (!MG && !sheetOpen() && !G.talk && !onArrow(x, y) && sitWithPet(x, y)) return; _tapWorldCK(x, y); };

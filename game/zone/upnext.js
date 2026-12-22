@@ -319,11 +319,15 @@ function wayAnchor() {
 // itself, or on through the way out. It goes before whatever else is under it: a
 // pup, a flower, the next garden bed.
 let arrowing = false;
-function arrowTap(x, y) {
+// is this tap on the arrow itself?
+function onArrow(x, y) {
   const a = !arrowing && G.way && wayAnchor();
   if (!a) return false;
   const [ax, ay] = wayOnScreen(a);
-  if (Math.abs(x - ax) > 14 || Math.abs(y - ay) > 15) return false;
+  return Math.abs(x - ax) <= 14 && Math.abs(y - ay) <= 15;
+}
+function arrowTap(x, y) {
+  if (!onArrow(x, y)) return false;
   const l = Z.id !== G.way.zone && nxRoute(Z.id, G.way.zone);
   if (l && l.exit) { const [x0, y0, x1, y1] = l.exit.box; walkTo((x0 + x1) / 2, (y0 + y1) / 2); return true; }
   const [tx, ty] = l && l.spot ? l.spot.at : nxAt(G.way);
