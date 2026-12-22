@@ -110,7 +110,7 @@ const NC = {
     note: 'Raced in circles. It needs room to run.',
     tracks: 'A great big circle of paw prints all the way round the yard…',
     shy: 'A husky pup, by the fence! It\'s shy, but it howls softly at your bag. A couple of fish?',
-    welcome: 'Two fish, gone! It howled a song about it and lay down on your feet. It\'s staying!',
+    welcome: 'Two fish, gone! It howled a song about it and laid down on your feet. It\'s staying!',
     pet: 'It howls along with whatever you say.'},
   shiba: {name: 'Shiba pup', kind: 'pups', track: 'paw', want: ['radish', 3], fav: ['radish', 'pumpkin'],
     glimpse: 'A shiba pup peeked out of the trees, gave you a very serious look, and trotted off with its tail curled high.',
