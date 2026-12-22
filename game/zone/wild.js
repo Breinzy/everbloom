@@ -7,13 +7,12 @@
 //                                   the other (rescues.js)
 //   the hedgehog  (Clover Meadow)   comfort: curled tight and cold by the leaf
 //                                   pile; a nest of leaves tucked in round it (nest.js)
-//   the goat kid  (Mistpine Ridge)  coax: stuck up on the rocks; carrots tossed
-//                                   onto steady rocks, and it hops down ledge
-//                                   by ledge, then trots home to Nora
-//   the red panda (Mistpine Ridge)  climb: up the old pine, and the pups right
-//                                   where it would land; each found somewhere
-//                                   better to be, and down it comes (panda.js)
-// Each rescue's little game is in games.js (the fawn's, with its reeds, in fawn.js).
+//   the goat kid  (Mistpine Ridge)  stuck up on the rocks: stones piled into steps,
+//                                   and it hops all the way down (steps.js), then
+//                                   trots home to Nora
+//   the red panda (Mistpine Ridge)  up the old pine: the branches under it cleared,
+//                                   three of a kind, and down it comes (panda.js)
+// Each rescue's puzzle has a file of its own, and a screen of its own (closeup.js).
 // Rescued friends live at the ranch (the goat kid in Nora's paddock).
 // Loaded after farm.js and town.js; shares the page's globals.
 
@@ -51,13 +50,13 @@ function wildItems(items, t) {
     }
     const g = R('goat');
     if (g && !rescued('goat')) {
-      if (mgOn('goat')) MG.items(items, t);                         // hopping down (games.js)
-      else if (!W_.goat) {
+      if (!W_.goat) {
         const rock = props.find(p => p.sprite === 'goat_rocks'), [x, y] = g.ledges[0];
         const name = Math.floor(t / 3.6) % 3 === 2 && (t % 3.6) < .6 ? 'goat_bleat' : 'goat_teary';
         items.push([rock ? rock.base + 1 : y, () => feet(name, x, y)]);
       }
     }
+    if (g) gsWorldItems(items);                                     // down, and into her arms (steps.js)
     if (R('redpanda')) pdItems(items, t);                           // up the old pine, and its way down (panda.js)
   }
   if (Z.homes) {                                                   // friends at home on the ranch
@@ -78,9 +77,13 @@ function wildItems(items, t) {
   if (Z.goatPen && rescued('goat')) {                              // Pip, home in Nora's paddock
     const g = W_.pen || (W_.pen = {x: Z.goatPen[0] + 20, y: Z.goatPen[3] - 6, from: null, at: 0});
     const [x0, y0, x1, y1] = Z.goatPen;
+    // she's by the fence: over it comes, to see to that sleeve
+    const by = (memOf('goat') || {}).sleeve && witch.x > x0 - 30 && witch.x < x1 + 30 && witch.y > y0 - 26 && witch.y < y1 + 40;
+    if (by && !g.by) g.at = 0;
+    g.by = by;
     if (G.t > g.at) {
       g.from = [g.x, g.y, G.t];
-      g.to = [x0 + rand() * (x1 - x0), y0 + rand() * (y1 - y0)];
+      g.to = by ? [Math.max(x0, Math.min(x1, witch.x)), Math.max(y0, Math.min(y1, witch.y))] : [x0 + rand() * (x1 - x0), y0 + rand() * (y1 - y0)];
       g.at = G.t + 4 + rand() * 4;
     }
     if (g.from) {
@@ -154,7 +157,7 @@ function approach(k) {
 }
 
 // ------------------------------------------------------------------ the goat kid goes home to Nora
-function goatHome() {
+function goatHome(later) {
   if (rescued('goat')) return;
   save.rescued.push('goat'); meet('goat');
   const f = friend('mari'), before = heartsOf(f.pts);
@@ -162,10 +165,11 @@ function goatHome() {
   persist();
   $('#gift-icon').innerHTML = img('a_goat', 1.5);
   $('#gift-title').textContent = "Nora's goat kid is safe!";
-  $('#gift-text').textContent = 'She butted your knee, bleated her thanks, and trotted off down the trail toward Bramblebrook.';
+  $('#gift-text').textContent = 'She jumped into your arms, tried to eat your sleeve, and trotted off down the trail toward Bramblebrook.';
   $('#gift-list').innerHTML = `<div class="need">${img('heart', .75)}<div style="flex: 1">Nora ♥ ${heartsOf(f.pts)}<small>${heartsOf(f.pts) > before ? 'Your friendship grew!' : 'Nora will be so happy.'} Go and say hello.</small></div></div>`;
-  show('#gift', true);
   G.giftFor = 'goat';
+  if (later) { G.giftLater = true; return; }                       // the card waits for the ending (rescueCard)
+  show('#gift', true);
 }
 // Nora, the first time she sees her after: a thank-you and a finder's reward
 function mariThanks() {

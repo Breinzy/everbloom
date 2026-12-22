@@ -5,9 +5,8 @@
 //   the fox kit   a trail of crumbs, from bush to bush: its own file (trail.js)
 //   the bunny     follow the thread: its own file, with its art (rescues.js)
 //   the hedgehog  a nest of leaves, each in its own gap: its own file (nest.js)
-//   the goat kid  a safe way down: toss a carrot onto a rock it can hop to. A
-//                 rock with a crack, trickling grit, wobbles, and it won't go
-//   the red panda a quiet way down: its own file, with its art (panda.js)
+//   the goat kid  stones piled into steps down: its own file (steps.js)
+//   the red panda clear the branches, three of a kind: its own file, with its art (panda.js)
 //   the fawn      hide-and-seek in the reeds at the lake (fawn.js, with its art)
 // While a game is on, every tap in the world goes to it (she stays put), and
 // the hint bar says what to do, with a pip for each step. Leaving the place
@@ -137,111 +136,3 @@ const hand = () => [witch.x + (witch.dir === 'side' ? (witch.flip ? 6 : -6) : 3)
 function heartsAt(x, y, n = 3) { for (let i = 0; i < n; i++) hearts.push({x: x - 4 + i * 4, y, t: G.t + i * .2}); }
 // a crumb in flight: a little gold-brown fleck with a highlight
 function drawCrumb(x, y) { dot(x, y, '#c9853f'); dot(x + 1, y, '#e8b060'); dot(x, y + 1, '#9a5a2a'); dot(x + 1, y + 1, '#c9853f'); }
-
-// ------------------------------------------------------------------ the goat kid: a safe way down
-// The rocks in the pile (its own pixels): where she stands on each, its box, and which rocks she can hop on to
-const GOAT_ROCKS = {
-  top: {at: [63, 8], box: [45, 1, 82, 30], to: ['ml', 'mr']},
-  ml: {at: [41, 29], box: [25, 23, 57, 47], to: ['bl', 'bm']},
-  mr: {at: [73, 34], box: [59, 27, 87, 49], to: ['bm', 'br']},
-  bl: {at: [17, 49], box: [3, 43, 31, 63]},
-  bm: {at: [50, 52], box: [35, 45, 65, 70]},
-  br: {at: [76, 55], box: [63, 49, 90, 70]},
-};
-// a crack across the top of a wobbly rock (from where she'd stand)
-const GOAT_CRACK = [[-5, -3], [-4, -2], [-3, -2], [-3, -1], [-2, 0], [-1, 0], [0, 1], [0, 2], [1, 3], [2, 3], [3, 4], [3, 5]];
-function goatGame() {
-  const rock = props.find(p => p.sprite === 'goat_rocks'), W = id => [rock.x + GOAT_ROCKS[id].at[0], rock.y + GOAT_ROCKS[id].at[1]];
-  // one of the middle rocks is wobbly, and one of the bottom ones the steady middle rock leads to
-  const mids = ['ml', 'mr'], wob1 = mids[Math.floor(rand() * 2)], safe = mids.find(m => m !== wob1);
-  const wob2 = GOAT_ROCKS[safe].to[Math.floor(rand() * 2)];
-  W_.goat = {phase: 'game', t: G.t, on: 'top', pos: W('top'), wobbly: [wob1, wob2]};
-  mgStart({k: 'goat', need: 3, how: 'Toss a carrot onto a rock it can hop to. Not a cracked one: those wobble!', cu: {live: [rock.x - 3, rock.y - 14, 96, 100], place: 'The Goat Rocks'},
-    rock, W, toss: null, hop: null, shake: null, tried: {},
-    rockAt(x, y) {
-      for (const [id, r] of Object.entries(GOAT_ROCKS)) {
-        const [x0, y0, x1, y1] = r.box;
-        if (id !== 'top' && x >= rock.x + x0 && x <= rock.x + x1 && y >= rock.y + y0 - 6 && y <= rock.y + y1) return id;
-      }
-      return null;
-    },
-    choices() { const r = GOAT_ROCKS[W_.goat.on]; return r && r.to ? r.to : []; },
-    tap(x, y) {
-      if (this.toss || this.hop || this.n >= this.need) return;
-      const id = this.rockAt(x, y), ok = this.choices();
-      if (!id || !ok.includes(id)) { mgSay(id ? 'Too far for little hooves. One rock at a time.' : 'Tap a rock just below it.'); return; }
-      this.toss = {t0: G.t, from: hand(), to: W(id), id};
-    },
-    tick() {
-      const st = W_.goat, c = this.toss;
-      if (c && !c.landed && G.t - c.t0 > .45) {
-        c.landed = true; c.at = G.t;
-        if (st.wobbly.includes(c.id)) {                               // it rocks; the carrot tumbles off
-          this.shake = {id: c.id, t0: G.t};
-          st.bleat = G.t + 1.2;
-          bubble('Meh-eh!', st.pos[0], st.pos[1] - 24, 1.4);
-          setTimeoutGame(() => { if (mgOn('goat')) mgSay(this.tried[c.id] ? 'The cracked one wobbles. Try the other!' : 'Wobbly! It won’t trust that one. Look for a rock without a crack.', 2.8); this.tried[c.id] = 1; }, 1.1);
-        } else {
-          this.hop = {t0: G.t + .15, from: st.pos.slice(), to: W(c.id), id: c.id};
-        }
-      }
-      if (c && c.landed && st.wobbly.includes(c.id) && G.t - c.at > 1.3) this.toss = null;
-      const h = this.hop;
-      if (h && G.t - h.t0 > .7) {                                     // landed: a munch, and the next
-        st.pos = h.to; st.on = h.id; this.hop = null; this.toss = null;
-        this.n++; mgHint();
-        fx.puffs.push({x: h.to[0] + 4, y: h.to[1] - 4, t: G.t, c: '#f0a040'});
-        hearts.push({x: h.to[0], y: h.to[1] - 22, t: G.t});
-        if (!GOAT_ROCKS[h.id].to) this.home();
-      }
-    },
-    home() {                                                          // the last carrot, from her hand
-      const st = W_.goat, to = [witch.x + (st.pos[0] < witch.x ? -13 : 13), witch.y + 1];
-      say('Last one! Here, little one!', 2.2);
-      this.hop = null;
-      setTimeoutGame(() => { if (!mgOn('goat')) return; this.down = {t0: G.t, from: st.pos.slice(), to}; }, .9);
-      setTimeoutGame(() => { if (!mgOn('goat')) return; st.pos = to; this.down = null; st.ground = true; heartsAt(witch.x + 10, witch.y - 30); }, 2);
-      setTimeoutGame(() => { if (!mgOn('goat')) return; mgEnd(); goatHome(); }, 3.3);
-    },
-    items(items, t) {
-      const st = W_.goat;
-      let [x, y] = st.pos, name = st.bleat > G.t ? 'goat_bleat' : this.n ? 'goat_open' : 'goat_teary';
-      const h = this.hop || this.down;
-      if (h) {
-        const k = Math.max(0, (G.t - h.t0) / (this.down ? 1 : .7));
-        [x, y] = arc(h.from, h.to, Math.min(1, k), this.down ? 10 : 8);
-        name = 'goat_joy';
-      } else if (this.toss && !st.wobbly.includes(this.toss.id)) name = 'goat_open';
-      if (st.ground) name = 'goat_joy';
-      items.push([st.ground || (this.down && G.t - this.down.t0 > .6) ? y : rock.base + 1, () => feet(name, x, y)]);
-      const held = !st.ground && !this.toss && !this.down && this.n < this.need;
-      if (held || this.down) items.push([witch.y + .1, () => feet('treat_carrot', witch.x + 7, witch.y - 14)]);
-    },
-    fx(t) {
-      const st = W_.goat;
-      for (const id of st.wobbly) {                                   // a crack, and now and then a trickle of grit
-        const [ax, ay] = W(id), sh = this.shake && this.shake.id === id && G.t - this.shake.t0 < 1 ? Math.round(Math.sin(G.t * 60)) : 0;
-        for (const [dx, dy] of GOAT_CRACK) { dot(ax + dx + sh, ay + dy, '#3e3c52'); dot(ax + dx + 1 + sh, ay + dy, '#f2f2f8'); }
-        const k = ((t + id.length * .7) % 2.4) / .8, ex = rock.x + GOAT_ROCKS[id].box[2] - 3;
-        if (k < 1) for (let i = 0; i < 3; i++) dot(ex - i * 2, ay + 4 + k * (8 + i * 3), i % 2 ? '#8a8aa0' : '#6a6a80');
-        if (sh) for (let i = 0; i < 5; i++) dot(ax - 6 + i * 3, ay + 6 + ((G.t - this.shake.t0) * 30 + i * 5) % 12, '#7a7a90');
-      }
-      if (!this.toss && !this.hop && !this.down && this.n < this.need)
-        for (const id of this.choices()) { const [ax, ay] = W(id); drawSparkle(ax, ay - 5, t + ax * .1, true); }
-      const c = this.toss;
-      if (c) {
-        let p;
-        if (!c.landed) p = arc(c.from, c.to, (G.t - c.t0) / .45, 14);
-        else if (st.wobbly.includes(c.id)) {                         // off it rolls, and back to her hand
-          const k = (G.t - c.at) / 1.3, ground = [c.to[0] + 9, rock.base + 6];
-          p = k < .45 ? arc(c.to, ground, k / .45, 4) : arc(ground, hand(), (k - .45) / .55, 16);
-        }
-        if (p) feet('treat_carrot', p[0], p[1] + 4);
-        else if (c.landed && (!this.hop || G.t < this.hop.t0 + .6)) feet('treat_carrot', c.to[0] + 6, c.to[1] + 1);
-      }
-    },
-    abort() { delete W_.goat; },
-  });
-  say('Here, little one! Carrots from the garden! Let’s find you a safe way down.', 3.4);
-}
-

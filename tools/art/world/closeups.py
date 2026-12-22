@@ -18,6 +18,8 @@ And the pieces the puzzles put on them:
               pink blanket it drags home to its basket
   cu_hollow   the cold hollow by the leaf pile, and cu_leaf_*, eight leaves of
               different shapes to tuck in round it (the hedgehog)
+  cu_crag     the ledge on Mistpine Ridge, with cu_stone (steady) and cu_crack
+              (cracked) to pile into steps (the goat kid)
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -449,6 +451,74 @@ def leaflet():
     return outlined(["..p..", ".php.", "pphpp", ".phr."], LEAVES["heart"][1], LEAVES["heart"][2])
 
 
+# ------------------------------------------------------------------ Mistpine Ridge, for the goat's steps
+ROCK = {"k": (64, 62, 88), "l": (214, 218, 226), "m": (172, 176, 192), "d": (132, 134, 160), "e": (104, 106, 134)}
+SAND = {"k": (96, 62, 52), "l": (240, 210, 162), "m": (214, 172, 122), "d": (178, 132, 94), "e": (146, 102, 78)}
+
+
+def crag():
+    """The misty ridge, close in: the ledge it's stuck on down the left (a line across
+    it at every stone's height), and room for four piles on the grass beside it."""
+    w, h = 96, 118
+    im = Image.new("RGBA", (w, h)); px = im.load()
+    for y in range(h):
+        c = [(150, 192, 200), (164, 204, 206), (180, 214, 210), (194, 222, 212)][min(3, y // 26)]
+        for x in range(w):
+            px[x, y] = c + (255,)
+    z = zone("ridge")
+    for n, x, b, k in (("pine15", 34, 84, .34), ("pine34", 90, 78, .34), ("pine6", 62, 92, .26), ("pine23", 20, 96, .3), ("pine27", 80, 100, .3)):
+        p = part(z, n); q = p.load()
+        for j in range(p.height):
+            for i in range(p.width):
+                r, g, bb, a = q[i, j]
+                if a:
+                    q[i, j] = tuple(int(v * k + m * (1 - k)) for v, m in zip((r, g, bb), (164, 204, 206))) + (255,)
+        paste(im, p, x - p.width // 2, b - p.height + 1)
+    im.paste(z["_ground"].crop((300, 412, 300 + w, 412 + 22)), (0, 97))
+    px = im.load()
+    for x in range(w):
+        if (x * 5) % 7 < 3:
+            px[x, 96] = im.getpixel((x, 98))
+    for y in range(34, 104):                                          # the ledge
+        edge = 17 + (1 if (y // 5) % 3 == 0 else 0) - (1 if y == 34 else 0)
+        for x in range(0, edge + 1):
+            k = (y - 34) % 14
+            c = ROCK["k"] if x == edge or y == 34 or y == 103 else ROCK["e"] if k == 0 and x > 3 else ROCK["l"] if y < 38 else ROCK["d"] if x > edge - 5 else ROCK["m"]
+            if c == ROCK["m"] and (x * 7 + y * 5) % 19 == 0:
+                c = ROCK["d"]
+            px[x, y] = c + (255,)
+    for x in range(0, 17):                                            # moss along the top of it
+        for y in range(35, 36 + (x * 5 % 3)):
+            px[x, y] = ((132, 188, 92) if (x + y) % 3 else (164, 212, 112)) + (255,)
+    return im
+
+
+def stone(kind, v=0):
+    """A flat-topped stone, a pile's worth high (14): steady and grey, or sandy and cracked."""
+    P = SAND if kind == "c" else ROCK
+    w, h = 18, 15
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); px = im.load()
+    for y in range(h):
+        inset = {0: 2, 1: 1, h - 1: 2, h - 2: 1}.get(y, 0)
+        for x in range(inset, w - inset):
+            edge = x in (inset, w - 1 - inset) or y in (0, h - 1) or (y in (1, h - 2) and x in (inset, w - 1 - inset))
+            c = P["k"] if edge else P["l"] if y < 5 - (x + v) % 5 // 4 else P["d"] if x > 11 + v or y > 11 else P["m"]
+            if not edge and y > 5 and (x * 5 + y * 3 + v * 4) % 13 == 0:
+                c = P["e"]
+            px[x, y] = c + (255,)
+    if kind == "c":
+        for x, y in ((8, 1), (8, 2), (7, 3), (7, 4), (8, 5), (9, 6), (9, 7), (8, 8), (7, 9), (7, 10), (8, 11), (10, 7), (11, 8), (12, 8), (6, 4), (5, 5), (4, 5)):
+            px[x, y] = P["k"] + (255,)
+        for x, y in ((9, 2), (8, 3), (10, 6), (9, 8), (8, 9)):
+            px[x, y] = P["l"] + (255,)
+    elif v:                                                          # a little moss on some of the steady ones
+        for x in range(3, 9):
+            px[x, 1] = (132, 188, 92, 255)
+        for x in (4, 6, 7):
+            px[x, 2] = (110, 166, 84, 255)
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -546,6 +616,7 @@ def sprites():
         "cu_pine": pine(), "cu_tray": tray(), **{"cu_bit_" + n: bit(n) for n in BITS},
         "cu_wood": wood(), "cu_cover": cover(), "cu_cover_b": cover(1), "cu_twigs": render(TWIGS, TWIG_PAL), "cu_snug": snug(),
         "cu_hollow": hollow(), "cu_leaflet": leaflet(), **{"cu_leaf_" + n: leaf(n) for n in ("maple", "ginkgo", *LEAVES)},
+        "cu_crag": crag(), "cu_stone": stone("s"), "cu_stone_b": stone("s", 1), "cu_crack": stone("c"),
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
     }
 
