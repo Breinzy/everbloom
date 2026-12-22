@@ -3,7 +3,7 @@
 //
 //   24 December to 6 January   a tree in the back room of the cabin, stockings on the mantel, a wreath on the
 //                              farmhouse door and lights along its eaves
-//   24 to 26 December          snow on the ranch (snow.js), and a snowman nobody will own up to
+//   24 December to 1 January    snow on the ranch (snow.js), and a snowman nobody will own up to
 //
 // And under the tree, the first Christmas she plays, a present from Alec. Tap it and she
 // kneels down to open it (a close-up, like the rescues, with the pups helping): the bow,
@@ -44,7 +44,7 @@ function xmCal() {
 const xmLive = () => !!save && !G.intro && !RECORD;
 const xmWait = () => { if (!xmLive() || xmS().open) return false; const {day} = xmCal(); return day >= -1 && day <= 37; };      // it's under the tree, still wrapped
 const xmTree = () => { if (!xmLive()) return false; const {day} = xmCal(); return (day >= -1 && day <= 12) || xmWait(); };
-const xmSnowy = () => { if (!xmLive()) return false; const {day} = xmCal(); return day >= -1 && day <= 1; };
+const xmSnowy = () => { if (!xmLive()) return false; const {day} = xmCal(); return day >= -1 && day <= 7; };
 wxHere = () => xmSnowy() && (G.zone === 'home' || G.zone === 'cabin') ? 'snow' : null;                                          // (weather.js asks)
 
 // ------------------------------------------------------------------ dressing the cabin and the farmhouse

@@ -148,7 +148,8 @@ const _pikaSeesEv = pikaSees;
 pikaSees = function (o) { return o.key === 'eve' ? 'Something warm, with everybody in it. They’re saving you the middle.' : _pikaSeesEv(o); };
 function openEveCall(how) {
   const n = eveS().n, job = how === 'leaf' ? `A LEAF FROM ${dmName().toUpperCase()}` : how === 'him' ? undefined : 'ON YOUR LEAF';
-  const card = () => dmCard({face: 'joy', job, line: EVES[n].ask,
+  const card = () => dmCard({face: 'joy', job, line: n < 5 ? EVES[n].ask.replace(/^(Three|Six|Nine|Twelve|Fifteen)\b/, NUM[eveHome()]) : EVES[n].ask,   // (an old game can have more)
+   
     extra: `<div class="call"><span class="cring">${fitImg('campfire', 46, 42)}</span><div><b>A fire at the ranch tonight</b><small>${NUM[Math.min(19, eveHome())]} friends, and you two</small></div></div>`,
     btns: [{label: 'In a bit', ghost: true, on: dmClose}, {label: 'Take me there', on: () => { dmClose(); eveStart(); }}]});
   if (leafS().now !== 'eve') { leafS().now = 'eve'; leafS().got.eve = dayKey(); persist(); }
@@ -198,9 +199,9 @@ function chapterOff() {
 }
 $('#chapter').addEventListener('click', () => { if (CH.then && performance.now() - CH.from > 700) { CH.till = 0; chapterOff(); } });
 // a flint, the fire catching (a warm low breath, no hiss), and an old camera
-FX.flint = (o = {}) => { const k = o.k ?? 1; SND.tone({f: 2100, f2: 1500, type: 'triangle', d: .05, peak: .035 * k}); FX.crackle({k}); setTimeout(() => FX.crackle({k: k * .7}), 90); };
-FX.catches = (o = {}) => { const k = o.k ?? 1; SND.tone({f: 90, f2: 170, d: .7, peak: .07 * k, lp: 420}); for (let i = 0; i < 6; i++) setTimeout(() => FX.crackle({k}), 60 + i * 110); };
-FX.shutter = (o = {}) => { const k = o.k ?? 1; SND.tone({f: 900, f2: 500, type: 'triangle', d: .03, peak: .05 * k}); setTimeout(() => SND.tone({f: 620, f2: 380, type: 'triangle', d: .05, peak: .045 * k}), 120); };
+FX.flint = (o = {}) => { const k = o.k ?? 1, t = SND.now(); SND.tone({t, f: 2100, f2: 1500, type: 'triangle', d: .05, peak: .035 * k}); FX.crackle({k, t}); FX.crackle({k: k * .7, t: t + .09}); };
+FX.catches = (o = {}) => { const k = o.k ?? 1, t = SND.now(); SND.tone({t, f: 90, f2: 170, d: .7, peak: .07 * k, lp: 420}); for (let i = 0; i < 6; i++) FX.crackle({k, t: t + .06 + i * .11}); };
+FX.shutter = (o = {}) => { const k = o.k ?? 1, t = SND.now(); SND.tone({t, f: 900, f2: 500, type: 'triangle', d: .03, peak: .05 * k}); SND.tone({t: t + .12, f: 620, f2: 380, type: 'triangle', d: .05, peak: .045 * k}); };
 JINGLES.chapter = [[64, 0, 2, .5], [71, .28, 2, .5], [76, .56, 2.6, .6], [80, .84, 3, .5]];
 const chapterName = n => n < 6 ? [`Chapter ${NUM[n + 1].toLowerCase()}`, CHAPTERS[n]] : ['And after that', 'Everybody Home'];
 
