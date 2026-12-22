@@ -25,7 +25,7 @@ const someFriend = () => nearestOf(['fox', 'bunny', 'hedgehog', 'redpanda', 'faw
 const someNeighbour = () => nearestOf(folk.filter(n => !n.inside && !n.moving), n => [n.x, n.y], 170);
 const someFind = () => nearestOf(groundFinds().filter(f => !foraged(f.key)), f => [f.x, f.y], 120);
 const inTrouble = () => Z.rescues && nearestOf(Object.keys(Z.rescues).filter(k => k !== 'fox' && !rescued(k) && !save.met.includes(k) && (!RESCUE_HERE[k] || RESCUE_HERE[k]())), k => Z.rescues[k].at, 150);
-const someRock = () => { const m = mm(); return m && nearestOf([...m.rocks.values()], r => [r.tx * MN_T + 8, r.ty * MN_T + 2], 90); };
+const someRock = () => { const m = mm(); return m && nearestOf([...m.rocks.values()].filter(r => tipPoint({at: [r.tx * MN_T + 8, r.ty * MN_T - 4]})), r => [r.tx * MN_T + 8, r.ty * MN_T + 2], 130); };
 
 // k; pic: an icon, or a pup's face; t: what it's called; say: the card; at, when, done: as in TIPS
 // (or from: the old tip that knows its moment); max: how many times, at most

@@ -60,7 +60,7 @@ function pawMenu(on) {
 function pawOpen() {
   if (!save || G.intro || G.fade) return;
   if (PAW.open) { pawMenu(false); return; }
-  if (G.busy || G.card || sheetOpen() || G.talk) return;
+  if (modal()) return;                                       // a card or a page is up: one thing at a time
   pawMenu(true);
 }
 $('#sniff').removeEventListener('click', pawTap);

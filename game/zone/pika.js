@@ -144,7 +144,7 @@ wayTick = function (dt) {
       if (o) goalSet(o); else goalOff();
     }
   }
-  if (uiOn('#goal') && (G.t > (G.goalUntil || 0) || sheetOpen() || G.talk || uiOn('#toast') || uiOn('#map') || MG)) show('#goal', false);
+  if (uiOn('#goal') && (G.t > (G.goalUntil || 0) || sheetOpen() || G.talk || G.card || uiOn('#toast') || uiOn('#map') || uiOn('#reveal') || uiOn('#gift') || uiOn('#loot') || uiOn('#catch') || uiOn('#pawmenu') || MG)) show('#goal', false);
   if (!G.way || !G.way.goal) { _wayTickPika(dt); return; }
   if (G.fade || (goalAcc -= dt) > 0) return;
   goalAcc = .5;
@@ -155,7 +155,7 @@ wayTick = function (dt) {
   }
   const o = rescueIdea();
   if (!o || o.who !== w.who || pathDone(w.who)) { goalOff(); return; }       // home and dry (she'll ask again when she wants the next)
-  if (o.key === w.key) return;
+  if (o.key === w.key || modal() || MG) return;                        // she's reading the clue: what's next can wait till she's closed it
   goalSet(o);                                                         // on to the next step
   goalCard(o, 7);
 };
