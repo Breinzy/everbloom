@@ -37,6 +37,8 @@ And the pieces the puzzles put on them:
   cu_frost    a snowy hall in the Frost Vaults; cu_ice_f and cu_ice_c, a frosted block of ice
               and a clear one; cu_heap, cu_heap_b, a heap of snow and what's left of one;
               cu_paws, the marks where it stops to look (the snow leopard)
+  cu_warren   Clover Meadow cut away: five burrows under the grass; cu_rab_w, _b, _g (and
+              _c, eyes shut), the rabbits; cu_bis_0/1 (and _c, _j), Biscuit upside down, stuck
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -822,6 +824,7 @@ def rockface(w, h, pal, seed, cell=17):
     return im
 
 
+ICONS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..", "game", "zone", "icons")
 HOLLOWS = [(58, 50, 66), (78, 70, 88), (98, 88, 108), (114, 105, 124), (138, 128, 146)]
 MOSSY = [(70, 100, 72), (92, 130, 80), (124, 164, 92), (164, 200, 112)]
 
@@ -1225,6 +1228,114 @@ def paws():
     return im
 
 
+SOIL = [(74, 46, 38), (104, 68, 50), (128, 86, 60), (146, 102, 70), (176, 130, 88)]
+BURROWS = [10, 27, 48, 69, 86]
+
+
+def warren():
+    """The meadow, and what's under it: five burrows side by side, straw at the bottom."""
+    w, h = 96, 112; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(6)
+    for y in range(h):
+        for x in range(w):
+            hill = 27 + math.sin(x * .06 + .8) * 5 + math.sin(x * .13) * 1.5; near = 35 + math.sin(x * .09 + 3) * 2.5; top = 42 + math.sin(x * .5) * .7
+            if y < hill:
+                c = (190, 226, 244) if y < 9 + math.sin(x * .2) else (208, 236, 246) if y < 18 + math.sin(x * .17 + 1) else (228, 244, 246)
+            elif y < near:
+                c = (164, 206, 138) if y < hill + 2 else (146, 194, 122)
+            elif y < top:
+                c = (142, 198, 98) if y < near + 1.5 else (118, 178, 82)
+            elif y < top + 3.5 + (x * 7 % 5) * .7:
+                c = (84, 142, 66) if y < top + 2 else (64, 112, 56)
+            else:
+                b = math.sin(y * .16 + math.sin(x * .08) * 1.6); n = r.random()
+                c = SOIL[3] if b > .75 else SOIL[1] if b < -.7 else SOIL[2]
+                c = SOIL[4] if n < .012 else SOIL[1] if n < .05 else c
+            px[x, y] = c + (255,)
+    for cx, cy, s in ((20, 11, 1), (70, 8, 1.2)):                     # a couple of clouds
+        for y in range(-4, 4):
+            for x in range(-12, 13):
+                if (x / 11 / s) ** 2 + (y / 3.4 / s) ** 2 < 1 or ((x - 3) / 5 / s) ** 2 + ((y + 3) / 3.4 / s) ** 2 < 1:
+                    if y < 2 and 0 <= cx + x < w:
+                        px[cx + x, cy + y] = (255, 255, 255, 255) if y < 1 else (232, 244, 250, 255)
+    for i, c in enumerate(BURROWS):
+        half = 9 if i == 2 else 7; bot = 103
+        for y in range(43, bot + 2):
+            lip = max(0, 46 - y) * .5; wob = math.sin(y * .31 + i * 2) * .5
+            for x in range(c - half - 3, c + half + 4):
+                if not 0 <= x < w:
+                    continue
+                d = abs(x - c - (.3 if y % 7 < 3 else 0)); cut = max(0, y - (bot - 5)); inn = half + lip - .4 + wob * (y < bot - 6) - (cut * cut) / 6.5; deep = (y - 43) / 60
+                if d <= inn and y <= bot:
+                    c0, c1 = (70, 44, 42), (46, 29, 36)
+                    k = min(1, deep + (.45 if d > inn - 2 else 0) + (.5 if y < 46 else 0)); n = (x * 13 + y * 7 + x * y % 11) % 37
+                    px[x, y] = ((88, 58, 48) if n == 0 and d < inn - 2 else tuple(int(a + (b_ - a) * k) for a, b_ in zip(c0, c1))) + (255,)
+                elif d <= inn + 1.2 and y > 45:
+                    px[x, y] = (SOIL[4] if x > c or y > bot - 3 else SOIL[0]) + (255,)
+        for k in range(16 if i != 2 else 20):                         # straw to sleep on
+            x = c + r.randint(-half + 3, half - 3); y = bot - r.randint(0, 2)
+            for q in range(3):
+                if abs(x + q - 1 - c) < half - 1:
+                    px[x + q - 1, y] = ((232, 200, 116) if k % 3 else (196, 156, 84)) + (255,)
+    for x, y, a in ((37, 70, 0), (59, 92, 1), (18, 58, 0), (59, 60, 0), (77, 86, 1), (12, 107, 0), (40, 108, 1), (64, 106, 0), (88, 108, 1)):      # stones
+        for dx in range(2):
+            for dy in range(2):
+                if x + dx < w:
+                    px[x + dx, y + dy] = ((206, 190, 170) if dx + dy == 0 else (150, 134, 122)) + (255,)
+    for x, y, f in ((3, 41, 0), (18, 40, 1), (37, 41, 2), (59, 41, 0), (78, 40, 2), (94, 41, 1)):       # clover, and a daisy or two
+        for dx, dy in ((-1, 0), (1, 0), (0, -1)):
+            if 0 <= x + dx < w:
+                px[x + dx, y + dy] = ((255, 255, 255) if f == 1 else (240, 170, 204) if f == 0 else (255, 236, 130)) + (255,)
+        px[x, y] = ((255, 206, 84) if f == 1 else (96, 158, 72)) + (255,)
+        px[x, y + 1] = (74, 130, 60, 255)
+    for x in range(0, w):                                             # blades of grass along the top
+        if (x * 7 + x * x % 5) % 6 < 2 and not any(abs(x - c) < 8 for c in BURROWS):
+            px[x, 40] = (142, 198, 98, 255); px[x, 41] = (118, 178, 82, 255)
+    return im
+
+
+RABBIT = {"w": (["...kk...kk...", "..kpFk.kFpk..", "..kpFk.kFpk..", "..kpFkkkFpk..", ".kFFFFFFFFFk.", "kFFFFFFFFFFDk", "kFFeFFFFFeFDk", "kFcFFFnFFFcDk", "kFFFFFWFFFFDk", ".kFFWWWWWFDk.", ".kFWWWWWWWDk.", "..kkkkkkkkk.."],
+                {"F": (250, 244, 240), "D": (214, 204, 214), "W": (255, 255, 255), "p": (246, 178, 186), "k": (92, 70, 92), "e": (60, 40, 60), "n": (236, 130, 146), "c": (250, 196, 200)}),
+          "b": (["...kkkkkkk...", "..kFFFFFFFk..", ".kFFFFFFFFFk.", "kkFFFFFFFFFkk", "kDkFFFFFFFkDk", "kDkFeFFFeFkDk", "kDkcFFnFFckDk", "kDkFFWWWFFkDk", "kkkFWWWWWFkkk", ".kFFWWWWWFFk.", ".kFFWWWWWFFk.", "..kkkkkkkkk.."],
+                {"F": (196, 128, 76), "D": (142, 84, 54), "W": (246, 220, 184), "p": (240, 170, 160), "k": (70, 38, 36), "e": (44, 24, 28), "n": (92, 48, 48), "c": (226, 144, 110)}),
+          "g": (["...kk........", "..kpFk.kkkk..", "..kpFk.kFFFk.", "..kpFkkkFkDk.", ".kFFFFFFFFkk.", "kFFFFFFFFFFDk", "kFFeFFFFFeFDk", "kFcFFFnFFFcDk", "kFFFFFWFFFFDk", ".kFFWWWWWFDk.", ".kFWWWWWWWDk.", "..kkkkkkkkk.."],
+                {"F": (134, 146, 182), "D": (98, 106, 146), "W": (222, 228, 244), "p": (232, 170, 190), "k": (44, 42, 72), "e": (28, 24, 48), "n": (60, 50, 84), "c": (170, 160, 200)})}
+
+
+def rabbit(kind, shut=False):
+    rows, P = RABBIT[kind]; im = Image.new("RGBA", (13, 12)); px = im.load()
+    for y, row in enumerate(rows):
+        for x, ch in enumerate(row):
+            if ch != ".":
+                px[x, y] = P["F" if shut and ch == "e" else ch] + (255,)
+    if shut:
+        for y, row in enumerate(rows):
+            for x, ch in enumerate(row):
+                if ch == "e":
+                    for dx, dy in ((-1, 0), (0, -1), (1, 0)):
+                        px[x + dx, y + dy] = P["e"] + (255,)
+    return im
+
+
+def biscuit(kick, mood):
+    """Biscuit down a burrow, head first: her back legs in the air, her face at the
+    bottom of it, the wrong way up. Made from her own drawings (lostdogs.py)."""
+    icon = lambda n: (lambda i: i.resize((i.width // 4, i.height // 4), 0))(Image.open(os.path.join(ICONS, n + ".png")).convert("RGBA"))
+    back = icon("burrow%d" % kick).crop((5, 9, 21, 21)).rotate(180); face = icon("dog_biscuit_" + mood).crop((0, 0, 19, 14)).rotate(180)
+    bp = back.load()                                                  # (only her: not the turf she was under)
+    for y in range(back.height):
+        for x in range(back.width):
+            c = bp[x, y]
+            if c[3] and (c[1] > c[0] or c[0] in range(110, 160) and c[2] < 100 and c[0] - c[2] < 90):
+                bp[x, y] = (0, 0, 0, 0)
+    im = Image.new("RGBA", (19, 46)); px = im.load()
+    for y in range(10, 34):
+        for x in range(2, 17):
+            e = x in (2, 16)
+            px[x, y] = ((0, 0, 0) if e else (255, 250, 242) if 6 < x < 12 else (226, 160, 92) if x > 13 else (240, 186, 112)) + (255,)
+    im.alpha_composite(back, (2, 0)); im.alpha_composite(face, (0, 32))
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -1327,6 +1438,8 @@ def sprites():
         **{"cu_in_" + n: decoy(n) for n in DECOYS}, "cu_skinny": render(SKINNY, {"k": (44, 50, 56), "h": (150, 210, 124), "g": (98, 172, 104), "G": (70, 140, 96), "D": (54, 112, 86), "t": (190, 142, 100), "T": (146, 104, 78)}),
         "cu_starry": starry(), "cu_wreath": rim(outer(render(WREATH, {"g": (104, 184, 112), "G": (66, 140, 92), "w": (250, 250, 255), "y": (250, 212, 110), "p": (246, 160, 196), "P": (222, 112, 164)})), (30, 48, 62)),
         "cu_hollows": hollows(), "cu_cap_on": cap(True), "cu_cap_off": cap(False), "cu_tuft": tuft(),
+        "cu_warren": warren(), **{"cu_rab_" + k + ("_c" if c else ""): rabbit(k, c) for k in "wbg" for c in (0, 1)},
+        **{"cu_bis_%d%s" % (f, t): biscuit(f, m) for f in (0, 1) for t, m in (("", "teary"), ("_c", "closed"), ("_j", "joy"))},
         "cu_frost": frost(), "cu_ice_f": iceblock(False), "cu_ice_c": iceblock(True), "cu_heap": heap(False), "cu_heap_b": heap(True), "cu_paws": paws(),
         "cu_ember": ember(), **{"cu_st_%d" % i: emberstone(i) for i in range(16)}, "cu_springs": springs(), "cu_ch_x": channel("x", 0), **{"cu_ch_i%d" % i: channel("i", i) for i in range(2)}, **{"cu_ch_l%d" % i: channel("l", i) for i in range(4)},
         "cu_earth": earth(), "cu_yard": yard(), "cu_ball0": toy(), "cu_ball1": toy(1),

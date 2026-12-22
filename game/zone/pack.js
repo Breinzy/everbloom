@@ -37,7 +37,7 @@ function upFront(key) {
   swapRoles();
   return true;
 }
-const onJob = () => (typeof DG !== 'undefined' && (DG.lead || DG.digging)) || PP.sniff || PP.digging;
+const onJob = () => (typeof DG !== 'undefined' && DG.lead) || PP.sniff || PP.digging;
 
 // ------------------------------------------------------------------ where the one behind goes
 // a spot beside (x, y) with room for a pup, on the same side of any wall, out
