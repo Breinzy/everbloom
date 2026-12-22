@@ -194,6 +194,110 @@ def lily(g, x, y):
     return c
 
 
+# ------------------------------------------------------------------ the old pine, for the red panda
+PINE_LIT, PINE_MID, PINE_DARK, PINE_INK = (130, 184, 164), (84, 146, 134), (58, 112, 110), (30, 58, 66)
+BARK_K, BARK_L, BARK_M, BARK_D = (64, 38, 36), (176, 118, 78), (142, 90, 60), (104, 64, 48)
+BOUGHS = [25, 52, 79, 105]                                          # where things stand: the panda's bough, two more, the ground
+
+
+def pine():
+    """Close in among the boughs of the old pine: misty trees behind, its trunk up the
+    middle, and three long branches with the needles hanging under them."""
+    w, h = 96, 124
+    im = Image.new("RGBA", (w, h)); px = im.load()
+    for y in range(h):                                              # the mist, a little lighter lower down
+        c = [(150, 192, 200), (164, 204, 206), (180, 214, 210), (194, 222, 212)][min(3, y // 28)]
+        for x in range(w):
+            px[x, y] = c + (255,)
+    z = zone("ridge")
+    for n, x, b, k in (("pine15", 10, 66, .52), ("pine34", 86, 60, .52), ("pine6", 30, 104, .4), ("pine23", 70, 106, .4), ("pine27", 2, 110, .34), ("pine31", 95, 112, .34)):
+        p = part(z, n); q = p.load()                                # far pines, faded into the mist
+        for j in range(p.height):
+            for i in range(p.width):
+                r, g, bb, a = q[i, j]
+                if a:
+                    q[i, j] = tuple(int(v * k + m * (1 - k)) for v, m in zip((r, g, bb), (160, 200, 204))) + (255,)
+        paste(im, p, x - p.width // 2, b - p.height + 1)
+    px = im.load()
+    for y in range(0, 108):                                         # the trunk
+        x0 = 41 - y // 40; x1 = 54 + y // 40
+        for x in range(x0, x1 + 1):
+            c = BARK_K if x in (x0, x1) else BARK_L if x < x0 + 4 else BARK_D if x > x1 - 5 else BARK_M
+            if BARK_K != c and (x * 3 + y // 4 * 5) % 11 == 0 and y % 4 != 0:
+                c = BARK_D
+            px[x, y] = c + (255,)
+    for i, b in enumerate(BOUGHS[:3]):                              # the branches, a fringe of needles hanging under each
+        for x in range(w):
+            sag = abs(x - 48) // 22
+            y0 = b + sag
+            depth = [7, 9, 6, 8, 5, 9, 7, 6][(x // 3 + i * 3) % 8] - (1 if x % 3 != 1 else 0)
+            for y in range(y0 + 3, y0 + 3 + depth):
+                k = y - y0 - 3
+                c = PINE_LIT if k < 2 and x % 5 else PINE_MID if k < 4 else PINE_DARK
+                px[x, y] = (PINE_INK if k == depth - 1 else c) + (255,)
+            for k, c in enumerate((BARK_K, BARK_L, BARK_M, BARK_D)):
+                px[x, y0 + k - 1 + 1] = c + (255,) if k else BARK_K + (255,)
+    g = z["_ground"].crop((290, 372, 290 + w, 372 + 20))            # the grass at its foot
+    im.paste(g, (0, 104))
+    for x in range(w):
+        if (x * 5) % 7 < 3:
+            px[x, 103] = im.getpixel((x, 105))
+    return im
+
+
+def outlined(rows, pal, ink):
+    """A fill drawn in letters, given its dark outline all round (1 px bigger each way)."""
+    w, h = len(rows[0]) + 2, len(rows) + 2
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); px = im.load()
+    full = {(x + 1, y + 1): ch for y, r in enumerate(rows) for x, ch in enumerate(r) if ch != "."}
+    for (x, y) in full:
+        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + dx, y + dy) not in full:
+                px[x + dx, y + dy] = ink + (255,)
+    for (x, y), ch in full.items():
+        px[x, y] = pal[ch] + (255,)
+    return im
+
+
+# what's caught in the branches, six kinds: each its own shape as well as its own colour
+BITS = {
+    "cone": (check(["....hbb....", "...hbdbb...", "..hbhbdbd..", ".hbdbhbdbd.", ".bdbhbdbhd.", "hbhbdbhbdbd", "bdbdbhbdbhd", ".bhbdbdbhd.", ".dbdbhbdbd.", "..dbdbdbd..", "....ddd...."], "cone"),
+             {"h": (222, 164, 108), "b": (178, 116, 70), "d": (122, 74, 50)}, (70, 40, 36)),
+    "maple": (check([".....r.....", "r...rrr...r", "rr..rhr..rr", "rrr.rhr.rrr", ".rrrrhrrrr.", ".rhrrhrrhr.", "rrrhrhrhrrr", "rrrrhhhrrrr", "..rrrhrrr..", ".rrrrhrrrr.", ".....d.....", ".....d....."], "maple"),
+              {"r": (232, 78, 62), "h": (255, 150, 116), "d": (150, 48, 48)}, (98, 28, 40)),
+    "ginkgo": (check([".yyy...yyy.", "yyhyy.yyhyy", "yhyyy.yyyhy", "yyhyyyyyhyy", "yyyhyyyhyyy", ".yyhyyyhyy.", ".yyyhyhyyy.", "..yyyhyyy..", "...yyyyy...", ".....d.....", ".....d.....", "......d...."], "ginkgo"),
+               {"y": (250, 204, 72), "h": (255, 238, 150), "d": (190, 134, 48)}, (118, 74, 34)),
+    "berry": (check(["......gGg..", "....sgGg...", "..bb.s.bb..", ".bhbbsbhbb.", "bhbbbbhbbbb", "bbbbbbbbbbd", "bbbbdbbbbdd", ".bbdbbbddd.", "...bhbbb...", "...bbbbd...", "....bdd...."], "berry"),
+              {"b": (88, 128, 232), "h": (190, 216, 255), "d": (58, 84, 180), "g": (120, 196, 96), "G": (74, 150, 78), "s": (74, 120, 70)}, (34, 38, 92)),
+    "bloom": (check(["....ppp....", "...pphpp...", ".ppphppppp.", "pphppppphpp", "phppyyyphpp", "ppppyoyyppp", ".pppyyyppp.", ".pppppppqp.", "pphpp.pphpq", "pppq...pppq", ".qq.....qq."], "bloom"),
+              {"p": (250, 148, 196), "h": (255, 214, 232), "q": (218, 100, 160), "y": (255, 222, 104), "o": (232, 160, 60)}, (112, 40, 84)),
+    "cap": (check(["...vvvvv...", "..vhvvvwv..", ".vhvvwvvvv.", "vvvvvvvvwvv", "vwvvvwvvvvu", "uvvvvvvvvuu", ".uuuuuuuuu.", "....ccd....", "....ccd....", "...cccdd...", "...ccddd..."], "cap"),
+            {"v": (156, 108, 214), "h": (206, 170, 246), "w": (240, 226, 255), "u": (112, 72, 168), "c": (255, 240, 214), "d": (222, 194, 166)}, (62, 34, 92)),
+}
+
+
+def bit(name):
+    return outlined(*BITS[name])
+
+
+def tray():
+    """Her basket for them: five places."""
+    w, h = 91, 19
+    im = Image.new("RGBA", (w, h), (0, 0, 0, 0)); px = im.load()
+    for y in range(h):
+        for x in range(w):
+            if (x in (0, w - 1) and y in (0, 1, h - 1, h - 2)) or (x in (1, w - 2) and y in (0, h - 1)):
+                continue
+            edge = x in (0, w - 1) or y in (0, h - 1) or (x in (1, w - 2) and y in (1, h - 2))
+            c = BARK_K if edge else (214, 160, 104) if y == 1 else (150, 96, 62) if y == h - 2 else (186, 130, 82)
+            i = (x - 3) % 17
+            if 2 <= y <= h - 3 and 3 <= x < 88 and i < 16:
+                inner = 0 < i < 15 and 2 < y < h - 3
+                c = (104, 66, 50) if not inner else (246, 226, 190) if y > 4 else (222, 192, 152)
+            px[x, y] = c + (255,)
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -288,6 +392,7 @@ def sprites():
         "cu_slot": slot(), "cu_slot_on": slot(True),
         "cu_pond": pond(),
         "cu_log_h2": B.log_h(2, 1, 10), "cu_log_h2b": B.log_h(2, 5, 10), "cu_log_v2": B.log_v(2, 2, 12), "cu_log_v2b": B.log_v(2, 7, 12), "cu_log_v3": B.log_v(3, 3, 12),
+        "cu_pine": pine(), "cu_tray": tray(), **{"cu_bit_" + n: bit(n) for n in BITS},
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
     }
 

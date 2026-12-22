@@ -22,7 +22,8 @@
 //   drag, drop    a finger that moves: drag(x, y) as it goes, drop(x, y) where it lifts.
 //                 It's a tap first, where it went down, so a tap always works too
 //   cu            the puzzle on a screen of its own, close up (closeup.js): {w, h, bg,
-//                 place, tint}. Its taps come in the scene's coordinates, the card
+//                 place, tint}, or {live: [x, y, w, h], place} for the place itself.
+//                 Its taps come in the scene's coordinates, the card
 //                 shows how and nothing else, and it closes when the game ends
 //   help, helper  a dog who can help (helper: her key), on a button in the hint bar
 //                 any time; after a second mistake (mgMiss) the button nudges and the
@@ -112,7 +113,11 @@ function rxKeep(k, patch) { Object.assign(rxOf(k), patch); persist(); }
 const memOf = k => (save.mem || (save.mem = {}))[k];
 function mgAbort() { const g = MG; if (!g) return; mgEnd(); if (g.abort) g.abort(); }
 // a gentle word, not too often
-function mgSay(text, secs = 2.2) { if (MG.cu) return; if (G.t < MG.sayAt) return; MG.sayAt = G.t + secs + .6; say(text, secs); }   // (nothing's said close up: cuHint, for a mistake)
+function mgSay(text, secs = 2.2) {
+  if (G.t < MG.sayAt) return;
+  MG.sayAt = G.t + secs + .6;
+  if (MG.cu) cuHint(text, secs + .4); else say(text, secs);           // (close up, in the objective's place for a moment)
+}
 function mgTick(dt) {
   if (!MG) return;
   if (Z.id !== MG.zone || G.fade) { mgAbort(); return; }
@@ -122,7 +127,7 @@ function mgTick(dt) {
 const _tapWorldMG = tapWorld;
 tapWorld = function (x, y) {
   if (MG && Z.id === MG.zone && !G.fade && !G.card && !sheetOpen() && !G.talk && !G.dmCard && !uiOn('#gift') && !uiOn('#loot')) {
-    if (MG.cu && (x < -2 || y < -2 || x > MG.cu.w + 2 || y > MG.cu.h + 2)) return;   // off the close-up's scene
+    if (MG.cu && !cuInside(x, y)) return;   // off the close-up's scene
     if (!MG.cu) taps.push({x, y, t: G.t});
     if (MG.tap) MG.tap(x, y);
     return;

@@ -13,7 +13,15 @@
 //   place   the panel's little heading ("CLOVER MEADOW")
 //   tint    a colour the scene is multiplied by (a dim cave)
 // and draws with its items(items, t) and fx(t) as ever. Its taps arrive in scene
-// coordinates. Loaded after sfx.js; shares the page's globals.
+// coordinates.
+//
+// Or the scene is the place itself, seen close: cu: {live: [x, y, w, h], place}
+// (that much of the zone, in its own coordinates). The world's drawn there as it
+// is, light, weather and all, without her, the pups or Queso in the way (cast:
+// ['witch', 'pup'...] for whoever the puzzle needs), and the game's coordinates are
+// the world's, so a puzzle plays the same way there. What a game says (mgSay) gives
+// way to the objective for a moment, like a hint.
+// Loaded after sfx.js; shares the page's globals.
 
 const CU = {on: false, spec: null, k: 1, t0: 0, rects: null, sheet: -1, keep: null, how: '', hintUntil: 0};
 Promise.all([loadImage('wild/closeup.png'), fetch('wild/closeup.json').then(r => r.json())])
@@ -31,8 +39,8 @@ function cuOpen(spec) {
   cuArt(Z);
   CU.on = true; CU.spec = spec; CU.t0 = G.t; CU.hintUntil = 0;
   // what's drawn in the scene's own coordinates while it's open: kept apart from the world's
-  CU.keep = {hearts, rings, puffs: fx.puffs};
-  hearts = []; rings = []; fx.puffs = [];
+  if (spec.live) { [spec.x, spec.y, spec.w, spec.h] = spec.live; CU.keep = null; }
+  else { CU.keep = {hearts, rings, puffs: fx.puffs}; hearts = []; rings = []; fx.puffs = []; }
   hideToast(); hideHint();
   if (uiOn('#bubble')) show('#bubble', false);
   stage.classList.add('cu');
@@ -78,6 +86,11 @@ function cuTick() {
 $('#cu-x').addEventListener('click', e => { e.stopPropagation(); if (CU.on) mgAbort(); });
 
 // ------------------------------------------------------------------ where the scene is, on the canvas and under a finger
+// is a tap on the scene, at all
+function cuInside(x, y) {
+  const sp = CU.spec, x0 = sp.live ? sp.x : 0, y0 = sp.live ? sp.y : 0;
+  return x > x0 - 2 && y > y0 - 2 && x < x0 + sp.w + 2 && y < y0 + sp.h + 2;
+}
 function cuRect() {
   const cr = cv.getBoundingClientRect(), wr = $('#cu-window').getBoundingClientRect();
   const sx = cv.width / cr.width, per = VIEW.s / 2, b = 3 * per;
@@ -87,7 +100,8 @@ const _toWorldCU = toWorld;
 toWorld = function (e) {
   if (!CU.on) return _toWorldCU(e);
   const cr = cv.getBoundingClientRect(), r = cuRect();
-  return [((e.clientX - cr.left) * r.sx - r.x) / r.k, ((e.clientY - cr.top) * r.sx - r.y) / r.k];
+  const sp = CU.spec, x0 = sp && sp.live ? sp.x : 0, y0 = sp && sp.live ? sp.y : 0;
+  return [x0 + ((e.clientX - cr.left) * r.sx - r.x) / r.k, y0 + ((e.clientY - cr.top) * r.sx - r.y) / r.k];
 };
 const _stickDownCU = stickDown;
 stickDown = function (e, wx, wy) { return CU.on ? false : _stickDownCU(e, wx, wy); };
@@ -127,6 +141,7 @@ function cuScene(t) {
   ctx.moveTo(r.x, r.y + h * k); ctx.lineTo(r.x, r.y + rad); ctx.quadraticCurveTo(r.x, r.y, r.x + rad, r.y);
   ctx.lineTo(r.x + w * k - rad, r.y); ctx.quadraticCurveTo(r.x + w * k, r.y, r.x + w * k, r.y + rad); ctx.lineTo(r.x + w * k, r.y + h * k); ctx.closePath();
   ctx.clip();
+  if (sp.live) { cuLive(t, sp, r); ctx.restore(); ctx.setTransform(1, 0, 0, 1, 0, 0); return; }
   ctx.setTransform(k, 0, 0, k, r.x, r.y);
   S = k;                                                             // so things snap to the screen's pixels in here
   if (sp.bg && Z.sprites[sp.bg]) sprite(sp.bg, 0, 0); else { ctx.fillStyle = '#5a8a4a'; ctx.fillRect(0, 0, w, h); }
@@ -144,6 +159,29 @@ function cuScene(t) {
   S = S0;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
+// the world itself, drawn into the window: the camera set down on the scene, at its
+// scale, and everything the drawing places on the canvas moved over to the window
+function cuLive(t, sp, r) {
+  const keep = {S, VW, VH, x: cam.x, y: cam.y}, set = ctx.setTransform;
+  S = r.k; VW = sp.w; VH = sp.h; cam.x = sp.x; cam.y = sp.y;
+  ctx.setTransform = (a, b, c, d, e, f) => set.call(ctx, a, b, c, d, e + r.x, f + r.y);
+  CU.live = true;
+  try { _drawCU(t); } finally {
+    CU.live = false;
+    delete ctx.setTransform;
+    S = keep.S; VW = keep.VW; VH = keep.VH; cam.x = keep.x; cam.y = keep.y;
+  }
+}
+// who's in it: only the animal, unless the puzzle needs one of them
+const cuOff = who => CU.live && !((CU.spec && CU.spec.cast) || []).includes(who);
+const _drawWitchCU = drawWitch;
+drawWitch = function () { if (!cuOff('witch')) _drawWitchCU(); };
+const _drawRodCU = drawRod;
+drawRod = function () { if (!cuOff('witch')) _drawRodCU(); };
+const _drawPupCU = drawPup;
+drawPup = function () { if (!cuOff('pup')) _drawPupCU(); };
+const _packItemsCU = packItems;
+packItems = function (items, t) { if (!cuOff('pups')) _packItemsCU(items, t); };
 function cuTint(c, w, h) {
   ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = c; ctx.fillRect(0, 0, w, h);
   ctx.globalCompositeOperation = 'source-over';
