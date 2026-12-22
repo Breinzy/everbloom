@@ -22,14 +22,14 @@ def _pet(**kw):
 PETS = {
     "cat": _pet(
         name="Queso", palette=cat.PALETTE,
-        front=cat.BODY, front_cx=9, front_tail=cat.TAIL, front_tail_at=(14, 6),
+        front=cat.BODY, front_cx=9, front_tail=cat.TAIL, front_tail_at=(13, 5),
         eyes=[(6, 7), (12, 7)], lid="c", neck=10,
         paws=[(5, 9), (9, 13)], paw_rows=(14, 17),
         side_head=cat.SIDE_HEAD, side_body=cat.SIDE_BODY, side_body_y=cat.SIDE_BODY_Y,
-        side_tail=cat.SIDE_TAIL, side_tail_at=(18, 3),
+        side_tail=cat.SIDE_TAIL, side_tail_at=(17, 0),
         leg=cat.LEG, leg_lifted=cat.LEG_LIFTED, legs_x=(2, 5, 14, 17), leg_colours=("C", "c", "C", "c"),
         leg_y=15, side_cx=11,
-        back=cat.BACK, back_tail=cat.TAIL, back_tail_at=cat.BACK_TAIL_AT,
+        back=cat.BACK, back_tail=cat.BACK_TAIL, back_tail_at=cat.BACK_TAIL_AT,
         back_paws=[(3, 8), (10, 15)], back_paw_rows=(15, 17),
         front_puff=cat.PUFF_TAIL, front_puff_at=cat.PUFF_TAIL_AT,
         side_puff=cat.SIDE_PUFF_TAIL, side_puff_at=cat.SIDE_PUFF_TAIL_AT, groom=cat.GROOM,

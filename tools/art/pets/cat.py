@@ -1,29 +1,30 @@
-"""Queso. His shape is the artist's cat (top right of art/reference/cats_sheet.webp);
-his coat is his own: white all over, a touch of orange down his forehead, and
-orange rings on his tail.
+"""Queso. His shape began as the artist's cat (top right of art/reference/cats_sheet.webp);
+his coat is his own, from a photo of him: long warm white fur, faint apricot wisps on
+his forehead, a little more under his eyes and beside his nose, a white blaze down to
+a pink nose, and orange rings on a plume of a tail. No collar, just fluff.
 
-Body 20x18 (whiskers included), tail piece 7x10. Keys:
+Body 20x18 (whiskers included), tail piece 9x11. Keys:
   k outline   e eyes   n nose   c white   C white in shade
-  p q r       orange, light -> dark        i inside his ears
-  w whiskers  R collar   Y bell   y bell shine
+  p q r       apricot, light -> dark        i inside his ears
+  w whiskers  m a soft line, white on white  t tongue   W a glint of blue in a wide eye
 """
 from pixel import check
 
 BODY = check([
     ".....kk.....kk......",
-    "....kcck...kcck.....",
+    "....kpck...kcpk.....",
     "...kciickkkciick....",
-    "...kcicpqqqpcick....",
-    "..kcccccpqpccccck...",
-    "..kcccccpppccccck...",
-    ".kcccccccpccccccck..",
+    "...kcicpqcqpcick....",
+    "..kccccpqcqpcccck...",
+    "..kcccccpcpccccck...",
+    ".kccccccccccccccck..",
     "wwwcccecccccecccwww.",
-    ".kcccceccnccecccck..",
-    "wwwCcccccccccccCwww.",
-    "..kkRRRRYRYRRRRkk...",
-    "....kccYYYyYcck.....",
-    "...kccccYYYcccck....",
-    "...kcccccYccccck....",
+    ".kccccepcncpecccck..",
+    "wwwccppcccccppccwww.",
+    ".kccCccccccccCccck..",
+    "..kkccCCCcCCCcckk...",
+    "...kccccCCCcccck....",
+    "...kcccccCccccck....",
     "..kCcccccccccccCk...",
     "..kCcCcccCcccCcCk...",
     "...kcCccckcccCck....",
@@ -31,16 +32,17 @@ BODY = check([
 ], "cat body")
 
 TAIL = check([
-    "...k...",
-    "..kck..",
-    ".kccck.",
-    ".kqqrk.",
-    "kcccCck",
-    "kqqqrrk",
-    "kcccCck",
-    "kqqqrrk",
-    ".kccCk.",
-    "..kkk..",
+    "....k....",
+    "...kck...",
+    "..kccck..",
+    ".kqqqrrk.",
+    "kccccccCk",
+    "kqqqqqrrk",
+    "kccccccCk",
+    "kqqqqqrrk",
+    ".kccccCk.",
+    ".kqqqrrk.",
+    "..kkkkk..",
 ], "cat tail")
 
 # The artist's own colours, for checking against the sheet.
@@ -51,14 +53,13 @@ ARTIST = {
     "w": (251, 197, 198), "R": (183, 3, 3), "Y": (249, 196, 11), "y": (255, 236, 18),
 }
 
-# Her cat: white, the shade a cool lilac, and warm orange where he has any.
-PALETTE = dict(ARTIST, **{
-    "k": (97, 55, 55), "e": (46, 29, 48), "n": (206, 106, 116),
-    "c": (255, 252, 248), "C": (226, 216, 232), "i": (250, 186, 186),
-    "R": (184, 63, 77), "Y": (247, 179, 62), "y": (255, 232, 143),
-    "p": (252, 206, 156), "q": (244, 164, 92), "r": (222, 128, 66), "s": (190, 96, 48),
-    "t": (240, 128, 140), "W": (112, 176, 222),              # W: a glint of blue, when his eyes go wide
-})
+# His own: warm white, shaded a soft rosy cream, and apricot where he has any.
+PALETTE = {
+    "k": (97, 55, 55), "e": (46, 29, 48), "n": (222, 122, 128),
+    "c": (255, 250, 246), "C": (236, 221, 216), "i": (247, 190, 186),
+    "p": (253, 218, 182), "q": (246, 188, 132), "r": (226, 156, 96),
+    "w": (246, 208, 200), "m": (196, 160, 156), "t": (240, 128, 140), "W": (112, 176, 222),
+}
 
 # ------------------------------------------------------------------ his two moods
 # Spaz: the tail puffs up into a bottle brush, fur on end (the outline zigzags).
@@ -104,8 +105,8 @@ def _over(lines, h=18, w=20):
 
 
 GROOM = [
-    _over({9: ".......CCt", 10: "......CcccC", 11: "......kccCk", 12: ".......kkk"}),
-    _over({10: ".......CC", 11: "......CcccC", 12: "......kccCk", 13: ".......kkk"}),
+    _over({9: "......mmmt", 10: ".....mcccm", 11: ".....mcccm", 12: ".....mcccm", 13: ".....CcccC"}),
+    _over({10: "......mmm", 11: ".....mcccm", 12: ".....mcccm", 13: ".....mcccm", 14: ".....CcccC"}),
 ]
 
 
@@ -113,39 +114,41 @@ GROOM = [
 # His head with the face turned two pixels toward the way he walks; outline unchanged.
 SIDE_HEAD = check([
     ".....kk.....kk......",
-    "....kcck...kcck.....",
+    "....kpck...kcpk.....",
     "...kciickkkciick....",
-    "...kcpqqqpcccick....",
-    "..kcccpqpccccccck...",
-    "..kcccpppccccccck...",
-    ".kcccccpccccccccck..",
+    "...kcpqcqpcccick....",
+    "..kccpqcqpcccccck...",
+    "..kcccpcpccccccck...",
+    ".kccccccccccccccck..",
     "wwwcecccccecccccww..",
-    ".kcceccncceccccccck.",
-    "wwwcccccccccccccww..",
+    ".kccepcncpecccccck..",
+    "wwwppcccccppccccww..",
 ], "cat side head")
 
-# Body from the collar down; legs are drawn separately per frame.
+# Body from the ruff down; legs are drawn separately per frame.
 SIDE_BODY = check([
-    "..kkRRYRYRRRRRRkkkkkk...",
-    "..kccYYYyYccccccccccck..",
-    ".kccccYYYccccccccccccck.",
-    ".kcccccYcccccccccccccCk.",
-    ".kCcccCCCCCCCCCCCCcCCk..",
-    "..kkkkkkkkkkkkkkkkkkk...",
+    ".kccCccccccCcccckkkkkk..",
+    "..kccCCCcCCCcccccccccck.",
+    ".kccccCCCcccccccccccccck",
+    ".kcccccCcccccccccccccCCk",
+    ".kCcccCCcCCCcCCCccCCCCk.",
+    "..kkkkkkkkkkkkkkkkkkkk..",
 ], "cat side body")
 SIDE_BODY_Y = 10
 
 # Slim tail held up behind him, ringed like his tail piece.
 SIDE_TAIL = check([
-    "..kk..",
-    ".kcck.",
-    ".kqrk.",
-    ".kcck.",
-    "kqrk..",
-    "kcck..",
-    "kqrk..",
-    "kcCk..",
-    "kqrk..",
+    "...kk..",
+    "..kcck.",
+    ".kccck.",
+    ".kqqrk.",
+    "kccccCk",
+    "kqqqrrk",
+    "kccccCk",
+    "kqqqrrk",
+    ".kccCk.",
+    ".kqqrk.",
+    ".kcCk..",
 ], "cat side tail")
 
 # One leg, 4 wide with its outlines: colour is filled in per leg (far legs darker).
@@ -154,20 +157,20 @@ LEG_LIFTED = ["k@@k", "k@@k", ".kk."]
 
 
 # ------------------------------------------------------------------ back (walking away)
-# Same outline as his front; no face, collar all the way round.
+# Same outline as his front; no face, a little apricot behind his ears.
 BACK = check([
     ".....kk.....kk......",
-    "....kCck...kcCk.....",
-    "...kCccckkkcccCk....",
-    "...kCcccccccccCk....",
+    "....kppk...kppk.....",
+    "...kpccckkkcccpk....",
+    "...kccccccccccck....",
     "..kccccccccccccck...",
     "..kccccccccccccck...",
     ".kccccccccccccccck..",
     "wwwcccccccccccccwww.",
     ".kccccccccccccccck..",
-    "wwwCCcccccccccCCwww.",
-    "..kkRRRRRRRRRRRkk...",
-    "....kCcccccccCk.....",
+    "wwwcccccccccccccwww.",
+    ".kccCcCcccccCcCcck..",
+    "..kkCcCcCcCcCcCkk...",
     "...kccccccccccck....",
     "...kccccccccccck....",
     "..kCcccccccccccCk...",
@@ -175,4 +178,16 @@ BACK = check([
     "...kCccckkkcccCk....",
     "....kkCCk.kCCk......",
 ], "cat back")
+BACK_TAIL = check([
+    "...k...",
+    "..kck..",
+    ".kccck.",
+    ".kqqrk.",
+    "kcccCck",
+    "kqqqrrk",
+    "kcccCck",
+    "kqqqrrk",
+    ".kccCk.",
+    "..kkk..",
+], "cat back tail")
 BACK_TAIL_AT = (6, 7)
