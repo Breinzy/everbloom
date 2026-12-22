@@ -11,7 +11,7 @@ import os
 
 from PIL import Image
 
-from world import bigbits, bigpals, bigscenes
+from world import bigbits, bigpals, bigscenes, eggs
 from world.bigrig import CX, FLOOR, H, W, bits
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
@@ -70,7 +70,7 @@ def main():
     for n, im in bits().items():
         out["bits"][n] = add(im)
     out["bits"]["flower"] = add(bigpals.flower())
-    for n, f in bigbits.SPRITES.items():
+    for n, f in (*bigbits.SPRITES.items(), *eggs.BIG.items()):
         out["bits"][n] = add(f())
     for n, f in bigscenes.SCENES.items():
         out["scenes"][n] = add(f())

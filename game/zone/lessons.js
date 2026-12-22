@@ -79,7 +79,7 @@ const HOWTO = [
     ['paw', 'Rescues', 'Find somebody who’s stuck, and tap them. No rush, and you can’t get it wrong.'],
     ['heart', 'Sit with a friend', 'Tap anyone at the ranch: a rub, a snack, a brush, a game. At 2 hearts it brings you presents. At 3 it helps out.'],
     ['cat', 'Your own three', 'Tap Yuuki, Pika or Queso, then tap again to sit down with them.'],
-    ['nest', 'Families', 'At 3 hearts, somebody comes to the arch to meet your friend. Then give the two of them supper, and look in the nest at sunrise.', () => save.rescued.length > 0, 'Once a friend has 3 hearts.'],
+    ['egg', 'Eggs', 'Tap the nest under the Everbloom, and share a treat with a friend who has 3 hearts. There’ll be an egg! It hatches by itself, in real time.', () => FAM_KINDS.some(rescued), 'Once the fox kit is home.'],
     ['wood', 'More room', 'Friends from the mine get a place of their own by themselves. For anyone else, tap the woods by the pink tag when your friends’ hearts add up.', () => save.rescued.length > 0, 'Once there’s a friend at the ranch.'],
     ['bundle', 'The Everbloom', 'Bring it what it’s hoping for, and it grows. The dormouse who lives there swaps things, too.', () => treeOpen(), 'Once the fox kit is home.'],
   ]],

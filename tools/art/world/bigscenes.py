@@ -487,8 +487,8 @@ def barn():
 SW, SH = 160, 132
 
 
-def supper():
-    """Supper for two: dusk on the green, string lights, a blanket, the nest behind."""
+def dusk():
+    """Dusk on the green: the last of the light, the fence, and poles for a string of lights."""
     p = Pic(SW, SH)
     p.bands(0, 62, [(82, 78, 138), (112, 92, 156), (156, 112, 166), (206, 138, 166), (244, 176, 156), (255, 214, 164)])
     r = random.Random(6)
@@ -503,17 +503,130 @@ def supper():
         for y in range(20, 84):
             for i in range(3):
                 p.dot(x + i, y, [(152, 114, 122), (126, 92, 110), (104, 78, 100)][i])
-    p.ell(80, 112, 74, 19, (156, 74, 104)); p.ell(80, 111, 72, 18, (232, 132, 146))                            # a checked blanket
-    for y in range(92, 131):
+    return p.im
+
+
+BLOSSOM = [(255, 234, 242), (252, 206, 224), (240, 168, 200), (214, 126, 172)]
+TRUNK = [(206, 150, 110), (172, 116, 88), (136, 86, 76), (100, 60, 66), (74, 44, 56)]
+
+
+def trunk(p, side, y0, y1, seed=3, dusk=0.0):
+    """The Everbloom's trunk, seen close: side(y) gives its left and right edge; long ridges of bark running down into the roots."""
+    r = random.Random(seed); C = [mix(c, (92, 62, 130), dusk) for c in TRUNK]
+    ridges = [(r.random(), r.uniform(.5, 1.4), r.uniform(0, 6)) for _ in range(9)]
+    for y in range(y0, y1):
+        a, b = side(y)
+        for x in range(int(a), int(b) + 1):
+            if not (0 <= x < p.w and 0 <= y < p.h):
+                continue
+            f = (x - a) / max(1, b - a)
+            t = 1 if f < .36 else 2 if f < .74 else 3
+            g = f * 11 + math.sin(y * .07 + f * 5) * .7
+            k = g - math.floor(g)
+            if k > .82:
+                t = min(4, t + 1)                                   # a groove
+            elif k < .2 and f < .8:
+                t = max(0, t - 1)                                   # and the lit lip beside it
+            if f < .04 or x == int(a):
+                t = 3
+            if f > .96:
+                t = 4
+            if (int(g) * 17 + int(y / 7)) % 13 == 0 and k > .3:
+                t = min(4, t + 1)
+            p.dot(x, y, C[t])
+
+
+def canopy(p, blobs, dusk=0.0, seed=2, ink=None):
+    r = random.Random(seed); C = [mix(c, (120, 84, 158), dusk) for c in BLOSSOM]
+    cells = p.balls(blobs, C, .92, ink=ink)
+    for (x, y), t in cells.items():                                       # little clusters of flowers in it
+        if r.random() < .05:
+            for dx, dy in ((0, 0), (1, 0), (0, 1)):
+                if (x + dx, y + dy) in cells:
+                    p.dot(x + dx, y + dy, C[max(0, cells[x + dx, y + dy] - 1)])
+    return cells
+
+
+def rootarm(p, pts, th, cols, moss=None):
+    """A root lying along the ground, fat and round, lit from above, thinning to its tip."""
+    n = 60; L = len(pts) - 1
+    for i in range(n * L):
+        u = i / n; j = min(L - 1, int(u)); f = u - j; f = f * f * (3 - 2 * f)
+        x = pts[j][0] + (pts[j + 1][0] - pts[j][0]) * (u - j); y = pts[j][1] + (pts[j + 1][1] - pts[j][1]) * f
+        w = th * (1 - .62 * i / (n * L))
+        for d in range(-int(w) - 1, int(w) + 2):
+            if abs(d) <= w:
+                g = d / w
+                c = cols[0] if g < -.55 else cols[1] if g < .1 else cols[2] if g < .7 else cols[3]
+                if moss and g < -.35 and math.sin(x * .5 + pts[0][0]) > -.1:
+                    c = moss[0 if g < -.7 else 1]
+                p.dot(x, y + d, c)
+
+
+def everbloom():
+    """Under the Everbloom at dusk: a blanket, a string of lights, and the hollow between its roots."""
+    p = Pic(SW, SH)
+    p.im.paste(dusk(), (0, 0))
+    r = random.Random(12); D = .2
+    G = [(134, 152, 120), (108, 134, 116), (90, 116, 112), (74, 98, 104)]
+    for y in range(84, 132):                                                 # the ground under the tree, in its shade
         for x in range(160):
-            if ((x - 80) / 70) ** 2 + ((y - 111) / 17) ** 2 < 1:
+            if ((x - 118) / 66) ** 2 + ((y - 111) / 26) ** 2 < 1 and ((x - 46) / 47) ** 2 + ((y - 113) / 17) ** 2 >= 1:
+                p.dot(x, y, mix(G[2] if (x + y) % 2 or y > 96 else G[1], (92, 70, 126), .16))
+    for y in range(90, 132):                                                 # the blanket, for one friend and a tree
+        for x in range(0, 100):
+            d = ((x - 46) / 44) ** 2 + ((y - 113) / 15) ** 2
+            if d < 1:
                 a, b = ((x + 4) // 10) % 2, ((y + 1) // 6) % 2
-                p.dot(x, y, (250, 222, 206) if a and b else (226, 118, 138) if not a and not b else (240, 170, 170))
+                p.dot(x, y, (156, 74, 104) if d > .95 else (250, 222, 206) if a and b else (226, 118, 138) if not a and not b else (240, 170, 170))
+            elif ((x - 46) / 47) ** 2 + ((y - 113) / 17) ** 2 < 1 and y > 100:
+                p.dot(x, y, (78, 84, 104))
+
+    def side(y):
+        flare = max(0, (y - 62) / 34) ** 2.4
+        return 95 - flare * 11 + 2 * math.sin(y * .05), 139 + flare * 12 + 1.5 * math.sin(y * .04 + 2)
+    trunk(p, side, 0, 97, dusk=D)
+    C = [mix(c, (92, 62, 130), D) for c in TRUNK]
+    ell = lambda cx, cy, rx, ry, c: p.ell(cx, cy, rx, ry, c)
+    ell(117, 92, 24, 24, C[4]); ell(117, 93, 22, 23, (58, 34, 56)); ell(117, 98, 18, 19, (120, 66, 88)); ell(117, 102, 15, 15, (190, 110, 110)); ell(117, 106, 11, 11, (244, 176, 130))      # the hollow, warm inside
+    rootarm(p, [(97, 90), (90, 103), (82, 109), (70, 112)], 6, C[:4], MOSS_D); rootarm(p, [(137, 88), (147, 102), (156, 108), (164, 110)], 7, C[:4], MOSS_D)
+    rootarm(p, [(103, 98), (97, 110), (92, 119), (84, 124)], 5, C[:4], MOSS_D); rootarm(p, [(132, 98), (138, 111), (145, 119), (154, 124)], 5, C[:4], MOSS_D)
+    canopy(p, [(150, 4, 17), (128, 2, 18), (104, 1, 17), (84, -3, 15), (161, 20, 12), (70, -7, 10), (92, 9, 9), (142, 16, 11), (117, 14, 10)], D)
+    for x, y in ((66, 104), (88, 122), (104, 126), (128, 127), (74, 126), (151, 117), (20, 126), (99, 121), (140, 126), (12, 104)):          # petals, come down
+        c = mix(BLOSSOM[r.choice([0, 1, 2])], (120, 84, 158), .1); p.dot(x, y, c); p.dot(x + 1, y, c); p.dot(x + 1, y + 1, mix(c, (150, 80, 130), .3))
+    return p.im
+
+
+MOSS_D = [(140, 170, 116), (106, 140, 104)]
+
+
+def roots():
+    """Down among the Everbloom's roots: the bark behind, the warm hollow, a root either side."""
+    p = Pic(c=TRUNK[2]); r = random.Random(4)
+    trunk(p, lambda y: (-14, 110), 0, 90, seed=5)
+    for i, (rx, ry, c) in enumerate(((46, 58, TRUNK[3]), (43, 55, TRUNK[4]), (40, 52, (66, 38, 54)), (36, 46, (98, 56, 74)), (31, 38, (142, 82, 92)), (25, 29, (190, 118, 108)), (18, 20, (232, 168, 128)))):
+        p.ell(48, 78 + i * 2, rx, ry, c)                                         # the hollow, warm down in the middle
+    G = [(170, 210, 118), (144, 192, 106), (120, 170, 98), (98, 148, 88)]
+    for y in range(92, 124):                                                       # moss and grass underfoot
+        for x in range(96):
+            e = 97 + 3 * math.sin(x * .09) + ((x - 48) / 48) ** 2 * -5
+            if y > e:
+                t = 0 if y < e + 1.5 else 1 if ((x - 48) / 40) ** 2 + ((y - 108) / 10) ** 2 < 1 else 2
+                p.dot(x, y, G[t])
+                if r.random() < .05:
+                    p.dot(x, y, G[max(0, t - 1)]); p.dot(x, y + 1, G[min(3, t + 1)])
+    M = [(190, 222, 128), (146, 192, 104)]
+    rootarm(p, [(-6, 60), (6, 84), (14, 100), (4, 118)], 11, TRUNK[:4], M); rootarm(p, [(102, 58), (90, 84), (82, 100), (93, 119)], 11, TRUNK[:4], M)
+    toadstool(p, 9, 113, .8); toadstool(p, 16, 116, .55); fern(p, 91, 112, 4, 12, flip=-1)
+    canopy(p, [(-2, 2, 13), (14, -4, 12), (30, -7, 9), (98, 3, 13), (82, -4, 12), (66, -7, 9), (3, 15, 7), (94, 16, 7)])
+    for x, y in ((26, 117), (40, 119), (62, 118), (72, 114), (33, 104), (70, 104), (52, 121)):
+        for dx, dy, t in ((0, 0, 0), (1, 0, 1), (1, 1, 2)):
+            p.dot(x + dx, y + dy, BLOSSOM[t])
     return p.im
 
 
 SCENES = dict(green=green, glade=glade, pond=pond, yard=yard, paddock=paddock, frost=frost, sunny=sunny, grotto=grotto,
-              cabin=cabin, arch=arch, barn=barn, supper=supper)
+              cabin=cabin, arch=arch, barn=barn, everbloom=everbloom, roots=roots)
 
 if __name__ == "__main__":
     from world import bigpals as B

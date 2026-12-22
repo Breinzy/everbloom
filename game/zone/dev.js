@@ -63,7 +63,7 @@ function openDev() {
     `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Finish clearing')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
     `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('minehurt', 'Down to 1 heart')}</div>` +
-    `<h4>Families</h4><div class="devrow">${b('famready', 'Ready for families')}${b('famvisit', 'Next visitor')}${b('famsettle', 'Partners settled')}${b('fambirth', 'Babies now')}${b('famgrow', 'Little ones grow a day')}</div>` +
+    `<h4>Eggs</h4><div class="devrow">${b('famready', 'Friends ready')}${b('fambirth', 'Hatch the egg')}${b('famgrow', 'Little ones +1 day')}</div>` +
     `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}.${nextStep() ? ` Next clearing: ${nextStep()[0]} hearts and ${nextStep()[1]} coins.` : ''} Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
     `<h4>Pets</h4><div class="devrow">${b('zoomies', 'Yuuki’s zoomies')}${b('goof', 'Yuuki being silly')}${b('fit', 'Queso’s fit')}${b('bark', 'Pika barks at nothing')}${b('rub', 'Pika’s happy rub')}</div>` +
     `<h4>Start over</h4><div class="devrow">${b('new', 'New game')}</div>` +
@@ -98,36 +98,19 @@ function devDo(id, el) {
   if (id === 'famready') {
     const ks = FAM_KINDS.filter(rescued);
     for (const k of ks) trustOf(k).pts = Math.max(trustOf(k).pts, TRUST[4]);
-    gain('carrot', 3); gain('honey', 2);
     persist();
-    return done(ks.length ? 'Ready for families' : 'No friends yet', ks.length ? 'Five hearts each. Somebody will come to the arch.' : 'Rescue someone first.', 'nest');
-  }
-  if (id === 'famvisit') {
-    const ks = FAM_KINDS.filter(k => waiting(k) && rescued(k));
-    if (!ks.length) return done('Nobody\'s waiting', 'Every friend at 3 hearts has a partner.', 'nest');
-    const k = ks[0];
-    const H = famHome(k); if (H.vis && H.vis.gone) { H.visits = (H.visits || 0) + 1; H.vis = null; }
-    persist();
-    return done('A visitor', `A wild ${kinWord(k)} is by the arch.`, 'nest');
-  }
-  if (id === 'famsettle') {
-    let n = 0;
-    for (const H of Object.values(famS().homes)) if (H.mate) { const tr = trustOf(H.mate); tr.pts = Math.max(tr.pts, TRUST[2]); n++; }
-    persist();
-    return done(n ? 'Settled in' : 'No partners yet', n ? 'Three hearts for every partner.' : 'Welcome a visitor first.', 'heart');
+    return done(ks.length ? 'Ready for eggs' : 'No friends yet', ks.length ? 'Five hearts each. Tap the nest under the tree.' : 'Rescue someone first.', 'egg');
   }
   if (id === 'fambirth') {
-    let n = 0;
-    for (const H of Object.values(famS().homes)) if (H.brood) { H.brood.at = clockNow(); n++; }
-    persist();
-    if (n) { closeSheet(); return; }
-    return done('Nobody nesting', 'Give a pair their supper first.', 'nest');
+    const e = eggOf();
+    if (!e) return done('No egg yet', 'Share a treat under the tree first.', 'egg');
+    e.g = e.need; persist(); closeSheet(); return;
   }
   if (id === 'famgrow') {
-    let n = 0;
-    for (const K of kinAll()) if (K.role === 'kit') { K.born -= 1; n++; }
+    const ks = littleOnes().filter(K => K.name);
+    for (const K of ks) K.at -= 864e5;
     persist();
-    return done(n ? 'A day older' : 'No little ones', n ? 'Every little one is a day older.' : 'Babies first!', 'heart');
+    return done(ks.length ? 'A day older' : 'No little ones yet', ks.length ? 'Three days, and they’re grown.' : 'Hatch an egg first.', 'heart');
   }
   if (id === 'hearts') {
     const fr = ranchFriends();

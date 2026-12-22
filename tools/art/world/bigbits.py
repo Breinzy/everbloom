@@ -169,8 +169,6 @@ SPRITES = {
     **{f"ck_toy_{n}": (lambda r=r: outline(rows(r))) for n, r in dict(ball=BALL, yarn=YARN, acorn=ACORN, shell=SHELL, snow=SNOW, apple=APPLE, feather=FEATHER).items()},
     "ck_biscuit": lambda: outline(rows(BISCUIT)),
     **{f"ck_{s}_{c}": (lambda s=s, c=c: half(s, c)) for s in "lrw" for c in ("pink", "gold", "blue", "mint", "lilac")},
-    "ck_nest_back": lambda: nest(False), "ck_nest_front": lambda: nest(True),
-    **{f"ck_straw{i}": (lambda i=i: tuft(i)) for i in range(4)},
     "ck_bulb": lambda: bulb("off"), "ck_bulb_on": lambda: bulb("on"),
 }
 
@@ -201,10 +199,14 @@ def tool_play():
     return im
 
 
-def tool_nest():
-    im = Image.new("RGBA", (22, 19))
-    im.alpha_composite(outline(rows([".pp.PP.", "pPPPPPq", "pPPPPPq", ".PPPPq.", "..PPq..", "...q..."])), (6, 0))
-    im.alpha_composite(outline(rows(["yTtTtTtTtTtTtTtTtTty", "TtTtTtTtTtTtTtTtTtTT", ".TuTuTuTuTuTuTuTuTu.", ".uTuTuTuTuTuTuTuTuu.", "..uuTuTuTuTuTuTuuu..", "....uuuuuuuuuuuu...."], {"y": (250, 214, 122)})), (0, 9))
+def tool_egg():
+    """An egg in petals, and a heart over it."""
+    from world import eggs
+    im = Image.new("RGBA", (22, 22)); e = eggs.plain().resize((15, 18), Image.BOX)
+    e.putdata([(p[:3] + (255,)) if p[3] > 120 else (0, 0, 0, 0) for p in e.getdata()])
+    im.alpha_composite(outline(rows([".pp.pp.", "pwPPPPq", "pPPPPPq", ".PPPPq.", "..PPq..", "...q..."])), (13, 0))
+    im.alpha_composite(e, (2, 1))
+    im.alpha_composite(outline(rows(["ppwpppppwpppppwppp", ".PpPPpPPpPPpPPpPP.", "..qPPqPPqPPqPPqq.."])), (1, 17))
     return im
 
 
@@ -223,7 +225,7 @@ def tool_song():
     return outline(rows(["....vvvvvvv..", "....vvvvvvv..", "....vVVVVVv..", "....V.....V..", "....V.....V..", "....V.....V..", ".vvvV..vvvV..", "vvwvV.vvwvV..", "vvvVV.vvvVV..", ".VVV...VVV..."]))
 
 
-TOOLS = dict(ck_song=tool_song, ck_pet=tool_pet, ck_snack=tool_snack, ck_brush=tool_brush, ck_play=tool_play, ck_supper=tool_nest, ck_home=tool_home, ck_wave=tool_wave,
+TOOLS = dict(ck_song=tool_song, ck_pet=tool_pet, ck_snack=tool_snack, ck_brush=tool_brush, ck_play=tool_play, ck_egg=tool_egg, ck_home=tool_home, ck_wave=tool_wave,
              ck_bisc=lambda: outline(rows(BISCUIT)))
 
 if __name__ == "__main__":

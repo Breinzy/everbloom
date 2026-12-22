@@ -135,9 +135,10 @@ function openAllHome(how) {
 const stillHidden = sel => $(sel).classList.contains('hide');
 const quiet = () => !modal() && !MG && !CU.on && !CAST && !VS.on && !HC.k && !HC.next && !G.dmCard && !G.dmScene && !LEAF.fall && !LEAF.run && !lootOpen() && !G.revealNext && !G.bloomFx && !G.camFocus &&
   G.t > (G.calm || 0) && G.t - (G.enteredAt || 0) > 2 && !uiOn('#toast') && !uiOn('#bubble') && stillHidden('#title') && stillHidden('#area') && !(typeof PV !== 'undefined' && PV.t0);
-const idleNow = () => !witch.path.length && !witch.moving;
+const idleNow = () => !witch.path.length && !witch.moving && G.t - (LEAF.moved || 0) > 1;       // stood a moment, so it's not in the middle of something she's tapped
 afterHome = () => { LEAF.due = G.t + 1.6; };                            // (homecoming.js: back where she was)
 function leafTick(dt) {
+  if (witch.path.length || witch.moving) LEAF.moved = G.t;
   if (LEAF.fall) {
     if (G.t - LEAF.fall.t > LEAF_FALL && !modal() && !MG && idleNow()) { const f = LEAF.fall; LEAF.fall = null; f.then(); }
     return;

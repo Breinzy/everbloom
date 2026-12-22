@@ -391,6 +391,15 @@ FX.cap = (o = {}) => {                // a singing mushroom (owl.js): a soft bel
   bell(n, t, .05 * k, 1.5, {send: .4, pan});
   SND.tone({f: SND.midi(n - 12), f2: SND.midi(n - 12) * .92, t, d: .16, peak: .03 * k, pan, send: .15});
 };
+FX.crack = (o = {}) => {              // an eggshell: a dry little tick, and crumbs
+  const {pan, k} = spotOf(o), t = SND.now();
+  SND.tone({t, f: 1500, f2: 620, glide: .02, d: .035, type: 'triangle', peak: .1 * k, pan});
+  for (let i = 0; i < 5; i++) SND.tone({t: t + .02 + i * rr(.02, .04), f: rr(1700, 3200), f2: rr(900, 1500), glide: .012, d: .018, type: 'triangle', peak: rr(.02, .045) * k, pan});
+};
+FX.shimmer = (o = {}) => {            // light running down into the roots (eggs.js)
+  const {k} = spotOf(o), t = SND.now();
+  [95, 91, 88, 84, 81, 79, 76, 72, 69].forEach((n, i) => bell(n, t + i * .16, .03 * k, 1.8, {send: .55}));
+};
 FX.chime = (o = {}) => {              // a step of a little game done right
   const t = SND.now(), n = o.note ?? pickOne([84, 86, 88, 91]);
   bell(n, t, .045, 1.1, {send: .35});

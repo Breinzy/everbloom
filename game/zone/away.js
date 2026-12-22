@@ -11,6 +11,11 @@ const AWAY_HI = ['Welcome back! The pups heard you coming ages ago.', 'There you
 // each: {key: the idea the arrow follows (nxAll), icon, text, small}
 const AWAY_NEWS = [
   () => {
+    const e = eggOf();
+    if (e) eggTick();
+    return eggReady() ? {key: 'fam:hatch', icon: `egg_${e.k}_${e.coat}`, text: 'The egg is wobbling!', small: 'Under the Everbloom. Somebody wants to come out'} : null;
+  },
+  () => {
     const ripe = save.beds.filter((b, i) => b && b.ripe && isOpen(i)), kinds = [...new Set(ripe.map(b => b.crop))];
     if (!ripe.length) return null;
     const names = kinds.slice(0, 3).map(c => lc(CROPS[c].plural)).concat(kinds.length > 3 ? ['more'] : []);
@@ -22,6 +27,11 @@ const AWAY_NEWS = [
     return {key: 'gift:' + g[0], icon: friendIcon(g[0]), text: g.length > 3 ? `${g.length} friends left you presents` : `The ${listAnd(g.map(k => lc(friendName(k))))} left you ${g.length > 1 ? 'presents' : 'a present'}`, small: 'By their homes at the ranch'};
   },
   () => mailWaiting() ? {key: 'mail', icon: 'mail', text: 'There’s a letter for you', small: 'In the mailbox', zone: 'home', at: [MB.x + 9, MB.base]} : null,
+  () => {                                                               // whoever grew up in the meantime
+    const big = littleOnes().filter(K => K.name && stageOf(K) === 'grown');
+    big.forEach(K => growUp(K, true));
+    return big.length ? {key: null, icon: kinIcon(big[0]), text: `${listAnd(big.map(K => K.name))} grew up`, small: 'Off in the field now, running about with the others'} : null;
+  },
   a => a.newDay ? {key: null, icon: 'berry', text: 'The berries and the honey are back', small: 'A new day: something to dig up everywhere, too'} : null,
   () => {
     const n = save.beds.filter((b, i) => b && !b.wet && !b.ripe && isOpen(i)).length;
@@ -31,7 +41,7 @@ const AWAY_NEWS = [
 const AW = {since: null, day: null, hid: null};
 function awayRows() {
   const a = {newDay: AW.day !== null && AW.day !== dayKey() && save.rescued.length > 0};
-  return AWAY_NEWS.map(f => f(a)).filter(Boolean).slice(0, 5);
+  return AWAY_NEWS.map(f => f(a)).filter(Boolean).slice(0, 6);
 }
 function openAway() {
   const rows = awayRows();

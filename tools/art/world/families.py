@@ -1,7 +1,7 @@
 """Export everything families need: the coats (coats.py) and the young ones
-(babies.py) as one sheet for the canvas (game/zone/wild/fam.png + fam.json),
+(babies.py) and the eggs (eggs.py) as one sheet for the canvas (game/zone/wild/fam.png + fam.json),
 the coat table the game reads (wild/coats.json), and portraits for cards and
-the journal (icons/coat_*, icons/kit_*, straw, nest).
+the journal (icons/coat_*, icons/kit_*, icons/egg_*, straw, nest).
 
 Run on its own (python3 world/families.py) or from zone_export's main.
 """
@@ -17,7 +17,8 @@ from world import coats as CO, babies as BB  # noqa: E402
 
 def export(out, save_icon):
     from world.zone_export import pack
-    sprites = {**CO.sprites(), **BB.sprites()}
+    from world import eggs                                    # (it reads the coat table)
+    sprites = {**CO.sprites(), **BB.sprites(), **{n: f() for n, f in eggs.SMALL.items()}}
     atlas, rects = pack(sprites, 512)
     d = os.path.join(out, "wild")
     atlas.save(os.path.join(d, "fam.png"), optimize=True)
@@ -29,6 +30,8 @@ def export(out, save_icon):
         for co in coats:
             save_icon(f"coat_{kind}_{co['id']}", CO.coat_img(kind, co["id"], "open"), 3)
             save_icon(f"kit_{kind}_{co['id']}", BB.kit_img(kind, co["id"], "open"), 4)
+            save_icon(f"egg_{kind}_{co['id']}", eggs.shell(kind, co["id"], "mid"), 3)
+    save_icon("egg", eggs.plain(), 3)
     for n, f in BB.ICONS.items():
         save_icon(n, f())
     print("families:", len(sprites), "sprites,", atlas.size)

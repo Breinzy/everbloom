@@ -12,8 +12,8 @@
 // After that it's all just for fun. Nothing's ever hungry, or sad, or waiting.
 //
 // Its art's in layers (tools/art/world/bigpals.py, packed into wild/big.png), so
-// here it breathes, wags, perks its ears, leans, chews and blinks. families.js
-// uses the same animals for the visitor at the arch, supper for two, and the nest.
+// here it breathes, wags, perks its ears, leans, chews and blinks. eggs.js
+// uses the same animals for a treat under the tree, and for the little ones as they hatch.
 // Loaded after homecoming.js; shares the page's globals.
 
 const BIG = {j: null, sheet: -1};
@@ -133,7 +133,7 @@ function bigShadow(x, y, rx, a = .17) {
 const INSIDE = new Set(['cabin', 'barn', 'grotto']);
 function bigScene(name) {
   bigSprite(name, 0, 0, 1, true);
-  if (night() && !INSIDE.has(name) && name !== 'supper') cuTint('#8f8fd2', CU.spec.w, CU.spec.h);       // the evening falls on what's behind; whoever's in front stays bright
+  if (night() && !INSIDE.has(name) && name !== 'everbloom') cuTint('#8f8fd2', CU.spec.w, CU.spec.h);       // the evening falls on what's behind; whoever's in front stays bright
 }
 
 // ------------------------------------------------------------------ the panel: hearts, a line, a tray, the tools
@@ -344,7 +344,7 @@ function ckLeave() {
   const C = CK;
   CK = null; PART.length = GLINTS.length = 0;
   if (!C) return;
-  const w = C.w, at = w.pet || Z.id !== 'home' ? null : w.kin ? (inNest(w.kin) ? FAM_AT[w.kind].nest : kinPos(w.kin)) : whereIs(w.id);
+  const w = C.w, at = w.pet || Z.id !== 'home' ? null : w.kin ? kinPos(w.kin) : whereIs(w.id);
   if (at && C.did) hearts.push({x: at[0], y: at[1] - 22, t: G.t + .2});
   (C.later || []).forEach(([a, b, c], i) => setTimeoutGame(() => toast(a, b, c), .5 + i * 5.2));
   if (C.after) C.after();
@@ -355,8 +355,7 @@ function ckTools() {
   const tools = [{k: 'pet', label: 'Pet', icon: 'ck_pet', done: ckDid(w, 'pet')}, {k: 'fed', label: 'Snack', icon: 'ck_snack', done: ckDid(w, 'fed')},
     {k: 'brush', label: 'Brush', icon: 'ck_brush', done: ckDid(w, 'brush')}, {k: 'play', label: 'Play', icon: 'ck_play', done: ckDid(w, 'play')}];
   if (w.id === 'owl' && memOf('owl') && memOf('owl').song) tools.push({k: 'song', label: 'Song', icon: 'ck_song'});
-  if (fam && canNest(w.id)) tools.push({k: 'supper', label: 'Supper', icon: 'ck_supper', go: true});
-  if (w.kin && w.kin.role === 'mate' && canNest(w.kind)) tools.push({k: 'supper', label: 'Supper', icon: 'ck_supper', go: true});
+  if (fam && !eggOf() && canTreat(w.id)) tools.push({k: 'treat', label: 'Egg', icon: 'ck_egg', go: true});
   for (const o of tools) o.on = o.k === C.tool;
   ckPanel({hearts: ckRow(w), tools, tray: C.tool === 'fed' && !(C.food && C.food.eat) ? ckTray() : null});
   if (C.new) { const im = $('#cu-hearts').querySelectorAll('img')[C.new - 1]; if (im) im.classList.add('new'); C.new = 0; }
@@ -372,7 +371,7 @@ $('#cu-hearts').addEventListener('click', () => {                            // 
 });
 function ckTool(k) {
   const C = CK, w = C.w;
-  if (k === 'supper') { const kind = w.kin ? w.kind : w.id; C.after = () => supper(kind); mgAbort(); return; }
+  if (k === 'treat') { C.after = () => treat(w.id); mgAbort(); return; }
   if (k === 'song') { ckSong(); return; }
   if (C.tool === k && k !== 'fed') return;
   if (C.tool && C.tool !== k) rxSound('boop', {k: .5});
