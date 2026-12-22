@@ -29,6 +29,7 @@ And the pieces the puzzles put on them:
               star lily wreath (the white stag)
   cu_hollows  a rock face in the Mossy Hollows, a ledge at its foot; cu_cap_on and
               cu_cap_off, a glowcap awake and asleep (the bat pup)
+  cu_earth    soft earth in the Old Workings, under a timbered wall (the mole)
   cu_slot, cu_slot_on      a note's place in the owl's song: a pale stone with
               a dash, and lit (the one that's wanted next)
   cu_note_red/blue/pink    a note in its place: its colour, and its dots
@@ -910,6 +911,53 @@ def rim_all(im, ink):
     return im
 
 
+WORKINGS = [(58, 46, 42), (82, 69, 61), (102, 87, 76), (119, 102, 90), (142, 124, 108)]
+EARTH = [(50, 35, 34), (66, 46, 41), (78, 55, 47), (90, 64, 53), (124, 92, 72)]
+TIMBER = [(66, 42, 32), (112, 74, 48), (148, 100, 62), (184, 132, 84)]
+
+
+def earth():
+    """A patch of soft, dug-over earth, and behind it the wall with its old props."""
+    w, h = 96, 122
+    im = rockface(w, h, WORKINGS, 23, 13); px = im.load(); r = random.Random(5)
+    for y in range(20, h):
+        for x in range(w):
+            lip = 20 + math.sin(x * .21) * 1.3 + math.sin(x * .57 + 1) * .8
+            if y < lip:
+                px[x, y] = WORKINGS[0] + (255,); continue
+            b = math.sin(x * .11 + 1.7 * math.sin(y * .09)) + math.sin(y * .17 - x * .06 + 1)
+            c = EARTH[3] if b > 1.25 else EARTH[1] if b < -1.2 else EARTH[2]
+            n = r.random()
+            c = EARTH[0] if y < lip + 2 else EARTH[4] if n < .008 else EARTH[1] if n < .035 else EARTH[3] if n < .055 else c
+            px[x, y] = c + (255,)
+    for _ in range(30):                                               # crumbs, and a pebble here and there
+        x, y = r.randrange(3, w - 4), r.randrange(28, h - 4)
+        a, b = (EARTH[4], EARTH[0]) if r.random() < .7 else ((178, 166, 150), (92, 82, 78))
+        px[x, y] = px[x + 1, y] = a + (255,); px[x, y + 1] = px[x + 1, y + 1] = b + (255,)
+
+    def beam(x0, y0, x1, y1):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if not (0 <= x < w and 0 <= y < h):
+                    continue
+                long = x1 - x0 > y1 - y0; e = x in (x0, x1) or y in (y0, y1); k = (y - y0) if long else (x - x0); al = x if long else y
+                c = TIMBER[0] if e else TIMBER[3] if k == 1 else TIMBER[1] if (al * 3 + k * 7) % 23 < 7 and k % 2 else TIMBER[2]
+                px[x, y] = c + (255,)
+    for x in (12, 82):
+        beam(x - 4, 0, x + 4, 24)
+    beam(-1, 2, w, 9)
+    for x in (12, 82):
+        for a, b in ((-2, 4), (2, 4), (-2, 7), (2, 7)):
+            px[x + a, b] = (206, 210, 214, 255)
+    lx = 48                                                           # a lantern on its hook, lit
+    for y, row in enumerate(["..k..", "..k..", ".kkk.", "k...k", "kkkkk", "kyYyk", "kYWYk", "kYWYk", "kyYyk", "kkkkk"]):
+        for x, ch in enumerate(row):
+            c = {"k": (52, 44, 48), "y": (240, 170, 80), "Y": (255, 214, 120), "W": (255, 248, 210)}.get(ch)
+            if c:
+                px[lx - 2 + x, 9 + y] = c + (255,)
+    return im
+
+
 # ------------------------------------------------------------------ the pieces
 STAKE_PAL = {"k": (74, 46, 36), "w": (232, 196, 140), "r": (196, 140, 86), "c": (166, 104, 58),
              "d": (120, 76, 44), "s": (0, 0, 0, 60), "t": (214, 176, 116), "T": (250, 230, 180)}
@@ -1012,7 +1060,7 @@ def sprites():
         **{"cu_in_" + n: decoy(n) for n in DECOYS}, "cu_skinny": render(SKINNY, {"k": (44, 50, 56), "h": (150, 210, 124), "g": (98, 172, 104), "G": (70, 140, 96), "D": (54, 112, 86), "t": (190, 142, 100), "T": (146, 104, 78)}),
         "cu_starry": starry(), "cu_wreath": rim(outer(render(WREATH, {"g": (104, 184, 112), "G": (66, 140, 92), "w": (250, 250, 255), "y": (250, 212, 110), "p": (246, 160, 196), "P": (222, 112, 164)})), (30, 48, 62)),
         "cu_hollows": hollows(), "cu_cap_on": cap(True), "cu_cap_off": cap(False), "cu_tuft": tuft(),
-        "cu_yard": yard(), "cu_ball0": toy(), "cu_ball1": toy(1),
+        "cu_earth": earth(), "cu_yard": yard(), "cu_ball0": toy(), "cu_ball1": toy(1),
         "cu_note_red": slot(note="red", dots=1), "cu_note_blue": slot(note="blue", dots=2), "cu_note_pink": slot(note="pink", dots=3),
     }
 

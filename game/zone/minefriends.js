@@ -14,9 +14,9 @@
 // in the garden grows a little faster.
 //
 // The mole (floor 17, the Old Workings): it tunnels round and round under a ring of
-// molehills, popping up for a frightened peek. She watches the ridge in the earth and
-// sets a worm by the hill it's heading for; three found, and it follows a trail of
-// worms to her boots. It lives in the grotto's molehills (or the moving boxes in the
+// molehills, popping up for a frightened peek. She follows the ridge in the earth with
+// her eyes and has a worm waiting where it stops (moletrail.js); found four times, it
+// comes out to her boots. It lives in the grotto's molehills (or the moving boxes in the
 // cabin); its gift is whatever it pushes up (a geode, mostly), and its help, softer
 // soil for the radishes and carrots.
 //
@@ -204,10 +204,9 @@ function batMeet() {
 // ------------------------------------------------------------------ the mole's den: floor 17
 // A patch of soft earth in the old workings, five molehills round it in a ring, and
 // a ridge in the ground going round and round between them: a mole pup, tunnelling
-// in circles, too frightened to come up for more than a peek. She stands back with a
-// handful of worms from the damp earth, and sets one by the molehill it's heading
-// for, before it pops up. Three found and it trusts her: it follows a little trail of
-// worms right up to her boots.
+// in circles, too frightened to come up for more than a peek. She follows its ridge
+// with her eyes and has a worm waiting at the hill it stops under (moletrail.js);
+// four found and it trusts her, and comes right up to her boots.
 const MOLE = {c: [128, 164], rx: 46, ry: 28, stand: [128, 230]};
 MOLE.hills = Array.from({length: 5}, (_, i) => {
   const a = -Math.PI / 2 + i * Math.PI * 2 / 5;
@@ -304,8 +303,7 @@ MN_DEN.mole = {
   items(m, items, t) {
     if (!mfArt(Z)) return;
     items.push([-1e4, () => feet('mole_patch', MOLE.c[0], MOLE.c[1] + 43)]);
-    if (rescued('mole')) { MOLE.hills.forEach((h, i) => moleHill(items, i, null, t, false)); return; }
-    if (mgOn('mole')) { MG.items(items, t); return; }
+    if (rescued('mole')) { MOLE.hills.forEach((h, i) => moleHill(items, i, null, t, false)); mtWorldItems(items, t); return; }
     const s = moleIdle(t);
     MOLE.hills.forEach((h, i) => {
       if (s.mode === 'up' && s.at === i) moleHill(items, i, (t % 1.7) < .15 ? 'mole_up_closed' : 'mole_up_teary', t, false);
@@ -322,139 +320,9 @@ function moleMeet() {
     witch.dir = 'up';
     if (first) tracked('mole', 'A mole pup on floor 17 of the mine, tunnelling round and round, too frightened to come up.');
     mnFX('dig', {x: witch.x, y: witch.y, k: .6});
-    say(first ? 'A mole pup! It pops up, sees her, and dives straight back down. She scoops a few worms out of the soft earth… maybe if one’s waiting for it?'
-              : 'She scoops a few more worms out of the damp earth, and watches the ground.', first ? 4.2 : 2.6);
-    setTimeoutGame(() => moleGame(), first ? 3.4 : 1.6);
-  });
-}
-function moleGame() {
-  const TUN = [2.9, 2.5, 2.2], RISE = 1, UP = 2.1, EAT = 2.6;
-  [[pup, -20], [tag, 20]].forEach(([d, dx]) => {           // the pups sit by her, out of the ring
-    if (!d || d.hidden) return;
-    const at = nearestFree(witch.x + dx, witch.y + 4);
-    if (at) { d.x = at[0]; d.y = at[1]; d.path = []; d.v = 0; d.dir = 'up'; }
-  });
-  mgStart({k: 'mole', need: 3, how: 'Watch the ridge in the earth. Tap the molehill it’s heading for, to set a worm by it.', cu: {live: [MOLE.c[0] - 61, MOLE.c[1] - 58, 122, 100], place: 'The Old Workings'},
-    at: 0, step: 1, ph: 'way', t0: G.t, worm: null, ate: 0, nag: 0, done: 0,
-    dur() { return {way: TUN[Math.min(this.n, 2)] * (Math.abs(this.step) > 1 ? .85 : 1), rise: RISE, up: UP, eat: EAT, down: .5}[this.ph]; },
-    to() { return (this.at + this.step + 10) % 5; },
-    next() {                                            // where it tunnels next: round the ring, then either way, then across too
-      const opts = this.n === 0 ? [1] : this.n === 1 ? [1, -1] : [1, -1, 2, -2];
-      this.step = opts[Math.floor(Math.random() * opts.length)];
-      this.ph = 'way'; this.t0 = G.t;
-      mnFX('crumble', {x: MOLE.hills[this.at][0], y: MOLE.hills[this.at][1], k: .4});
-    },
-    tap(x, y) {
-      if (this.done) return;
-      let best = -1, bd = 24;
-      MOLE.hills.forEach(([hx, hy], i) => { const d = Math.hypot(x - hx, (y - hy + 5) * 1.3); if (d < bd) { bd = d; best = i; } });
-      if (best < 0) { if (Math.hypot(x - MOLE.c[0], y - MOLE.c[1]) < 50) mgSay('Tap a molehill to set a worm by it.', 1.8); return; }
-      const up = (this.ph === 'up' || this.ph === 'eat') && this.to() === best;
-      if (up && this.ph === 'up') {                     // right on top of it: too much
-        this.ph = 'down'; this.t0 = G.t; this.at = this.to();
-        mnFX('crumble', {x: MOLE.hills[best][0], y: MOLE.hills[best][1], k: .5});
-        mgSay('Too close! It ducks back down. Set the worm before it pops up.', 2.6);
-        return;
-      }
-      if (up) return;
-      if (this.worm && this.worm.at === best) return;
-      const [hx, hy] = MOLE.hills[best];
-      this.worm = {at: best, t: G.t, from: [witch.x + 4, witch.y - 18], x: hx + 11, y: hy + 3};
-      faceToward(witch, hx - witch.x, hy - witch.y);
-      mnFX('toss', {x: hx, y: hy, k: .7});
-    },
-    tick() {
-      if (this.done) return;
-      const k = (G.t - this.t0) / this.dur();
-      if (!this.nag && !this.worm && G.t - this.t > 9) { this.nag = 1; mgSay('Watch where the ridge is going, and tap the molehill it’s heading for.', 3); }
-      if (k < 1) return;
-      const to = this.to();
-      if (this.ph === 'way') { this.ph = 'rise'; this.t0 = G.t; mnFX('crumble', {x: MOLE.hills[to][0], y: MOLE.hills[to][1], k: .7}); return; }
-      if (this.ph === 'rise') {
-        this.t0 = G.t;
-        const landed = this.worm && this.worm.at === to && G.t - this.worm.t > .45;
-        mnFX('pop', {x: MOLE.hills[to][0], y: MOLE.hills[to][1], k: .5});
-        if (landed) {
-          this.ph = 'eat'; this.ate = G.t;
-          setTimeoutGame(() => mnFX('munch', {x: MOLE.hills[to][0], y: MOLE.hills[to][1]}), .4);
-          setTimeoutGame(() => mnFX('munch', {x: MOLE.hills[to][0], y: MOLE.hills[to][1], k: .8}), 1.2);
-        } else {
-          this.ph = 'up';
-          mnFX('squeak', {x: MOLE.hills[to][0], y: MOLE.hills[to][1], k: .5});
-          if (Math.random() < .5) mgSay(pickOne(['It peeks out, sniffs… no worm here. Down it goes.', 'A pink nose, a sniff, and gone again.', 'Nothing here for it. It dives.']), 2);
-        }
-        return;
-      }
-      if (this.ph === 'eat') {
-        this.worm = null; this.n++; mgHint();
-        heartsAt(MOLE.hills[to][0], MOLE.hills[to][1] - 18, 2);
-        if (this.n >= this.need) { this.finale(to); return; }
-        mgSay(['It gobbles it up, and looks at her for a moment before it dives. Again!', 'Another! It looks a little braver this time.'][this.n - 1], 2.6);
-        this.ph = 'down'; this.t0 = G.t; this.at = to;
-        return;
-      }
-      if (this.ph === 'up') { this.ph = 'down'; this.t0 = G.t; this.at = to; mnFX('dig', {x: MOLE.hills[to][0], y: MOLE.hills[to][1], k: .4}); return; }
-      if (this.ph === 'down') this.next();
-    },
-    // three found: she lays a little trail of worms, and out it comes, all the way to her
-    finale(at) {
-      this.done = G.t; this.at = at; this.ph = 'out';
-      const [hx, hy] = MOLE.hills[at], [sx, sy] = [witch.x, witch.y + 1];
-      const ex = sx + (hx < sx ? -12 : 12);
-      this.trail = [1, 2, 3].map(j => ({x: hx + (ex - hx) * j / 3.4, y: hy + 6 + (sy - hy - 6) * j / 3.4, gone: 0}));
-      this.run = {from: [hx, hy + 6], t: G.t + 2.4};
-      say('She lays a little trail of worms, from the molehill to her boots…', 2.6);
-      this.trail.forEach((w, j) => setTimeoutGame(() => mnFX('toss', {x: w.x, y: w.y, k: .5}), .3 + j * .35));
-      setTimeoutGame(() => { mnFX('crumble', {x: hx, y: hy}); mnFX('squeak', {x: hx, y: hy}); }, 2.2);
-      setTimeoutGame(() => this.ending(ex, sy), 2.4 + 3 * 1.25 + .4);
-    },
-    // where it is, out on the floor: scurrying from worm to worm, a stop at each to eat
-    runAt(t) {
-      const R = this.run, pts = [R.from, ...this.trail.map(w => [w.x, w.y])], seg = 1.25, k = Math.max(0, t - R.t);
-      const j = Math.min(pts.length - 2, Math.floor(k / seg)), f = Math.min(1, (k - j * seg) / (seg * .55));
-      const [ax, ay] = pts[j], [bx, by] = pts[j + 1];
-      const eating = f >= 1 && k < (pts.length - 1) * seg;
-      if (eating && !this.trail[j].gone) { this.trail[j].gone = G.t; mnFX('munch', {x: bx, y: by, k: .6}); }
-      return {x: ax + (bx - ax) * f, y: ay + (by - ay) * f, moving: f < 1, eating, flip: bx < ax};
-    },
-    ending(x, y) {
-      this.home = {x, y, t: G.t};
-      faceToward(witch, x - witch.x, y - witch.y);
-      heartsAt(x, y - 20);
-      mnFX('squeak', {x, y});
-      say('It sniffs her boot, and sits right down on it. Found you.', 2.8);
-      setTimeoutGame(() => { mgEnd(); mfRescue('mole'); }, 2.6);
-    },
-    items(items, t) {
-      const to = this.to();
-      MOLE.hills.forEach((h, i) => {
-        if (this.ph === 'rise' && i === to) moleHill(items, i, null, t, true);
-        else if (this.ph === 'up' && i === to) moleHill(items, i, (t % 1.3) < .14 ? 'mole_up_closed' : G.t - this.t0 < .5 ? 'mole_up_teary' : 'mole_up_open', t, false);
-        else if (this.ph === 'eat' && i === to) moleHill(items, i, G.t - this.t0 > EAT - .8 ? 'mole_up_joy' : Math.floor(t * 5) % 2 ? 'mole_up_munch' : 'mole_up_closed', t, false);
-        else moleHill(items, i, null, t, false);
-      });
-      if (this.ph === 'way') moleRidge(items, this.at, this.step, Math.min(1, (G.t - this.t0) / this.dur()), this.dur(), t);
-      // the worm: in the air, or wriggling by its molehill
-      const w = this.worm;
-      if (w && !(this.ph === 'eat' && w.at === to && G.t - this.t0 > .3)) {
-        const k = Math.min(1, (G.t - w.t) / .45), x = w.from[0] + (w.x - w.from[0]) * k, y = w.from[1] + (w.y - w.from[1]) * k - Math.sin(k * Math.PI) * 16;
-        items.push([k < 1 ? 999 : w.y, () => feet('mf_worm_' + (Math.floor(t * 4) % 2), x, y)]);
-      }
-      if (this.trail) {
-        for (const tw of this.trail) if (!tw.gone) items.push([tw.y, () => feet('mf_worm_' + (Math.floor(t * 4 + tw.x) % 2), tw.x, tw.y)]);
-        if (this.home) { const h = this.home; items.push([h.y + 2, () => feet(G.t - h.t > 1 ? 'mole_joy' : 'mole_open', h.x, h.y + 2)]); return; }
-        if (G.t < this.run.t) {                         // still down the hole, peeking
-          if (G.t > this.run.t - 1.2) MOLE.hills.forEach((h, i) => { if (i === this.at) items.push([h[1] + .5, () => feet('mole_up_joy', h[0], h[1])]); });
-          return;
-        }
-        const r = this.runAt(G.t);
-        items.push([r.y + 1, () => {
-          footShadow(r.x, r.y + 1, 7, 1.4, 0, .2);
-          if (r.moving) feetFlip('mole_run_' + (Math.floor(t * 10) % 2), r.x, r.y + 1, r.flip);
-          else feet(Math.floor(t * 5) % 2 ? 'mole_closed' : 'mole_joy', r.x, r.y + 1 - (Math.floor(t * 5) % 2));
-        }]);
-      }
-    },
+    say(first ? 'A mole pup! It sees her, and dives straight back down. She scoops a few worms out of the soft earth…'
+              : 'She scoops a few more worms out of the damp earth, and watches the ground.', first ? 3 : 1.6);
+    setTimeoutGame(() => moleGame(), first ? 2.6 : 1.1);
   });
 }
 
