@@ -130,15 +130,16 @@ dmTalk = function () {
   if (stagHere() && !stagS().legend && dmOf().name && !(bloomOf().shown === 5 && !bloomOf().letter)) { stagLegend(); return; }
   _dmTalkStag();
 };
-function stagLegend() {
-  const next = (face, line, label, on) => dmCard({face, line, intro: true, btns: [{label, on}]});
-  next('open', 'Oh, sit with me a moment. There’s one more friend I should tell you about. The oldest one of all.', 'Go on', () =>
+function stagLegend(how) {                                              // how: 'leaf', when it's come to her on one
+  const job = how === 'leaf' ? `A LEAF FROM ${dmName().toUpperCase()}` : undefined, next = (face, line, label, on) => dmCard({face, line, job, intro: true, btns: [{label, on}]});
+  next('open', 'Oh, do sit down a moment. There’s one more friend I should tell you about. The oldest one of all.', 'Go on', () =>
     next('talk', 'Above the Old Oak in Whisperwood there are two stones with stars carved on them, and a deer path between, full of silver mist. It never lifts.', 'Never?', () =>
       next('open', 'Well. Hardly ever. Hazel said it parts for someone the lost things follow home. Past it is the Moonlit Glade. And the white stag.', 'A white stag?', () =>
         next('joy', 'White as frost, with little stars on his antlers! Every year Hazel wove him a starlight wreath, from the glade’s own star lilies.', 'And then?', () =>
           next('talk', 'Well, look how many have followed you home! I’d say that mist is parting for you right now. Go and say hello!', 'I’ll find him', () => {
             stagS().legend = true; meet('stag'); persist();
             dmClose();
+            callTake('stag');
           })))));
 }
 

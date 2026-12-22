@@ -10,6 +10,7 @@ PAL = {
     "k": INK, "w": "aa7046", "W": "dcb278", "d": "74482c",              # wood
     "s": "969cb0", "S": "c4cedc", "h": "f4f8fc", "g": "6c7088",        # steel
     "y": "e4b04c", "Y": "f8d888", "o": "b47c34", "r": "e84854",        # straw, and its red twine
+    "m": "c4622f", "L": "ef9440", "M": "ffc25a", "e": "fff0b0",       # the leaf post: an autumn leaf, so it shows on the grass
     "b": "8a5a3a", "B": "b98052", "D": "5e3a28", "l": "fcc848",         # boot leather, door boards, brass
     "p": "f2b8a0", "P": "ffd8c4", "q": "d98d7c", "f": "fff6e8", "v": "6b4a8c", "V": "8e68b4", "c": "f6a0c0",
 }
@@ -75,6 +76,61 @@ kBBBBBbkBBBBBk
 kbBBBbbkbBBBbk
 kDDDDDDkDDDDDk
 .kkkkkkkkkkkk.
+""",
+    "leaf": """
+..........kkkk.
+.......kkkMMMLk
+.....kkMMMMMeLk
+....kMMMMMMeLLk
+...kMMMMMMeLLLk
+..kMMrrMrrLLLmk
+..kMrcrrrrrLLmk
+.kMMrrrrrrrLmk.
+.kMMMrrrrrLLmk.
+.kMMMMrrrLLmk..
+.kLMMeLrLLmk...
+.kLMeLLLmkk....
+..kekkkkk......
+.kek...........
+kbk............
+.k.............
+""",
+    "leaf_f0": """
+.......kkkkkk
+.....kkMMMeek
+...kkMMMMMmek
+..kMMMmMMmMMk
+..kMMMMmmMMLk
+.kLMmMmmMLLk.
+.kLLMmmLLLk..
+.kLLmmLLLk...
+..kmmLLkk....
+.kbkkkk......
+kbk..........
+.k...........
+""",
+    "leaf_f1": """
+....kkkkkk....
+..kkMMMMMMkk..
+kkMMMmMMmMMekk
+kbmmmmmmmmmmek
+kkLLLmLLmLLLkk
+..kkLLLLLLkk..
+....kkkkkk....
+""",
+    "leaf_f2": """
+.k...........
+kbk..........
+.kbkkkk......
+..kmmLLkk....
+.kLLmmLLMk...
+.kLLLmmLMMk..
+.kLLmLmmMMMk.
+..kLLLLmmMMk.
+..kLLLmLLmMMk
+...kkLLLLLmek
+.....kkLLLeek
+.......kkkkkk
 """,
     "finger": """
 ....kk......

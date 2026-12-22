@@ -9,7 +9,7 @@ Writes, for each zone, OUT_DIR/zones/<id>/:
   atlas.png    every sprite the game draws on top (props with their sway
                frames, crops, the fox kit, the frog, items)
   zone.json    sprite rects, props (position, sort line, sway), the walk grid,
-               the water, spots to look at, exits, and per zone: clues and the
+               the water, spots to look at, exits, and per zone: the
                scent trail (Whisperwood), the farm beds and cauldron (Home)
 and OUT_DIR/icons/*.png, the UI icons at 4x.
 """
@@ -133,19 +133,6 @@ def stream_pixels(top, bot, n):
 
 # ------------------------------------------------------------------ story data
 C = lambda x, y: list(B.C(x, y))
-CLUES = [
-    {"id": "fur", "spark": C(31, 257), "stand": C(60, 284), "face": "left", "icon": "fur",
-     "title": "Orange fur, caught on the thorns",
-     "text": "Soft, fluffy and bright orange. Something small squeezed through these brambles not long ago."},
-    {"id": "bush", "spark": C(147, 264), "stand": C(150, 304), "face": "up", "icon": "stripped",
-     "title": "Berry bushes, eaten bare",
-     "text": "Every berry is gone, and the stems are nibbled low. Someone hungry, and not very tall."},
-    {"id": "prints", "spark": C(113, 246), "stand": C(112, 262), "face": "up", "icon": "paw",
-     "title": "Little paw prints",
-     "text": "Tiny prints with two toes showing, heading for the stream."},
-]
-SCENT = [C(*p) for p in [(118, 256), (114, 248), (108, 241), (101, 236), (96, 231), (93, 225), (92, 219),
-                         (94, 212), (99, 205), (106, 198), (112, 190), (117, 183), (122, 177)]]
 LOG_MOUTH = C(123, 177)
 LOG_STAND = C(108, 186)
 EYES = [[B.LOG_AT[0] + 4, B.LOG_AT[1] + 9], [B.LOG_AT[0] + 8, B.LOG_AT[1] + 9]]
@@ -178,11 +165,20 @@ def spots():
         {"id": "moonstones", "at": [sum(B.GLADE) // 2, 74], "r": 24, "stand": [sum(B.GLADE) // 2, 96], "face": "up",
          "text": "Two old stones with a star carved on each, either side of a deer path. A cold silver mist hangs in it, thick as a curtain."},
     ]
+    # what the fox kit left behind on its way to the log
+    signs = [
+        {"id": "fur", "at": C(31, 257), "r": 13, "stand": C(60, 284), "face": "left",
+         "text": "A tuft of orange fur, caught on the thorns. Soft as anything. A fox kit came this way."},
+        {"id": "nibbled", "at": C(147, 264), "r": 13, "stand": C(150, 304), "face": "up",
+         "text": "Berry bushes, nibbled bare, but only down low. Somebody was hungry, and not very tall."},
+        {"id": "prints", "at": C(113, 246), "r": 12, "stand": C(112, 262), "face": "up",
+         "text": "Tiny paw prints, heading for the stream."},
+    ]
     for i, (x, y) in enumerate(B.PICK):
         out.append({"id": f"pick{i}", "at": [x + 17, y + 10], "r": 17, "stand": [x + 17, y + 30], "face": "up",
                     "give": ["berries", 3], "daily": True, "prop": f"pick{i}", "text": "A handful of berries for the tart!",
                     "after": "Picked clean. More tomorrow."})
-    return out
+    return out + signs
 
 
 def glints(ground, water, n, seed=5, cols=(F.WATER[2], F.WATER[3])):
@@ -242,7 +238,7 @@ def whisperwood(out):
     blockers = blockers + [VEIL]
     grid = walk_grid(W, H, blockers, wood_ground(extra["top"], extra["bot"], extra["pond"]))
     zone = {
-        "id": "whisperwood", "name": "Whisperwood", "title": "Zone 1 · an old oak, a lily pond<br>and a hollow log",
+        "id": "whisperwood", "name": "Whisperwood", "title": "an old oak, a lily pond<br>and a hollow log",
         "size": [W, H], "screen": [B.SW, B.SH], "areas": B.AREAS,
         "cell": CELL, "grid": grid, "props": props,
         "stream": {"top": extra["top"][:B.STREAM_END], "bot": extra["bot"][:B.STREAM_END]},
@@ -250,7 +246,7 @@ def whisperwood(out):
         "water": water_grid(W, H, [("p", extra["pond"]), ("r", stream_pixels(extra["top"], extra["bot"], B.STREAM_END))]),
         "hive": [B.HIVE[0], B.HIVE[1] - 16],
         "spots": spots(),
-        "clues": CLUES, "scent": SCENT, "logMouth": LOG_MOUTH, "logStand": LOG_STAND, "eyes": EYES,
+        "logMouth": LOG_MOUTH, "logStand": LOG_STAND, "eyes": EYES,
         "log": [B.LOG_AT[0], B.LOG_AT[1], 40, 19],
         "clearing": [B.OX, B.OY, B.SW, B.SH],
         "butterflies": BUTTERFLIES_WOOD,
@@ -269,9 +265,7 @@ def whisperwood(out):
                     "start": {"witch": [298, 1192], "pup": [280, 1196], "dir": "up"}},
     }
     free = write(out, "whisperwood", ground, sprites, zone)
-    for c in CLUES:
-        assert free(c["stand"]), f"clue {c['id']} stand spot is blocked"
-    for p in [LOG_MOUTH, LOG_STAND] + SCENT:
+    for p in [LOG_MOUTH, LOG_STAND]:
         assert free(p), f"{p} is blocked"
 
 
@@ -1031,7 +1025,6 @@ def main(out):
         sizes[name] = [im.width * k, im.height * k]
     for n in icons.NAMES:
         save_icon(n, icons.icon(n))
-    save_icon("stripped", F.stripped_bush(8), 3)
     for crop in K.CROPS:
         save_icon(crop, K.produce(crop))
         save_icon("seed_" + crop, K.seed_icon(crop))

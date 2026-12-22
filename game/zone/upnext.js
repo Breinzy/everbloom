@@ -134,9 +134,7 @@ function blanketBox() {
 }
 function rescueIdea() {
   if (!save.rescued.includes('fox')) {
-    const W = zones.whisperwood.Z, clue = (W.clues || []).find(c => !G.found.includes(c.id));
-    if (!G.done && clue) return {key: 'fox:clue:' + clue.id, icon: 'paw', text: `Look for clues in Whisperwood`, zone: 'whisperwood', at: clue.spark,
-      plain: `${G.found.length} of 3 found. Tap anything that sparkles or looks out of place. Stuck? Tap the paw and Pika will sniff one out.`};
+    const W = zones.whisperwood.Z;
     return {key: 'fox:log', icon: 'fox', text: 'Help the fox kit in the hollow log', zone: 'whisperwood', at: [W.log[0] + 6, W.log[1] + 8],
       plain: 'It’s hiding in the hollow log in Whisperwood. Tap the log, then lay a trail of crumbs to the blanket. It dares two steps in the open before it needs a bush.'};
   }
@@ -250,7 +248,7 @@ const upNext = () => nxAll().slice(0, 3);
 function visitedOf() {
   if (save.visited) return save.visited;
   const v = save.visited = {home: 1, cabin: 1};                      // a game from before: what she must have seen
-  if (G.found.length || G.done || save.rescued.length) v.whisperwood = 1;
+  if (G.done || save.rescued.length) v.whisperwood = 1;
   if (save.folk && Object.values(save.folk).some(f => f.met)) v.town = 1;
   if (['bunny', 'hedgehog'].some(k => save.met.includes(k))) v.meadow = 1;
   if (['goat', 'redpanda'].some(k => save.met.includes(k))) { v.ridge = 1; v.lake = 1; }
@@ -335,7 +333,7 @@ function arrowTap(x, y) {
 // where the arrow is drawn: over the thing, or at the edge nearest it, clear of the buttons
 let wayOnScreen = a => [clamp(a.x, cam.x + 10, cam.x + VW - 10), clamp(a.y, cam.y + 66, cam.y + VH - 60)];
 function drawWay(t) {
-  if (!G.way || G.intro || G.fade || sheetOpen() || G.talk || G.card) return;
+  if (!G.way || G.intro || G.fade || sheetOpen() || G.talk) return;
   const a = wayAnchor();
   if (!a) return;
   const [x, y] = wayOnScreen(a), ox = a.x - x, oy = a.y - y;
@@ -377,7 +375,7 @@ $('#hintbar').addEventListener('click', () => {
 // ------------------------------------------------------------------ the journal page
 const NX_CAT = {rescue: 'Rescue', ready: 'Ready now', new: 'Something new'};
 function upNextHtml() {
-  const list = G.nxList = upNext(), w = G.way;
+  const list = G.nxList = nxAll().filter(o => !(dmAwake() && isRescue(o))).slice(0, 3), w = G.way;   // (the rescue's at the top already, leafpost.js)
   const rows = list.map(s => {
     const open = G.nxOpen === s.key, on = w && w.key === s.key;
     return `<button class="pick nx${on ? ' on' : ''}" data-nx="${s.key}"><span class="nxi">${fitImg(ITEMS[s.icon] ? ITEMS[s.icon].icon : s.icon, 40, 40)}</span>` +

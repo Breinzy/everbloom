@@ -9,7 +9,7 @@
 <meta name="description" content="Everbloom: tend your garden at home, follow Yuuki's nose through Whisperwood to rescue a fox kit, a bunny, a hedgehog, a goat kid and a red panda, and make friends in the little town of Bramblebrook.">
 <style>
 @font-face { font-family: 'Pixelify Sans'; src: url(../fonts/pixelify-sans-latin.woff2) format('woff2'); font-weight: 400 700; font-display: block; }
-@font-face { font-family: 'Pixelify Sans'; src: url(../fonts/pixelify-five.woff2) format('woff2'); font-weight: 400 700; font-display: block; unicode-range: U+0035; }   /* our own 5: Pixelify's reads as an S */
+@font-face { font-family: 'Pixelify Sans'; src: url(../fonts/pixelify-digits.woff2) format('woff2'); font-weight: 400 700; font-display: block; unicode-range: U+0032, U+0035; }   /* our own 2 and 5: Pixelify's read as an 8 and an S */
 @font-face { font-family: 'Nunito'; src: url(../fonts/nunito-latin.woff2) format('woff2'); font-weight: 200 1000; font-display: block; }
 :root { --ink: #492c41; --line: #795048; --lift: 0 3px 0 #af785b, 0 6px 12px #371d4038; --soft: #5a3a55; --muted: #6b4a66; --plum: #5b2657; --rose: #8a3a62; --paper: #fff6e8; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -45,18 +45,13 @@ img { image-rendering: pixelated; }
 #toast { position: absolute; top: 84px; left: calc(50% - 155px); width: 310px; padding: 10px 14px 12px; }
 #toast b { display: flex; align-items: center; gap: 8px; font: 400 18px/22px 'Pixelify Sans', sans-serif; }
 #toast p { margin: 2px 0 0; font-size: 14px; line-height: 19px; font-weight: 700; color: var(--muted); }
-#card, #reveal { position: absolute; left: calc(50% - 165px); width: 330px; padding: 16px 18px 18px; border-radius: 22px; box-shadow: var(--lift); }
-#card { top: 168px; }
 .head { display: flex; align-items: center; gap: 12px; }
 .tile { width: 56px; height: 56px; flex: none; display: flex; align-items: center; justify-content: center; background: #fde3c8; border: 3px solid var(--ink); border-radius: 14px; }
 .kicker { display: flex; align-items: center; gap: 6px; font: 400 13px/16px 'Pixelify Sans', sans-serif; letter-spacing: .06em; color: var(--rose); }
-.dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid #c2477a; }
-.dot.on { background: #c2477a; }
 .title { font: 400 21px/24px 'Pixelify Sans', sans-serif; margin-top: 3px; }
 .body { margin: 12px 0 0; font-size: 15px; line-height: 21px; font-weight: 700; color: var(--soft); }
 .row { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .note { font-size: 12px; line-height: 16px; font-weight: 800; color: var(--muted); }
-#reveal { top: 120px; }
 .need { display: flex; align-items: center; gap: 12px; padding: 8px 10px; margin-top: 8px; background: #fffdf7; border: 2px solid #d9c3b4; border-radius: 12px; font-size: 14px; line-height: 18px; font-weight: 800; }
 .need small { display: block; font-size: 13px; line-height: 17px; font-weight: 700; color: var(--soft); }
 .need.far { background: #f8f3ee; border-style: dashed; }
@@ -208,6 +203,31 @@ img { image-rendering: pixelated; }
 #dm-line { margin-top: 12px; font-size: 16px; line-height: 22px; }
 #dm-line::before { content: '“'; } #dm-line::after { content: '”'; }
 #dm-btns .btn { flex: 1 1 auto; padding: 10px 12px; }
+/* the leaf post (leafpost.js): who needs her, and the little things to do nearby */
+.call { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 9px 12px 9px 9px; border-radius: 16px; background: #fff0c9; box-shadow: inset 0 0 0 2px #ffd257; }
+.call b { display: block; font: 400 19px/22px 'Pixelify Sans', sans-serif; text-wrap: balance; }
+.call small { display: block; margin-top: 2px; font-size: 14px; line-height: 17px; font-weight: 800; color: var(--muted); }
+.cring { flex: none; width: 60px; height: 58px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #fffaf0; border: 2px solid var(--line); }
+.cring.sm { width: 44px; height: 42px; border-radius: 11px; }
+.callrow { width: 100%; color: inherit; text-align: left; font-family: inherit; }
+.lth { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 13px; font: 400 15px/18px 'Pixelify Sans', sans-serif; color: var(--plum); }
+.lth small { font: 700 13px/16px Nunito, sans-serif; color: var(--muted); }
+.little { list-style: none; margin: 6px 0 0; padding: 0; }
+.little li { display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 2px 0; font-size: 15px; line-height: 19px; font-weight: 700; color: var(--soft); }
+.little li + li { border-top: 2px dotted #ead6c4; }
+.little .li { flex: none; width: 30px; display: flex; justify-content: center; }
+.little .lt2 { flex: 1; }
+.little i { flex: none; min-width: 26px; height: 24px; padding: 0 5px; display: flex; align-items: center; justify-content: center; border: 2px solid #d9c3b4; border-radius: 8px; background: #fffdf7; font: 800 13px/1 Nunito, sans-serif; color: var(--muted); }
+.little .done { color: var(--muted); }
+.little .done i { background: #7cb84e; border-color: #4e8a3a; color: #fffdf7; }
+#leaf.gone { display: none; }
+#leafnote { position: absolute; top: 84px; left: 0; right: 0; width: fit-content; margin: 0 auto; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 28px); padding: 7px 14px 8px 9px; color: inherit; text-align: left; font-family: inherit; cursor: pointer; }
+#leafnote b { display: block; font: 400 17px/20px 'Pixelify Sans', sans-serif; }
+#leafnote small { display: block; font-size: 13px; line-height: 17px; font-weight: 800; color: var(--muted); }
+#leafnote .ln-i { flex: none; width: 38px; display: flex; justify-content: center; }
+#leafnote .ln-l { display: flex; align-items: center; gap: 9px; margin-top: 3px; }
+#leafnote > i { flex: none; font: 800 19px/1 Nunito, sans-serif; color: #4e8a3a; }
+body.hearts-on #leafnote { top: 112px; }
 .namebox { margin-top: 10px; }
 .namebox input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 3px solid var(--ink); border-radius: 12px; background: #fffdf7; color: var(--ink); font: 400 20px/24px 'Pixelify Sans', sans-serif; outline: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -285,7 +305,7 @@ body.hearts-on #toast { top: 112px; }
 /* coming home: the picture between two soft dark bars, and a word under it */
 #scene { position: absolute; inset: 0; display: none; }
 #stage.scene #scene { display: block; }
-#stage.scene #hud, #stage.scene #sound, #stage.scene #bar, #stage.scene #hintbar, #stage.scene #toast, #stage.scene #bubble, #stage.scene #tip, #stage.scene #mark, #stage.scene #vision, #stage.scene #goal, #stage.scene #area, #stage.scene #title { opacity: 0 !important; pointer-events: none !important; }
+#stage.scene #hud, #stage.scene #sound, #stage.scene #bar, #stage.scene #hintbar, #stage.scene #toast, #stage.scene #bubble, #stage.scene #tip, #stage.scene #mark, #stage.scene #vision, #stage.scene #goal, #stage.scene #leafnote, #stage.scene #area, #stage.scene #title { opacity: 0 !important; pointer-events: none !important; }
 #scene .sbar { position: absolute; left: 0; right: 0; background: #241726; transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
 #scene .top { top: 0; height: 84px; transform: translateY(-100%); }
 #scene .low { bottom: 0; height: 168px; padding: 24px 26px 0; text-align: center; transform: translateY(100%); }
@@ -422,7 +442,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 #cu-x { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }   /* a way out, small, in the corner */
 #cu-x svg { display: block; margin: auto; width: 26px; height: 26px; }
 #closeup.hide #cu-x { pointer-events: none; }                        /* put away, it mustn't catch a tap meant for what's under it */
-#stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #mark, #stage.cu #vision, #stage.cu #goal, #stage.cu #area, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
+#stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #mark, #stage.cu #vision, #stage.cu #goal, #stage.cu #leafnote, #stage.cu #area, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
 </style>
 </head>
 <body>
@@ -458,27 +478,8 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
     <span id="goal-ic"></span><div class="gt"><span id="goal-kick"></span><b id="goal-text"></b><small id="goal-where"></small></div>
     <button id="goal-go" class="btn sm">Go there</button><button id="goal-x" type="button" aria-label="Hide the marker">✕</button>
   </div>
+  <button id="leafnote" type="button" class="panel hide" aria-live="polite"></button>
   <div id="area" class="hide" aria-live="polite"><small id="area-zone">Whisperwood</small><b id="area-name"></b></div>
-
-  <div id="card" class="panel hide" role="dialog" aria-labelledby="card-title">
-    <div class="head">
-      <div class="tile"><img id="card-icon" src="icons/fur.png" alt="" width="30" height="27"></div>
-      <div><div class="kicker"><span id="card-kicker">CLUE 1 OF 3</span><i class="dot"></i><i class="dot"></i><i class="dot"></i></div>
-      <div id="card-title" class="title"></div></div>
-    </div>
-    <p id="card-text" class="body"></p>
-    <div class="row"><span class="note">Saved to your journal</span><button id="card-ok" class="btn">Keep looking</button></div>
-  </div>
-
-  <div id="reveal" class="panel hide" role="dialog" aria-labelledby="reveal-title">
-    <div class="head">
-      <div class="tile" style="width: 70px; height: 64px; background: var(--paper)"><img src="icons/fox.png" alt="" width="54" height="48"></div>
-      <div><div class="kicker">THE HOLLOW LOG HIDER</div><div id="reveal-title" class="title" style="font-size: 25px; line-height: 28px">A fox kit!</div>
-      <div style="font-size: 14px; line-height: 18px; font-weight: 700; color: var(--soft)">On its own, a little scared, and hiding in the log.</div></div>
-    </div>
-    <div class="hint"><img src="icons/paw.png" alt="" width="33" height="33"><div>It’s hungry, and shy of open ground. Leave it a trail of crumbs, from bush to bush, all the way to a warm blanket.</div></div>
-    <div class="row" style="justify-content: flex-end"><button id="reveal-ok" class="btn">Help it out</button></div>
-  </div>
 
   <div id="gift" class="panel hide" role="dialog" aria-labelledby="gift-title">
     <div class="head">
@@ -543,8 +544,9 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
   </div>
 
   <div id="bar">
-    <button id="journal" class="round" aria-label="Rescue journal"><img src="icons/book.png" alt="" width="36" height="33"><span id="found" class="badge hide">0/3</span></button>
+    <button id="journal" class="round" aria-label="Rescue journal"><img src="icons/book.png" alt="" width="36" height="33"></button>
     <button id="bag" class="round" aria-label="Bag"><img src="icons/bag.png" alt="" width="36" height="29"></button>
+    <button id="leaf" class="round gone" aria-label="The leaf post: who needs you"><img src="icons/leaf.png" alt="" width="38" height="41"><span id="leaf-n" class="badge hide"></span></button>
     <button id="mapbtn" class="round" aria-label="Map of the valley"><img src="icons/map.png" alt="" width="38" height="31"></button>
     <div id="hintbar" class="hide"></div>
     <button id="sniff" class="round" aria-label="Ask a pup"><img src="icons/paw.png" alt="" width="33" height="33"></button>
@@ -653,6 +655,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 <script src="pika.js"></script>
 <script src="homecoming.js"></script>
 <script src="lessons.js"></script>
+<script src="leafpost.js"></script>
 <script src="dev.js"></script>
 </body>
 </html>

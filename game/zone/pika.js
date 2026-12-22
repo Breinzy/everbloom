@@ -9,9 +9,10 @@
 // near, with gold paw prints along the ground to walk on. A card at the top says
 // where, and "Go there" takes her straight to that part of the valley, like the map.
 //
-// It stays up, step after step (the clue, then the next clue, then the log), till
+// It stays up, step after step (Bram and his rod, then the lake, then the reeds), till
 // that friend is home, or she shuts it. Ask again on the way and Pika says how it's
-// done. Nothing shows until she asks: the paw button only shimmers now and then.
+// done. It goes up by itself when she says yes to one of the dormouse's leaves
+// (leafpost.js): Pika's there for when she's lost the thread. Nothing shows until she asks: the paw button only shimmers now and then.
 //
 // An idea tapped in the journal gets the same marker, for just that one thing.
 //
@@ -51,14 +52,13 @@ const DOG_SEES = {
 };
 function pikaSees(o) {
   const k = o.key;
-  if (k.startsWith('fox:clue')) return G.found.length ? 'Another clue. Closer, now.' : 'Tiny paw prints in the woods. Somebody’s hiding there.';
   if (k === 'fox:log') return 'A fox kit in the hollow log, holding its breath.';
   if (k === 'rod') return `Bram, ${lc(whereNow('bram')).replace(/^now /, '')}. He knows the way through the brambles.`;
   if (o.sleep) return `${o.sleep}, fast asleep. And your own bed, with the covers turned down.`;
   if (k === 'stag:stones') return 'Starlight, between two old stones above the Old Oak.';
   if (k === 'stag:go' || k === 'stag:play') return 'Antlers full of stars. He’s waiting, past the mist.';
-  if (k.startsWith('dogask:')) return `A lead by a door, with nobody on it, and ${FOLK[DOGS[k.slice(7)].owner].name} looking up the road.`;
-  if (k.startsWith('doghome:')) return `${DOGS[k.slice(8)].name} at home, and ${FOLK[DOGS[k.slice(8)].owner].name} looking for you.`;
+  if (k === 'wake') return 'Somebody very small, fast asleep, in the roots of the old stump.';
+  if (k.startsWith('dogcall:')) return DOG_SEES[k.slice(8)];
   if (k.startsWith('dog:')) return DOG_SEES[k.slice(4)];
   if (k === 'pup:theo') return 'Theo, hopping from foot to foot. Go and tell him!';
   if (k === 'pup:ada') return 'Ada, with her arms folded. She’s wavering.';
@@ -101,7 +101,7 @@ JINGLES.vision = [[69, 0, 1.6, .6], [76, .16, 1.6, .6], [81, .34, 1.8, .7], [88,
 function visionTick() {
   if (!VS.on) return;
   const k = G.t - VS.t, v = $('#vision'), P = pikaIs(), at = P && onScreenAt(P) ? P : witch, o = VS.o;
-  const gone = sheetOpen() || G.fade || G.talk || G.card || uiOn('#map') || MG;
+  const gone = sheetOpen() || G.fade || G.talk || uiOn('#map') || MG;
   // over her head, and clear of the edges
   const x = clamp((at.x - cam.x) * PXK(), 62, VIEW.w - 62), y = Math.max(150, (at.y - cam.y) * PXK() - (at === witch ? 176 : 104));
   v.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
@@ -144,7 +144,7 @@ wayTick = function (dt) {
       if (o) goalSet(o); else goalOff();
     }
   }
-  if (uiOn('#goal') && (G.t > (G.goalUntil || 0) || sheetOpen() || G.talk || G.card || uiOn('#toast') || uiOn('#map') || uiOn('#reveal') || uiOn('#gift') || uiOn('#loot') || uiOn('#catch') || uiOn('#pawmenu') || MG)) show('#goal', false);
+  if (uiOn('#goal') && (G.t > (G.goalUntil || 0) || sheetOpen() || G.talk || uiOn('#toast') || uiOn('#map') || uiOn('#gift') || uiOn('#loot') || uiOn('#catch') || uiOn('#pawmenu') || MG)) show('#goal', false);
   if (!G.way || !G.way.goal) { _wayTickPika(dt); return; }
   if (G.fade || (goalAcc -= dt) > 0) return;
   goalAcc = .5;
@@ -154,8 +154,8 @@ wayTick = function (dt) {
     return;
   }
   const o = rescueIdea();
-  if (!o || o.who !== w.who || pathDone(w.who)) { goalOff(); return; }       // home and dry (she'll ask again when she wants the next)
-  if (o.key === w.key || modal() || MG) return;                        // she's reading the clue: what's next can wait till she's closed it
+  if (!o || o.who !== w.who || pathDone(w.who)) { goalOff(); return; }       // home and dry (and the dormouse has the next)
+  if (o.key === w.key || modal() || MG) return;                        // she's in the middle of something: what's next can wait
   goalSet(o);                                                         // on to the next step
   goalCard(o, 7);
 };
@@ -211,7 +211,7 @@ function markAt(a) {
   return {x: cx, y: cy, off, ang: off ? Math.atan2(py - cy, px - cx) : Math.atan2(sy, sx)};
 }
 wayOnScreen = a => { const m = markAt(a); return [cam.x + m.x / PXK(), cam.y + m.y / PXK()]; };
-const wayHidden = () => !G.way || G.intro || G.fade || G.sleeping || sheetOpen() || G.talk || G.card || MG || G.scene || G.dmCard || uiOn('#map') || uiOn('#gift') || uiOn('#loot') || uiOn('#catch') || uiOn('#reel') || uiOn('#reveal');
+const wayHidden = () => !G.way || G.intro || G.fade || G.sleeping || sheetOpen() || G.talk || MG || G.scene || G.dmCard || uiOn('#map') || uiOn('#gift') || uiOn('#loot') || uiOn('#catch') || uiOn('#reel');
 drawWay = function (t) {
   visionTick();
   const el = $('#mark'), a = wayHidden() || (VS.on && !VS.said) || mm() ? null : wayAnchor();

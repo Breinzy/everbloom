@@ -5,6 +5,6 @@ Fonts bundled so the game works offline (both SIL Open Font License 1.1):
 
 Latin subsets of the variable fonts, as served by Google Fonts.
 
-`pixelify-five.woff2` is ours: one glyph, a 5 drawn on Pixelify's pixel grid with a flat top, because Pixelify's
-own 5 reads as an S at small sizes. The page maps it over Pixelify Sans for U+0035 only (made by
-`tools/fonts/make_five.py`).
+`pixelify-digits.woff2` is ours: a 2 and a 5 drawn on Pixelify's pixel grid, because its own 5 reads as an S at small
+sizes and its 2 as an 8. The page maps them over Pixelify Sans for U+0032 and U+0035 only (made by
+`tools/fonts/make_digits.py`).

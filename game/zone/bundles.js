@@ -71,7 +71,7 @@ const bundleDone = id => !!bundlesOf().done[id];
 const partDone = p => p.bundles.every(x => bundleDone(x.id));
 function bundleParts() { if (!save) return 0; let n = 0; while (n < TREE_PARTS.length && partDone(TREE_PARTS[n])) n++; return n; }
 const partNow = () => TREE_PARTS[bundleParts()] || null;           // the part that's open now
-const treeOpen = () => !!save && !G.intro && dmAwake();             // he's the one who knows what it needs
+const treeOpen = () => !!save && !G.intro && dmAwake() && rescued('fox');             // he's the one who knows what it needs
 const fullCount = p => p.bundles.filter(x => bundleDone(x.id)).length;
 const slotGot = (bid, item) => (bundlesOf().got[bid] || {})[item] || 0;
 function slotsOf(B) {                                           // every slot, with how much is in it

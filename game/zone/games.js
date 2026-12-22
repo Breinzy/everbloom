@@ -40,7 +40,7 @@ function mgEnd() {
 // does): a tap where it lands, then drag() as it moves, drop() where it lifts.
 let MGP = null;
 function mgPointer(e, x, y) {
-  if (!MG || !MG.drag || Z.id !== MG.zone || G.fade || G.card || sheetOpen() || G.talk || uiOn('#gift') || uiOn('#loot')) return false;
+  if (!MG || !MG.drag || Z.id !== MG.zone || G.fade || sheetOpen() || G.talk || uiOn('#gift') || uiOn('#loot')) return false;
   MGP = {id: e.pointerId, x0: x, y0: y, x, y, moved: false};
   try { stage.setPointerCapture(e.pointerId); } catch (err) { /* a finger already gone */ }
   tapWorld(x, y);
@@ -80,7 +80,7 @@ function mgTick(dt) {
 }
 const _tapWorldMG = tapWorld;
 tapWorld = function (x, y) {
-  if (MG && Z.id === MG.zone && !G.fade && !G.card && !sheetOpen() && !G.talk && !G.dmCard && !uiOn('#gift') && !uiOn('#loot')) {
+  if (MG && Z.id === MG.zone && !G.fade && !sheetOpen() && !G.talk && !G.dmCard && !uiOn('#gift') && !uiOn('#loot')) {
     if (MG.cu && !cuInside(x, y)) return;   // off the close-up's scene
     if (!MG.cu) taps.push({x, y, t: G.t});
     if (MG.tap) MG.tap(x, y);

@@ -640,10 +640,8 @@ function give(k, item) {
 
 // ------------------------------------------------------------------ the journal: rescues, and friends in town
 function rescueLine() {
-  const n = G.found.length;
   if (save.rescued.includes('fox')) return 'The fox kit lives with you now. More friends are out there, waiting.';
-  if (G.done || n >= 3) return 'Hiding in the hollow log in Whisperwood. Tap the log to help it out.';
-  return `${n} of 3 clues found in Whisperwood.`;
+  return 'Hiding in the hollow log in Whisperwood. Tap the log to help it out.';
 }
 function whereNow(k) {
   const want = scheduled(k);

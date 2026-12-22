@@ -78,7 +78,7 @@ function freshSave() {
   const now = clockNow(), f = farmZ();
   // an empty bag: the seeds come in the post (mail.js), and the blanket is packed in a box in the cabin
   const s = {v: 1, zone: 'home', bag: {}, beds: f.beds.map(() => null),
-             open: f.open, met: [], rescued: [], daily: {}, lastSeed: 'radish', tut: {}, story: {found: [], done: false}, folk: {}};
+             open: f.open, met: [], rescued: [], daily: {}, lastSeed: 'radish', tut: {}, story: {done: false}, folk: {}};
   // Hazel's old strawberry patch is still growing: one bed ripe, one thirsty
   s.beds[f.order[0]] = {crop: 'strawberry', g: CROPS.strawberry.grow, wet: false, ripe: true, last: now, hazel: 1};
   s.beds[f.order[1]] = {crop: 'strawberry', g: CROPS.strawberry.grow / 2, wet: false, last: now, hazel: 1};
@@ -105,8 +105,7 @@ function loadSave() {
   purse();
   // an old save opened box 2 and was closed before the blanket landed in the bag: it's there now
   if (save.cabin && (save.cabin.unpacked || []).includes(2) && !has('blanket')) save.bag.blanket = 1;
-  G.found = [...new Set(save.story.found)]; G.done = save.story.done;     // each clue once, however it was tapped
-  foundBadge();
+  G.done = save.story.done;                                                // she's found the fox kit
   const now = clockNow();
   for (const b of save.beds) tickBed(b, now);
 }
@@ -126,7 +125,7 @@ function clockMigrate(s) {
 let dirty = 0;
 function persist() {
   if (!save) return;
-  save.story = {found: G.found.slice(), done: G.done};
+  save.story = {done: G.done};
   if (RECORD) return;
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
   dirty = 0;
@@ -323,8 +322,8 @@ function bedAt(x, y) {
 }
 function sayAt(i, text, secs = 2.8) { const [px, py] = bedXY(i); bubble(text, px, py - 22, secs); }
 function farmTap(x, y) {
-  if (Z.id === 'whisperwood' && G.done && !save.rescued.includes('fox') && !G.lure && onLog(x, y)) {
-    walkTo(Z.logStand[0], Z.logStand[1], () => { witch.dir = 'side'; witch.flip = true; setTimeoutGame(lureAtLog, .2); });
+  if (foxHere() && !G.lure && onLog(x, y)) {
+    walkTo(Z.logStand[0], Z.logStand[1], () => { witch.dir = 'side'; witch.flip = true; setTimeoutGame(peek, .2); });
     return true;
   }
   const c = Z.cauldron;
@@ -404,22 +403,9 @@ function pupFarmHint() {
   pup.arrive = () => { G.bangUntil = G.t + 1.6; setTimeoutGame(() => { pup.mode = 'follow'; }, 1.8); };
 }
 
-// ------------------------------------------------------------------ the fox kit: back at the log, its puzzle again
-function lureAtLog() {
-  if (MG || save.rescued.includes('fox')) return;
-  pup.mode = 'follow'; pup.pose = null;
-  foxGame();                                                       // its trail of crumbs (trail.js)
-}
 // later: it's saved (home, gifts, beds) right now, but the card waits for the
 // rescue's own ending to play out (rescueCard)
-// the little count on the journal: only while there are clues to find (the first one shows it; it goes once the fox is home)
-function foundBadge() {
-  const n = G.found.length;
-  $('#found').textContent = `${n}/3`;
-  $('#found').classList.toggle('hide', !n || !!(save && save.rescued.includes('fox')));
-}
 function rescue(animal, later) {
-  if (animal === 'fox') setTimeout(foundBadge, 0);
   if (save.rescued.includes(animal)) return;
   const lure = LURES.find(l => l.animal === animal), before = save.open;
   save.rescued.push(animal); meet(animal);
@@ -591,7 +577,6 @@ function hintFor() {
   if (Z.indoor) return ['Tap things to look closer.<br>The front door leads outside.'];
   if (Z.farm) return ['Tap a bed to tend it.<br>Tap the cauldron to cook.'];
   if (Z.id === 'whisperwood') {
-    if (!G.done && G.found.length < 3) return ['Tap anywhere to walk.<br>Tap things to look closer.'];
     if (!save.rescued.includes('fox')) return ['The fox kit is in the hollow log.<br>Tap the log to help it out.', true];
     return ['Whisperwood is quiet. For now.'];
   }
@@ -615,7 +600,6 @@ function areaHint(entering) {
 }
 function zoneEntered(id) {
   if (pup.mode === 'sit' && pup.pose === 'sniff') { pup.mode = 'follow'; pup.pose = null; }   // she was waiting by the fox's log
-  foxResume();
   cabinEntered(id);
   ballEntered(id);
   quirkEntered(id);
@@ -643,10 +627,6 @@ const TIPS = [
   {key: 'pick', text: 'Ripe! Tap it to pick', at: () => { const p = ripeBed(); return p && [p[0], p[1] - 16]; }, when: () => Z.farm, done: () => save.tut.picked, secs: 9},
   {key: 'plant', text: 'Tap an empty bed to plant', at: () => { const p = emptyBed(); return p && [p[0], p[1] - 8]; },
    when: () => Z.farm && save.tut.picked && G.t - (G.pickedAt || 0) > 2.4 && idleFor(.5), done: () => save.tut.water, secs: 8},
-  {key: 'explore', text: 'Whisperwood is north, up the road', at: () => [witch.x, witch.y - 58],
-   when: () => Z.farm && save.tut.water && !G.done && !G.found.length && idleFor(5), done: () => G.found.length > 0 || G.done},
-  {key: 'sniff', text: 'Stuck? Tap the paw for a little help', at: '#sniff',
-   when: () => Z.id === 'whisperwood' && !G.done && G.t - G.enteredAt > 20 && idleFor(6), done: () => save.tut.sniffed},
   {key: 'journal', text: 'Ideas and rescues are kept in here', at: '#journal', when: () => G.done && !MG && !uiOn('#toast'), done: () => save.tut.journal},
   {key: 'brew', text: 'Brew a treat at the cauldron', at: () => Z.cauldron && [Z.cauldron.bubble[0], Z.cauldron.bubble[1] - 6],
    when: () => Z.farm && brewable(), done: () => save.rescued.length > 0},

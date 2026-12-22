@@ -19,6 +19,7 @@
 // save.auto: {patch: 1} (the ones the woods made room for by themselves)
 // Loaded after pika.js; shares the page's globals.
 
+let afterHome = () => {};                                               // what comes next (leafpost.js)
 const HC = {k: null, t0: 0, q: [], back: null, a: null, build: null, woods: null, puffs: [], done: false};
 
 // ------------------------------------------------------------------ whose home is which, and how each of them gets there
@@ -294,7 +295,7 @@ function sceneEnd(quick) {
     HC.k = null; HC.back = null; G.scene = false; G.busy = false;
     G.nudgeUntil = G.t + 45;
     $('#scene').className = ''; $('#stage').classList.remove('scene');
-    if (typeof afterHome === 'function') afterHome(k);
+    afterHome(k);
   };
   if (quick === true) back(); else setTimeoutGame(back, .42);
 }

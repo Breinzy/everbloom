@@ -406,7 +406,7 @@ function updatePup(dt) {
     moving = followStep(pup, gx, gy, dt);
   } else if (pup.path.length) {
     // speed, accel and brake: her zoomies are quicker off the mark and skid to a stop (ball.js)
-    pup.v = Math.min(pup.speed || (pup.mode === 'scent' ? 34 : 70), (pup.v || 0) + (pup.accel || 260) * dt, Math.sqrt(2 * (pup.brake || 240) * pathLeft(pup)) + 6);
+    pup.v = Math.min(pup.speed || 70, (pup.v || 0) + (pup.accel || 260) * dt, Math.sqrt(2 * (pup.brake || 240) * pathLeft(pup)) + 6);
     moving = step(pup, dt, pup.v);
     if (!pup.path.length && pup.arrive) { const f = pup.arrive; pup.arrive = null; f(); }
   }
@@ -747,19 +747,6 @@ const BANG = ['.kkkkk.', 'kwwkwwk', 'kwwkwwk', 'kwwkwwk', 'kwwwwwk', 'kwwkwwk', 
 function drawBang(x, y) {
   BANG.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') dot(x - 3 + i, y + j, ch === 'k' ? '#3b1d3a' : '#fff6e8'); }));
 }
-function drawScent(t) {
-  if (!G.scentAt || !Z.scent || !Z.logMouth) return;          // only Whisperwood has the trail
-  const pts = Z.scent.concat([Z.logMouth]), age = t - G.scentAt;
-  pts.forEach((p, i) => {
-    const local = (age - i * .16) % 2.2;
-    if (age - i * .16 < 0 || local > 1.4) return;
-    const k = local / 1.4, o = i % 2 ? 1 : -1;
-    ctx.globalAlpha = k < .2 ? k / .2 : 1 - (k - .2) / .8;
-    dot(p[0], p[1] - k * 4, '#ffffff'); dot(p[0] + 1, p[1] - k * 4 - o, '#e2ceff'); dot(p[0] - 1, p[1] - k * 4 + o, '#e2ceff');
-    ctx.globalAlpha = 1;
-  });
-}
-
 // ------------------------------------------------------------------ dusk and night
 // The world takes the colour of the valley's sky: warm at sunset, blue at night,
 // with the lanterns and the farmhouse windows glowing.
@@ -989,7 +976,6 @@ function draw(t) {
     }
     items.push([p.base, () => {
       let name = p.anim ? p.anim[Math.floor(t / p.period) % p.anim.length] : p.sprite;
-      if (p.sprite === 'bramble_fur' && G.found.includes('fur')) name = 'bramble';
       if (p.bare) name = p.sprite + '_bare';
       if (p.night && night()) name = p.night;
       if (p.wind && !quietMotion.matches) windy(p, name, t, p.alpha);
@@ -1010,9 +996,7 @@ function draw(t) {
   drawWildFx(t);
   drawMineFx(t);
   drawBallFx(t);
-  for (const c of Z.clues || []) if (!G.found.includes(c.id)) drawSparkle(c.spark[0], c.spark[1], t + c.spark[0] * .01);
-  if (Z.log && (G.logSpark || (G.done && save && !save.rescued.includes('fox') && !MG))) drawSparkle(Z.log[0] + 6, Z.log[1] - 3, t, true);
-  drawScent(t);
+  if (foxHere() && !G.busy) drawSparkle(Z.log[0] + 6, Z.log[1] - 3, t, true);
   drawLeaves();
   drawPetals();
   if (!wetOut()) drawButterflies(t);
@@ -1043,7 +1027,7 @@ function draw(t) {
 }
 
 // ------------------------------------------------------------------ the story of this zone
-const G = {t: 0, dt: 0, wind: 1, warp: 0, warpLeft: 0, warpRate: 0, titled: [], found: [], card: null, eyes: false, logSpark: false, scentAt: 0, bangUntil: 0, logBangUntil: 0, busy: false, done: false};
+const G = {t: 0, dt: 0, wind: 1, warp: 0, warpLeft: 0, warpRate: 0, titled: [], eyes: false, bangUntil: 0, logBangUntil: 0, busy: false, done: false};
 const ui = new Map();
 function show(el, on) {
   const e = typeof el === 'string' ? $(el) : el;
@@ -1120,99 +1104,45 @@ function placeBubble() {
   b.style.left = x + 'px';
   b.style.top = Math.max(74, (G.bubbleAt[1] - cam.y) * PXK() - h - 5) + 'px';
 }
-function clueAt(x, y) {
-  return (Z.clues || []).find(c => !G.found.includes(c.id) && Math.abs(x - c.spark[0]) < 13 && Math.abs(y - c.spark[1]) < 13);
-}
 function onLog(x, y) {
   if (!Z.log) return false;
   const [lx, ly, w, h] = Z.log;
   return x > lx - 14 && x < lx + w + 4 && y > ly - 14 && y < ly + h + 14;   // its dark opening too, where the eyes are
 }
-function openClue(c) {
-  if (G.found.includes(c.id)) return;                              // a second tap on the same sparkle
-  G.found.push(c.id);
-  persist();                                                       // kept the moment it's found
-  const n = G.found.length;
-  $('#card-icon').src = `icons/${c.icon}.png`;
-  const [iw, ih] = c.icon === 'stripped' ? [44, 26] : c.icon === 'paw' ? [33, 33] : [30, 27];
-  $('#card-icon').width = iw; $('#card-icon').height = ih;
-  $('#card-kicker').textContent = `CLUE ${n} OF 3`;
-  document.querySelectorAll('#card .dot').forEach((d, i) => d.classList.toggle('on', i < n));
-  $('#card-title').textContent = c.title;
-  $('#card-text').textContent = c.text;
-  $('#card-ok').textContent = n < 3 ? 'Keep looking' : 'Hmm…';
-  foundBadge();
-  show('#card', true);
-  show('#toast', false);
-  G.card = c;
-  pup.happy = 1.2;
-  hearts.push({x: pup.x, y: pup.y - 26, t: G.t});
+// The fox kit's in the hollow log, from the first day (Hazel's dormouse says so, leafpost.js):
+// the log sparkles, two eyes blink in it, and when she's close the pup in front runs ahead
+// to it and sits down.
+const foxHere = () => !!save && !G.intro && !!Z && Z.id === 'whisperwood' && !save.rescued.includes('fox') && !MG;
+function foxNear() {
+  if (!foxHere()) return;
+  G.eyes = true;
+  if (G.foxLed === G.enteredAt || G.busy || G.fade || pup.mode !== 'follow') return;
+  if (Math.hypot(witch.x - Z.logMouth[0], witch.y - Z.logMouth[1]) > 190) return;
+  const path = findPath([pup.x, pup.y], Z.logMouth);
+  G.foxLed = G.enteredAt;                                          // once each visit
+  if (!path || !path.length) return;
+  G.bangUntil = G.t + 1;
+  pup.mode = 'lead'; pup.path = path;
+  pup.arrive = () => {
+    pup.mode = 'sit'; pup.pose = 'sniff'; pup.flip = true; pup.dir = 'side';
+    if (foxHere()) setTimeoutGame(() => { if (foxHere() && !G.busy) bubble('two eyes… in the log?', Z.log[0] - 4, Z.log[1] - 16); }, .5);
+  };
 }
-function closeClue() {
-  if (!G.card) return;
-  show('#card', false);
-  G.card = null;
-  if (G.found.length === 3) startScent();
-}
-function startScent() {
-  G.busy = true;
-  toast(`${P.pets[pup.key].name}’s found the trail!`, 'Follow her across the stream.', 'paw');
-  G.bangUntil = G.t + 1.2;
-  pup.mode = 'scent';
-  const start = Z.scent[0];
-  const lead = findPath([pup.x, pup.y], start) || [start];
-  setTimeoutGame(() => {
-    G.scentAt = G.t;
-    pup.path = lead.concat(Z.scent.slice(1), [Z.logMouth]);
-    pup.arrive = () => {
-      pup.mode = 'sit'; pup.pose = 'sniff'; pup.flip = true; pup.dir = 'side';
-      G.eyes = true;
-      setTimeoutGame(() => {
-        bubble('two eyes… in the log?', Z.log[0] - 4, Z.log[1] - 16);
-        G.logSpark = true; G.busy = false;
-        setHint('Tap the log to take a peek.', 0);
-      }, .9);
-    };
-  }, 1.0);
-}
+// a look in, and its puzzle opens right there: nothing to fetch and nothing to wait for (trail.js)
 function peek() {
-  G.busy = true;
+  if (!foxHere()) return;
+  const first = !save.met.includes('fox');
   hideHint();
   witch.dir = 'side'; witch.flip = true;
   show('#bubble', false);
-  G.logSpark = false;
-  setTimeoutGame(() => { G.eyes = false; G.logBangUntil = G.t + 1.1; }, .5);
-  setTimeoutGame(() => { show('#toast', false); show('#reveal', true); }, 1.7);
-}
-// "Help it out": its puzzle starts right there, nothing to fetch and nothing to wait for
-function finish() {
-  show('#reveal', false);
-  G.done = true;
   meet('fox');
-  persist();
-  pup.mode = 'follow'; pup.pose = null;
-  G.busy = false;
-  witch.dir = 'side'; witch.flip = true;
-  foxGame();                                                       // its trail of crumbs (trail.js)
-}
-// Back in Whisperwood with the three clues found and the fox not yet home (after a
-// reload, say): the log sparkles again and Yuuki trots back to it, so it's one tap away.
-function foxResume() {
-  if (Z.id !== 'whisperwood' || !save || save.rescued.includes('fox') || MG) return;
-  if (new Set(G.found).size < 3) return;
-  G.eyes = true;
-  if (!G.done) G.logSpark = true;
-  G.busy = false;
-  const spot = Z.logMouth, path = spot && findPath([pup.x, pup.y], spot);
-  if (path) {
-    pup.mode = 'lead'; pup.path = path;                            // a trot, not the slow sniffing walk
-    pup.arrive = () => {
-      pup.mode = 'sit'; pup.pose = 'sniff'; pup.flip = true; pup.dir = 'side';
-      if (!G.done && Z.id === 'whisperwood' && !MG) setTimeoutGame(() => { if (G.logSpark && Z.id === 'whisperwood') bubble('two eyes… in the log?', Z.log[0] - 4, Z.log[1] - 16); }, .5);
-    };
-    if (!path.length) { const f = pup.arrive; pup.arrive = null; f(); }
-  }
-  setTimeoutGame(() => { if (Z.id === 'whisperwood' && !MG && !save.rescued.includes('fox')) setHint('The fox kit is in the hollow log.<br>Tap the log to help it out.', 0); }, 1.2);
+  G.done = true; persist();
+  const go = () => { G.busy = false; pup.mode = 'follow'; pup.pose = null; if (foxHere()) foxGame(); };
+  if (!first) { go(); return; }
+  G.busy = true;
+  setTimeoutGame(() => { G.logBangUntil = G.t + 1.1; }, .4);
+  setTimeoutGame(() => say('A fox kit! All on its own in there, and holding its breath. Shh… it’s all right.', 2.6), .9);
+  setTimeoutGame(go, 3.5);
 }
 const timers = [];
 function setTimeoutGame(f, s) { timers.push({at: G.t + s, f}); }
@@ -1263,12 +1193,11 @@ function lookAt(s) {
 function tapWorld(x, y) {
   if (!Z || G.fade) return;
   if (G.intro) { if (G.intro.step >= 0) storyTap(); return; }
-  if (G.card) { closeClue(); return; }
   if (sheetOpen()) { closeSheet(); return; }
   if (G.talk) { closeTalk(); return; }
   if (ui.get($('#catch'))?.on) return;
   if (uiOn('#loot')) { closeLoot(false); return; }      // a tap away leaves it be (forage.js)
-  if (G.busy || ui.get($('#reveal'))?.on) return;
+  if (G.busy) return;
   if (fishTap(x, y)) return;
   taps.push({x, y, t: G.t});
   releaseFolk();
@@ -1284,17 +1213,6 @@ function tapWorld(x, y) {
   if (cabinTap(x, y)) return;
   const s = spotAt(x, y);
   if (s) { walkTo(s.stand[0], s.stand[1], () => setTimeoutGame(() => lookAt(s), .2)); return; }
-  const c = clueAt(x, y);
-  if (c) {
-    walkTo(c.stand[0], c.stand[1], () => {
-      faceToward(witch, c.spark[0] - witch.x, c.spark[1] - witch.y);
-      if (c.face === 'left') { witch.dir = 'side'; witch.flip = false; }
-      if (c.face === 'up') witch.dir = 'up';
-      setTimeoutGame(() => openClue(c), .35);
-    });
-    return;
-  }
-  if (G.logSpark && onLog(x, y)) { walkTo(Z.logStand[0], Z.logStand[1], peek); return; }
   if (pupTap(x, y)) return;
   // a tap just short of a way out (which may be hidden under the buttons) walks on through it
   for (const e of Z.exits || []) {
@@ -1304,17 +1222,10 @@ function tapWorld(x, y) {
   walkTo(x, y);
 }
 function sniff() {
-  if (G.busy || G.card || pup.mode !== 'follow' || G.fade) return;
+  if (G.busy || pup.mode !== 'follow' || G.fade) return;
   save.tut.sniffed = 1;
   if (Z.farm) { pupFarmHint(); return; }
   if (wildSniff()) return;
-  const left = (Z.clues || []).filter(c => !G.found.includes(c.id));
-  if (!left.length) return;
-  left.sort((a, b) => Math.hypot(a.spark[0] - pup.x, a.spark[1] - pup.y) - Math.hypot(b.spark[0] - pup.x, b.spark[1] - pup.y));
-  const c = left[0], spot = nearestFree(c.stand[0] + 8, c.stand[1] + 4), path = spot && findPath([pup.x, pup.y], spot);
-  if (!path) return;
-  pup.mode = 'hint'; pup.path = path;
-  pup.arrive = () => { G.bangUntil = G.t + 2; setTimeoutGame(() => { pup.mode = 'follow'; }, 2.2); };
 }
 
 // ------------------------------------------------------------------ clock, loop and input
@@ -1354,10 +1265,6 @@ function areaTick() {
   if (!seen.has(name)) {
     seen.add(name);
     if (G.t > 3 && G.t - (G.enteredAt || 0) > 2.8 && !G.intro) { $('#area-zone').textContent = Z.name; $('#area-name').textContent = name; show('#area', true); G.areaAt = G.t; }
-  }
-  if (name === 'The Clearing' && !G.tutorial && !G.done) {
-    G.tutorial = true;
-    setTimeoutGame(() => toast("Something's been here…", 'Three things look out of place. Tap a sparkle to look closer.'), 1.2);
   }
 }
 // ------------------------------------------------------------------ zones: walking off the edge of one into the next
@@ -1433,7 +1340,7 @@ function update(dt) {
   updateLeaves(dt, G.t);
   updatePetals(dt);
   updateGlimmers(dt);
-  if (G.toastAt && !G.card && (!G.busy || MG) && G.t - G.toastAt > 7 && ui.get($('#toast'))?.on) show('#toast', false);   // a little game keeps her busy, but not the toast
+  if (G.toastAt && (!G.busy || MG) && G.t - G.toastAt > 7 && ui.get($('#toast'))?.on) show('#toast', false);   // a little game keeps her busy, but not the toast
   if (G.hintUntil && G.t > G.hintUntil) hideHint();
   if (G.touchAt && G.t - G.touchAt > .3) { $('#touch').classList.add('hide'); G.touchAt = 0; }
   if (witch.moving) { G.walked = true; G.movedAt = G.t; }
@@ -1488,15 +1395,12 @@ stage.addEventListener('pointerdown', e => {
   if (e.target.closest('#toast')) { hideToast(); return; }                     // a tap on a note puts it away
   if (G.toastKind === 'forecast' && !e.target.closest('#clock')) hideToast();     // and the forecast goes with any tap
   if (e.target.closest('button') || e.target.closest('#clock') || e.target.closest('#purse')) return;
-  if (G.card && e.target.closest('#card')) return;
   if (e.target.closest('#pawmenu') || e.target.closest('#iteminfo') || e.target.closest('#sheet') || e.target.closest('#gift') || e.target.closest('#talk') || e.target.closest('#catch') || e.target.closest('#loot')) return;
   const [x, y] = toWorld(e);
   if (mgPointer(e, x, y)) return;      // a rescue puzzle that takes drags has the finger (games.js)
   if (stickDown(e, x, y)) return;      // out roaming, a press waits: held, it's the joystick; let go quickly, a tap (stick.js)
   tapWorld(x, y);
 });
-$('#card-ok').addEventListener('click', closeClue);
-$('#reveal-ok').addEventListener('click', finish);
 $('#sniff').addEventListener('click', sniff);
 $('#journal').addEventListener('click', () => { save.tut.journal = 1; sheetOpen() === 'journal' ? closeSheet() : openJournal(); });
 $('#bag').addEventListener('click', () => sheetOpen() === 'bag' ? closeSheet() : openBag());
@@ -1520,8 +1424,8 @@ window.EB = {
   },
   // fast-forward the recorder's clock by `secs` over `over` seconds of play
   warp(secs, over) { G.warpLeft += secs; G.warpRate = secs / Math.max(.01, over); },
-  state: () => ({t: G.t, zone: G.zone, found: G.found.slice(), witch: [witch.x, witch.y], pup: [pup.x, pup.y], cam: [cam.x, cam.y], area: G.area,
-                 card: !!G.card, busy: G.busy, done: G.done, moving: witch.moving, idle: !witch.moving && !witch.path.length && !witch.arrive && !G.fade && !G.acting,
+  state: () => ({t: G.t, zone: G.zone, witch: [witch.x, witch.y], pup: [pup.x, pup.y], cam: [cam.x, cam.y], area: G.area,
+                 busy: G.busy, done: G.done, moving: witch.moving, idle: !witch.moving && !witch.path.length && !witch.arrive && !G.fade && !G.acting,
                  bag: {...save.bag}, beds: save.beds.map((b, i) => b && {i, crop: b.crop, stage: bedStage(b), wet: b.wet, ripe: !!b.ripe}),
                  sheet: sheetOpen(), clock: new Date(clockNow()).toString(), talk: G.talk ? G.talk.key : null,
                  folk: Object.fromEntries(folk.map(n => [n.key, {x: Math.round(n.x), y: Math.round(n.y), inside: n.inside, goal: n.goal, moving: n.moving}])),
@@ -1578,7 +1482,7 @@ function loaded(intro) {
 // as soon as she's done what it says. It never catches a tap.
 let tipNow = null, tipGap = 0;
 const uiOn = sel => !!ui.get($(sel))?.on;
-const modal = () => !!(G.intro || G.scene || G.fade || G.sleeping || G.card || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#reveal') || uiOn('#gift') || uiOn('#catch') || uiOn('#loot') || uiOn('#pawmenu') || uiOn('#map') || $('#loading'));
+const modal = () => !!(G.intro || G.scene || G.fade || G.sleeping || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#gift') || uiOn('#catch') || uiOn('#loot') || uiOn('#pawmenu') || uiOn('#map') || $('#loading'));
 function tipPoint(t) {
   const a = typeof t.at === 'function' ? t.at() : t.at;
   if (!a) return null;

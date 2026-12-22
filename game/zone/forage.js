@@ -186,7 +186,6 @@ function groundFinds() {
     const x = Math.round((gx + .5) * C), y = Math.round((gy + .5) * C);
     if ((Z.exits || []).some(e => x > e.box[0] - 30 && x < e.box[2] + 30 && y > e.box[1] - 30 && y < e.box[3] + 30)) continue;
     if (Z.spots.some(s => Math.hypot(s.at[0] - x, s.at[1] - y) < 26 || Math.hypot(s.stand[0] - x, s.stand[1] - y) < 16)) continue;
-    if ((Z.clues || []).some(c => Math.hypot(c.spark[0] - x, c.spark[1] - y) < 26)) continue;
     if (keep.some(p => p && Math.hypot(p[0] - x, p[1] - y) < 28)) continue;
     if (out.some(f => Math.hypot(f.x - x, f.y - y) < 60)) continue;
     if (boxes.some(b => x > b[0] - 8 && x < b[2] + 8 && y > b[1] - 8 && y < b[3] + 8)) continue;

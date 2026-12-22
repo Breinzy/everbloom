@@ -10,7 +10,7 @@
 //                there it is (a truffle, mushrooms, berries, a shiny; coins in
 //                town)
 // Yuuki digs first, then Pika sniffs. When both are found, the paw falls back
-// to the old help (the way to a clue, a friend in trouble, a thirsty bed). The
+// to the old help (a friend in trouble, a thirsty bed). The
 // neighbours' lost dogs (lostdogs.js) need one pup or the other, and get her.
 // Loaded after upnext.js; shares the page's globals.
 
@@ -138,9 +138,8 @@ function giveFind(f, x, y, who) {
 // ------------------------------------------------------------------ the paw
 function pawTap() {
   if (G.zone === 'cabin') { callPika(); return; }
-  if (G.busy || G.card || pup.mode !== 'follow' || G.fade || G.intro) return;
+  if (G.busy || pup.mode !== 'follow' || G.fade || G.intro) return;
   save.tut.sniffed = 1;
-  if ((Z.clues || []).some(c => !G.found.includes(c.id))) { upFront('grey'); _pawSniff(); return; }   // the fox kit's clues, first time out
   if (typeof dogPaw === 'function' && dogPaw()) return;                                                                  // a neighbour's lost dog (lostdogs.js)
   if (buriedToday() && upFront('grey') && yuukiDig()) return;                                    // Yuuki digs first,
   if (hiddenToday()) {                                                                         // then Pika sniffs

@@ -80,7 +80,7 @@ const lostOther = key => { const k = typeof lostHere === 'function' && lostHere(
 // the pup asked for, up front and free to go: or a word on why not
 function ready(key) {
   const name = key === 'grey' ? 'Yuuki' : 'Pika';
-  if (G.busy || G.card || G.fade || G.intro) return false;
+  if (G.busy || G.fade || G.intro) return false;
   if (onJob() || (pup.mode !== 'follow' && pup.mode !== 'ball')) { pawSay(`${name} is busy just now. Ask again in a moment.`, 2.4); return false; }
   if (!upFront(key)) { pawSay(`${name} is busy just now. Ask again in a moment.`, 2.4); return false; }
   if (pup.napping) { pawSay(`${name} is fast asleep.`, 2.4); return false; }
@@ -101,11 +101,6 @@ function pikaAsk() {
   if (G.zone === 'cabin') { callPika(); return; }
   if (!ready('blonde')) return;
   if (mineSniff()) return;                                             // the way down (mine.js)
-  if ((Z.clues || []).some(c => !G.found.includes(c.id))) {             // the fox kit's clues, first time out
-    const before = pup.mode;
-    _pawSniff();
-    if (pup.mode !== before) return;
-  }
   if (lostNeeding('blonde') && dogPaw()) return;
   if (hiddenToday() && pikaSniff()) return;
   if (wildSniff()) return;                                               // someone in trouble nearby (wild.js)

@@ -1,11 +1,12 @@
 'use strict';
 // Hazel's dormouse, who lives in the Everbloom. On a new game he's curled up
-// asleep in the old stump's roots, as he has been for forty years. The first
-// time she comes home with a rescued friend, he wakes, and she gives him a
-// name. He knows what the tree needs to grow, and tucks her bundles into its
-// roots (bundles.js). He never follows her; he stays by the tree, in a leaf
-// nest and later behind his own little door in the roots. Tap him for a gentle
-// tip about what to do next (and "Show me", when it's here at the ranch: he
+// asleep in the old stump's roots, as he has been for forty years. Her first
+// morning out on the ranch he wakes and comes running, and she gives him a
+// name. He hears the whole valley down in the roots, so he's the one who tells
+// her who needs help, one friend after another (leafpost.js). He knows what the
+// tree needs to grow, too, and tucks her bundles into its roots (bundles.js). He
+// never follows her; he stays by the tree, in a leaf nest and later behind his own
+// little door in the roots. Tap him for a gentle tip about the ranch (and "Show me", when it's here at the ranch: he
 // scurries there and waits), or for the day's swap: a treat he's craving for
 // something from Hazel's old things, hoarded under the roots. When the tree is
 // full grown he gives her the tin Hazel left in the hollow. Loaded after
@@ -28,7 +29,7 @@ const DM_KEEPS = {
 };
 const DM_ORDER = Object.keys(DM_KEEPS);
 for (const [k, v] of Object.entries(DM_KEEPS)) ITEMS['ks_' + k] = {name: v.name, plural: v.name, kind: 'keep', icon: 'ks_' + k, note: v.note};
-const DM_NAMES = ['Nutmeg', 'Biscuit', 'Toffee', 'Conker', 'Mochi'];
+const DM_NAMES = ['Nutmeg', 'Pudding', 'Toffee', 'Conker', 'Mochi'];
 const DM_DOOR = [485, 459];
 
 const dmOf = () => save.dm || (save.dm = {awake: false, name: null, n: 0, keeps: [], trade: null});
@@ -108,17 +109,20 @@ function dmTick(dt) {
   if (!save || !zones.home) return;
   if (G.zone !== 'home') { dm.mode = 'home'; dm.path = []; G.dmScene = null; return; }
   if (!Z.everbloom) return;
-  if (!dmAwake()) { dmMaybeWake(); return; }
+  if (!dmAwake() && !(G.dmScene && G.dmScene.run)) { dmMaybeWake(); return; }
   if (dm.mode === 'go' || dm.mode === 'back') {
-    step(dm, dt, 88);
+    step(dm, dt, dm.speed || 88);
     if (dm.mode === 'go' && G.dmCam) G.camFocus = [dm.x, dm.y - 12];
     if (!dm.path.length) {
+      dm.speed = 0;
       if (dm.mode === 'back') { dm.mode = 'home'; return; }
       dm.mode = 'wait'; dm.until = G.t + 9; dm.bang = G.t + 2.4;
       G.dmJoy = G.t + .8;
+      const S = G.dmScene;
+      if (S && S.run) { G.dmCam = false; G.camFocus = null; faceToward(witch, dm.x - witch.x, dm.y - 8 - witch.y); setTimeoutGame(() => dmIntro(0), .5); return; }
       setTimeoutGame(() => { if (G.dmCam) { G.dmCam = false; G.camFocus = null; } }, 1.6);
     }
-  } else if (dm.mode === 'wait' && G.t > dm.until && !G.dmCard) dmGoHome();
+  } else if (dm.mode === 'wait' && G.t > dm.until && !G.dmCard && !G.dmScene) dmGoHome();
 }
 const _ranchTickDm = ranchTick;
 ranchTick = function (dt) { _ranchTickDm(dt); dmTick(dt); };
@@ -135,31 +139,31 @@ function dmGoHome() {
   dm.mode = 'back';
 }
 
-// ------------------------------------------------------------------ waking up, the first time she brings a friend home
+// ------------------------------------------------------------------ waking up, her first morning out on the ranch
+// The camera finds the old stump, he wriggles and yawns, sees her, and comes running.
 function dmMaybeWake() {
-  const b = bloomOf();
-  if (G.dmScene || !save.rescued.includes('fox') || b.shown < b.stage || dmBed() || modal() || uiOn('#toast') || G.revealNext || G.camFocus || G.bloomFx ||
-      G.t < (G.calm || 0) || G.fade || G.intro) return;
-  const H = dmHome();
-  G.dmScene = {at: G.t};
+  if (G.dmScene || modal() || uiOn('#toast') || uiOn('#goal') || G.revealNext || G.camFocus || G.bloomFx || G.t < (G.calm || 0) || G.fade || G.intro ||
+      G.t - (G.enteredAt || 0) < 1.6 || !$('#title').classList.contains('hide')) return;
+  const H = dmHome(), S = G.dmScene = {at: G.t};
   G.busy = true;
+  witch.path = []; witch.arrive = null;
+  show('#bubble', false);
   G.camFocus = [H.x - 14, H.base - 24];
-  const st = dmStand();
-  walkTo(st[0], st[1], () => faceToward(witch, H.x - witch.x, H.base - 8 - witch.y));
-  setTimeoutGame(() => { if (G.dmScene) G.dmScene.yawn = G.t; }, 2.6);
+  setTimeoutGame(() => { S.yawn = G.t; }, 1.9);
   setTimeoutGame(() => {
-    if (!G.dmScene) return;
-    G.dmScene.awake = G.t; G.dmJoy = G.t + .7;
+    S.awake = G.t; G.dmJoy = G.t + .8;
     hearts.push({x: H.x, y: H.base - 26, t: G.t});
-  }, 4.4);
-  setTimeoutGame(() => dmIntro(0), 5.4);
+  }, 3.2);
+  setTimeoutGame(() => {
+    dm.x = H.x; dm.y = H.base;
+    if (dmRunTo()) { S.run = true; G.dmCam = true; }
+    else { G.camFocus = null; dmIntro(0); }
+  }, 4);
 }
 const DM_INTRO = [
-  ['yawn', 'Yaaawn… Oh! Hello. Is it spring already?'],
-  ['open', 'I\'m a dormouse. Hazel\'s dormouse, really. When the animals went away and the tree went quiet, I curled up in its roots to wait.'],
-  ['joy', 'Dormice sleep all winter, you know. Mine just went on rather a long time.'],
-  ['joy', 'But then I heard a little fox, yipping, right here at the ranch. Somebody\'s come home at last! That\'s you, isn\'t it?'],
-  ['open', 'Hazel had a name for me, but I\'ve slept so long I\'ve forgotten it. Would you give me a new one?'],
+  ['yawn', 'Yaaawn… Oh! Hello! Is it spring already?'],
+  ['open', 'I’m a dormouse. Hazel’s dormouse, really. When the animals went away I curled up in the roots of that old stump, to wait for somebody.'],
+  ['joy', 'And it’s you, isn’t it! Hazel had a name for me, but I’ve slept so long I’ve forgotten it. Would you give me a new one?'],
 ];
 function dmIntro(i) {
   const [face, line] = DM_INTRO[i];
@@ -181,25 +185,23 @@ function dmNamed() {
   hearts.push({x: dm.x - 4, y: dm.y - 26, t: G.t}); hearts.push({x: dm.x + 4, y: dm.y - 30, t: G.t + .2});
   $('#dm-name').textContent = d.name;
   const next = (face, line, label, on) => dmCard({face, line, intro: true, btns: [{label, on}]});
+  const done = () => { dmWoken(); const k = callNext(); if (k) openCall(k, 'him'); };
   next('joy', `${d.name}! Oh, I like that very much.`, 'Next', () =>
-    next('open', `Now. ${bloomOf().shown ? 'This is the Everbloom, and it\'s only just waking up.' : 'This old stump is the Everbloom, and it isn\'t gone, only sleeping.'} Hazel used to bring it a little of everything the valley gives, and it grew and grew.`, 'Next', () =>
-      next('talk', 'Bring me what it needs, and I\'ll tuck it into the roots for you. Tap the tree any time to see what that is.', 'Next', () =>
-        next('open', 'And I\'ll be right here. Ask me for a tip whenever you like. Oh, and bring me a treat now and then: I\'ve a stash of Hazel\'s old things to swap.', 'See you soon!', dmWoken))));
+    next('talk', 'Now, listen. I’ve got ears like you wouldn’t believe. Down in the roots I can hear the whole valley, and there’s somebody out there who needs you.', 'Who?', done));
 }
 function dmWoken() {
   const d = dmOf();
   d.awake = dayKey();
   persist();
   dmClose();
-  G.dmScene = null; G.camFocus = null;
-  setTimeoutGame(() => toast(`${d.name} lives in the Everbloom`, 'Tap the tree to see what it needs. Tap him for a tip or a swap.', 'dm_joy'), .5);
+  G.dmScene = null; G.camFocus = null; G.dmCam = false;
 }
 
 // ------------------------------------------------------------------ his card
-function dmCard({face = 'open', line, extra = '', btns, intro}) {
+function dmCard({face = 'open', line, extra = '', btns, intro, job}) {
   $('#dm-face').src = `icons/dm_${face}.png`; G.dmShown = face;
   $('#dm-name').textContent = dmOf().name || 'A dormouse';
-  $('#dm-job').textContent = dmOf().name ? 'LIVES IN THE EVERBLOOM' : 'HAZEL\'S DORMOUSE';
+  $('#dm-job').textContent = job || (dmOf().name ? 'LIVES IN THE EVERBLOOM' : 'HAZEL\'S DORMOUSE');
   $('#dm-line').textContent = line;
   $('#dm-extra').innerHTML = extra;
   const row = $('#dm-btns');

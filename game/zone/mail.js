@@ -13,9 +13,9 @@
 
 const MAIL = {
   welcome: {from: 'Nora', icon: 'seed_radish',
-    text: 'Good morning, and welcome home!\n\nThose little eyes last night? Hazel’s fox kit, I’d bet. It’s been hiding in Whisperwood, ' +
-          'just north of the house, scared and on its own. Go gently, and it’ll come to you, I’m sure of it.\n\nSeeds from June at the flower cart!',
-    ps: 'P.S. The lane to town is all brambles. Once it’s clear, come and find me at the clinic.',
+    text: 'Good morning, and welcome home!\n\nThose little eyes last night? One of Hazel’s animals, I’d bet. They went all over the valley when she left, and they’re still out there, ' +
+          'waiting for somebody to come and find them.\n\nSeeds from June at the flower cart!',
+    ps: 'P.S. Hazel used to say the dormouse in the old stump knew who needed help before anybody did. If he’s ever awake, do listen to him.',
     gifts: {seed_radish: 3, seed_carrot: 3}},
   fox: {from: 'Nora', icon: 'honey', after: () => rescued('fox'),
     text: 'You found Hazel’s fox kit! Theo saw it asleep at your ranch, and now the whole of Bramblebrook knows. You’ve made a little boy very happy, and a vet too.\n\n' +
@@ -96,7 +96,7 @@ function mailTick(dt) {
   }
   if (G.zone !== 'home' || !mailWaiting()) return;
   const m = mailOf();
-  if (m.noticed !== m.box[0] && !modal() && G.t - (G.enteredAt || 0) > 1.4 && Math.hypot(witch.x - MB.x, witch.y - MB.base) < 260) {
+  if (m.noticed !== m.box[0] && dmAwake() && !callNext() && !LEAF.run && !LEAF.fall && !modal() && G.t - (G.enteredAt || 0) > 1.4 && Math.hypot(witch.x - MB.x, witch.y - MB.base) < 260) {
     m.noticed = m.box[0]; persist();
     bubble('Oh! The flag’s up on the mailbox.', witch.x, witch.y - 60, 3);
   }

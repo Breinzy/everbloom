@@ -237,11 +237,11 @@ function wildEntered(id) {
   }
   if (id === 'meadow' && !save.tut.meadow) {
     save.tut.meadow = 1; persist();
-    setTimeoutGame(() => toast('Clover Meadow', 'Bees, berries and a windmill. Listen out: something small is in trouble here.', 'a_bunny'), 3);
+    setTimeoutGame(() => toast('Clover Meadow', 'Bees, berries, a windmill, and a swing under the big tree.', 'daisy'), 3);
   }
   if (id === 'ridge' && !save.tut.ridge) {
     save.tut.ridge = 1; persist();
-    setTimeoutGame(() => toast('Mistpine Ridge', 'Cold air, tall pines, and a sad little bleating from somewhere…', 'a_goat'), 3);
+    setTimeoutGame(() => toast('Mistpine Ridge', 'Cold air, tall pines, and a waterfall you can hear from here.', 'pinecone'), 3);
   }
 }
 function wildHint() {

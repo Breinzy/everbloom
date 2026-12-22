@@ -6,13 +6,13 @@
 //
 // pathIdea() is what's next on it: the rescue itself, or whoever opens the way to
 // it. When the only one left just now is waiting on somebody who's asleep, that's
-// said too, and the way is bed. The journal's Up next page starts with it, and
-// Pika sees it when she's asked (pika.js).
+// said too, and the way is bed. Hazel's dormouse asks for them in this order, one at a
+// time (leafpost.js), and Pika sees the next step when she's asked (pika.js).
 // Loaded after hideseek.js; shares the page's globals.
 
 const PATH = ['fox', 'bunny', 'hedgehog', 'otter', 'fawn', 'redpanda', 'goat', 'owl', 'stag', 'dragon',
   'dog:biscuit', 'batpup', 'dog:clementine', 'mole', 'dog:juniper', 'axolotl', 'dog:domino', 'tortoise', 'snowleopard'];
-const pathDone = k => k.startsWith('dog:') ? dogStage(k.slice(4)) === 'home'
+const pathDone = k => k.startsWith('dog:') ? ['found', 'home'].includes(dogStage(k.slice(4)))   // (seeing its owner about it can wait till she's passing)
   : k === 'dragon' ? rescued('dragon') || pupStage() === 'home' : rescued(k);
 
 // Once the valley's own are home, everyone knows who to ask: a friend with a lost
@@ -30,13 +30,10 @@ const CAVE_AT = () => { const s = zones.ridge && zones.ridge.Z.spots.find(s => s
 function pathStep(k) {
   const ready = (...keys) => readyIdeas().find(o => keys.includes(o.key));
   if (k.startsWith('dog:')) {
-    const d = k.slice(4), D = DOGS[d], who = FOLK[D.owner].name;
+    const d = k.slice(4), D = DOGS[d];
     if (dogStage(d) === 'asked') { const o = ready('dog:' + d); return o && Object.assign(o, {at: () => dogAt(d)}); }
-    if (dogStage(d) === 'found') return scheduled(D.owner) && folkSpot(D.owner)() ? ready('doghome:' + d) : {wait: D.owner};
-    if (!dogsCalling() || !nxReach('town')) return null;
-    if (!scheduled(D.owner) || !folkSpot(D.owner)()) return {wait: D.owner};
-    return {key: 'dogask:' + d, icon: 'paw', text: `See ${who} in Bramblebrook`, zone: 'town', at: folkSpot(D.owner),
-      plain: `${who} looks worried, and somebody’s lead is hanging by the door with nobody on it. Say hello (${lc(whereNow(D.owner))}).`};
+    if (!dogsCalling() || !nxReach(D.zone)) return null;
+    return {key: 'dogcall:' + d, icon: `dog_${d}_teary`, text: `Find ${D.name}`, zone: D.zone, at: null, plain: D.lost};
   }
   if (MF[k]) {
     const F = MF[k];
@@ -86,9 +83,12 @@ function pathIdea() {
     if (o.wait) { wait = wait || {for: o.wait, who: k}; continue; }
     if (nxReach(o.zone)) return Object.assign(o, {who: k});
   }
-  if (!wait) return null;
-  const b = bedSpot(), name = FOLK[wait.for].name;
-  return b && {key: 'sleep:' + wait.for, icon: 'moon', text: `Bed. ${name} will be up in the morning`, zone: 'cabin', at: b.at, who: wait.who, sleep: name,
+  return wait && Object.assign(bedIdea(wait.for) || {}, {who: wait.who});
+}
+// whoever's next is asleep: so it's bed
+function bedIdea(who) {
+  const b = bedSpot(), name = FOLK[who].name;
+  return b && {key: 'sleep:' + who, icon: 'moon', text: `Bed. ${name} will be up in the morning`, zone: 'cabin', at: b.at, sleep: name,
     plain: `${name} is asleep, and so is most of Bramblebrook. Tap your bed in the cabin and sleep till morning.`};
 }
 const _rescueIdeaPath = rescueIdea;
