@@ -713,7 +713,7 @@ function dcTick(dt) {
   if (DC.zone !== G.zone) { DC.zone = G.zone; dcPhotos(); }
   const s = dcS(), n = dcOwn(G.zone).reduce((a, [, c]) => a + c, 0);
   if (!s.on && save.rescued.length) s.on = 1;                                // (boxes or no boxes, by the first rescue she's got somewhere to spend a coin)
-  btn.classList.toggle('gone', !s.on);
+  btn.classList.toggle('gone', !s.on || howFar() < 2);                       // (Christmas brings things to put out before she's met anybody: they'll keep)
   btn.classList.toggle('off', !!(G.deco || sheetOpen() || G.talk || G.dmCard || G.sleeping || MG || uiOn('#pawmenu') || uiOn('#map') || uiOn('#gift') || uiOn('#catch') || uiOn('#loot')));
   $('#deco-n').textContent = n; $('#deco-n').classList.toggle('hide', !n || !!s.seen && s.seen >= n);
   if (G.deco) s.seen = n; else if (s.seen > n) s.seen = n;

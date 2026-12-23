@@ -1,9 +1,11 @@
 // The first few minutes of a new game are quiet: one thing at a time, and nothing she didn't ask for.
-//   node tests/opening.js [part of a check's name]        about a minute, all four at once
+//   node tests/opening.js [part of a check's name]        about a minute, four at once
+// It's always a morning in June, except where it's Christmas (24 Dec to 6 Jan has its own beginning).
 const {run, open, ready, sleep} = require('./lib');
 // a new game, past the story, with a note kept of everything that speaks up
-async function start(ctx, url, then) {
-  const p = await open(ctx, url); await ready(p); await sleep(400);
+const clock = at => { const D = Date, off = new D(at).getTime() - D.now(); window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } }; };
+async function start(ctx, url, then, at = '2026-06-10T10:00:00') {
+  const p = await open(ctx, url, clock, at); await ready(p); await sleep(400);
   await p.evaluate(() => { $('#ld-go').click(); }); await sleep(900); await p.evaluate(() => $('#story-skip').click());
   await p.waitForFunction(() => !G.intro && !G.busy && $('#chapter').classList.contains('on') === false, null, {timeout: 12000});
   if (then) await p.evaluate(then);
@@ -39,6 +41,11 @@ const list = {
     const p = await start(ctx, url); await sleep(30000); const r = await p.evaluate(() => ({SAID, MOST, BARS}));
     is('walk, then the door', kinds(r.SAID, 'tip').map(s => s.split(' ')[0]).join() === 'Walk,Outside', kinds(r.SAID, 'tip')); is('nothing else', r.SAID.length === 2, r.SAID); is('one at a time', r.MOST <= 1); is('no buttons', r.BARS.join() === '', r.BARS);
     const [a, b] = r.SAID; is('with a gap', b && b.t - a.t > 14, r.SAID.map(s => s.t));
+  },
+  'Christmas morning: the present, and only the present': async ({ctx, url, is}) => {
+    const p = await start(ctx, url, null, '2026-12-25T09:00:00'); await sleep(20000); const r = await p.evaluate(() => ({SAID, MOST, BARS, way: !!G.way}));
+    is('Alec says so', /Merry Christmas/.test(kinds(r.SAID, 'bubble')[0] || ''), r.SAID); is('one at a time', r.MOST <= 1, r.MOST); is('and there’s a marker on it', r.way); is('no lessons on top', !kinds(r.SAID, 'tip', 'toast', 'leafnote').length, r.SAID);
+    is('no buttons, not even the paintbrush', r.BARS.join() === '' && await p.evaluate(() => !document.querySelector('#deco').offsetParent), r.BARS);
   },
   'one friend home: the buttons come one by one, nothing on the side': async ({ctx, url, is}) => {
     const p = await start(ctx, url, () => { Object.assign(dmOf(), {awake: dayKey(), name: 'Bean'}); save.met.push('fox'); save.rescued.push('fox'); gain('seed_strawberry', 3, 0, 0); leafS().got.fox = dayKey(); enterZone('home', 'door'); });
