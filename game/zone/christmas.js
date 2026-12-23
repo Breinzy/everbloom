@@ -8,19 +8,14 @@
 // And under the tree, the first Christmas she plays, a present from Alec. Tap it and she
 // kneels down to open it (a close-up, like the rescues, with the pups helping): the bow,
 // the paper, more paper, the lid… It's a snow globe, with the ranch in it, and the two of
-// them, and the three pets. Shake it and it snows, and plays the ranch's own waltz. His
-// note's underneath. Queso gets the box.
+// them, and the three pets. Shake it and it snows, and plays the ranch's own waltz.
+// Queso gets the box.
 //
 // The globe stands on the mantel from then on, all year: tap it to shake it again. If she
 // hasn't opened the present by Twelfth Night, the tree stays up for her, all through January.
 //
-// XM_NOTE is what Alec's note says: his words, so change them here.
-//
 // save.xm: {open: the year she opened it, sock: the year she emptied her stocking, peek: 1 (the playtest panel's)}
 // Loaded after snow.js; shares the page's globals.
-
-const XM_NOTE = 'Merry Christmas, you. I wanted to give you somewhere that’s always waiting for you. A little farm, a silly number of animals, the pups, Queso in the good chair. And me, making the coffee. Come home whenever you like.';
-const XM_FROM = 'Alec';
 
 // ------------------------------------------------------------------ the art (tools/art/world/hearth.py)
 const HX = {j: null, sheet: -1};
@@ -359,22 +354,15 @@ function xmUTick(dt) {
     }
     if (U.step === 4 && G.t > U.sat) { U.step = 5; cuHow('It’s the ranch! And you two, and all three of them. Give it a shake!'); }
     if (U.step === 5 && !U.again && !U.cat && (U.shakes > 3.4 || G.t > U.sat + 14)) { U.cat = G.t; U.who[2].voice(); jump(U.P[2]); feel(U.P[2], 'joy', 1.6); xmBits(['#dfb985', '#f0ce9e'], 6, 86, 178); cuHow('Queso! …Well. It’s his box now.'); }
-    if (U.cat && !U.card && G.t - U.cat > 2.8) { U.card = true; xmPanel(); rxSound('page'); }
+    if (U.cat && !U.card && G.t - U.cat > 2) { U.card = true; xmPanel(); }
   }
 }
 function xmPanel() {
-  const U = XM.U;
-  ckPanel({form: U.again ? '<div class="row2"><button type="button" class="btn ghost" data-xm="note">Alec’s note</button><button type="button" class="btn" data-xm="done">Back on the mantel</button></div>'
-    : `<div class="letter xmnote">${XM_NOTE}<div class="sig">${XM_FROM}</div></div><button type="button" class="btn" data-xm="done">Put it on the mantel</button>`});
-  $('#cu-card').classList.toggle('xmcard', !U.again);
+  ckPanel({form: `<button type="button" class="btn" data-xm="done">${XM.U.again ? 'Back on the mantel' : 'Put it on the mantel'}</button>`});
 }
-document.head.insertAdjacentHTML('beforeend', '<style>#cu-card.xmcard #cu-how, #cu-card.xmcard #cu-top { display: none; }' +
-  '#cu-extra .xmnote { max-height: none; margin: 0; padding: 10px 12px 8px; font-size: 14.5px; line-height: 19px; }' +
-  '#cu-extra .xmnote .sig { margin-top: 2px; }</style>');
 $('#cu-extra').addEventListener('click', e => {
   const b = e.target.closest('[data-xm]'), U = XM.U;
   if (!b || !U) return;
-  if (b.dataset.xm === 'note') { U.again = true; ckPanel({form: `<div class="letter xmnote">${XM_NOTE}<div class="sig">${XM_FROM}</div></div><button type="button" class="btn" data-xm="done">Back on the mantel</button>`}); $('#cu-card').classList.add('xmcard'); return; }
   xmDone();
 });
 function xmDone() {
