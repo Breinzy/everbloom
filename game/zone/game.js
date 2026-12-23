@@ -1177,11 +1177,10 @@ function lookAt(s) {
   const say = (txt) => bubble(txt, witch.x, witch.y - 60, 3.2);
   if (s.go) { travel(s.go); return; }                   // a door: in we go
   if (s.give && !spotDone(s)) {
-    markSpot(s);
-    const [item, n] = s.give;
+    const [item, n] = s.give, at = s.prop ? s.at : [s.at[0], s.at[1] - 4];
+    together(() => { markSpot(s); gain(item, n, at[0], at[1], .5); });
     say(s.text);
-    const at = s.prop ? s.at : [s.at[0], s.at[1] - 4];
-    setTimeoutGame(() => { gain(item, n, at[0], at[1]); toast(`+${n} ${itemName(item, n)}`, bagLine(), ITEMS[item].icon); }, .5);
+    setTimeoutGame(() => { toast(`+${n} ${itemName(item, n)}`, bagLine(), ITEMS[item].icon); }, .5);
     hearts.push({x: witch.x, y: witch.y - 58, t: G.t});
     if (s.prop) for (const p of props) if (p.sprite === s.prop) p.bare = true;
     return;

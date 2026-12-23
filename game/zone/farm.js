@@ -127,19 +127,52 @@ function clockMigrate(s) {
   const days = new Date(G.clock).setHours(12, 0, 0, 0) / 864e5 - new Date(now - DAWN).setHours(12, 0, 0, 0) / 864e5;
   for (const K of Object.values((s.fam || {}).kin || {})) if (K.born) K.born = Math.round(K.born - days);
 }
-let dirty = 0;
+// What a tap does to the save is worked out and written down there and then: the cost,
+// that it's done, and everything she gets. Only the look of it (icons flying, a sound, a
+// word) takes its time. So a phone that's put away in the middle never loses her a thing.
+let dirty = 0, holding = 0;                                               // changes not on the phone yet; how many together()s deep
 function persist() {
   if (!save) return;
   save.story = {done: G.done};
   if (RECORD) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {}
+  if (holding) { dirty++; return; }                                       // the middle of something: all of it goes in at the end, or none
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
+  catch (e) { dirty++; saveFailed(); return; }                            // the last good save's still there, whole
   dirty = 0;
+  if (SAVING.tries) saveBack();
 }
+// one thing she's done, however many helpers it takes: one save, with all of it in
+function together(f) {
+  holding++;
+  try { return f(); }
+  finally { if (!--holding) persist(); }
+}
+// A save that wouldn't go in (the phone's full, or won't let us): nothing's forgotten, it's
+// tried again by itself, and a small note stays up till it's worked.
+const SAVING = {tries: 0, timer: 0};
+function saveFailed() {
+  clearTimeout(SAVING.timer);
+  SAVING.timer = setTimeout(() => persist(), Math.min(30, 2 ** SAVING.tries) * 1000);
+  if (!SAVING.tries++) { document.body.classList.add('unsaved'); $('#unsaved-try').textContent = 'Try again'; show('#unsaved', true); }
+}
+function saveBack() {
+  clearTimeout(SAVING.timer);
+  SAVING.tries = 0;
+  document.body.classList.remove('unsaved'); show('#unsaved', false);
+  if (G.t) toast('All saved', 'Everything you’ve done is safe again.', 'heart');
+}
+$('#unsaved-try').addEventListener('click', () => {
+  persist();
+  if (!SAVING.tries) return;
+  $('#unsaved-try').textContent = 'Not yet…';
+  setTimeout(() => { $('#unsaved-try').textContent = 'Try again'; }, 1400);
+});
 addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
-function gain(item, n, wx, wy) {
+// after: how long till it's seen to land in the bag (it's in there from now)
+function gain(item, n, wx, wy, after = 0) {
   save.bag[item] = (save.bag[item] || 0) + n;
   if (ITEMS[item].crop) (save.everSeed = save.everSeed || {})[ITEMS[item].crop] = 1;   // Felix stocks any seed she's ever had
-  if (wx !== undefined) for (let k = 0; k < Math.min(n, 3); k++) flyToBag(ITEMS[item].icon, wx + k * 3, wy - k * 2, k * .12);
+  if (wx !== undefined) for (let k = 0; k < Math.min(n, 3); k++) flyToBag(ITEMS[item].icon, wx + k * 3, wy - k * 2, after + k * .12);
   persist();
 }
 function take(item, n) { save.bag[item] -= n; if (save.bag[item] <= 0) delete save.bag[item]; persist(); }
@@ -215,11 +248,12 @@ function farmTick(dt) {
     if (bedStage(b) !== was) { fx.grew[i] = G.t; dirty++; }
     if (b.ripe && !ripe && G.zone === 'home') hearts.push({x: bedXY(i)[0], y: bedXY(i)[1] - 18, t: G.t});
   });
-  if (dirty) persist();
+  if (dirty && !SAVING.tries) persist();
 }
 
 // ------------------------------------------------------------------ the beds in the world
 const fx = {grew: {}, clouds: [], puffs: [], brew: 0};
+const soaking = i => fx.clouds.some(c => c.i === i && G.t - c.t < 1.1);   // it's had its drink, but the cloud's only just come over
 const bedXY = i => { const f = Z.farm || farmZ(), [x, y] = f.beds[i].at; return [x + f.plant[0], y + f.plant[1]]; };
 function drawBeds() {
   if (!Z.farm) return;
@@ -227,7 +261,7 @@ function drawBeds() {
     const [x, y] = bd.at;
     if (!inView(x + 11, y + 7, 30)) return;
     const b = save.beds[i];
-    sprite(!isOpen(i) ? 'bed_wild' : `bed_${b && b.wet ? 'wet' : 'dry'}${i % 3}`, x, y);
+    sprite(!isOpen(i) ? 'bed_wild' : `bed_${b && b.wet && !soaking(i) ? 'wet' : 'dry'}${i % 3}`, x, y);
   });
 }
 function farmItems(items, t) {
@@ -347,13 +381,14 @@ function tend(i) {
 function plant(i, crop) {
   closeSheet();
   if (save.beds[i] || !has('seed_' + crop)) return;
-  take('seed_' + crop, 1);
-  save.beds[i] = {crop, g: 0, wet: false, last: realNow()};
-  save.lastSeed = crop;
+  together(() => {
+    take('seed_' + crop, 1);
+    save.beds[i] = {crop, g: 0, wet: false, last: realNow()};
+    save.lastSeed = crop;
+  });
   const [px, py] = bedXY(i);
   fx.puffs.push({x: px, y: py - 1, t: G.t});
   fx.grew[i] = G.t;
-  persist();
   if (!save.tut.water) { save.tut.water = 1; setTimeoutGame(() => sayAt(i, 'Planted! Tap it again to water it.', 3.2), .3); }
 }
 // a drink (her watering can, or the rain), and it's off
@@ -361,24 +396,24 @@ function soak(b) { b.wet = true; b.last = realNow(); }
 function water(i) {
   const b = save.beds[i];
   G.acting = true;
+  soak(b); persist();
   fx.clouds.push({i, t: G.t});
   setTimeoutGame(() => {
-    soak(b);
     G.acting = false;
-    persist();
     sayAt(i, growLine(b), 3);
   }, 1.1);
 }
 function harvest(i) {
   const b = save.beds[i], c = CROPS[b.crop], [px, py] = bedXY(i);
   const seeds = 1 + (rand() < .5 ? 1 : 0);
-  save.beds[i] = null;
-  save.tut.picked = 1; G.pickedAt = G.t;
+  G.pickedAt = G.t;
+  together(() => {
+    save.beds[i] = null; save.tut.picked = 1;
+    gain(b.crop, c.yield, px - 4, py - 10);
+    gain('seed_' + b.crop, seeds, px + 2, py - 6, .25);
+  });
   fx.puffs.push({x: px, y: py - 2, t: G.t, c: '#ffffff'});
   hearts.push({x: witch.x, y: witch.y - 58, t: G.t});
-  gain(b.crop, c.yield, px - 4, py - 10);
-  setTimeoutGame(() => gain('seed_' + b.crop, seeds, px + 2, py - 6), .25);
-  persist();
   toast(`+${c.yield} ${itemName(b.crop, c.yield)}`, b.hazel ? `Hazel’s strawberries, still growing after all these years. And ${seeds === 1 ? 'a seed' : 'two seeds'} to plant again.`
     : `And ${seeds === 1 ? 'a seed' : 'two seeds'} to plant again. ${c.note}`, b.crop);
 }
@@ -528,8 +563,7 @@ function brew(id) {
   const l = LURES.find(x => x.id === id);
   if (!Object.entries(l.needs).every(([item, n]) => has(item, n))) return;
   closeSheet();
-  for (const [item, n] of Object.entries(l.needs)) take(item, n);
-  cauldronMake(id, () => toast(`${l.name}, brewed!`, `The ${ANIMALS[l.animal].name.toLowerCase()}’s favourite. Any friend would love it.`, ITEMS[id].icon));
+  together(() => { for (const [item, n] of Object.entries(l.needs)) take(item, n); cauldronMake(id, () => toast(`${l.name}, brewed!`, `The ${ANIMALS[l.animal].name.toLowerCase()}’s favourite. Any friend would love it.`, ITEMS[id].icon)); });
 }
 
 // ------------------------------------------------------------------ things flying into the bag

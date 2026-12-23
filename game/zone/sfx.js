@@ -737,7 +737,7 @@ SND.tick(dt => {
   }
   // coins in or out
   const c = save.coins || 0;
-  if (SEEN.coins !== null && c !== SEEN.coins) FX.coins({n: c > SEEN.coins ? 4 : 2});
+  if (SEEN.coins !== null && c !== SEEN.coins) { const n = c > SEEN.coins ? 4 : 2; at((G.coinsAt || 0) - G.t, () => FX.coins({n})); }
   SEEN.coins = c;
   // fishing: the cast, the plop, the nibbles, the bite, the fight, the landing
   const st = CAST ? CAST.state : null;

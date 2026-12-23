@@ -319,6 +319,13 @@ body.hearts-on #leafnote { top: 112px; }
 #hearts img { display: block; image-rendering: pixelated; }
 #hearts.gone { display: none; }
 body.hearts-on #toast { top: 112px; }
+/* a save that hasn't gone in yet: it stays till it has, over everything, and the other notes sit below it */
+#unsaved { position: absolute; z-index: 60; top: 78px; left: 0; right: 0; width: fit-content; max-width: calc(100% - 20px); margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 6px 7px 6px 14px; border-radius: 999px; font: 500 14px/18px Nunito, system-ui, sans-serif; white-space: nowrap; }
+#unsaved.hide { display: none; }
+#unsaved .btn { min-height: 36px; padding: 3px 13px; font-size: 14px; }
+#stage.cu #unsaved { top: 6px; }
+body.hearts-on #unsaved { top: 106px; }
+body.unsaved #toast, body.unsaved #goal, body.unsaved #leafnote { top: 132px; } body.unsaved.hearts-on #toast, body.unsaved.hearts-on #goal, body.unsaved.hearts-on #leafnote { top: 160px; }
 #hearts.hit { animation: hearts-hit .36s ease; }
 #hearts img.pop { animation: heart-pop .45s ease; }
 #hearts.low img:not([src*="spent"]) { animation: heart-low 1.1s ease-in-out infinite; }
@@ -522,6 +529,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
   </button>
   <div id="sound-say" class="hide" aria-hidden="true"></div>
 
+  <div id="unsaved" class="panel hide" role="alert"><span>Progress hasn’t saved yet</span><button id="unsaved-try" class="btn" type="button">Try again</button></div>
   <div id="toast" class="panel hide" role="status" aria-live="polite"><b id="toast-title"></b><p id="toast-text"></p></div>
 
   <div id="title" class="hide"></div>

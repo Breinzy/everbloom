@@ -491,7 +491,7 @@ function dcInfo(text) {
 function dcBuy(id) {
   const d = DCP[id];
   if ((save.coins || 0) < d.c) return;
-  coins(-d.c); dcGive(id); dcFx('coins');
+  together(() => { coins(-d.c); dcGive(id); }); dcFx('coins');
   dcOut(id);
 }
 // one out of the tray, down in the middle of the view
@@ -765,14 +765,15 @@ function dcUse(p) {
   if (p.i === 'well') {
     if (dcS().wish === dayKey()) { say(d.say[0], 3); return; }
     if (!(save.coins > 0)) { say('You’d need a coin for that. Even a small one.', 3); return; }
-    dcS().wish = dayKey();
-    coins(-1); dcFx('plop', {x: p.x, y: p.y});
+    const [x, y] = [p.x, p.y - 30], luck = Math.random() < .55, n = luck ? 12 + Math.floor(Math.random() * 5) * 4 : 2;
+    const l = Object.keys(CROPS).filter(c => cropKnown(c)), seed = 'seed_' + (l.length ? oneOf(l) : 'strawberry');
+    together(() => { dcS().wish = dayKey(); save.coins--; if (luck) coins(n, x, y, .7); else { purse(true); gain(seed, n, x, y, .7); } });
+    dcFx('plop', {x: p.x, y: p.y});
     setTimeoutGame(() => {
-      const [x, y] = [p.x, p.y - 30], r = Math.random();
       for (let k = 0; k < 9; k++) glimmers.push({x: x + (k - 4) * 3, y: y + 8, t: 0, life: 1 + k % 3 * .3, vx: (k - 4) * 2.4, vy: -16 - k % 3 * 5, ph: k, c: k % 2 ? '#fff6d8' : '#cfe6ff'});
       dcFx('sparkle', {x, y});
-      if (r < .55) { const n = 12 + Math.floor(Math.random() * 5) * 4; coins(n, x, y); say(`Plop. A second goes by. Then ${n} coins come back up. You’re not going to ask.`, 4); }
-      else { const l = Object.keys(CROPS).filter(c => cropKnown(c)), c = l.length ? oneOf(l) : 'strawberry'; gain('seed_' + c, 2, x, y); say(`Plop. And up in the bucket come two packets of ${(ITEMS['seed_' + c] || {name: 'seeds'}).name.toLowerCase()}.`, 4); }
+      if (luck) say(`Plop. A second goes by. Then ${n} coins come back up. You’re not going to ask.`, 4);
+      else say(`Plop. And up in the bucket come two packets of ${(ITEMS[seed] || {name: 'seeds'}).name.toLowerCase()}.`, 4);
     }, .7);
     return;
   }

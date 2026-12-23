@@ -213,17 +213,17 @@ const SAY_BIRDS = ['Oh! Sorry!', 'Sorry, sorry, sorry.', 'I didn’t know anybod
 const SAY_CROSS = ['It’s telling me off.', 'I think I shook somebody’s bedroom.', 'All right, all right! I’m sorry!'];
 const SAY_SNOW = ['Brrr! Right down my neck!', 'That was all snow. All of it.', 'Cold! Cold, cold, cold!'];
 const TREE_DECK = ['item', 'item', 'item', 'item', 'birds', 'birds', 'none', 'none', 'none', 'bug', 'bug', 'cross', 'coins'];
-function shakeTree(p) {
+function shakeTree(p) { together(() => shakeOut(p)); }                    // whatever comes out of it is hers from the first shake, however long it takes to land
+function shakeOut(p) {
   const L = lifeS(), cx = lfMid(p), key = treeKey(p), again = L.shook.includes(key), [, , , h] = Z.sprites[p.sprite], mine = (s, secs = 2.6) => bubble(s, witch.x, witch.y - 60, secs, '');
   faceToward(witch, cx - witch.x, p.base - 6 - witch.y);
   witch.patAt = G.t;
   shakeIt(p, 2.8, .8);
   dropLeaves(p, again ? 8 : 18);
   lfFx('rustle', {x: cx, y: p.base}); setTimeout(() => lfFx('rustle', {x: cx, y: p.base, k: .7}), 170);
-  did('tree');
   save.tut.shook = 1;
   if (again) { if (Math.random() < .5) mine(oneOf(SAY_AGAIN)); return; }
-  L.shook.push(key); persist();
+  L.shook.push(key); did('tree');                                         // (three trees means three of them, not one three times)
   if (lfSnowOn(p) && Math.random() < .55) { for (let i = 0; i < 16; i++) WL.flakes.push({x: witch.x - 8 + Math.random() * 16, y: witch.y - 70 - Math.random() * 14, v: 60 + Math.random() * 50, to: witch.y - 50 + Math.random() * 48, t: 0}); lfFx('shush', {}); mine(oneOf(SAY_SNOW)); return; }
   const what = !L.ever ? 'item' : L.shook.length > 16 ? ['none', 'none', 'birds', 'item'][lfDraw(4)] : lfDeal(WL.deck, TREE_DECK);
   L.ever = 1;
@@ -246,19 +246,33 @@ function shakeTree(p) {
   } else if (what === 'cross') {
     const s = lfSquirrel(cx, p.base + 1); Object.assign(s, {st: 'down', t: 0, tree: p, up: 26, cross: true});
     setTimeoutGame(() => { for (let i = 0; i < 3; i++) setTimeout(() => lfFx('squeak', {x: cx, y: p.base}), i * 130); }, .8);
-    setTimeoutGame(() => { if (!modal()) mine(oneOf(SAY_CROSS), 3); lfFall('acorn', at[0], p.y + h * .5, at[1]); }, 1.1);
+    setTimeoutGame(() => { if (!modal()) mine(oneOf(SAY_CROSS), 3); }, 1.1);
+    lfFall('acorn', at[0], p.y + h * .5, at[1], false, 1.1);
   } else if (what === 'coins') {
     const n = 5 + lfDraw(12);
-    setTimeoutGame(() => { coins(n, at[0], at[1] - 4); }, .35);
+    coins(n, at[0], at[1] - 4, .35);
     mine(`${n} coins! Who keeps their money up a tree?`, 3.2);
   } else if (Math.random() < .6) setTimeoutGame(() => { if (!modal()) mine(oneOf(SAY_LEAVES)); }, .5);
 }
 const pickBy = (list, wt) => { let r = Math.random() * list.reduce((a, e) => a + wt(e), 0); for (const e of list) if ((r -= wt(e)) < 0) return e; return list[list.length - 1]; };
 
-// something falling: it bounces, lies there long enough to see what it is, and goes in her bag by itself
-function lfFall(item, x, y0, y1, bonk) { WL.falls.push({item, x, y: y0, y1, v: 0, t: 0, down: 0, bonk, zone: G.zone, ph: Math.random() * 6}); }
+// something falling: it bounces, lies there long enough to see what it is, and goes in her bag
+// by itself. (It's in the bag from the start; only the look of it falls. after: when it lets go)
+function lfFall(item, x, y0, y1, bonk, after = 0) {
+  WL.falls.push({item, x, y: y0, y1, v: 0, t: 0, down: 0, bonk, zone: G.zone, ph: Math.random() * 6, from: G.t + after, first: lfKeep(item, 1)});
+  did('find', G.zone, 1, after + 1.6);
+}
+// into the bag, and into what she's seen: true if it's her first
+function lfKeep(item, n) {
+  const first = !!ITEMS[item].wild && !forageSave().ever[item];
+  if (ITEMS[item].wild) forageSave().ever[item] = 1;
+  gain(item, n);
+  return first;
+}
+function lfLand(item, n, x, y) { for (let k = 0; k < Math.min(3, n); k++) flyToBag(ITEMS[item].icon, x + k * 3, y - k * 2, k * .12); FG.pops.push({x, y, t: G.t}); }
 function fallTick(dt) {
   for (const f of WL.falls) {
+    if (G.t < f.from) continue;
     f.t += dt;
     const soft = f.item === 'feather';
     if (!f.down) {
@@ -271,9 +285,8 @@ function fallTick(dt) {
       f.down = G.t;
     } else if (G.t - f.down > .55 && !modal() && !LOOT) {
       f.got = true;
-      const first = ITEMS[f.item].wild && !forageSave().ever[f.item];
-      if (first) openLoot({item: f.item, n: 1, at: [f.x, f.y - 3], text: FIND_LINE[f.item] && f.item !== 'acorn' ? FIND_LINE[f.item] : 'Straight out of the tree! Hang on to a few. Somebody round here loves them.'});
-      else { gain(f.item, 1, f.x, f.y - 3); FG.pops.push({x: f.x, y: f.y - 3, t: G.t}); lfFx('sparkle', {k: .7}); did('find'); }
+      if (f.first) openLoot({item: f.item, n: 1, had: true, first: true, at: [f.x, f.y - 3], text: FIND_LINE[f.item] && f.item !== 'acorn' ? FIND_LINE[f.item] : 'Straight out of the tree! Hang on to a few. Somebody round here loves them.'});
+      else { lfLand(f.item, 1, f.x, f.y - 3); lfFx('sparkle', {k: .7}); }
     }
     if (f.vx && !f.down) f.x += f.vx * dt;
   }
@@ -310,7 +323,8 @@ function bushTick() {
   if (p) WL.bush = {p, till: G.t + 26, next: G.t, on: G.t};
 }
 const BUSH_DECK = ['feather', 'mouse', 'mouse', 'squirrel', 'frog', 'bug', 'bug', 'bug', 'coins', 'pick', 'pick', 'pup'];
-function openBush(p) {
+function openBush(p) { together(() => bushOut(p)); }
+function bushOut(p) {
   const cx = bushMid(p), side = witch.x < cx ? 1 : -1, me = (s, secs = 2.8) => bubble(s, witch.x, witch.y - 60, secs, '');
   faceToward(witch, cx - witch.x, p.base - 4 - witch.y);
   shakeIt(p, 2.6, .7); dropLeaves(p, 8, null, true); witch.patAt = G.t;
@@ -322,43 +336,51 @@ function openBush(p) {
   if (what === 'pup' && !(pup.key === 'grey' && pup.mode === 'follow' && !ballOn())) what = 'mouse';
   if (what === 'bug' && !BUG_IDS.some(id => bugAbout(id) && BUGS[id].z[G.zone])) what = 'pick';
   if (G.zone === 'cove' && (what === 'squirrel' || what === 'frog' || what === 'mouse')) what = 'crab';
-  setTimeoutGame(() => {
-    if (what === 'feather') {
-      const who = LIFE[G.zone].who.length && day ? LIFE[G.zone].who : ['sparrow'];
-      lfBird(who[lfDraw(who)], cx, p.base + 1, {z: 6, off: G.t, dir: side});
-      lfFx('flap', {x: cx, y: p.base}); me(oneOf(['Oh! A bird!', 'It was only a bird.'])); lfFall('feather', cx, p.base - 26, p.base + 8);
-    } else if (what === 'mouse') {
-      WL.falls.push({mouse: true, item: 'berries', zone: G.zone});
-      WL.falls.pop();
-      WL.sqs.push({mouse: true, x: cx, y: p.base + 5, st: 'flee', dir: side, t: 0});
-      lfFx('squeak', {x: cx, y: p.base}); me(oneOf(['A mouse! It’s left its berries behind.', 'Somebody small was having a picnic in there.']));
-      setTimeoutGame(() => { gain('berries', 2, cx, p.base); FG.pops.push({x: cx, y: p.base, t: G.t}); }, .7);
-    } else if (what === 'squirrel') {
-      const s = lfSquirrel(cx + side * 6, p.base + 5); lfRun(s); me(oneOf(['It’s buried its acorns in here.', 'So that’s where they keep them.']));
-      setTimeoutGame(() => { gain('acorn', 2, cx, p.base); forageSave().ever.acorn = 1; FG.pops.push({x: cx, y: p.base, t: G.t}); }, .7);
-    } else if (what === 'frog') {
-      WL.frogs.push({x: cx, y: p.base + 5, st: 'land', t: 0, hops: 5, dir: side, flip: side < 0, at: G.t + .1}); lfFx('frog', {x: cx, y: p.base});
-      me(oneOf(['Ribbit to you, too.', 'A frog! It looks very busy.'])); setTimeoutGame(() => gain('mint', 1, cx, p.base), .8);
-    } else if (what === 'crab') {
-      const c = lfCrab(cx, p.base + 6); c.st = 'run'; c.dir = side; c.t = 0; me('A crab! It was guarding this.'); setTimeoutGame(() => gain('seashell', 1, cx, p.base), .7);
-    } else if (what === 'bug') {
+  // what it is, and what she gets for it, is settled now; it comes out in a moment
+  const later = f => setTimeoutGame(f, .4), put = (item, n, secs) => { lfKeep(item, n); setTimeoutGame(() => lfLand(item, n, cx, p.base), secs); };
+  if (what === 'feather') {
+    const who = LIFE[G.zone].who.length && day ? LIFE[G.zone].who : ['sparrow'];
+    lfFall('feather', cx, p.base - 26, p.base + 8, false, .4);
+    later(() => { lfBird(who[lfDraw(who)], cx, p.base + 1, {z: 6, off: G.t, dir: side}); lfFx('flap', {x: cx, y: p.base}); me(oneOf(['Oh! A bird!', 'It was only a bird.'])); });
+  } else if (what === 'mouse') {
+    put('berries', 2, 1.1);
+    later(() => { WL.sqs.push({mouse: true, x: cx, y: p.base + 5, st: 'flee', dir: side, t: 0}); lfFx('squeak', {x: cx, y: p.base}); me(oneOf(['A mouse! It’s left its berries behind.', 'Somebody small was having a picnic in there.'])); });
+  } else if (what === 'squirrel') {
+    put('acorn', 2, 1.1);
+    later(() => { lfRun(lfSquirrel(cx + side * 6, p.base + 5)); me(oneOf(['It’s buried its acorns in here.', 'So that’s where they keep them.'])); });
+  } else if (what === 'frog') {
+    put('mint', 1, 1.2);
+    later(() => { WL.frogs.push({x: cx, y: p.base + 5, st: 'land', t: 0, hops: 5, dir: side, flip: side < 0, at: G.t + .1}); lfFx('frog', {x: cx, y: p.base}); me(oneOf(['Ribbit to you, too.', 'A frog! It looks very busy.'])); });
+  } else if (what === 'crab') {
+    put('seashell', 1, 1.1);
+    later(() => { const c = lfCrab(cx, p.base + 6); c.st = 'run'; c.dir = side; c.t = 0; me('A crab! It was guarding this.'); });
+  } else if (what === 'bug') {
+    later(() => {
       const id = pickBy(BUG_IDS.filter(id => bugAbout(id) && BUGS[id].z[G.zone]), id => Math.min(3, BUGS[id].z[G.zone]) * (bugSeen(id) ? 1 : 4)), b = lfBug(id, cx + side * 9, p.base + 7);
       Object.assign(b, {ring: G.t + 5, shy: 0, stay: G.t + 40}); lfFx('chime', {note: 88}); me(oneOf(['Ooh. Who’s this?', 'There’s somebody in here!']));
-    } else if (what === 'coins') {
-      const n = 10 + lfDraw(20); coins(n, cx, p.base); me(oneOf([`${n} coins, and a button.`, `Somebody’s dropped ${n} coins.`]));
-    } else if (what === 'pup') {
+    });
+  } else if (what === 'coins') {
+    const n = 10 + lfDraw(20);
+    coins(n, cx, p.base, .4);
+    later(() => me(oneOf([`${n} coins, and a button.`, `Somebody’s dropped ${n} coins.`])));
+  } else if (what === 'pup') {
+    const n = 6 + lfDraw(6);
+    coins(n, undefined, undefined, 1.1);
+    later(() => {
       const at = lfStand([[cx + side * 10, p.base + 7], [cx, p.base + 8], [witch.x + side * 12, witch.y + 2]]);
       if (at) { [pup.x, pup.y] = at; pup.path = []; patBounce(pup); pup.happy = 2; }
       lfFx('yip', {x: cx, y: p.base}); hearts.push({x: pup.x, y: pup.y - 24, t: G.t}); me('Yuuki! How long have you been in there?', 3.2);
-      setTimeoutGame(() => coins(6 + lfDraw(6), pup.x, pup.y - 6), .7);
-    } else {
-      const pool = GROUND[G.zone] ? GROUND[G.zone].pool : GROUND.whisperwood.pool, e = pickBy(pool, e => e[1]), n = e[2];
-      const first = !forageSave().ever[e[0]];
-      if (first) openLoot({item: e[0], n, at: [cx, p.base], text: 'Something rustled, and here’s what was hiding behind it.'});
-      else { gain(e[0], n, cx, p.base); FG.pops.push({x: cx, y: p.base, t: G.t}); lfFx('sparkle', {k: .7}); me(`${n > 1 ? `${NUM[n] || n} ${lc(ITEMS[e[0]].plural)}` : oneOf([`Look! ${/^[aeiou]/i.test(ITEMS[e[0]].name) ? 'An' : 'A'} ${lc(ITEMS[e[0]].name)}`])}, tucked right at the back.`); }
-    }
-    persist();
-  }, .4);
+      flyToBag('coin', pup.x, pup.y - 6, .7);
+    });
+  } else {
+    const pool = GROUND[G.zone] ? GROUND[G.zone].pool : GROUND.whisperwood.pool, [item, , n] = pickBy(pool, e => e[1]), first = lfKeep(item, n);
+    if (first) did('find', G.zone, 1, 1);
+    later(() => {
+      if (first) { openLoot({item, n, had: true, first: true, at: [cx, p.base], text: 'Something rustled, and here’s what was hiding behind it.'}); return; }
+      lfLand(item, n, cx, p.base); lfFx('sparkle', {k: .7});
+      me(`${n > 1 ? `${NUM[n] || n} ${lc(ITEMS[item].plural)}` : oneOf([`Look! ${/^[aeiou]/i.test(ITEMS[item].name) ? 'An' : 'A'} ${lc(ITEMS[item].name)}`])}, tucked right at the back.`);
+    });
+  }
 }
 function drawBushEyes(t) {                                     // two eyes, looking out at her
   const b = WL.bush;
@@ -490,19 +512,19 @@ function meetSquirrel(s) {
       save.tut.sqask = 1; return;
     }
     s.st = 'ask'; G.busy = true;
+    const L = lifeS(), [item, n] = pickBy(SQ_SWAP.filter(e => ITEMS[e[0]]), e => e[2]);
+    together(() => { take('acorn', 1); lfKeep(item, n); L.fed++; did('squirrel', G.zone, 1, 2.2); });     // the swap's made as she holds it out
     setTimeoutGame(() => {
-      save.bag.acorn--; persist(); lfFx('munch', {x: s.x, y: s.y});
+      lfFx('munch', {x: s.x, y: s.y});
       s.st = 'nibble'; heartsAt(s.x, s.y - 22, 3);
     }, .7);
     setTimeoutGame(() => {
       G.busy = false;
-      const L = lifeS(), w = SQ_SWAP.filter(e => ITEMS[e[0]]), [item, n] = pickBy(w, e => e[2]);
-      L.fed++; did('squirrel'); lfFx('squeak', {x: s.x, y: s.y});
-      gain(item, n, s.x, s.y - 4); if (ITEMS[item].wild) forageSave().ever[item] = 1;
+      lfFx('squeak', {x: s.x, y: s.y});
+      lfLand(item, n, s.x, s.y - 4);
       const what = n > 1 ? `${lc(NUM[n] || n)} ${lc(ITEMS[item].plural)}` : `${/^[aeiou]/i.test(ITEMS[item].name) ? 'an' : 'a'} ${lc(ITEMS[item].name)}`;
       if (L.fed === 3) toast('A new neighbour', 'One of the squirrels has followed your acorns home. Look for it at the ranch.', 'squirrel');
       else bubble(oneOf([`It dug this up for me: ${what}!`, `A swap! ${what[0].toUpperCase() + what.slice(1)}.`, `It thought about it, and gave me ${what}.`]), witch.x, witch.y - 60, 3.2, '');
-      persist();
       setTimeoutGame(() => { s.easy = 0; if (s.st === 'nibble') lfRun(s); }, 2.6);
     }, 1.9);
   }) || false;
@@ -556,8 +578,8 @@ function waveCrab(c) {
   c.st = 'wave'; c.t = 0; c.easy = G.t + 5; hearts.push({x: c.x, y: c.y - 18, t: G.t + .4});
   const L = lifeS(), gift = !L.once.crab;
   bubble(oneOf(['It’s waving! Hello!', 'Hello! ...It waved back!', 'I’ve never met such a polite crab.']), witch.x, witch.y - 60, 2.6, '');
-  did('crab');
-  if (gift) { L.once.crab = 1; setTimeoutGame(() => { gain('seashell', 1, c.x, c.y); FG.pops.push({x: c.x, y: c.y, t: G.t}); lfFx('sparkle'); }, 1); }
+  together(() => { did('crab'); if (gift) { L.once.crab = 1; lfKeep('seashell', 1); } });
+  if (gift) setTimeoutGame(() => { lfLand('seashell', 1, c.x, c.y); lfFx('sparkle'); }, 1);
 }
 function drawCrab(c, t) { footShadow(q(c.x), q(c.y) + 1, 9, 1.8, 0, .2); const go = c.st === 'run' || c.st === 'walk'; lifeSprite(c.st === 'wave' ? (Math.floor(t * 5) % 2 ? 'crab2' : 'crab0') : go ? `crab${Math.floor(t * (c.st === 'run' ? 16 : 8)) % 2}` : 'crab0', c.x, c.y); }
 function gullTick() {                                      // the gulls on the sand mind their own business, up to a point
@@ -765,8 +787,14 @@ function drawNet(s) {
 })();
 function bugCard(b) {
   const id = b.id, B = b.B, L = lifeS(), first = !bugSeen(id);
-  L.bugs[id] = (L.bugs[id] || 0) + 1;
-  WL.card = {b, first, n: bugKinds(), pay: B.c * (first ? 2 : 1)};
+  // it's counted, and Nora's paid for it, before the card's even up
+  together(() => {
+    L.bugs[id] = (L.bugs[id] || 0) + 1;
+    WL.card = {b, first, n: bugKinds(), pay: B.c * (first ? 2 : 1)};
+    const prize = first && !L.paid[WL.card.n] && BUG_GIFTS[WL.card.n];
+    if (prize) { L.paid[WL.card.n] = 1; dcGive(prize); WL.card.prize = prize; }
+    coins(WL.card.pay); did('bug');
+  });
   const [w, h] = iconSize('bug_' + id), k = Math.min(1.5, 236 / w, 168 / h);
   $('#bug-pic').innerHTML = img('bug_' + id, k < 1 ? .75 : k >= 1.25 ? 1.25 : 1);
   $('#bug').classList.toggle('dark', B.h === NIGHTTIME || night());
@@ -790,12 +818,10 @@ function closeBug() {
   if (on) { b.x = witch.x + (witch.flip ? 8 : -8) * (witch.dir === 'side' ? 1 : 0); b.y = witch.y + 1; b.z = 26; b.flip = Math.random() < .5; lfFx('flap', {k: .5}); }
   else { const at = lfStand([[witch.x + (witch.flip ? 12 : -12), witch.y + 3], [witch.x + (witch.flip ? -12 : 12), witch.y + 3]]); if (at) [b.x, b.y] = at; b.z = 0; }
   heartsAt(b.x, b.y - b.z - 8, 2);
-  coins(c.pay, witch.x, witch.y - 30);
-  did('bug');
+  flyToBag('coin', witch.x, witch.y - 30);
   if (!c.first && Math.random() < .5) bubble(oneOf(['Bye! Mind the birds.', 'Off you go!', 'See you again!']), witch.x, witch.y - 60, 2, '');
-  const prize = c.first && BUG_GIFTS[c.n];
-  if (prize && !lifeS().paid[c.n]) {
-    lifeS().paid[c.n] = 1; dcGive(prize);
+  const prize = c.prize;
+  if (prize) {
     setTimeoutGame(() => { toast(`From Nora: ${lc(DCP[prize].t) === 'butterflies' ? 'a butterfly painting' : 'a ' + lc(DCP[prize].t)}!`, `${c.n === 20 ? "Every last kind" : NUM[c.n] + " kinds"} for her list. It’s in with your decorations: tap the paintbrush ${DCP[prize].at === 'in' ? 'in the cabin' : 'at the ranch'}.`, 'heart'); lfFx('hearts'); }, 1.1);
   } else if (c.first) setTimeoutGame(() => { if (modal()) return; const next = [5, 10, 15, 20].find(n => n > c.n); toast(`${b.B.n}: in your journal`, next ? `${c.n} of ${BUG_IDS.length}. ${next - c.n === 1 ? 'One more kind' : `${NUM[next - c.n] || next - c.n} more kinds`}, and Nora’s got something for you.` : `${c.n} of ${BUG_IDS.length}.`, 'bug_' + b.id); }, .9);
   persist();

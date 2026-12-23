@@ -43,11 +43,12 @@ Object.entries({
 }).forEach(([k, [loves, likes]]) => { FOLK[k].loves.push(...loves); FOLK[k].likes.push(...likes); });
 
 // ------------------------------------------------------------------ coins
-function coins(n, wx, wy) {
+// (after: how long till they're seen and heard to land; they're hers from now)
+function coins(n, wx, wy, after = 0) {
   save.coins = (save.coins || 0) + n;
   persist();
-  purse(true);
-  if (wx !== undefined) for (let k = 0; k < Math.min(4, Math.ceil(n / 30)); k++) flyToBag('coin', wx + k * 3, wy - k * 2, k * .1);
+  if (after) { G.coinsAt = G.t + after; setTimeoutGame(() => purse(true), after); } else purse(true);
+  if (wx !== undefined) for (let k = 0; k < Math.min(4, Math.ceil(n / 30)); k++) flyToBag('coin', wx + k * 3, wy - k * 2, after + k * .1);
 }
 function purse(bump) {
   const on = (save.coins || 0) > 0 || has('rod');
@@ -115,9 +116,8 @@ function openShop(tab = 'sell', keep, honest = shopHonest) {
 function sell(item, n) {
   n = Math.min(n, save.bag[item] || 0);
   if (!n) return;
-  take(item, n);
   const got = priceOf(item) * n, f = npc('felix');
-  coins(got);
+  together(() => { take(item, n); coins(got); });
   if (f && !shopHonest) hearts.push({x: f.x, y: f.y - 52, t: G.t});
   openShop('sell', true);
   toast(`+${got} coins`, `Sold ${n} ${itemName(item, n).toLowerCase()}.`, 'coin');
@@ -125,8 +125,7 @@ function sell(item, n) {
 function buySeed(c, n = 1) {
   const cost = SEED_PRICE[c] * n;
   if ((save.coins || 0) < cost) return;
-  save.coins -= cost;
-  gain('seed_' + c, n);
+  together(() => { save.coins -= cost; gain('seed_' + c, n); });
   purse(true);
   openShop('buy', true);
   toast(`${n} ${CROPS[c].name.toLowerCase()} seed${n > 1 ? 's' : ''}`, 'Into your bag. Plant them in any empty bed at home.', 'seed_' + c);
@@ -177,15 +176,17 @@ function cook(id) {
   const d = DISHES.find(x => x.id === id);
   if (!canCook(d)) return;
   closeSheet();
-  for (const [i, n] of Object.entries(d.needs)) {
-    if (i !== 'anyfish') { take(i, n); continue; }
-    let left = n;
-    const pool = FOOD_FISH.filter(f => save.bag[f]).sort((a, b) => FISH[a].price - FISH[b].price);   // the cheapest go first
-    for (const f of pool) { const k = Math.min(left, save.bag[f]); take(f, k); left -= k; if (!left) break; }
-  }
-  save.cooked = save.cooked || {};
-  save.cooked[id] = (save.cooked[id] || 0) + 1;
-  cauldronMake(id, () => toast(`${d.name}, cooked!`, `Sell it at Felix's for ${d.price}, or give it to a friend.`, id));
+  together(() => {
+    for (const [i, n] of Object.entries(d.needs)) {
+      if (i !== 'anyfish') { take(i, n); continue; }
+      let left = n;
+      const pool = FOOD_FISH.filter(f => save.bag[f]).sort((a, b) => FISH[a].price - FISH[b].price);   // the cheapest go first
+      for (const f of pool) { const k = Math.min(left, save.bag[f]); take(f, k); left -= k; if (!left) break; }
+    }
+    save.cooked = save.cooked || {};
+    save.cooked[id] = (save.cooked[id] || 0) + 1;
+    cauldronMake(id, () => toast(`${d.name}, cooked!`, `Sell it at Felix's for ${d.price}, or give it to a friend.`, id));
+  });
 }
 
 // ------------------------------------------------------------------ the aquarium

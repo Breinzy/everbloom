@@ -175,8 +175,8 @@ function goatHome(later) {
 // Nora, the first time she sees her after: a thank-you and a finder's reward
 function mariThanks() {
   if (!rescued('goat') || save.goatThanked) return null;
-  save.goatThanked = true;
-  setTimeoutGame(() => { coins(150); toast('+150 coins', "A finder's reward from Nora. She insisted.", 'coin'); }, .8);
+  together(() => { save.goatThanked = true; coins(150, undefined, undefined, .8); });
+  setTimeoutGame(() => { toast('+150 coins', "A finder's reward from Nora. She insisted.", 'coin'); }, .8);
   return "You found Pip! She came trotting down the road on her own, bleating like a little trumpet. Thank you. Truly.";
 }
 

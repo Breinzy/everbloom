@@ -1642,13 +1642,13 @@ mnThing = function (t) {
     const r = mnRandom((m.seed + t.tiles[0] * 131) >>> 0)();
     if (t.id.endsWith('c') || r < .45) {
       bubble('An old ore cart, rusted to the rails. A few lumps of coal still rattle about in the bottom.', witch.x, witch.y - 60, 3.2);
-      setTimeoutGame(() => mnFind('coal', 2 + Math.floor(r * 3), t.x, t.base - 8), .5);
+      mnFind('coal', 2 + Math.floor(r * 3), t.x, t.base - 8, .5);
     } else if (r < .75) {
       bubble('Tucked under the rim of the old cart: a little cloth pouch of miners’ coins.', witch.x, witch.y - 60, 3.2);
-      setTimeoutGame(() => { coins(4 + Math.floor(r * 6), t.x, t.base - 10); mnFX('coins', {x: t.x, y: t.base}); }, .5);
+      coins(4 + Math.floor(r * 6), t.x, t.base - 10, .5);
     } else {
       bubble('An old ore cart, left where the last miner stopped. Some good stone in the bottom.', witch.x, witch.y - 60, 3.2);
-      setTimeoutGame(() => mnFind('stone', 3, t.x, t.base - 8), .5);
+      mnFind('stone', 3, t.x, t.base - 8, .5);
     }
   });
 };

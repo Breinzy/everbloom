@@ -944,9 +944,7 @@ function glEat(item, fromSnack) {
   const v = glEats(item), max = glMax();
   if (!v || !has(item)) return;
   if (glHp() >= max) { toast('Not hungry', 'Your hearts are all full.', 'heart'); return; }
-  take(item, 1);
-  const S = mineS();
-  S.hp = Math.min(max, glHp() + v); persist();
+  together(() => { const S = mineS(); take(item, 1); S.hp = Math.min(max, glHp() + v); });
   mnFX('munch', {x: witch.x, y: witch.y});
   setTimeoutGame(() => mnFX('mend', {}), .45);
   hearts.push({x: witch.x, y: witch.y - 50, t: G.t});

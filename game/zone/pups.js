@@ -123,13 +123,8 @@ function hiddenFind(id) {
   if (r < 78) return {item: 'mushroom', n: 2, line: 'Pika found two mushrooms hiding in the grass.'};
   return {item: 'berries', n: 3, line: 'Pika found a patch of wild berries. She doesn’t eat them. She has standards.'};
 }
+// what a pup turned up (a bone she keeps for herself; anything else has a card: forage.js)
 function giveFind(f, x, y, who) {
-  if (f.coins) coins(f.coins, x, y - 6);
-  else if (f.item) {
-    gain(f.item, f.n, x, y - 6);
-    const s = pupsOf();
-    if (f.item === 'truffle' && !s.truffle) { s.truffle = 1; setTimeoutGame(() => toast('New: truffle', ITEMS.truffle.note, 'truffle'), 3.8); }
-  }
   if (f.bone) { PP.bone = G.t + 45; hearts.push({x: pup.x, y: pup.y - 26, t: G.t + .2}); }
   hearts.push({x: who.x, y: who.y - 26, t: G.t});
   bubble(f.line, witch.x, witch.y - 60, 3.8);
@@ -185,12 +180,9 @@ function digDone(at, find) {
   pup.act = null; pup.hold = false; pup.mode = 'follow'; pup.happy = 1.2;
   fx.puffs.push({x: at[0], y: at[1] - 2, t: G.t, c: '#8a5a3c'});
   if (!find) { bubble('Yuuki digs a hole. There’s nothing in it. She’s delighted anyway.', witch.x, witch.y - 60, 3.2); return; }
-  const s = pupsOf();
-  s.dug[G.zone] = dayKey(); s.holes[G.zone] = at; s.digs++;
-  const f = buriedFind(G.zone);
+  const s = pupsOf(), f = buriedFind(G.zone);
   PP.pops.push({at, t: G.t, icon: f.bone ? 'bone' : f.coins ? 'coin' : ITEMS[f.item].icon});
-  setTimeoutGame(() => giveFind(f, at[0], at[1], pup), .5);
-  persist();
+  together(() => { s.dug[G.zone] = dayKey(); s.holes[G.zone] = at; s.digs++; giveFind(f, at[0], at[1], pup, .5); });
 }
 // Pika: nose down, a snuffle, then along the scent to whatever's there
 function pikaSniff() {
@@ -215,12 +207,9 @@ function sniffDone(at) {
   setTimeoutGame(() => {
     PP.sniff = null;
     pup.act = null; pup.mode = 'follow'; pup.happy = 1.2;
-    const s = pupsOf();
-    s.sniffed[G.zone] = dayKey(); s.sniffs++;
-    const f = hiddenFind(G.zone);
+    const s = pupsOf(), f = hiddenFind(G.zone);
     PP.pops.push({at, t: G.t, icon: f.coins ? 'coin' : ITEMS[f.item].icon});
-    setTimeoutGame(() => giveFind(f, at[0], at[1], pup), .5);
-    persist();
+    together(() => { s.sniffed[G.zone] = dayKey(); s.sniffs++; giveFind(f, at[0], at[1], pup, .5); });
   }, 1.1);
 }
 // nothing left to find, and nothing to lead her to

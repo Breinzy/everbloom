@@ -86,22 +86,20 @@ lineFor = function (k, f) {
 };
 function dogAsk(k) {
   const D = DOGS[k];
-  dogsOf()[k] = 'asked';
-  if (D.lead) setTimeoutGame(() => gain(D.lead, 1, witch.x, witch.y - 30), .6);
-  persist();
+  together(() => { dogsOf()[k] = 'asked'; if (D.lead) gain(D.lead, 1, witch.x, witch.y - 30, .6); });
   setTimeoutGame(() => toast(`Lost: ${D.name}`, D.lost, `dog_${k}_teary`), 1.2);
   return D.ask;
 }
 function dogHome(k) {
   const D = DOGS[k], f = friend(D.owner), n = npc(D.owner);
-  dogsOf()[k] = 'home';
-  f.pts += 10;
-  for (let i = 0; i < 5; i++) hearts.push({x: n.x - 8 + i * 4, y: n.y - 52, t: G.t + i * .15});
-  if (D.lead && has(D.lead)) take(D.lead, 1);
   const seed = thankYou(D.owner);
-  setTimeoutGame(() => { coins(80, n.x, n.y - 30); gain('seed_' + seed, 3, n.x, n.y - 30); }, .6);
+  together(() => {
+    dogsOf()[k] = 'home'; f.pts += 10;
+    if (D.lead && has(D.lead)) take(D.lead, 1);
+    coins(80, n.x, n.y - 30, .6); gain('seed_' + seed, 3, n.x, n.y - 30, .6);
+  });
+  for (let i = 0; i < 5; i++) hearts.push({x: n.x - 8 + i * 4, y: n.y - 52, t: G.t + i * .15});
   setTimeoutGame(() => toast(`${D.name} is home!`, `${FOLK[D.owner].name} is over the moon. +80 coins, +3 ${ITEMS['seed_' + seed].plural.toLowerCase()}.`, `dog_${k}_joy`), 1.4);
-  persist();
   return D.thanks;
 }
 // the reunion's a happy face

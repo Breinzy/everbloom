@@ -157,18 +157,19 @@ function giveBundle(bid, item) {
   if (!canGive(B, item) || p !== partNow()) return;
   const s = B.slots.find(s => s.any ? s.any.includes(item) : s.item === item);
   const n = s.any ? 1 : Math.min(save.bag[item], s.n - slotGot(bid, item));
-  take(item, n);
-  const g = B_.got[bid] = B_.got[bid] || {};
-  g[item] = (g[item] || 0) + n;
-  G.dmJoy = G.t + 1.2;
-  bundleSaid = `${dmName()} tucks ${n > 1 ? `the ${ITEMS[item].plural.toLowerCase()}` : `the ${ITEMS[item].name.toLowerCase()}`} into the roots. ♥`;
-  if (bundleFull(B)) {
-    B_.done[bid] = dayKey();
-    coins(B.coins);
-    for (const [i, k] of Object.entries(B.gift || {})) gain(i, k);
-    bundleSaid = `${B.name} is full! ${dmName()} digs out ${B.coins} old coins${B.gift ? ' and ' + giftList(B) : ''} for you. ♥`;
-  }
-  persist();
+  together(() => {
+    take(item, n);
+    const g = B_.got[bid] = B_.got[bid] || {};
+    g[item] = (g[item] || 0) + n;
+    G.dmJoy = G.t + 1.2;
+    bundleSaid = `${dmName()} tucks ${n > 1 ? `the ${ITEMS[item].plural.toLowerCase()}` : `the ${ITEMS[item].name.toLowerCase()}`} into the roots. ♥`;
+    if (bundleFull(B)) {
+      B_.done[bid] = dayKey();
+      coins(B.coins);
+      for (const [i, k] of Object.entries(B.gift || {})) gain(i, k);
+      bundleSaid = `${B.name} is full! ${dmName()} digs out ${B.coins} old coins${B.gift ? ' and ' + giftList(B) : ''} for you. ♥`;
+    }
+  });
   if (partDone(p)) { bundleSaid = ''; closeSheet(); partFinished(p); return; }
   openBundles(true);
 }

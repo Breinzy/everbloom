@@ -235,8 +235,10 @@ function reelIn(quiet) {
 function openCatch() {
   const id = CAST.fish, f = FISH[id], log = fishSave().log, first = !log[id];
   const best = !first && CAST.size > log[id].big;
-  log[id] = {n: (log[id] ? log[id].n : 0) + 1, big: Math.max(CAST.size, log[id] ? log[id].big : 0)};
-  persist();
+  together(() => {                                                        // it's in the bag while she looks at it; letting it go takes it out again
+    log[id] = {n: (log[id] ? log[id].n : 0) + 1, big: Math.max(CAST.size, log[id] ? log[id].big : 0)};
+    gain(id, 1); did('fish');
+  });
   const stars = RARITY[f.rarity].stars;
   $('#catch-icon').innerHTML = img('f_' + id, Math.min(1.25, 150 / iconSize('f_' + id)[0]));
   $('#catch-kicker').innerHTML = (first ? '<span class="tag new">New!</span> ' : '') + (f.special ? 'Legendary' : cap(f.rarity)) +
@@ -257,9 +259,10 @@ function closeCatch(keep) {
   const id = CAST.fish;
   show('#catch', false);
   if (keep) {
-    gain(id, 1, witch.x, witch.y - 30);
+    flyToBag(ITEMS[id].icon, witch.x, witch.y - 30);
     toast(`+1 ${FISH[id].name}`, keepLine(id), 'f_' + id);
   } else {
+    take(id, 1);
     rings.push({x: CAST.from0[0], y: CAST.from0[1], t: G.t});
     hearts.push({x: CAST.from0[0], y: CAST.from0[1] - 8, t: G.t});
     bubble(['Back you go!', 'Off you swim!', 'See you again, little one.'][Math.floor(rand() * 3)], witch.x, witch.y - 60, 2.2);

@@ -176,29 +176,28 @@ function askBox(k) {
 function handOver(k) {
   const q = favour(k), n = npc(k), F = FOLK[k], f = friend(k), st = questOf(k);
   if (!q || !canHand(k) || !n) return;
-  for (const [i, c] of Object.entries(q.need)) {
-    if (i !== 'anyfish') { take(i, c); continue; }
-    let left = c;                                                  // any fish: the cheapest first
-    for (const id of FOOD_FISH.slice().sort((a, b) => FISH[a].price - FISH[b].price)) {
-      const m = Math.min(left, save.bag[id] || 0);
-      if (m) { take(id, m); left -= m; }
-      if (!left) break;
-    }
-  }
   const before = heartsOf(f.pts);
-  f.pts += 6;
-  st.i++; st.seen = false; st.day = storyKey();
+  together(() => {                                                 // what she hands over, and all she gets for it
+    for (const [i, c] of Object.entries(q.need)) {
+      if (i !== 'anyfish') { take(i, c); continue; }
+      let left = c;                                                  // any fish: the cheapest first
+      for (const id of FOOD_FISH.slice().sort((a, b) => FISH[a].price - FISH[b].price)) {
+        const m = Math.min(left, save.bag[id] || 0);
+        if (m) { take(id, m); left -= m; }
+        if (!left) break;
+      }
+    }
+    f.pts += 6;
+    st.i++; st.seen = false; st.day = storyKey();
+    if (q.coins) coins(q.coins, n.x, n.y - 30, .5);
+    if (q.give) gain(q.give[0], q.give[1], n.x, n.y - 30, .5);
+    if (q.keep) gain(q.keep, 1, n.x, n.y - 30, .5);
+  });
   for (let i = 0; i < 4; i++) hearts.push({x: n.x - 6 + i * 4, y: n.y - 52, t: G.t + i * .15});
   const bits = [];
-  setTimeoutGame(() => {
-    if (q.coins) coins(q.coins, n.x, n.y - 30);
-    if (q.give) gain(q.give[0], q.give[1], n.x, n.y - 30);
-    if (q.keep) gain(q.keep, 1, n.x, n.y - 30);
-  }, .5);
   if (q.coins) bits.push(`+${q.coins} coins`);
   if (q.give) bits.push(`+${q.give[1]} ${lc(itemName(q.give[0], q.give[1]))}`);
   if (q.keep) bits.push(ITEMS[q.keep].name);
-  persist();
   _openTalkQ(n, q.done, 'joy');
   askBox(k);
   setTimeoutGame(() => toast(q.keep ? `${ITEMS[q.keep].name}!` : `A favour for ${F.name}`, `${bits.join(', ')}. ${F.name} ♥ ${heartsOf(f.pts)}.`, q.keep || 'heart'), 1);

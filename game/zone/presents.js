@@ -194,11 +194,12 @@ dcUse = function (p) {
   const [x, y] = prMid(p);
   if (p.i === 'fairydoor') {
     dcFx('knock', {x, y});
-    if (!prOnce('knock')) { say(oneOf(['You knock. There’s a very small “busy!”', 'The light’s on, and somebody’s humming in there.', 'You bend right down and look in at the window. The curtain twitches.']), 3.2); return; }
+    if (dcS().knock === dayKey()) { say(oneOf(['You knock. There’s a very small “busy!”', 'The light’s on, and somebody’s humming in there.', 'You bend right down and look in at the window. The curtain twitches.']), 3.2); return; }
+    const [i, n] = [['daisy', 2], ['bluebell', 2], ['berries', 3], ['acorn', 2], ['mushroom', 1], ['clover', 1]][hashStr(dayKey() + 'knock') % 6];
+    together(() => { prOnce('knock'); gain(i, n, x, p.y - 8, .5); });                                    // it's hers from the knock; the door takes a moment
     setTimeoutGame(() => {
-      const [i, n] = [['daisy', 2], ['bluebell', 2], ['berries', 3], ['acorn', 2], ['mushroom', 1], ['clover', 1]][hashStr(dayKey() + 'knock') % 6];
       for (let k = 0; k < 8; k++) glimmers.push({x: x - 12 + k * 3.2, y: p.y - 4 - k % 3 * 5, t: 0, life: 1 + k % 3 * .3, vx: (k - 4) * 2, vy: -10 - k % 3 * 4, ph: k, c: k % 2 ? '#fff6d8' : '#ffd0e4'});
-      dcFx('sparkle', {x, y}); gain(i, n, x, p.y - 8);
+      dcFx('sparkle', {x, y});
       say(`You knock. The door’s open and shut before you can see, and on the step: ${n > 1 ? `${NUM[n].toLowerCase()} ${lc(ITEMS[i].plural)}` : `a ${lc(ITEMS[i].name)}`}.`, 4.2);
     }, .5);
     return;

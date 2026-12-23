@@ -620,18 +620,13 @@ function give(k, item) {
   const kind = F.loves.includes(item) ? 'love' : F.likes.includes(item) ? 'like' : 'ok';
   const got = item === wish ? 'wish' : kind;
   G.sheet = null; show('#sheet', false);
-  take(item, 1);
-  f.gifted = true; f.known[item] = kind;
-  const before = heartsOf(f.pts);
-  f.pts += GIFT_PTS[got];
+  const before = heartsOf(f.pts), thanks = got === 'wish' ? thankYou(k) : null;
+  together(() => {
+    take(item, 1);
+    f.gifted = true; f.known[item] = kind; f.pts += GIFT_PTS[got];
+    if (thanks) { f.wished = true; gain('seed_' + thanks, 2, n.x, n.y - 30, .5); }
+  });
   for (let i = 0; i < (got === 'ok' ? 1 : got === 'like' ? 2 : 3); i++) hearts.push({x: n.x - 4 + i * 4, y: n.y - 52, t: G.t + i * .18});
-  let thanks = null;
-  if (got === 'wish') {
-    f.wished = true;
-    thanks = thankYou(k);
-    setTimeoutGame(() => gain('seed_' + thanks, 2, n.x, n.y - 30), .5);
-  }
-  persist();
   openTalk(n, F.react[got], got === 'ok' ? 'open' : 'joy');
   if (thanks) setTimeoutGame(() => toast(`+2 ${ITEMS['seed_' + thanks].plural}`, `A thank-you from ${F.name}.`, 'seed_' + thanks), .9);
   else if (heartsOf(f.pts) > before) setTimeoutGame(() => toast(`${F.name} ♥ ${heartsOf(f.pts)}`, 'Your friendship grew!', 'heart'), .6);

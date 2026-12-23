@@ -257,11 +257,9 @@ function xmSock() {
   const {y, day} = xmCal();
   if (xmS().sock === y) return say('Five stockings, all in a row. Somebody’s given Queso’s a good chew.', 3);
   if (day < 0) return say('Not till morning! Alec’s watching.', 2.6);
-  xmS().sock = y;
   const n = save.eve && save.eve.n ? 60 : 40;
-  coins(n, 165, 70); gain('peach', 1, 165, 70); gain('seed_strawberry', 2, 165, 70);
+  together(() => { xmS().sock = y; coins(n, 165, 70); gain('peach', 1, 165, 70); gain('seed_strawberry', 2, 165, 70); });
   toast('In your stocking', `A peach right down in the toe, 2 packets of strawberry seeds, and ${n} coins. The chocolate ones have been eaten already.`, 'xm_gift');
-  persist();
 }
 const _farmTapXM = farmTap;
 farmTap = function (x, y) {

@@ -910,10 +910,10 @@ function mnLoot(m, r, cx, cy, R = Math.random) {
   got.forEach(([item, n], j) => item !== 'coins' && mnFind(item, n, cx + (j % 2 ? 4 : -2) * Math.min(j, 1), cy - j * 3));
   return got;
 }
-function mnFind(item, n, x, y) {
-  gain(item, n, x, y - 6);
+function mnFind(item, n, x, y, after = 0) {
+  gain(item, n, x, y - 6, after);
   const S = mineS();
-  if (!S.seen[item]) { S.seen[item] = 1; persist(); setTimeoutGame(() => toast(`New: ${ITEMS[item].name.toLowerCase()}`, ITEMS[item].note, ITEMS[item].icon), .9); }
+  if (!S.seen[item]) { S.seen[item] = 1; persist(); setTimeoutGame(() => toast(`New: ${ITEMS[item].name.toLowerCase()}`, ITEMS[item].note, ITEMS[item].icon), after + .9); }
 }
 function mnChips(m, r, n, sparks) {
   const P = mnStone(m.depth, m.round, r.look.stone), cols = sparks ? ['#fff4c8', '#ffd98a'] : [P.L, P.B, P.b, P.d];
@@ -929,11 +929,9 @@ function mnChips(m, r, n, sparks) {
 const MN_GEODE = [['quartz', 30, 0], ['copper', 15, 0], ['amber', 20, 10], ['amethyst', 15, 20], ['fireopal', 8, 30], ['frostpearl', 6, 40], ['starshard', 1, 50]];
 function mnOpenGeode() {
   if (!has('geode')) return;
-  take('geode', 1);
   const S = mineS(), T = Object.fromEntries(MN_GEODE.filter(g => (S.deepest || 0) >= g[2]).map(g => [g[0], g[1]]));
   const item = mnRoll(T), I = ITEMS[item], fresh = !S.seen[item];
-  S.seen[item] = 1;
-  gain(item, 1, witch.x, witch.y - 26);
+  together(() => { take('geode', 1); S.seen[item] = 1; gain(item, 1, witch.x, witch.y - 26); });
   mnFX('crumble', {x: witch.x, y: witch.y});
   setTimeoutGame(() => mnFX('sparkle', {x: witch.x, y: witch.y}), .25);
   hearts.push({x: witch.x, y: witch.y - 34, t: G.t});

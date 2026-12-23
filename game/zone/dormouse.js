@@ -353,24 +353,23 @@ function dmTradeHtml() {
 function dmSwap() {
   const t = dmTrade(), d = dmOf(), [item, n] = t.want;
   if (t.done || countOf(item) < n) return;
-  takeFood(item, n);
-  t.done = true; d.n++;
+  const g = t.give, x = dm.x, y = dm.y - 20;
+  together(() => {
+    takeFood(item, n);
+    t.done = true; d.n++;
+    if (g.keep) { d.keeps.push(g.keep); gain('ks_' + g.keep, 1); }
+    else if (g.seed) gain('seed_' + g.seed, g.n, x, y);
+    else if (g.item) gain(g.item, g.n, x, y);
+    else coins(g.coins, x, y);
+  });
   G.dmJoy = G.t + 1.6;
   for (let i = 0; i < 3; i++) hearts.push({x: dm.x - 5 + i * 5, y: dm.y - 26, t: G.t + i * .15});
-  const g = t.give, x = dm.x, y = dm.y - 20;
   const yum = item === 'anyfish' ? 'Ooh, fish!' : `Mmm, ${lower2(itemName(item, n))}!`;
   if (g.keep) {
-    d.keeps.push(g.keep);
-    gain('ks_' + g.keep, 1);
-    persist();
     dmCard({face: 'joy', line: `${yum} Thank you. And this is for you. I've been keeping it safe.`,
             btns: [{label: 'Oh!', on: () => { dmClose(); dmKeepCard(g.keep); }}]});
     return;
   }
-  if (g.seed) gain('seed_' + g.seed, g.n, x, y);
-  else if (g.item) gain(g.item, g.n, x, y);
-  else coins(g.coins, x, y);
-  persist();
   const what = g.seed ? `Here are some of Hazel's ${lower2(ITEMS['seed_' + g.seed].plural)}. She'd want them planted.`
     : g.item ? 'Here\'s honey from Hazel\'s old pantry. Still good!' : 'Here, some old coins I found in the roots. No use to a dormouse!';
   dmCard({face: 'joy', line: `${yum} Thank you! ${what}`, extra: dmTradeHtml(), btns: dmBtns(t)});

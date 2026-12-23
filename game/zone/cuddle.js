@@ -294,6 +294,7 @@ function ckDone(what, pts = 1) {
   if (!w.pet) tr.pts += got * ckGrow(w);
   if (NC[w.id]) save.nc[w.id].joy = G.t + 2;
   if (w.kin) w.kin.joy = G.t + 2;
+  if (best && w.pet) gain(PET_GIFT[w.id][0], PET_GIFT[w.id][1]);         // (it says so in a moment: ckBest)
   persist();
   const now = heartsOfTrust(tr.pts);
   C.new = now > was ? now : 0;
@@ -314,7 +315,6 @@ function ckBest() {
   ckJingle('done');
   if (w.pet) {
     const [item, n, line] = PET_GIFT[w.id];
-    setTimeoutGame(() => { gain(item, n); }, .6);
     cuHint(`${w.name}’s best day! And look, a present: ${n} ${itemName(item, n).toLowerCase()}. ${line}`, 7);
   } else cuHint(w.baby ? `The best day ever! ${w.name} grew a little, just now. Did you see?` : `Pet, fed, brushed and played with. ${cap(w.name.startsWith('The ') || w.kin ? w.name : 'The ' + w.name.toLowerCase())} has had the best day.`, 6);
 }
@@ -672,7 +672,7 @@ function ckFed(i) {
   C.food = null; C.did = 1; save.tut.ck_fed = 1;
   const fav = loves(k, i), dish = isDish(i);
   let line = i === 'biscuit' ? 'Crunch, crunch, gone. Not one crumb left.' : 'It nibbles it up, happy.', res = null;
-  if (first) {
+  if (first) together(() => {
     if (i !== 'biscuit') take(i, 1);
     if (fav && !w.pet) {
       const T = trustOf(k), key = FOOD_FISH.includes(i) && favOf(k).includes('anyfish') ? 'anyfish' : i, fresh = !(T.fav || {})[key];
@@ -682,7 +682,7 @@ function ckFed(i) {
     else if (dish) line = 'You cooked it yourself, and every crumb is gone.';
     if (C.wish && C.wish.want === 'fed' && !fav && C.wish.icon !== 'ck_bisc') C.wish = null;      // not quite what it was dreaming of, but lovely all the same
     res = ckDone('fed', dish ? 3 : fav ? 2 : 1);
-  }
+  });
   feel(C.P, fav ? 'love' : 'joy', fav ? 2 : 1.4); jump(C.P, fav ? 3 : 1);
   heartsAt(48, CK_Y - 44, fav ? 5 : 2);
   w.voice();

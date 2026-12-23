@@ -276,17 +276,17 @@ function littleLog() {
   return L.log.z;
 }
 const littleLeft = z => littleList(z).filter(e => e.c < e.n).length;
-// she's done something: onto today's tally, and a note if it was on the list
-function did(what, z = G.zone, n = 1) {
+// she's done something: onto today's tally, and a note if it was on the list (after: how long till she's seen it happen)
+function did(what, z = G.zone, n = 1, after = 0) {
   if (!save || G.intro || !LITTLE[z] || !dmAwake()) return;
   const was = littleList(z), log = littleLog();
   (log[z] = log[z] || {})[what] = (log[z][what] || 0) + n;
   const left = littleLeft(z);
   littleList(z).forEach((e, i) => {
     if (e.c <= was[i].c || (e.c < e.n && e.n >= 5)) return;
-    if (e.c < e.n) { leafNote(e.icon, e.t, `${e.c} of ${e.n}`); return; }
-    coins(LITTLE_COINS, witch.x - 8, witch.y - 44);
-    leafNote(e.icon, e.t, `${LITTLE_COINS} coins. ${left ? `${left === 1 ? 'One' : 'Two'} more, and there’s a present.` : 'That’s all three!'}`, true);
+    if (e.c < e.n) { leafNote(e.icon, e.t, `${e.c} of ${e.n}`, false, after); return; }
+    coins(LITTLE_COINS, witch.x - 8, witch.y - 44, after);
+    leafNote(e.icon, e.t, `${LITTLE_COINS} coins. ${left ? `${left === 1 ? 'One' : 'Two'} more, and there’s a present.` : 'That’s all three!'}`, true, after);
   });
   if (was.some(e => e.c < e.n) && !left && leafS().paid[z] !== dayKey()) {
     const L = leafS();
@@ -308,15 +308,14 @@ function littleHtml(z, title) {
 const _closeLootLeaf = closeLoot;
 closeLoot = function (take) {
   const o = LOOT;
-  _closeLootLeaf(take);
-  if (!o || !(take || o.pup)) return;
-  if (o.pup) did('pup');
-  else if (o.fruit) { did('fruit'); did(o.item); }
-  else if (o.item && ITEMS[o.item].wild) did('find');
-  else if (o.item) did(o.item);
+  together(() => {
+    _closeLootLeaf(take);
+    if (!o || o.had || !take) return;                                     // (had: it was counted as it went in the bag)
+    if (o.fruit) { did('fruit'); did(o.item); }
+    else if (o.item && ITEMS[o.item].wild) did('find');
+    else if (o.item) did(o.item);
+  });
 };
-const _closeCatchLeaf = closeCatch;
-closeCatch = function (keep) { const on = CAST && CAST.state === 'card'; _closeCatchLeaf(keep); if (on) did('fish'); };
 const _openTalkLeaf = openTalk;
 openTalk = function (n, said, mood) {
   const first = !said && G.zone === 'town' && !(littleLog().town || {})['c:' + n.key];
@@ -331,9 +330,10 @@ const _glBrightenLeaf = glBrighten;
 glBrighten = function (c) { _glBrightenLeaf(c); did('sweep', 'mine'); };
 
 // ------------------------------------------------------------------ a note at the top: something ticked off, or what there is to do here
-function leafNote(icon, t, s, done) { LEAF.notes.push({icon, t, s, done}); }
+function leafNote(icon, t, s, done, after = 0) { LEAF.notes.push({icon, t, s, done, at: G.t + after}); }
 function noteTick() {
   if (LEAF.note || uiOn('#goal') || uiOn('#toast')) return;
+  if (LEAF.notes.length && G.t < LEAF.notes[0].at) return;
   let n = LEAF.notes.shift();
   if (!n) {
     // the first time she's somewhere each day: what else there is to do. Not till she's looked round.

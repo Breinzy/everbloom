@@ -74,14 +74,16 @@ function giftLine(k, g) {
 }
 function collect(k) {
   const g = giftFor(k), [x, y] = GIFT_AT[k], G_ = giftsOf();
-  G_.got[k] = dayKey(); G_.n = (G_.n || 0) + 1;
-  Object.entries(g).forEach(([item, n], i) => setTimeoutGame(() => gain(item, n, x, y - 6), i * .18));
+  const fresh = Object.keys(g).find(i => ['mushroom', 'pinecone', 'shiny'].includes(i) && !G_.seen[i]);
+  together(() => {
+    G_.got[k] = dayKey(); G_.n = (G_.n || 0) + 1;
+    if (fresh) G_.seen[fresh] = 1;
+    Object.entries(g).forEach(([item, n], i) => gain(item, n, x, y - 6, i * .18));
+  });
   const [hx, hy] = whereIs(k);
   hearts.push({x: hx, y: hy - 22, t: G.t});
   say(giftLine(k, g), 3.8);
-  const fresh = Object.keys(g).find(i => ['mushroom', 'pinecone', 'shiny'].includes(i) && !G_.seen[i]);
-  if (fresh) { G_.seen[fresh] = 1; setTimeoutGame(() => toast(`New: ${ITEMS[fresh].name.toLowerCase()}`, ITEMS[fresh].note, ITEMS[fresh].icon), 4); }
-  persist();
+  if (fresh) setTimeoutGame(() => toast(`New: ${ITEMS[fresh].name.toLowerCase()}`, ITEMS[fresh].note, ITEMS[fresh].icon), 4);
 }
 
 // ------------------------------------------------------------------ the fox's dig
@@ -95,30 +97,28 @@ function digSpot(anywhere) {
     !(r && x > st.x - 6 && x < st.x + r[2] + 6 && y > st.y && y < st.base + 4));   // not under the tree, however big it's grown
   return ok.length ? ok[hashStr('dig:' + dayKey()) % ok.length] : null;
 }
-function digUp() {
-  const at = digSpot();
-  if (!at) return;
+function digUp() { const at = digSpot(); if (at) together(() => digOut(at)); }
+function digOut(at) {
   const [x, y] = at, r = hashStr('find:' + dayKey()) % 100, seeds = Object.keys(save.everSeed || {});
   giftsOf().dug = dayKey(); giftsOf().digs = (giftsOf().digs || 0) + 1;
   fx.puffs.push({x, y: y - 2, t: G.t, c: '#8a5a3c'});
   fx.puffs.push({x: x + 2, y: y - 4, t: G.t + .12, c: '#c49a6c'});
   let line;
   if (r < 14) {
-    setTimeoutGame(() => gain('shiny', 1, x, y - 8), .25);
+    gain('shiny', 1, x, y - 8, .25);
     line = 'Something glints in the dirt… a shiny marble! The fox kit must have buried it here.';
     if (!giftsOf().seen.shiny) { giftsOf().seen.shiny = 1; setTimeoutGame(() => toast('New: shiny marble', ITEMS.shiny.note, 'shiny'), 4); }
   } else if (r < 42 && seeds.length) {
     const c = seeds[(r >>> 1) % seeds.length], n = 2;
-    setTimeoutGame(() => gain('seed_' + c, n, x, y - 8), .25);
+    gain('seed_' + c, n, x, y - 8, .25);
     line = `The fox kit dug up an old seed packet: ${n} ${itemName('seed_' + c, n).toLowerCase()}!`;
   } else {
     const n = 20 + (hashStr('coins:' + dayKey()) % 41);
-    setTimeoutGame(() => coins(n, x, y - 8), .25);
+    coins(n, x, y - 8, .25);
     line = `The fox kit buried treasure here! An old tin with ${n} coins inside.`;
   }
   hearts.push({x: Z.basket[0] + 10, y: Z.basket[1] - 22, t: G.t + .4});
   say(line, 3.8);
-  persist();
 }
 
 // ------------------------------------------------------------------ the bunny's digging

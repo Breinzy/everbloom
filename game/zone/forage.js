@@ -268,12 +268,13 @@ wildTap = function (x, y) {
 
 // ------------------------------------------------------------------ the card: take it, or leave it be
 // o: {item, n} or {coins}; at: where it is in the world; text; take(), leave() as well as the bag;
-// pup: a pup brought it (no leaving that on the ground)
+// pup: a pup brought it (no leaving that on the ground); had: it's in the bag already, and the
+// card's only for looking at it (first: she'd never seen one before it went in)
 let LOOT = null, LOOT_NEXT = [];
 function openLoot(o) {
   if (LOOT) { LOOT_NEXT.push(o); return; }        // one at a time: the next waits its turn
   LOOT = o;
-  const fs = forageSave(), first = o.item && ITEMS[o.item].wild && !fs.ever[o.item];
+  const fs = forageSave(), first = o.had ? o.first : o.item && ITEMS[o.item].wild && !fs.ever[o.item];
   const icon = o.coins ? 'coin' : ITEMS[o.item].icon, n = o.coins || o.n;
   const [iw] = iconSize(icon);
   $('#loot-icon').innerHTML = img(icon, Math.min(1.25, 60 / iw)) + (n > 1 && !o.coins ? `<span class="n">×${n}</span>` : '');
@@ -283,7 +284,7 @@ function openLoot(o) {
   $('#loot-text').textContent = o.text || ITEMS[o.item].note;
   const worth = o.coins ? 0 : (SELL[o.item] || 0) * n;
   $('#loot-worth').innerHTML = worth ? `${img('coin', .5)} ${worth}` : '';
-  $('#loot-leave').classList.toggle('gone', !!o.pup);
+  $('#loot-leave').classList.toggle('gone', !!(o.pup || o.had));
   $('#loot-take').textContent = o.pup ? (o.pup === 'Pika' ? 'Good girl, Pika!' : 'Good girl, Yuuki!') : 'Take it';
   show('#loot', true);
   show('#toast', false);
@@ -294,15 +295,18 @@ function closeLoot(take) {
   if (!o) return;
   LOOT = null;
   show('#loot', false);
-  if (take || o.pup) {
-    if (o.item) { gain(o.item, o.n, o.at[0], o.at[1]); if (ITEMS[o.item].wild) forageSave().ever[o.item] = 1; }
-    else if (o.coins) coins(o.coins, o.at[0], o.at[1]);
-    if (o.take) o.take();
+  if (take || o.pup || o.had) {
+    if (o.had) for (let k = 0; k < Math.min(3, o.n || 1); k++) flyToBag(o.coins ? 'coin' : ITEMS[o.item].icon, o.at[0] + k * 3, o.at[1] - k * 2, k * .12);
+    together(() => {
+      if (o.had) { /* hers already */ }
+      else if (o.item) { gain(o.item, o.n, o.at[0], o.at[1]); if (ITEMS[o.item].wild) forageSave().ever[o.item] = 1; }
+      else if (o.coins) coins(o.coins, o.at[0], o.at[1]);
+      if (o.take) o.take();
+    });
     if (!o.pup) {
       FG.pops.push({x: o.at[0], y: o.at[1], t: G.t});
       hearts.push({x: witch.x, y: witch.y - 58, t: G.t});
     }
-    persist();
   } else {
     if (o.leave) o.leave();
     bubble(o.fruit ? 'Leaving them for the birds.' : LEAVE_LINE[Math.floor(rand() * LEAVE_LINE.length)], witch.x, witch.y - 60, 2.2);
@@ -328,13 +332,18 @@ lookAt = function (s) {
 
 // and what the pups turn up (a bone they keep for themselves)
 const _giveFindF = giveFind;
-giveFind = function (f, x, y, who) {
-  if (f.bone || !save) { _giveFindF(f, x, y, who); return; }
-  const name = who && who.key === 'blonde' ? 'Pika' : 'Yuuki';
-  openLoot({item: f.item, n: f.n, coins: f.coins, at: [x, y - 6], text: f.line, pup: name, take() {
-    if (f.item === 'truffle' && !pupsOf().truffle) { pupsOf().truffle = 1; setTimeoutGame(() => toast('New: truffle', ITEMS.truffle.note, 'truffle'), 1.2); }
+giveFind = function (f, x, y, who, after = 0) {
+  did('pup', G.zone, 1, after);
+  if (f.bone || !save) { setTimeoutGame(() => _giveFindF(f, x, y, who), after); return; }
+  const name = who && who.key === 'blonde' ? 'Pika' : 'Yuuki', fresh = f.item === 'truffle' && !pupsOf().truffle, first = !!f.item && !!ITEMS[f.item].wild && !forageSave().ever[f.item];
+  if (fresh) pupsOf().truffle = 1;
+  if (f.coins) coins(f.coins, undefined, undefined, after); else gain(f.item, f.n);
+  if (f.item && ITEMS[f.item].wild) forageSave().ever[f.item] = 1;
+  const at = {item: f.item, n: f.n, coins: f.coins, at: [x, y - 6], text: f.line, pup: name, had: true, first, take() {
+    if (fresh) setTimeoutGame(() => toast('New: truffle', ITEMS.truffle.note, 'truffle'), 1.2);
     hearts.push({x: who.x, y: who.y - 26, t: G.t});
     who.happy = 1.4;
     bubble(name === 'Pika' ? 'Pika accepts your praise with great dignity.' : 'Yuuki wiggles all over. Best digger ever.', witch.x, witch.y - 60, 2.6);
-  }});
+  }};
+  setTimeoutGame(() => openLoot(at), after);
 };
