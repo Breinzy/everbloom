@@ -251,7 +251,9 @@ const hcPuff = (x, y, n, r) => { for (let i = 0; i < n; i++) { const a = i / n *
 
 // ------------------------------------------------------------------ the woods make room: tree after tree, and there it is
 function sceneWoods(P) {
-  const L = LAYERS[HC.kind], drop = new Set(L.data.patches[HC.patch].drop), base = Z.props;
+  const L = LAYERS[HC.kind];
+  if (!L || !L.data) { sceneGo(1.1); return; }                             // (its picture's not in: it'll be there when it is)
+  const drop = new Set(L.data.patches[HC.patch].drop), base = Z.props;
   // the ones that go, nearest her first
   const goes = [...drop].map(i => base[i]).filter(Boolean).map(b => props.find(p => p.sprite === b.sprite && p.x === b.x && p.y === b.y)).filter(Boolean)
     .map(p => { const [, , w, h] = Z.sprites[p.sprite]; return {p, w, h, d: Math.hypot(p.x + w / 2 - P.stand[0], p.base - P.stand[1])}; }).sort((a, b) => a.d - b.d);

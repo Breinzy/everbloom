@@ -53,7 +53,7 @@ function gsBest(st) {
 
 // ------------------------------------------------------------------ playing it
 function goatGame() {
-  if (!rxArt() || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'ridge' && !rescued('goat')) goatGame(); }, .3); return; }
+  if (!rxArt() || !cuReady()) { artWait('rescue closeup', goatGame, () => Z.id === 'ridge' && !rescued('goat')); return; }
   delete W_.goat;
   const st = GSS();
   st.piles = gsSaved(); st.best = gsFar(st.piles);

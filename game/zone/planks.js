@@ -26,7 +26,7 @@ function pkWay(laid) {                                               // the rest
 }
 
 function planksGame() {
-  if (!cuReady()) { setTimeoutGame(() => { if (!MG && G.zone === 'cove' && dogStage('domino') === 'asked') planksGame(); }, .3); return; }
+  if (!cuReady()) { artWait('closeup', planksGame, () => G.zone === 'cove' && dogStage('domino') === 'asked'); return; }
   delete W_.domino;
   const st = PKS(), s = save.rx && save.rx.domino && save.rx.domino.laid, good = [];
   if (Array.isArray(s) && s.length <= PK_AT.length && s.every(i => Number.isInteger(i) && i >= 0 && i < PK_SET.length && pkFits(good, i) && good.push(i)) && !pkDone(good)) st.laid = good;

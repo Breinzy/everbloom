@@ -324,9 +324,11 @@ body.hearts-on #leafnote { top: 112px; }
 #hearts.gone { display: none; }
 body.hearts-on #toast { top: 112px; }
 /* a save that hasn't gone in yet: it stays till it has, over everything, and the other notes sit below it */
-#unsaved { position: absolute; z-index: 60; top: 78px; left: 0; right: 0; width: fit-content; max-width: calc(100% - 20px); margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 6px 7px 6px 14px; border-radius: 999px; font: 500 14px/18px Nunito, system-ui, sans-serif; white-space: nowrap; }
-#unsaved.hide { display: none; }
-#unsaved .btn { min-height: 36px; padding: 3px 13px; font-size: 14px; }
+#unsaved, #noart { position: absolute; z-index: 60; top: 78px; left: 0; right: 0; width: fit-content; max-width: calc(100% - 20px); margin: 0 auto; display: flex; align-items: center; gap: 10px; padding: 6px 7px 6px 14px; border-radius: 999px; font: 500 14px/18px Nunito, system-ui, sans-serif; white-space: nowrap; }
+#unsaved.hide, #noart.hide { display: none; }
+#noart { padding: 8px 14px; } #noart.stuck { padding: 6px 7px 6px 14px; } #noart .btn { display: none; } #noart.stuck .btn { display: inline-flex; }
+body.unsaved #noart { top: 132px; } body.hearts-on #noart { top: 106px; } body.unsaved.hearts-on #noart { top: 160px; }
+#unsaved .btn, #noart .btn { min-height: 36px; padding: 3px 13px; font-size: 14px; }
 #stage.cu #unsaved { top: 6px; }
 body.hearts-on #unsaved { top: 106px; }
 body.unsaved #toast, body.unsaved #goal, body.unsaved #leafnote { top: 132px; } body.unsaved.hearts-on #toast, body.unsaved.hearts-on #goal, body.unsaved.hearts-on #leafnote { top: 160px; }
@@ -462,6 +464,7 @@ body.hearts-on #goal { top: 112px; }
 #loading.ready #ld-bar, #loading.ready #ld-line { display: none; }
 #loading.ready #ld-go { display: inline-flex; }
 #loading.ready { cursor: pointer; }
+#loading.stuck #ld-bar { display: none; } #loading.stuck #ld-line { margin-bottom: 14px; } #loading.stuck #ld-go { display: inline-flex; animation: none; }
 @keyframes pulse { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.05) } }
 /* the little story on a new game: a few lines over the ranch, tap to go on */
 #hud, #bar { transition: opacity .6s ease; }
@@ -533,6 +536,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
   </button>
   <div id="sound-say" class="hide" aria-hidden="true"></div>
 
+  <div id="noart" class="panel hide" role="status"><span></span><button id="noart-try" class="btn" type="button">Try again</button></div>
   <div id="unsaved" class="panel hide" role="alert"><span>Progress hasn’t saved yet</span><button id="unsaved-try" class="btn" type="button">Try again</button></div>
   <div id="toast" class="panel hide" role="status" aria-live="polite"><b id="toast-title"></b><p id="toast-text"></p></div>
 

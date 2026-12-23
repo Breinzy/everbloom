@@ -24,9 +24,7 @@
 
 const FIELD_ROOM = 12, FIELD_OUT = 25, FIELD_STEPS = [10, 25, 50];
 const FD = {rects: null, sheet: -1, grow: null, asked: {}, ground: {}, list: [], day: null, slots: {}, acc: 0, near: 0, scene: null, tab: null, calling: null};
-Promise.all([loadImage('wild/roam.png'), fetch('wild/roam.json').then(r => r.json())])
-  .then(([i, j]) => { FD.sheet = SHEETS.push(i) - 1; FD.rects = j; })
-  .catch(e => console.error(e));
+artSheet('roam', ['wild/roam.png', 'wild/roam.json'], (i, j) => { FD.sheet = SHEETS.push(i) - 1; FD.rects = j; });
 function fieldArt(zone) {
   if (!FD.rects || !famArt(zone)) return false;
   if (!zone.sprites.roam_fox_red_go0) for (const [n, r] of Object.entries(FD.rects)) zone.sprites[n] = r.concat(FD.sheet);
@@ -74,10 +72,10 @@ function fieldLayer() {
   if (zs.stage === st) return false;
   let v = zs.first.Z, g = zs.first.ground;
   if (st) {
-    if (!FD.grow) { if (!FD.asked.grow) { FD.asked.grow = 1; fetch('zones/wanderfield/grow.json').then(r => r.json()).then(j => { FD.grow = j; }).catch(e => console.error(e)); } return false; }
+    if (!FD.grow) { if (!FD.asked.grow) { FD.asked.grow = 1; getAgain('zones/wanderfield/grow.json').then(j => { FD.grow = j; }).catch(e => { console.warn(e); FD.asked.grow = 0; }); } return false; }
     v = FD.grow[st - 1];
     g = FD.ground[v.ground];
-    if (!g) { if (!FD.asked[v.ground]) { FD.asked[v.ground] = 1; loadImage('zones/wanderfield/' + v.ground).then(i => { FD.ground[v.ground] = i; }).catch(e => console.error(e)); } return false; }
+    if (!g) { if (!FD.asked[v.ground]) { FD.asked[v.ground] = 1; getAgain('zones/wanderfield/' + v.ground).then(i => { FD.ground[v.ground] = i; }).catch(e => { console.warn(e); FD.asked[v.ground] = 0; }); } return false; }
   }
   const {props: ps, grid, water, pond, places} = v;
   Object.assign(zs.Z, {props: ps, grid, water, pond, places});

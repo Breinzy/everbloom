@@ -16,9 +16,7 @@
 
 // ------------------------------------------------------------------ the art: a sheet of its own (tools/art/world/brookfriends.py)
 const BRK = {rects: null, sheet: -1, scene: null, pat: null, card: null, pendingCard: null, peekUntil: 0, ducked: -9, outAt: -9};
-Promise.all([loadImage('wild/brook.png'), fetch('wild/brook.json').then(r => r.json())])
-  .then(([i, j]) => { BRK.rects = j; BRK.sheet = SHEETS.push(i) - 1; })
-  .catch(e => console.error(e));
+artSheet('brook', ['wild/brook.png', 'wild/brook.json'], (i, j) => { BRK.rects = j; BRK.sheet = SHEETS.push(i) - 1; });
 function brookArt(zone) {
   if (!BRK.rects || !zone) return false;
   if (!zone.sprites.otter_open) for (const [n, r] of Object.entries(BRK.rects)) zone.sprites[n] = r.concat(BRK.sheet);

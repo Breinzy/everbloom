@@ -57,9 +57,8 @@ const BEATS = [
 const SCENE_COUNT = BEATS.filter(b => b.scene).length;
 
 // the drive's layers and her car (parked at the ranch ever after)
-Promise.all([fetch('intro/intro.json').then(r => r.json()), loadImage('intro/car.png'),
-             ...['sky', 'far', 'mid', 'road', 'fore'].map(n => loadImage(`intro/${n}.png`).then(i => { introImgs[n] = i; }))])
-  .then(([j, c]) => { INTRO = j; carImg = c; }).catch(e => console.error(e));
+artSheet('drive', ['intro/intro.json', 'intro/car.png', ...['sky', 'far', 'mid', 'road', 'fore'].map(n => `intro/${n}.png`)],
+  (j, c, ...all) => { ['sky', 'far', 'mid', 'road', 'fore'].forEach((n, i) => { introImgs[n] = all[i]; }); INTRO = j; carImg = c; });
 function drawCar(name, x, y) {
   const [sx, sy, w, h] = INTRO.cars[name];
   ctx.drawImage(carImg, sx, sy, w, h, q(x), q(y), w, h);

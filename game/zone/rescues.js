@@ -18,9 +18,7 @@
 
 // ------------------------------------------------------------------ the art (tools/art/world/rescues.py)
 const RXA = {rects: null, sheet: -1};
-Promise.all([loadImage('wild/rescue.png'), fetch('wild/rescue.json').then(r => r.json())])
-  .then(([i, j]) => { RXA.rects = j; RXA.sheet = SHEETS.push(i) - 1; })
-  .catch(e => console.error(e));
+artSheet('rescue', ['wild/rescue.png', 'wild/rescue.json'], (i, j) => { RXA.rects = j; RXA.sheet = SHEETS.push(i) - 1; });
 function rxArt() {
   if (!RXA.rects || !Z) return false;
   if (!Z.sprites.bunny_pinned) for (const [n, r] of Object.entries(RXA.rects)) Z.sprites[n] = r.concat(RXA.sheet);
@@ -237,7 +235,7 @@ function threadFx(t) {
 // ------------------------------------------------------------------ playing it
 const BN_HOW = 'Free the bunny! Tap both ends of a rope. The one on top comes off first.';
 function threadGame() {
-  if (!rxArt() || !ties() || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'meadow' && !rescued('bunny')) threadGame(); }, .3); return; }
+  if (!rxArt() || !ties() || !cuReady()) { artWait('rescue closeup', threadGame, () => Z.id === 'meadow' && !rescued('bunny')); return; }
   const st = BN();
   Object.assign(st, {sel: null, tug: null, snag: null, show: null, litShow: 0, ending: null});
   mgStart({k: 'bunny', how: BN_HOW, cu: BN_CU,

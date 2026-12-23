@@ -104,7 +104,7 @@ function pdWay(st) {
 // ------------------------------------------------------------------ playing it
 const PD_HOW = 'Clear the branches so it can climb down! Pick three that match.';
 function pandaGame() {
-  if (!rxArt() || !pdLay() || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'ridge' && !rescued('redpanda')) pandaGame(); }, .3); return; }
+  if (!rxArt() || !pdLay() || !cuReady()) { artWait('rescue closeup', pandaGame, () => Z.id === 'ridge' && !rescued('redpanda')); return; }
   let s = pdSaved();
   if (!s) { s = {bits: pdNew(), gone: []}; (save.rx || (save.rx = {})).redpanda = s; persist(); }
   const st = PD();

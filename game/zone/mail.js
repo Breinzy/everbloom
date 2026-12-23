@@ -62,7 +62,7 @@ const MAIL_BEFORE = ['welcome', 'fox', 'bunny'];      // the letters a save coul
 const MB = {x: 254, base: 216};                       // the mailbox's left edge and the foot of its post: left of the porch steps
 const mbAt = () => [MB.x + 9, MB.base - 12];
 let mailImg = null;
-loadImage('mail/mailbox.png').then(i => { mailImg = i; }).catch(e => console.error(e));
+artSheet('mailbox', ['mail/mailbox.png'], i => { mailImg = i; });
 
 function mailOf() {
   if (!save.mail) {

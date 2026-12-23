@@ -17,9 +17,7 @@
 // Loaded after homecoming.js; shares the page's globals.
 
 const BIG = {j: null, sheet: -1};
-Promise.all([loadImage('wild/big.png'), fetch('wild/big.json').then(r => r.json())])
-  .then(([i, j]) => { BIG.sheet = SHEETS.push(i) - 1; BIG.j = j; })
-  .catch(e => console.error(e));
+artSheet('big', ['wild/big.png', 'wild/big.json'], (i, j) => { BIG.sheet = SHEETS.push(i) - 1; BIG.j = j; });
 const bigReady = () => !!BIG.j;
 ['ck_pet', 'ck_snack', 'ck_brush', 'ck_play', 'ck_bisc', 'heart'].forEach(giftImg);
 
@@ -323,7 +321,8 @@ function ckBest() {
 const CK_Y = 104;                                                        // the floor it sits on, in the scene
 let CK = null;
 function sitWith(id, tool) {
-  if (!save || !bigReady() || MG || (dm && dm.card)) return false;
+  if (!save || MG || (dm && dm.card)) return false;
+  if (!bigReady()) { artWait('big', () => sitWith(id, tool), () => true); return true; }
   const w = bigWho(id);
   if (!BIG.j.animals[w.art]) return false;
   PART.length = GLINTS.length = 0;

@@ -32,7 +32,7 @@ function scGood(s) {
 }
 
 function scentGame() {
-  if (!cuReady()) { setTimeoutGame(() => { if (!MG && G.zone === 'whisperwood' && dogStage('clementine') === 'asked') scentGame(); }, .3); return; }
+  if (!cuReady()) { artWait('closeup', scentGame, () => G.zone === 'whisperwood' && dogStage('clementine') === 'asked'); return; }
   delete W_.clementine;
   const st = SCS(), s = save.rx && save.rx.clementine;
   st.at = (s && scGood(s.at)) || ['06'];

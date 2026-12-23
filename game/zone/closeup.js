@@ -24,15 +24,47 @@
 // Loaded after sfx.js; shares the page's globals.
 
 const CU = {on: false, spec: null, k: 1, t0: 0, rects: null, sheet: -1, keep: null, how: '', hintUntil: 0};
-Promise.all([loadImage('wild/closeup.png'), fetch('wild/closeup.json').then(r => r.json())])
-  .then(([i, j]) => { CU.rects = j; CU.sheet = SHEETS.push(i) - 1; })
-  .catch(e => console.error(e));
+artSheet('closeup', ['wild/closeup.png', 'wild/closeup.json'], (i, j) => { CU.rects = j; CU.sheet = SHEETS.push(i) - 1; });
 function cuArt(zone) {
   if (!CU.rects || !zone) return false;
   if (!zone.sprites.cu_meadow) for (const [n, r] of Object.entries(CU.rects)) zone.sprites[n] = r.concat(CU.sheet);
   return true;
 }
 const cuReady = () => cuArt(Z);
+
+// ------------------------------------------------------------------ when a picture isn't in yet
+// artWait('rescue closeup', bunnyGame, still): it opens as soon as those sheets are here.
+// She's free all the while. Anything longer than a moment has a small note at the top, and
+// if a sheet really can't be had, a "Try again". If she walks away, goes somewhere else, or
+// it's no longer wanted (still), it's forgotten, and a tap starts over. A card or a page
+// open over it only holds it up.
+let AWAIT = null;
+function artWait(names, open, still) {
+  names = names.split(' ');
+  if (names.every(n => ART[n].state === 'ready')) { setTimeoutGame(() => { if (!MG && still()) open(); }, .3); return; }   // (it's something else that isn't ready)
+  artAgain(names);
+  AWAIT = {names, open, still, t: G.t, zone: G.zone, x: witch.x, y: witch.y, stuck: false, tried: 0};
+}
+function artGive() { AWAIT = null; show('#noart', false); }
+function artTick() {
+  const A = AWAIT;
+  if (!A) return;
+  if (sheetOpen() || G.talk || G.fade || G.dmCard || uiOn('#map') || uiOn('#gift') || uiOn('#loot') || uiOn('#catch') || uiOn('#bug')) { if (uiOn('#noart')) show('#noart', false); return; }
+  if (MG || CU.on || G.zone !== A.zone || Math.hypot(witch.x - A.x, witch.y - A.y) > 26 || !A.still()) { artGive(); return; }
+  if (A.names.every(n => ART[n].state === 'ready')) { artGive(); A.open(); return; }
+  if (!A.stuck && A.names.some(n => ART[n].state === 'failed') && G.t - A.tried > .6) A.stuck = true;
+  if (!A.stuck && !A.tried && G.t - A.t < .8) return;
+  $('#noart').classList.toggle('stuck', A.stuck);
+  const say = A.stuck ? 'That picture didn’t come through' : A.tried ? 'Asking again…' : 'Just a moment…', s = $('#noart span');
+  if (s.textContent !== say) s.textContent = say;
+  if (!uiOn('#noart')) show('#noart', true);
+}
+$('#noart-try').addEventListener('click', e => {
+  e.stopPropagation();
+  const A = AWAIT;
+  if (!A) { artGive(); return; }
+  A.stuck = false; A.tried = G.t; artAgain(A.names, true); artTick();
+});
 
 // ------------------------------------------------------------------ opening and closing
 function cuOpen(spec) {
@@ -228,4 +260,4 @@ aside = function (...a) { return CU.on ? false : _asideCU(...a); };      // noth
 const _bubbleCU = bubble;
 bubble = function (text, x, y, secs, who) { if (CU.on) return; _bubbleCU(text, x, y, secs, who); };
 const _frameCU = frame;
-frame = function (dt) { _frameCU(dt); cuTick(); };
+frame = function (dt) { _frameCU(dt); cuTick(); artTick(); };

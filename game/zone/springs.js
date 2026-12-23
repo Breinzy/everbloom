@@ -50,7 +50,7 @@ function spFlow(st, first) {
 
 // ------------------------------------------------------------------ playing it
 function axoGame() {
-  if (!mfArt(Z) || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'mine' && !rescued('axolotl')) axoGame(); }, .3); return; }
+  if (!mfArt(Z) || !cuReady()) { artWait('minefriends closeup', axoGame, () => Z.id === 'mine' && !rescued('axolotl')); return; }
   delete W_.axolotl;
   const st = SPS(), s = save.rx && save.rx.axolotl && save.rx.axolotl.rot;
   st.rot = [...(typeof s === 'string' && /^[0-3]{25}$/.test(s) ? s : SP_FROM)].map(Number);

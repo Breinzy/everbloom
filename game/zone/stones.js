@@ -34,7 +34,7 @@ function tsWay(st, i) {
 
 // ------------------------------------------------------------------ playing it
 function tortGame() {
-  if (!mfArt(Z) || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'mine' && !rescued('tortoise')) tortGame(); }, .3); return; }
+  if (!mfArt(Z) || !cuReady()) { artWait('minefriends closeup', tortGame, () => Z.id === 'mine' && !rescued('tortoise')); return; }
   delete W_.tortoise;
   const st = TSS(), s = save.rx && save.rx.tortoise && save.rx.tortoise.gone;
   if (typeof s === 'string' && s.length === TS_STONES.length && /^[01]*0[01]*$/.test(s)) st.gone = [...s].map(Number);

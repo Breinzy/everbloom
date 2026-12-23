@@ -47,7 +47,7 @@ const mtSec = st => MT_ROUNDS[st.n].sec + st.slow * .22;
 
 // ------------------------------------------------------------------ playing it
 function moleGame() {
-  if (!mfArt(Z) || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'mine' && !rescued('mole')) moleGame(); }, .3); return; }
+  if (!mfArt(Z) || !cuReady()) { artWait('minefriends closeup', moleGame, () => Z.id === 'mine' && !rescued('mole')); return; }
   delete W_.mole;
   const st = MTS(), s = save.rx && save.rx.mole;
   st.n = s && Number.isInteger(s.n) && s.n > 0 && s.n < 4 ? s.n : 0;

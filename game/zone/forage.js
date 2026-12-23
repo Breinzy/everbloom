@@ -67,8 +67,7 @@ const GROUND = {
 
 // the art, a little sheet of its own
 const FG = {img: null, rects: null, cache: {}, pops: []};
-Promise.all([loadImage('wild/forage.png'), fetch('wild/forage.json').then(r => r.json())])
-  .then(([i, j]) => { FG.img = i; FG.rects = j; }).catch(() => {});
+artSheet('forage', ['wild/forage.png', 'wild/forage.json'], (i, j) => { FG.img = i; FG.rects = j; });
 function forageSprite(name, x, y, alpha = 1) {
   const r = FG.rects && FG.rects[name];
   if (!r) return;

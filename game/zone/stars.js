@@ -45,7 +45,7 @@ function syBest(pic, path) {
 
 // ------------------------------------------------------------------ playing it
 function stagGame() {
-  if (!cuReady() || !STAG_.rects) { setTimeoutGame(() => { if (!MG && Z.id === 'moonglade' && !rescued('stag')) stagGame(); }, .3); return; }
+  if (!cuReady() || !STAG_.rects) { artWait('closeup stag', stagGame, () => Z.id === 'moonglade' && !rescued('stag')); return; }
   hideToast(); stagArt(Z); watchArt();
   delete W_.stag;
   const st = SYS(), n = save && save.rx && save.rx.stag && save.rx.stag.n;

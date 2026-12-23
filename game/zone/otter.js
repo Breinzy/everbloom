@@ -109,7 +109,7 @@ function otterMeet() {
   otterGame();
 }
 function otterGame() {
-  if (!brookArt(Z) || !cuReady()) { setTimeoutGame(() => { if (!MG && otterAbout()) otterGame(); }, .3); return; }
+  if (!brookArt(Z) || !cuReady()) { artWait('brook closeup', otterGame, () => otterAbout()); return; }
   if (typeof YU !== 'undefined' && YU.phase) endPlay(30);
   Object.assign(OT(), {o: ojSaved(), slide: {}, knock: null, bob: {}, boom: null, lit: null, x: null, ending: null, knocks: 0, knockedAt: {}, nudgeAt: G.t});
   mgStart({k: 'otter', how: OJ_HOW, cu: OJ_CU,

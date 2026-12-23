@@ -19,7 +19,7 @@ const drHeat = d => d <= 1 ? 3 : d === 2 ? 2 : d <= 4 ? 1 : 0;
 const drOpen = (st, c, r) => st.open.find(o => o.c === c && o.r === r);
 
 function driftGame() {
-  if (!cuReady()) { setTimeoutGame(() => { if (!MG && G.zone === 'ridge' && dogStage('juniper') === 'asked') driftGame(); }, .3); return; }
+  if (!cuReady()) { artWait('closeup', driftGame, () => G.zone === 'ridge' && dogStage('juniper') === 'asked'); return; }
   delete W_.juniper;
   const st = DRS(), s = save.rx && save.rx.juniper;
   st.n = s && Number.isInteger(s.n) && s.n > 0 && s.n <= DR_HARES ? s.n : 0;

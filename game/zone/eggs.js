@@ -26,7 +26,8 @@ const SUP_AT = [46, 117], SUP_ROUND = [2, 3, 4], SUP_COL = ['pink', 'gold', 'blu
 const SUP_SLOT = [[13, 44], [40, 42], [28, 64], [56, 60]];
 const supBulb = i => { const u = (i + .5) / SUP_LIGHTS, x = 5 + u * 149; return [x, 20 + 9 * 4 * u * (1 - u) * .8]; };
 function treat(k) {
-  if (!canTreat(k) || eggOf() || !bigReady() || MG) return;
+  if (!canTreat(k) || eggOf() || MG) return;
+  if (!bigReady()) { artWait('big', () => treat(k), () => true); return; }
   PART.length = GLINTS.length = 0;
   TS = {k, a: bigWho(k), A: bigPose(), s: 'choose', food: null, lit: 0, litAt: [], round: -1, halves: [], whole: [], grab: null, sel: null, t: G.t, glow: .3};
   mgStart({k: 'treat', cu: {w: 160, h: 132, place: 'Under the Everbloom', panel: 196}, how: '',
@@ -254,7 +255,8 @@ const shellLine = e => {
 let ES = null;
 function eggSit() {
   const e = eggOf();
-  if (!e || !e.coat || !bigReady() || MG) return;
+  if (!e || !e.coat || MG) return;
+  if (!bigReady()) { artWait('big', eggSit, () => true); return; }
   PART.length = GLINTS.length = 0;
   ES = {e, heat: 0, rock: 0, knocks: 0, knockT: 0, back: [], t: G.t, said: 0};
   mgStart({k: 'egg', cu: {w: 96, h: 124, place: '', panel: 178}, how: `${shellLine(e)} Rub it warm, or knock and listen.`,
@@ -322,7 +324,8 @@ let HS = null;
 const PETAL_AT = [[24, 88], [44, 92], [66, 89], [32, 74], [56, 76], [44, 60]];
 function hatchScene(named) {                                             // named: a little one already out, still waiting for its name
   const e = eggOf();
-  if ((!named && (!e || !e.coat)) || !bigReady() || MG) return;
+  if ((!named && (!e || !e.coat)) || MG) return;
+  if (!bigReady()) { artWait('big', () => hatchScene(named), () => true); return; }
   PART.length = GLINTS.length = 0;
   HS = {e, t: G.t, s: named ? 'name' : 'petals', petals: named ? [] : PETAL_AT.map(([x, y], i) => ({x, y, hp: 11, pic: 'ck_petals' + i % 4, shake: 0})), crack: 0, rock: 0, nextRock: G.t + 1};
   if (named) { HS.K = named; HS.w = bigWho(named.id); HS.P = bigPose(); }

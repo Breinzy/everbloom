@@ -16,7 +16,7 @@ const wrSettled = b => b.length === WR_CAP && [...b].every(c => c === b[0]);
 const wrDone = b => b.every(t => !t || wrSettled(t));
 
 function warrenGame() {
-  if (!cuReady()) { setTimeoutGame(() => { if (!MG && G.zone === 'meadow' && dogStage('biscuit') === 'asked') warrenGame(); }, .3); return; }
+  if (!cuReady()) { artWait('closeup', warrenGame, () => G.zone === 'meadow' && dogStage('biscuit') === 'asked'); return; }
   delete W_.biscuit;
   const st = WRS(), s = save.rx && save.rx.biscuit && save.rx.biscuit.b, ok = typeof s === 'string' && /^[wbg]{0,4}(\/[wbg]{0,4}){3}$/.test(s) && ['w', 'b', 'g'].every(c => s.split(c).length === 5) && !wrDone(s.split('/'));
   st.b = (ok ? s : WR_FROM).split('/');

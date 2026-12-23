@@ -86,7 +86,7 @@ function fnPrint(kind, dir) {                                      // dir: 0 rig
 
 // ------------------------------------------------------------------ playing it
 function fawnGame() {
-  if (!cuReady() || !FW.rects) { setTimeoutGame(() => { if (!MG && Z.id === 'lake' && !rescued('fawn')) fawnGame(); }, .3); return; }
+  if (!cuReady() || !FW.rects) { artWait('closeup fawn', fawnGame, () => Z.id === 'lake' && !rescued('fawn')); return; }
   fawnArt(Z);
   delete W_.fawn;
   const st = FNS(), n = save && save.rx && save.rx.fawn && save.rx.fawn.n;

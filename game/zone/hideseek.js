@@ -38,7 +38,7 @@ const hsSees = (R, i) => R.at.some(a => hsStop(R, a, R.heaps[i]) === null);
 
 // ------------------------------------------------------------------ playing it
 function leoGame() {
-  if (!mfArt(Z) || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'mine' && !rescued('snowleopard')) leoGame(); }, .3); return; }
+  if (!mfArt(Z) || !cuReady()) { artWait('minefriends closeup', leoGame, () => Z.id === 'mine' && !rescued('snowleopard')); return; }
   delete W_.snowleopard;
   const st = HSS(), s = save.rx && save.rx.snowleopard;
   st.n = s && Number.isInteger(s.n) && s.n > 0 && s.n < 5 ? s.n : 0;

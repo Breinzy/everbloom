@@ -46,7 +46,7 @@ function fbWay(at, g) {
 
 // ------------------------------------------------------------------ playing it
 function pupGame() {
-  if (!cuReady() || !BRK.rects) { setTimeoutGame(() => { if (!MG && Z.id === 'town' && !pupStage()) pupGame(); }, .3); return; }
+  if (!cuReady() || !BRK.rects) { artWait('closeup brook', pupGame, () => Z.id === 'town' && !pupStage()); return; }
   delete W_.dragon;
   const st = FBS(), n = save && save.rx && save.rx.dragon && save.rx.dragon.n;
   st.n = n === 1 || n === 2 ? n : 0;

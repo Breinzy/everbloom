@@ -209,7 +209,7 @@ JINGLES.chapter = [[64, 0, 2, .5], [71, .28, 2, .5], [76, .56, 2.6, .6], [80, .8
 const chapterName = n => n < 6 ? [`Chapter ${NUM[n + 1].toLowerCase()}`, CHAPTERS[n]] : ['And after that', 'Everybody Home'];
 
 // ------------------------------------------------------------------ the evening itself
-const EV = {on: null, town: null};
+const EV = {on: null, town: null}, EV_SHEETS = ['hearth', 'closeup', 'fawn', 'owl', 'brook', 'minefriends', 'stag'];
 function eveArt() {
   hxArt(Z); fawnArt(Z); owlArt(Z); brookArt(Z); mfArt(Z); stagArt(Z); cuArt(Z);
   if (!Z.sprites.evg_open && zones.town) {                                // Pip lives in town, so his pictures do too
@@ -219,7 +219,8 @@ function eveArt() {
 }
 // o: {again} an ordinary night by the fire, no chapter in it; {peek: n} the playtest panel's look at any of them
 function eveStart(o = {}) {
-  if (EV.on || MG || !HX.j || G.sleeping) return;
+  if (EV.on || MG || G.sleeping) return;
+  if (EV_SHEETS.some(n => ART[n].state !== 'ready')) { artWait(EV_SHEETS.join(' '), () => eveStart(o), () => true); return; }      // (everybody's picture, before anybody sits down)
   closeSheet(); show('#goal', false); show('#bubble', false); hideToast();
   G.busy = true;
   veil(1, .7, () => {

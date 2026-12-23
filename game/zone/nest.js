@@ -22,7 +22,7 @@ const NSS = () => W_.hedgehog || (W_.hedgehog = {phase: 'game', in: new Set(), r
 const nsFits = (g, r) => NS_GAPS[g].k === 'willow' ? r % 2 === NS_GAPS[g].r % 2 : r === NS_GAPS[g].r;   // (a willow leaf's the same either way up)
 
 function hogGame() {
-  if (!rxArt() || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'meadow' && !rescued('hedgehog')) hogGame(); }, .3); return; }
+  if (!rxArt() || !cuReady()) { artWait('rescue closeup', hogGame, () => Z.id === 'meadow' && !rescued('hedgehog')); return; }
   delete W_.hedgehog;
   const st = NSS(), kept = save && save.rx && save.rx.hedgehog && save.rx.hedgehog.in;
   st.in = new Set(Array.isArray(kept) ? kept.filter(i => NS_GAPS[i]) : []);

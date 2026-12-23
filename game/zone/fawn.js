@@ -10,9 +10,7 @@
 
 // ------------------------------------------------------------------ the art: a sheet of its own (tools/art/world/fawn.py)
 const FW = {img: null, rects: null, sheet: -1};
-Promise.all([loadImage('wild/fawn.png'), fetch('wild/fawn.json').then(r => r.json())])
-  .then(([i, j]) => { FW.img = i; FW.rects = j; FW.sheet = SHEETS.push(i) - 1; fawnInit(); })
-  .catch(e => console.error(e));
+artSheet('fawn', ['wild/fawn.png', 'wild/fawn.json'], (i, j) => { FW.img = i; FW.rects = j; FW.sheet = SHEETS.push(i) - 1; fawnInit(); });
 // its sprites, in a zone's own list, once the sheet's in
 function fawnArt(zone) {
   if (!FW.rects) return false;

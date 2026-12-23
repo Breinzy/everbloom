@@ -97,7 +97,7 @@ const DC_XMAS = [
 // ------------------------------------------------------------------ the art (tools/art/world/decor.py)
 const DC = {j: null, img: null, at: {}, sig: null, tab: 'mine', hold: null, sel: null, pick: null, pan: null, tile: null, cx: 0, cy: 0, tray: 100, acc: 0, wake: 0, notes: [], thumbs: {}, bird: null, ph: null};
 const dcFlipped = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.translate(img.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); return c; };
-Promise.all([loadImage('wild/decor.png'), fetch('wild/decor.json').then(r => r.json())]).then(([i, j]) => {
+artSheet('decor', ['wild/decor.png', 'wild/decor.json'], (i, j) => {
   DC.at.plain = [SHEETS.push(i) - 1, SHEETS.push(dcFlipped(i)) - 1];
   // the photographs: six frames, filled in as the pictures load
   const c = document.createElement('canvas'), [fx, fy, w, h] = j.d_photo;
@@ -105,7 +105,7 @@ Promise.all([loadImage('wild/decor.png'), fetch('wild/decor.json').then(r => r.j
   for (let n = 0; n < 6; n++) c.getContext('2d').drawImage(i, fx, fy, w, h, n * w, 0, w, h);
   DC.ph = {c, sheet: SHEETS.push(c) - 1, w, h, got: {}};
   DC.img = i; DC.j = j;
-}).catch(e => console.error(e));
+});
 function dcArt(zs) {                                                       // the pieces' pictures, in a zone's list: with snow on them, if it's snowed
   const white = zs === zones.home && SNOW.on, [S, F] = white ? DC.at.white || (DC.at.white = (() => { const c = snowSheet(DC.img, Object.fromEntries(Object.entries(DC.j).filter(([n]) => { const d = DCP[n.slice(2).replace(/\d$/, '')]; return d && !d.x && d.k === 'stand' && d.at === 'out'; })), []); return [SHEETS.push(c) - 1, SHEETS.push(dcFlipped(c)) - 1]; })()) : DC.at.plain;
   if (zs.dcSheet === S) return;

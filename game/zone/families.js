@@ -16,9 +16,7 @@
 
 // ------------------------------------------------------------------ the art: coats, babies and eggs (tools/art/world/families.py)
 const FAM_ = {rects: null, sheet: -1, coats: null, card: null, walk: {}, acc: 0, nap: 0};
-Promise.all([loadImage('wild/fam.png'), fetch('wild/fam.json').then(r => r.json()), fetch('wild/coats.json').then(r => r.json())])
-  .then(([i, j, c]) => { FAM_.rects = j; FAM_.sheet = SHEETS.push(i) - 1; FAM_.coats = c; })
-  .catch(e => console.error(e));
+artSheet('fam', ['wild/fam.png', 'wild/fam.json', 'wild/coats.json'], (i, j, c) => { FAM_.rects = j; FAM_.sheet = SHEETS.push(i) - 1; FAM_.coats = c; });
 function famArt(zone) {
   if (!FAM_.rects || !zone) return false;
   if (!zone.sprites.eggnest_back) for (const [n, r] of Object.entries(FAM_.rects)) zone.sprites[n] = r.concat(FAM_.sheet);
@@ -376,7 +374,8 @@ function famTap(x, y) {
 }
 // the nest under the tree: an egg to sit with, or an empty one, and somebody to share a treat with
 function nestTap() {
-  if (!bigReady() || !FAM_.coats || modal()) return;
+  if (modal()) return;
+  if (!bigReady() || !FAM_.coats) { artWait('big fam', nestTap, () => true); return; }
   if (eggOf()) { if (eggReady()) hatchScene(); else eggSit(); return; }
   const fr = treatFriends();
   if (!fr.length) {

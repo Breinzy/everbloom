@@ -44,7 +44,7 @@ function ftSaved() {
 
 // ------------------------------------------------------------------ playing it
 function foxGame() {
-  if (!rxArt() || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'whisperwood' && !rescued('fox')) foxGame(); }, .3); return; }
+  if (!rxArt() || !cuReady()) { artWait('rescue closeup', foxGame, () => Z.id === 'whisperwood' && !rescued('fox')); return; }
   delete W_.fox;
   const st = FTS();
   st.at = ftSaved(); st.bush = st.at.slice();

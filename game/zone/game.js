@@ -497,7 +497,9 @@ const inView = (x, y, m = 0) => x > cam.x - m && x < cam.x + VW + m && y > cam.y
 // a sprite's rect may name a sheet (a habitat's layer, ranch.js) as its fifth number; else it's in the zone's atlas
 const sheetOf = r => r[4] !== undefined ? SHEETS[r[4]] : atlas;
 function sprite(name, x, y, alpha = 1) {
-  const r = Z.sprites[name], [sx, sy, w, h] = r;
+  const r = Z.sprites[name];
+  if (!r) return;                                                         // (its sheet's not in yet)
+  const [sx, sy, w, h] = r;
   if (alpha < 1) ctx.globalAlpha = alpha;
   ctx.drawImage(sheetOf(r), sx, sy, w, h, q(x), q(y), w, h);
   ctx.globalAlpha = 1;
@@ -1295,6 +1297,7 @@ function areaTick() {
 // ------------------------------------------------------------------ zones: walking off the edge of one into the next
 function enterZone(id, entry) {
   reelIn(true);
+  artAgain();
   useZone(id);
   const e = Z.entries[entry] || Z.entries.start;
   [witch.x, witch.y] = e.witch; [pup.x, pup.y] = e.pup;
@@ -1384,8 +1387,8 @@ function frame(dt) {
 let last = 0;
 function loop(ms) {
   const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms;
+  requestAnimationFrame(loop);                                            // (asked for first: one bad frame isn't the end of the game)
   frame(dt);
-  requestAnimationFrame(loop);
 }
 // The stage fills the screen. It's scaled so the phone it was drawn for (390×844 CSS
 // px) just fits, then grows to the screen's own shape: a wider or taller screen sees
@@ -1578,25 +1581,65 @@ function storySheet(img, habitat) {
   g.putImageData(pixels, 0, 0);
   return c;
 }
-const loadImage = src => new Promise((ok, no) => {
+const loadImage = (src, keep) => new Promise((ok, no) => {
   const i = new Image();
+  if (keep) keep.push(i);
   i.onload = () => {
     const habitat = src.includes('/hab_');
     if (!habitat && !src.endsWith('/atlas.png') && !src.startsWith('wild/')) return ok(i);
     try { ok(storySheet(i, habitat)); }
     catch { ok(i); }  // the original art still works if pixel reads are unavailable
   };
-  i.onerror = no; i.src = src;
+  i.onerror = () => no(new Error('no picture: ' + src)); i.src = src;
 });
-const icoReady = Promise.all([loadImage('icons/sheet.png'), fetch('icons/sheet.json').then(r => r.json())]).then(([i, j]) => { ICO = i; ICO_AT = j; });
+const getJson = src => fetch(src).then(r => { if (!r.ok) throw new Error(`${r.status}: ${src}`); return r.json(); });
+const getArt = (src, keep) => src.endsWith('.json') ? getJson(src) : loadImage(src, keep);
+// the phone may lose its signal for a moment: a file that doesn't come is asked for again, a little later each time
+const getAgain = (src, left = 3, gap = 1) => getArt(src).catch(e => {
+  if (!left) throw e;
+  return new Promise(ok => setTimeout(ok, gap * 1000)).then(() => getAgain(src, left - 1, gap * 2.5));
+});
+// The sheets that come in after the start, by name. One that fails is tried again by
+// itself, up to six times; then it waits till she's back online, back in the game, or
+// somewhere new, or till something needs it (artWait, closeup.js). One that's only very
+// slow is left to finish; "Try again" drops it and asks afresh.
+const ART = {}, ART_GAPS = [1, 3, 8, 20, 40], ART_SLOW = 20;
+function artSheet(name, srcs, done) { ART[name] = {srcs, done, state: 'new', tries: 0, timer: 0}; artTry(name); }
+function artTry(name) {
+  const A = ART[name];
+  if (A.state === 'ready' || A.state === 'loading') return;
+  clearTimeout(A.timer);
+  const old = (A.imgs || []).filter(i => !i.complete);
+  old.forEach(i => { i.onload = i.onerror = null; i.src = ''; });
+  const go = A.go = {}, imgs = A.imgs = [];
+  A.state = 'loading'; A.slow = false;
+  const failed = e => {
+    if (A.go !== go || A.state !== 'loading') return;
+    console.warn('not yet:', name, e ? e.message : 'slow');
+    A.state = 'failed';
+    if (!e) A.slow = true;
+    else if (A.tries < ART_GAPS.length) A.timer = setTimeout(() => artTry(name), ART_GAPS[A.tries++] * 1000);
+  };
+  setTimeout(failed, ART_SLOW * 1000);
+  // (a moment for the old ones to be dropped, or the new ones would only join them in the queue)
+  new Promise(ok => old.length ? setTimeout(ok, 150) : ok()).then(() => Promise.all(A.srcs.map(s => getArt(s, imgs)))).then(got => {
+    if (A.state === 'ready') return;
+    clearTimeout(A.timer); A.state = 'ready';
+    try { A.done(...got); } catch (e) { console.error(e); }
+  }, failed);
+}
+function artAgain(names = Object.keys(ART), afresh) { for (const n of names) if (ART[n].state === 'failed' && (afresh || !ART[n].slow)) { ART[n].tries = 0; artTry(n); } }
+addEventListener('online', () => artAgain());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) artAgain(); });
+const icoReady = Promise.all([getAgain('icons/sheet.png'), getAgain('icons/sheet.json')]).then(([i, j]) => { ICO = i; ICO_AT = j; });
 Promise.all([
-  fetch('../creator/witch.json').then(r => r.json()),
-  fetch('../creator/pets.json').then(r => r.json()),
-  fetch('icons/sizes.json').then(r => r.json()).then(j => { ICON_SIZES = j; }),
+  getAgain('../creator/witch.json'),
+  getAgain('../creator/pets.json'),
+  getAgain('icons/sizes.json').then(j => { ICON_SIZES = j; }),
   icoReady,
-  fetch('people/people.json').then(r => r.json()).then(j => { PE = j; }),
-  loadImage('people/people.png').then(i => { peopleImg = i; }),
-  ...ZONE_IDS.map(id => Promise.all([fetch(`zones/${id}/zone.json`).then(r => r.json()), loadImage(`zones/${id}/ground.png`), loadImage(`zones/${id}/atlas.png`)])
+  getAgain('people/people.json').then(j => { PE = j; }),
+  getAgain('people/people.png').then(i => { peopleImg = i; }),
+  ...ZONE_IDS.map(id => Promise.all([getAgain(`zones/${id}/zone.json`), getAgain(`zones/${id}/ground.png`), getAgain(`zones/${id}/atlas.png`)])
     .then(([z, g, a]) => prepZone(id, z, g, a))),
   document.fonts.load("17px 'Pixelify Sans'", 'Aa5').then(() => document.fonts.load("700 15px Nunito")),
   // every script on the page has run (the art can come back before the last of them, on a quick load)
@@ -1626,5 +1669,8 @@ Promise.all([
   console.error(err);
   clearInterval(loading.timer);
   $('#ld-bar').style.display = 'none';
-  $('#ld-line').textContent = 'Everbloom could not load. Try reloading.';
+  $('#ld-line').textContent = 'Everbloom couldn’t load. Is there any signal?';
+  $('#ld-go').textContent = 'Try again';
+  $('#loading').classList.add('stuck');
+  $('#ld-go').addEventListener('click', () => location.reload());
 });

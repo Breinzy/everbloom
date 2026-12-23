@@ -45,9 +45,7 @@
 
 // ------------------------------------------------------------------ the art (tools/art/world/minefriends.py)
 const MFR = {rects: null, sheet: -1};
-Promise.all([loadImage('wild/minefriends.png'), fetch('wild/minefriends.json').then(r => r.json())])
-  .then(([i, j]) => { MFR.rects = j; MFR.sheet = SHEETS.push(i) - 1; })
-  .catch(e => console.error(e));
+artSheet('minefriends', ['wild/minefriends.png', 'wild/minefriends.json'], (i, j) => { MFR.rects = j; MFR.sheet = SHEETS.push(i) - 1; });
 // its sprites, in a zone's own list, once the sheet's in
 function mfArt(zone) {
   if (!MFR.rects || !zone || !zone.sprites) return false;

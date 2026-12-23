@@ -20,9 +20,7 @@
 
 // ------------------------------------------------------------------ the art: a sheet of its own (tools/art/world/owl.py)
 const OWL_ = {rects: null, sheet: -1, scene: null, calls: 0, callAt: 9};
-Promise.all([loadImage('wild/owl.png'), fetch('wild/owl.json').then(r => r.json())])
-  .then(([i, j]) => { OWL_.rects = j; OWL_.sheet = SHEETS.push(i) - 1; owlInit(); })
-  .catch(e => console.error(e));
+artSheet('owl', ['wild/owl.png', 'wild/owl.json'], (i, j) => { OWL_.rects = j; OWL_.sheet = SHEETS.push(i) - 1; owlInit(); });
 function owlArt(zone) {
   if (!OWL_.rects || !zone) return false;
   if (!zone.sprites.owl_open) for (const [n, r] of Object.entries(OWL_.rects)) zone.sprites[n] = r.concat(OWL_.sheet);
@@ -235,7 +233,7 @@ function owlMakeCall() {
   return c;
 }
 function owlGame() {
-  if (!cuReady() || !rxArt()) { setTimeoutGame(() => { if (!MG && Z.id === 'whisperwood' && owlHere()) owlGame(); }, .3); return; }
+  if (!cuReady() || !rxArt() || !owlArt(Z)) { artWait('closeup rescue owl', owlGame, () => Z.id === 'whisperwood' && owlHere()); return; }
   let rx = rxOf('owl');
   if (owlS().nights && !rx.wrapped) rxKeep('owl', {wrapped: true});                         // an older save: the hoot-backs were done, the wing wrapped
   if (rx.wrapped && rx.round === undefined) rxKeep('owl', {round: OWL_ROUNDS.length});      // (and its song sung back): her turn

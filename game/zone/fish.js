@@ -350,7 +350,7 @@ function drawLeap(t) {         // the fish jumping out of the water into her arm
   ctx.restore();
   if (k < .2) for (let i = 0; i < 5; i++) dot(x0 - 4 + i * 2, y0 - k * 30 - (i % 2) * 3, '#def4f8');
 }
-Promise.all([loadImage('icons/fish.png'), fetch('icons/fish.json').then(r => r.json())]).then(([i, j]) => { fishImg = i; fishRects = j; });
+artSheet('fish', ['icons/fish.png', 'icons/fish.json'], (i, j) => { fishImg = i; fishRects = j; });
 
 // ------------------------------------------------------------------ Bram's rod, and the boat to the cove
 function bramRod(n) {

@@ -210,7 +210,7 @@ const LAYERS = {}, SHEETS = [];
 function loadLayer(kind) {
   if (LAYERS[kind]) return LAYERS[kind].p;
   const L = LAYERS[kind] = {};
-  L.p = Promise.all([fetch(`zones/home/hab_${kind}.json`).then(r => r.json()), loadImage(`zones/home/hab_${kind}.png`)])
+  L.p = Promise.all([getAgain(`zones/home/hab_${kind}.json`), getAgain(`zones/home/hab_${kind}.png`)])
     .then(([d, im]) => { L.data = d; L.img = im; L.sheet = SHEETS.push(im) - 1; refreshHome(); return L; })
     .catch(e => { console.error(e); delete LAYERS[kind]; });
   return L.p;

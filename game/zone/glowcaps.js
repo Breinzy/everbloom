@@ -39,7 +39,7 @@ function gcBest(st) {
 
 // ------------------------------------------------------------------ playing it
 function batGame() {
-  if (!mfArt(Z) || !cuReady()) { setTimeoutGame(() => { if (!MG && Z.id === 'mine' && !rescued('batpup')) batGame(); }, .3); return; }
+  if (!mfArt(Z) || !cuReady()) { artWait('minefriends closeup', batGame, () => Z.id === 'mine' && !rescued('batpup')); return; }
   delete W_.batpup;
   const st = GCS();
   gcSaved(st); st.wake = G.t - 9;

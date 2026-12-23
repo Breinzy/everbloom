@@ -16,9 +16,7 @@
 
 // ------------------------------------------------------------------ the art: a sheet of his own (tools/art/world/stag.py)
 const STAG_ = {rects: null, sheet: -1, home: -1, scene: null, watch: [], lit: [], motes: [], part: -9, card: false};
-Promise.all([loadImage('wild/stag.png'), fetch('wild/stag.json').then(r => r.json())])
-  .then(([i, j]) => { STAG_.rects = j; STAG_.sheet = SHEETS.push(i) - 1; stagInit(); })
-  .catch(e => console.error(e));
+artSheet('stag', ['wild/stag.png', 'wild/stag.json'], (i, j) => { STAG_.rects = j; STAG_.sheet = SHEETS.push(i) - 1; stagInit(); });
 function stagArt(zone) {
   if (!STAG_.rects || !zone) return false;
   if (!zone.sprites.stag_open) for (const [n, r] of Object.entries(STAG_.rects)) zone.sprites[n] = r.concat(STAG_.sheet);

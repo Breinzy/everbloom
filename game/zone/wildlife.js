@@ -70,7 +70,7 @@ const LIFE = {
   town: {bugs: 6, flocks: 2, who: ['sparrow', 'robin'], sq: 1, frogs: 0, tree: ['acorn', 'feather']},
 };
 const WL = {img: null, j: null, bugs: [], birds: [], sqs: [], frogs: [], crabs: [], falls: [], flakes: [], gulls: [], water: null, bush: null, bushAt: 0, net: null, chase: null, card: null, deck: [], bdeck: [], bill: 0};
-Promise.all([loadImage('wild/life.png'), fetch('wild/life.json').then(r => r.json())]).then(([i, j]) => { WL.img = i; WL.j = j; lifeIcons(); }).catch(() => {});
+artSheet('life', ['wild/life.png', 'wild/life.json'], (i, j) => { WL.img = i; WL.j = j; lifeIcons(); });
 
 function lifeS() {
   const L = save.life || (save.life = {});

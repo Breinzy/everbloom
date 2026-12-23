@@ -19,9 +19,7 @@
 
 // ------------------------------------------------------------------ the art (tools/art/world/hearth.py)
 const HX = {j: null, sheet: -1};
-Promise.all([loadImage('wild/hearth.png'), fetch('wild/hearth.json').then(r => r.json())])
-  .then(([i, j]) => { HX.sheet = SHEETS.push(i) - 1; HX.j = j; })
-  .catch(e => console.error(e));
+artSheet('hearth', ['wild/hearth.png', 'wild/hearth.json'], (i, j) => { HX.sheet = SHEETS.push(i) - 1; HX.j = j; });
 function hxArt(zone) {
   if (!HX.j || !zone) return false;
   if (!zone.sprites.xm_room) for (const [n, r] of Object.entries(HX.j)) zone.sprites[n] = r.concat(HX.sheet);
@@ -286,7 +284,8 @@ pick = function (m, still) {
 const XM_CARD = [44, 142], XM_FRONT = 142 + 35;                            // where the present sits in the scene; the top of the box's front
 const XM_HOWS = ['“To you, from Alec.” Give the bow a tap!', 'Now the paper. Yuuki would love to help.', 'And the rest of it!', 'Just a box, with a smile on it. Off with the lid!'];
 function xmOpen(again) {
-  if (MG || CU.on || !HX.j || !bigReady() || !cuReady()) return;
+  if (MG || CU.on) return;
+  if (!HX.j || !bigReady() || !cuReady()) { artWait('hearth big closeup', () => xmOpen(again), () => again || xmWait()); return; }
   hxArt(Z);
   if (G.way && G.way.key === 'xmas') { G.way = null; show('#goal', false); }
   const U = XM.U = {step: again ? 5 : 0, t: G.t, again: !!again, wob: -9, bits: [], globe: again ? G.t - 9 : 0, power: again ? 1 : 0, shakes: 0, sx: 0, sy: 0, sway: 0, flakes: [], sat: 0, cat: 0, card: false, last: null,
