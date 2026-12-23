@@ -167,7 +167,7 @@ Kept up to date as each encounter lands, so an interrupted session can pick up f
 - [x] 3. Red panda · Give it a quiet way down (panda.js; two lower boughs on the old pine in tools/art/world/ridge.py, the panda's gaze and ear flick, moss, long grass and the held blanket in tools/art/world/rescues.py). Played through at 390×844 in emulated Chromium: the normal path, two misses and the offer, Ask Yuuki, each slip (the open, under the tree, the moss, Pika in the long grass, Pika on bare ground), a finger drag, tapping a settled pup, reloads midway and mid-hop, a triple tap on the blanket, a reload in the ending, old and fresh saves, nothing spent, the back-to-back nap by the ranch perch
 - [x] The close-up screen for all of them (closeup.js; painted scenes and pieces in tools/art/world/closeups.py), and 1 to 3 moved onto it without the pups. The owl's song is 3, 4 and 5 notes. The red panda's puzzle is new, since the old one was the two pups' jobs: clear the branches, three of a kind (panda.js)
 - [x] 4. Otter: slide the logs of a jam out of its way (otter.js)
-- [x] 5. Fox kit: lay a trail of crumbs from bush to bush to the hollow log, never more than two open steps at a time (trail.js). Later: a corner of its blanket in the home basket
+- [x] 5. Fox kit: lay a trail of crumbs from bush to bush to the hollow log, never more than two open steps at a time (trail.js). The first three moves are taught one at a time. Later: a corner of its blanket in the home basket
 - [x] 6. Hedgehog: tuck eight leaves round it, each turned to fit its own gap (nest.js). Later: a leaf still stuck on its back
 - [x] 7. Fawn: hide and seek in six places, every clue staying put: its ears among nearly-ears, hoofprints tangled with ducks' feet, both again but harder, what the pool can see, and a very thin tree (reeds.js). Later: it hides behind a very thin tree when she comes near
 - [x] 8. Nora's goat: pile the stones into steps down, steady stones on top (steps.js). Later: it comes to the fence to see about her sleeve
@@ -186,4 +186,6 @@ Kept up to date as each encounter lands, so an interrupted session can pick up f
 - [x] 19. Domino: lay the planks end to end with their spots matching, out to the old boat (planks.js)
 
   11 to 19 were played through the same way as 1 to 10, at 390×844 and opened at 375×667, all in emulated Chromium. Odd or broken saves start their puzzle fresh. The lost dogs can be spotted and tapped (a bottom, a drift, a tail in the ferns, a tail under a boat), or the right pup leads her there; owners and reunions are as they were
+- [x] In the fox's, the goat's, Biscuit's and the axolotl's, three taps that go nowhere or a long pause light one thing to try; taps while something's moving don't count (cuLost in closeup.js)
+- [x] The path is the fourteen friends in the valley; the five in the mine are never asked for (PATH and CAVERS in path.js)
 - [x] The "Ask Pika" / "Ask Yuuki" button and the on-the-map puzzle bar are gone from the code (games.js): the screen is the animal and the objective, nothing else
