@@ -50,7 +50,7 @@ stage.insertAdjacentHTML('beforeend', `<div id="keys" class="hide" role="group" 
 function keysOpen(el) {
   if (KEYS.el === el) return;
   if (KEYS.el) keysClose();
-  KEYS.el = el; KEYS.card = el.closest('#dm, #cu-card');
+  KEYS.el = el; KEYS.card = el.closest('#dm, #cu-panel');
   el.parentNode.classList.add('on');
   show('#keys', true);
   keysLook(); keysLift();

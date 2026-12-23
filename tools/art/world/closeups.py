@@ -653,10 +653,10 @@ def clump(seed, parted=False):
     return rim(im, REED_INK)
 
 
-def marsh(kind):
+def marsh(kind, h=124):
     """What's behind the reeds: open marsh grass ("grass"), a wet mud flat with grass round
     it ("mud"), or a still pool with a bank along the top ("pool"). Mist and trees beyond."""
-    w, h = 96, 124
+    w = 96
     im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random({"grass": 3, "mud": 5, "pool": 8}[kind])
     top = [30 + round(1.4 * math.sin(x * .11 + 1)) for x in range(w)]
     for y in range(h):
@@ -751,9 +751,9 @@ SKINNY = check([".....kkk.....", "...kkhhgkk...", "..khhhgggGk..", ".khhggggGGGk
 
 
 # ------------------------------------------------------------------ the Moonlit Glade at midnight, for the white stag
-def starry():
+def starry(h=140):
     """A big clear sky to draw in, a line of pines, and the glade with its moon pool."""
-    w, h, hz = 96, 140, 88
+    w, hz = 96, 88
     im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(12)
     bands = [(26, 28, 62), (32, 36, 76), (40, 46, 92), (52, 60, 110), (68, 80, 132), (88, 104, 154)]
     for y in range(hz + 2):
@@ -809,15 +809,18 @@ WREATH = check([
 
 
 # ------------------------------------------------------------------ down the mine: a rock face, close up
-def rockface(w, h, pal, seed, cell=17):
+def rockface(w, h, pal, seed, cell=17, up=0):
     """Rounded blocks fitted together: each lit from the upper left, dark in the joints.
-    pal: joint, dark, face, light, rim."""
+    pal: joint, dark, face, light, rim. up: that many more rows above it (closeup_edges.py)."""
     r = random.Random(seed); pts = []
     for j in range(-1, h // cell + 2):
         for i in range(-1, w // cell + 2):
             pts.append((i * cell + (j % 2) * cell / 2 + r.uniform(-4, 4), j * cell * .86 + r.uniform(-3, 3), r.random()))
-    im = Image.new("RGBA", (w, h)); px = im.load()
-    for y in range(h):
+    for j in range(-2, -2 - math.ceil(up / cell / .86), -1):
+        for i in range(-1, w // cell + 2):
+            pts.append((i * cell + (j % 2) * cell / 2 + r.uniform(-4, 4), j * cell * .86 + r.uniform(-3, 3), r.random()))
+    im = Image.new("RGBA", (w, h + up)); px = im.load()
+    for y in range(-up, h):
         for x in range(w):
             near = sorted((((x - a) * .92) ** 2 + ((y - b) * 1.08) ** 2, a, b, v) for a, b, v in pts)[:2]
             d0, d1 = math.sqrt(near[0][0]), math.sqrt(near[1][0]); e = d1 - d0; _, a, b, v = near[0]
@@ -832,7 +835,7 @@ def rockface(w, h, pal, seed, cell=17):
                 c = pal[3] if v > .72 or side < -.62 else pal[1] if v < .16 else pal[2]
                 n = (x * 7 + y * 13 + (x * y) % 11) % 61
                 c = pal[1] if n == 0 else pal[3] if n == 1 else c
-            px[x, y] = c + (255,)
+            px[x, y + up] = c + (255,)
     return im
 
 
@@ -854,9 +857,9 @@ def moss(im, x0, y0, n, seed, down=1, wide=9):
                     px[x + q, y] = c + (255,)
 
 
-def hollows():
+def hollows(h=126):
     """The rock face the glowcaps grow on, and the mossy ledge under it."""
-    w, h = 96, 126
+    w = 96
     im = rockface(w, h, HOLLOWS, 7); px = im.load()
     for y in range(h):                                                # darker up in the roof, and down the sides
         for x in range(w):
@@ -938,9 +941,9 @@ EARTH = [(50, 35, 34), (66, 46, 41), (78, 55, 47), (90, 64, 53), (124, 92, 72)]
 TIMBER = [(66, 42, 32), (112, 74, 48), (148, 100, 62), (184, 132, 84)]
 
 
-def earth():
+def earth(h=122):
     """A patch of soft, dug-over earth, and behind it the wall with its old props."""
-    w, h = 96, 122
+    w = 96
     im = rockface(w, h, WORKINGS, 23, 13); px = im.load(); r = random.Random(5)
     for y in range(20, h):
         for x in range(w):
@@ -996,8 +999,8 @@ def shard(im, x, base, h, w, lean, g):
                 px[i, y] = (P[0] if e else P[3] if i - cx < -half * .35 and k % 7 != 3 else P[2] if i < cx + .4 else P[1]) + (255,)
 
 
-def springs():
-    w, h = 96, 138
+def springs(h=138):
+    w = 96
     im = rockface(w, h, CRYSTAL, 31, 15); px = im.load()
     x1, y1 = SPX + SPT * SPN, SPY + SPT * SPN
     for y in range(SPY - 2, y1 + 2):                                  # the recess the channels sit in
@@ -1062,12 +1065,14 @@ STONES = [(1, 5, 3, 1, "r"), (4, 3, 1, 3, "u"), (2, 2, 3, 1, "l"), (1, 2, 1, 3, 
           (5, 3, 1, 3, "d"), (3, 6, 3, 1, "l"), (1, 6, 2, 1, "l"), (0, 5, 1, 2, "d"), (1, 1, 1, 1, "l"), (0, 1, 1, 1, "u"), (4, 0, 1, 1, "u"), (0, 0, 1, 1, "u")]
 
 
-def ember():
+def ember(h=134, up=0):
     """The ledge from above: big flat slabs with the glow coming up between them."""
-    w, h = 96, 134; r = random.Random(12)
+    w = 96; r = random.Random(12)
     pts = [(i * 19 + (j % 2) * 9 + r.uniform(-5, 5), j * 17 + r.uniform(-4, 4), r.random()) for j in range(-1, 10) for i in range(-1, 7)]
-    im = Image.new("RGBA", (w, h)); px = im.load()
-    for y in range(h):
+    more = random.Random(13)                                          # (closeup_edges.py asks for more of it, above and below)
+    pts += [(i * 19 + (j % 2) * 9 + more.uniform(-5, 5), j * 17 + more.uniform(-4, 4), more.random()) for j in [*range(10, h // 17 + 2), *range(-2 - up // 17, -1)] for i in range(-1, 7)]
+    im = Image.new("RGBA", (w, h + up)); px = im.load()
+    for y in range(-up, h):
         for x in range(w):
             near = sorted((math.hypot(x - a, y - b), a, b, v) for a, b, v in pts)[:2]
             e = near[1][0] - near[0][0]; _, a, b, v = near[0]; mx, my = (x + (a + near[1][1]) / 2) / 2, (y + (b + near[1][2]) / 2) / 2
@@ -1080,7 +1085,7 @@ def ember():
                 n = r.random()
                 c = EMBER[3] if v > .7 else EMBER[1] if v < .2 else EMBER[2]
                 c = EMBER[1] if n < .03 else EMBER[4] if n < .045 else c
-            px[x, y] = c + (255,)
+            px[x, y + up] = c + (255,)
     return im
 
 
@@ -1134,9 +1139,9 @@ FROST = [(44, 60, 92), (74, 98, 136), (106, 136, 174), (142, 174, 206), (206, 23
 SNOW = [(122, 146, 188), (164, 186, 218), (196, 214, 236), (222, 234, 248), (250, 253, 255)]
 
 
-def frost():
+def frost(h=134):
     """A hall of blue ice, its floor deep in snow, with icicles along the top."""
-    w, h = 96, 134
+    w = 96
     im = rockface(w, h, FROST, 41, 17); px = im.load(); r = random.Random(8)
     for y in range(24, h):
         for x in range(w):
@@ -1244,9 +1249,9 @@ SOIL = [(74, 46, 38), (104, 68, 50), (128, 86, 60), (146, 102, 70), (176, 130, 8
 BURROWS = [10, 27, 48, 69, 86]
 
 
-def warren():
+def warren(h=112):
     """The meadow, and what's under it: five burrows side by side, straw at the bottom."""
-    w, h = 96, 112; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(6)
+    w = 96; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(6)
     for y in range(h):
         for x in range(w):
             hill = 27 + math.sin(x * .06 + .8) * 5 + math.sin(x * .13) * 1.5; near = 35 + math.sin(x * .09 + 3) * 2.5; top = 42 + math.sin(x * .5) * .7
@@ -1351,9 +1356,9 @@ def biscuit(kick, mood):
 PINE = [(38, 66, 74), (54, 92, 92), (78, 122, 112)]
 
 
-def ridge():
+def ridge(h=124):
     """Up on the ridge: a pale winter sky, pines with snow on them, and a white field."""
-    w, h = 96, 124; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(9)
+    w = 96; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(9)
     for y in range(h):
         for x in range(w):
             peak = 15 - abs((x - 26) % 60 - 30) * .42 + math.sin(x * .7) * .8; edge = 26 + math.sin(x * .12) * 1.6 + math.sin(x * .37 + 1) * .7
@@ -1471,9 +1476,9 @@ def juniper(awake):
 MOSSGREEN = [(44, 78, 66), (62, 104, 74), (82, 128, 80), (104, 150, 86), (136, 176, 98)]
 
 
-def fernclearing():
+def fernclearing(h=138):
     """Whisperwood, deep in: big trunks, sun coming down between them, a mossy floor."""
-    w, h = 96, 138; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(12)
+    w = 96; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(12)
     for y in range(h):
         for x in range(w):
             edge = 29 + math.sin(x * .3) * 1.2 + math.sin(x * .11 + 2) * 1.4
@@ -1557,9 +1562,9 @@ SHALLOWS = [(58, 134, 168), (84, 168, 190), (118, 198, 206), (160, 222, 218), (2
 BEACH = [(206, 172, 122), (226, 194, 142), (240, 212, 162), (250, 230, 190)]
 
 
-def cove():
+def cove(h=138):
     """Gull Cove, the tide a long way out: a sandbar over there, a beach over here."""
-    w, h = 96, 138; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(23)
+    w = 96; im = Image.new("RGBA", (w, h)); px = im.load(); r = random.Random(23)
     bar = lambda x, y: ((x - 80) / 34) ** 2 + ((y - 42) / 17) ** 2 + .05 * math.sin(x * .5) + .05 * math.sin(y * .7 + x * .2)
     shore = lambda x: 106 + 1.6 * math.sin(x * .12 + 1) + math.sin(x * .31) - 21 * smooth((x - 70) / 14.)
     for y in range(h):
@@ -1791,6 +1796,11 @@ def export():
     sheet = Image.new("RGBA", (Wd, Hd), (0, 0, 0, 0)); rects = {}; x = 0
     for name, im in ims.items():
         sheet.alpha_composite(im, (x, 0)); rects[name] = [x, 0, im.width, im.height]; x += im.width + 1
+    from world import closeup_edges                                    # each backdrop again, on out to the edges of the screen
+    edges = closeup_edges.sheet(ims)
+    full = Image.new("RGBA", (max(Wd, edges[0].width), Hd + 1 + edges[0].height), (0, 0, 0, 0))
+    full.alpha_composite(sheet, (0, 0)); full.alpha_composite(edges[0], (0, Hd + 1)); sheet = full
+    rects["_edges"] = {n: [a, b + Hd + 1, c, e, closeup_edges.OX, closeup_edges.OY] for n, (a, b, c, e) in edges[1].items()}
     d = os.path.join(ROOT, "game", "zone", "wild")
     sheet.save(os.path.join(d, "closeup.png"))
     with open(os.path.join(d, "closeup.json"), "w") as f:

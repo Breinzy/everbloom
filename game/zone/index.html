@@ -528,15 +528,13 @@ body.hearts-on #goal { top: calc(112px + var(--st)); }
 button.need { width: 100%; font-family: inherit; color: inherit; }
 @keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
 /* the close-up: a rescue's puzzle on a screen of its own (closeup.js) */
-#closeup { position: absolute; inset: var(--st) 0 var(--sb); display: flex; align-items: center; justify-content: center; pointer-events: none; transition: opacity .25s; }
-#cu-card { display: flex; flex-direction: column; transition: transform .25s ease-out, translate .25s ease-out; filter: drop-shadow(3px 4px 0 #17121a); }
-#closeup.hide #cu-card { transform: translateY(18px); }
-#cu-window { position: relative; flex: none; border: 2px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; }
-#cu-panel { background: var(--paper); border: 2px solid var(--line); border-radius: 0 0 22px 22px; padding: 15px 18px 14px; }
+#closeup { position: absolute; inset: 0; pointer-events: none; }
+#cu-card { position: absolute; inset: 0; pointer-events: none; }
+#cu-panel { position: absolute; left: 12px; right: 12px; bottom: calc(14px + var(--sb)); max-width: 440px; margin: 0 auto; background: var(--paper); border: 2px solid var(--line); border-radius: 20px; padding: 11px 17px 13px; box-shadow: var(--lift); pointer-events: auto; transition: translate .25s ease-out; }
 #cu-place { font: 500 14px/18px Nunito, sans-serif; color: var(--rose); }
-#cu-how { margin: 6px 0 0; min-height: 72px; font-size: 18px; line-height: 24px; font-weight: 400; color: var(--ink); text-wrap: pretty; }   /* three lines, always: the card stays put when the words change */
-#cu-x { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }   /* a way out, small, in the corner */
-#cu-x svg { display: block; margin: auto; width: 26px; height: 26px; }
+#cu-how { margin: 3px 0 0; min-height: 48px; font-size: 18px; line-height: 24px; font-weight: 400; color: var(--ink); text-wrap: pretty; }   /* two lines at least, so it seldom changes size */
+#cu-x { position: absolute; right: 8px; top: calc(8px + var(--st)); width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }   /* a way out, small, in the corner */
+#cu-x svg { display: block; margin: auto; width: 32px; height: 32px; }
 #closeup.hide #cu-x { pointer-events: none; }                        /* put away, it mustn't catch a tap meant for what's under it */
 #stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #mark, #stage.cu #vision, #stage.cu #goal, #stage.cu #leafnote, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
 </style>

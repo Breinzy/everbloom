@@ -208,12 +208,12 @@ function hsItems(items, t) {
 }
 function hsFx(t) {
   const st = HSS();
-  for (let s = 0; s < 14; s++) { const p = (t * .09 + s * .137) % 1; ctx.globalAlpha = .85; dot((s * 37 + Math.sin(t * .8 + s) * 5 + 96) % 96, p * 134, '#ffffff'); }       // a little snow, sifting down
+  for (let s = 0; s < 24; s++) { const p = (t * .05 + s * .137) % 1; ctx.globalAlpha = .85; dot((s * 37 + Math.sin(t * .8 + s) * 5 + 96) % 96, p * 240 - 50, '#ffffff'); }       // a little snow, sifting down
   ctx.globalAlpha = 1;
   if (st.phase !== 'flurry') return;
   const k = Math.min(1, (G.t - st.t)), a = Math.sin(k * Math.PI);        // snow across everything, and it's another corner of the hall
-  ctx.globalAlpha = Math.min(1, a * 1.6); ctx.fillStyle = '#eaf2fc'; ctx.fillRect(0, 0, 96, 134);
-  ctx.fillStyle = '#ffffff'; for (let s = 0; s < 60; s++) ctx.fillRect(Math.round((s * 29 + k * 160) % 100 - 2), (s * 47) % 134, 3, 2);
+  ctx.globalAlpha = Math.min(1, a * 1.6); ctx.fillStyle = '#eaf2fc'; ctx.fillRect(-400, -400, 1200, 1200);
+  ctx.fillStyle = '#ffffff'; for (let s = 0; s < 110; s++) ctx.fillRect(Math.round((s * 29 + k * 160) % 120 - 12), (s * 47) % 250 - 50, 3, 2);
   ctx.globalAlpha = 1;
 }
 // back in the cave: over to her, and round her ankle

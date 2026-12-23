@@ -168,8 +168,9 @@ function fnHome() {
 const fnSlide = st => st.pan ? Math.round(ease(Math.min(1, (G.t - st.pan.t) / FN_PAN)) * 96 * S) / S : 0;
 function fnUnder(t) {
   const st = FNS(), dx = fnSlide(st);
-  sprite('cu_marsh_' + FN_ROUNDS[st.n].bg, -dx, 0);
-  if (st.pan) sprite('cu_marsh_' + FN_ROUNDS[st.n + 1].bg, 96 - dx, 0);
+  const back = (n, x, l, r) => { ctx.save(); ctx.beginPath(); ctx.rect(l, -400, r - l, 1200); ctx.clip(); ctx.translate(x, 0); cuBackdrop({w: 96, h: 124, bg: 'cu_marsh_' + FN_ROUNDS[n].bg}, cuRect()); ctx.restore(); };
+  if (!st.pan) back(st.n, 0, -400, 800);
+  else { back(st.n, -dx, -400, 96 - dx); back(st.n + 1, 96 - dx, 96 - dx, 800); }
   ctx.save(); ctx.translate(-dx, 0); fnFlat(st.deal, t); ctx.restore();
   if (st.pan) { ctx.save(); ctx.translate(96 - dx, 0); fnFlat(st.next, t); ctx.restore(); }
 }

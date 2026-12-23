@@ -121,7 +121,7 @@ function drItems(items, t) {
 function drFx(t) {
   const st = DRS(), E = st.ending;
   for (let i = 0; i < 14; i++) {                                     // it's snowing, softly
-    const x = (i * 29 + Math.sin(t * .7 + i) * 4 + t * 3) % 100 - 2, y = (i * 43 + t * (7 + i % 3 * 3)) % 124;
+    const x = (i * 29 + Math.sin(t * .7 + i) * 4 + t * 3) % 100 - 2, y = (i * 43 + t * (7 + i % 3 * 3)) % 230 - 50;
     ctx.globalAlpha = .75; dot(Math.round(x), Math.round(y), '#ffffff'); ctx.globalAlpha = 1;
   }
   if (!E && !st.hop && st.cnt >= DR_PATIENCE) {                      // a little breath, coming up through the snow
