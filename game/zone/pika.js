@@ -335,7 +335,7 @@ const _openMapPika = openMap;
 openMap = function () {
   _openMapPika();
   const w = G.way, p = w && MAP_PLACES.find(p => p.zone === w.zone);
-  if (uiOn('#map') && p && !inMine() && !placeHere(p)) mapNote(`${w.goal ? 'Pika sees someone' : 'The marker’s'} at ${placeName(p)}. Tap it to go straight there.`);
+  if (uiOn('#map') && p && !inMine() && !placeHere(p)) mapNote(`${w.goal && !NX_KICK[w.key] ? 'Pika sees someone' : 'The marker’s'} at ${placeName(p).replace(/^Your /, 'your ')}. Tap it to go straight there.`);
 };
 
 // ------------------------------------------------------------------ Yuuki's half of the paw: anything to find round here

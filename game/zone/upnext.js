@@ -375,13 +375,13 @@ $('#hintbar').addEventListener('click', () => {
 });
 
 // ------------------------------------------------------------------ the journal page
-const NX_CAT = {rescue: 'Rescue', ready: 'Ready now', new: 'Something new'};
+const NX_CAT = {rescue: 'Rescue', ready: 'Ready now', new: 'Something new'}, NX_KICK = {xmas: 'Merry Christmas', eve: 'Tonight', rod: 'On the way'};
 function upNextHtml() {
   const list = G.nxList = nxAll().filter(o => !(dmAwake() && isRescue(o))).slice(0, 3), w = G.way;   // (the rescue's at the top already, leafpost.js)
   const rows = list.map(s => {
     const open = G.nxOpen === s.key, on = w && w.key === s.key;
     return `<button class="pick nx${on ? ' on' : ''}" data-nx="${s.key}"><span class="nxi">${fitImg(ITEMS[s.icon] ? ITEMS[s.icon].icon : s.icon, 40, 40)}</span>` +
-      `<div><span class="nxk">${NX_CAT[s.cat]}</span><b>${s.text}</b><small>${nxPlace(s.zone)}${on ? ' · the arrow is showing the way' : ''}</small>` +
+      `<div><span class="nxk">${NX_KICK[s.key] || NX_CAT[s.cat]}</span><b>${s.text}</b><small>${nxPlace(s.zone)}${on ? ' · the arrow is showing the way' : ''}</small>` +
       (open ? `<p class="nxplain">${s.plain}</p>` : '') + '</div></button>';
   }).join('');
   const stop = w ? `<div class="need">${img('arrow', .6)}<div style="flex: 1">Following the arrow<small>${w.text}</small></div><button class="btn sm" data-nxstop="1">Stop</button></div>` : '';
