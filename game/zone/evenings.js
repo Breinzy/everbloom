@@ -1,10 +1,10 @@
 'use strict';
 // Evenings by the fire: the end of each chapter.
 //
-// The rescues come in chapters. After every third friend home, the dormouse doesn't send
-// her out for the next one: he asks her to sit down. There's a fire at the ranch that
-// night, and everyone she's brought home is round it, more of them each time, with the
-// neighbours whose dogs she found. It's a close-up: she lights the fire (three taps), and
+// The fourteen rescues up in the valley come in six chapters (EVE_NEED). At the end of each
+// the dormouse doesn't send her out for the next one: he asks her to sit down. There's a
+// fire at the ranch that night, and everyone she's brought home is round it, more of them
+// each time (anyone from the mine as well), with the neighbours whose dogs she found. It's a close-up: she lights the fire (three taps), and
 // then it's hers: tap anybody to say hello, toast a marshmallow and give it to someone.
 // When she's ready he takes everybody's photograph and tells a story about Hazel, and the
 // sparks draw it in the sky. Then bed, a new chapter in the morning, and a new friend to find.
@@ -19,10 +19,12 @@
 // key in the browser's storage (everbloom.photo.0 to .5), so the save stays small
 // Loaded after christmas.js; shares the page's globals.
 
-const EVE_NEED = [3, 6, 9, 12, 15, 19];
-const CHAPTERS = ['Little Eyes in the Dark', 'Past the Brambles', 'The Quiet Woods', 'Lost and Found', 'Further Down', 'The Last Few'];
+const EVE_NEED = [3, 6, 9, 11, 13, 14];                                    // of the fourteen: the ones down the mine don't hurry it, or hold it up
+const CHAPTERS = ['Little Eyes in the Dark', 'Past the Brambles', 'The Quiet Woods', 'Lost and Found', 'Follow That Nose', 'The Last One Home'];
 const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
 const eveHome = () => PATH.filter(pathDone).length;
+const eveGuests = () => eveHome() + CAVERS.filter(rescued).length;         // everybody she's brought home, wherever from
+const eveTale = i => EVES[i].tale.map(p => typeof p === 'function' ? p() : p);
 function eveS() {
   if (!save.eve) {                                                        // a game from before the evenings: only the latest one's still to come
     const d = eveHome();
@@ -60,7 +62,7 @@ const EVES = [
            'On the fourth morning she got up and made porridge. “Well,” she said, “I couldn’t leave him standing out there.”',
            'Sometimes that’s all there is to do for somebody. Stand where they can see you. It’s more than you’d think.'],
     sky: [[[50, 62], [40, 48], [36, 36], [22, 31], [35, 28], [65, 28], [78, 31], [64, 36], [60, 48], [50, 62]], [[42, 28], [34, 16], [16, 12]], [[34, 16], [30, 0]], [[24, 14], [18, 2]], [[58, 28], [66, 16], [84, 12]], [[66, 16], [70, 0]], [[76, 14], [82, 2]]]},
-  {ask: 'Twelve! And I can smell buns coming up the lane, which means company. Light the fire, would you? I’ll budge everybody up.',
+  {ask: 'Eleven! And I can smell buns coming up the lane, which means company. Light the fire, would you? I’ll budge everybody up.',
     title: 'The lantern on the gatepost',
     tale: ['People lose things. Gloves. Dogs. The way home. So Hazel hung a lantern on the gatepost, and she lit it every single night.',
            '“You never know who’s running late,” she’d say. We had a postman once. We had a duck. We had the same duck again, on the Tuesday.',
@@ -68,13 +70,14 @@ const EVES = [
            'He wasn’t best pleased. But he sat in there till morning, being a lantern, and two lambs and a bicycle came home by him.',
            'Being a light for somebody doesn’t take much, you see. You only have to be where they’re looking.'],
     sky: [[[50, 8], [43, 3], [50, 0], [57, 3], [50, 8]], [[50, 8], [28, 18], [72, 18], [50, 8]], [[34, 18], [34, 50], [66, 50], [66, 18]], [[26, 57], [74, 57], [66, 50], [34, 50], [26, 57]], [[50, 44], [43, 36], [50, 24], [57, 36], [50, 44]]]},
-  {ask: 'Fifteen! We’re going to need a bigger log. Come and get warm tonight. You’ve earned it, after all those stairs.',
+  {ask: 'Thirteen! We’re going to need a bigger log. Come and get warm tonight. You’ve earned it, after all that walking.',
     title: 'Hazel’s basket',
     tale: ['When the miners went home, they left the dark behind them, and little things got lost in it. So Hazel packed a basket.',
            'Sandwiches, a broom, and a ball of wool, so she could find her way back. Every Sunday, one floor further than the last.',
            'When her knees got tired she put in a bench. And then one on the next landing. “Somebody else’ll want a sit down,” she said.',
            'She never did get to the bottom. She used to say it was a pity, and that somebody ought to. She’d look at me when she said it. I’m a dormouse.',
-           'And then along came you, with a pickaxe and two dogs. Oh, she’d have laughed. She’d have had to sit down on her own bench.'],
+           () => mineS().deepest > 0 ? 'And then along came you, with a pickaxe and two dogs. Oh, she’d have laughed. She’d have had to sit down on her own bench.'
+             : 'It’s all still down there, benches and all, if you ever fancy a look. Take a broom. And a sandwich. And then come and tell me.'],
     sky: [[[14, 28], [22, 9], [50, 0], [78, 9], [86, 28]], [[6, 28], [94, 28], [90, 36], [10, 36], [6, 28]], [[14, 36], [24, 62], [76, 62], [86, 36]], [[34, 36], [38, 62]], [[50, 36], [50, 62]], [[66, 36], [62, 62]]]},
   {ask: 'Not one. You’ve brought every last one of them home. So there’s a fire tonight, and I’ve asked the whole valley. And I do mean the whole valley.',
     title: 'The ribbon',
@@ -111,7 +114,7 @@ const EVE_WHO = {
   mole: {art: 'mole', at: [85, 214], voice: 'sniff', nm: 'The mole', say: ['It came the straight way, underground. It’s only a bit late.', 'It can’t see the stars. So you tell it about them.']},
   'dog:juniper': {art: 'nf_husky', at: [155, 208], voice: 'arf', nm: 'Juniper', say: ['Juniper is much too warm. She won’t move for anything, though.', 'Juniper howls, once, at the moon. Everyone claps.']},
   axolotl: {art: 'axo', at: [14, 206], tub: true, voice: 'squeak', nm: 'The axolotl', say: ['It came in a bucket, so as not to miss anything. It’s smiling. It means it.', 'It waves at everybody. Everybody waves back.']},
-  'dog:domino': {art: 'nf_dalmatian', at: [139, 221], voice: 'yip', nm: 'Domino', say: ['Domino has soot on his spots. Or spots on his soot.', 'Felix has brought him a very small, very smart bow tie. He’s eaten it.']},
+  'dog:domino': {art: 'nf_dalmatian', at: [139, 221], voice: 'yip', nm: 'Domino', say: ['Domino has soot on her spots. Or spots on her soot.', 'Felix has brought her a very small, very smart bow tie. She’s eaten it.']},
   tortoise: {art: 'tort', at: [109, 220], voice: 'huff', nm: 'The tortoise', say: ['It’s been walking towards the fire since teatime. Nearly there!', 'It’s met everybody now. It started with nobody at all.']},
   snowleopard: {art: 'leo', at: [34, 221], voice: 'mrrp', nm: 'The snow leopard cub', say: ['It’s hiding behind its own tail. You’d never find it. (It’s right there.)', 'It’s never been this warm. It keeps checking that it’s allowed.']},
   mari: {folk: true, at: [12, 137], say: ['“I used to see lights up here when I was little,” says Nora. “I’d forgotten that. Thank you.”']},
@@ -133,7 +136,7 @@ const EVE_YUM = [
 ];
 
 function eveCast(n, all) {
-  const home = PATH.filter((k, i) => all ? i < EVE_NEED[n] : pathDone(k)), last = home.length === PATH.length;
+  const up = PATH.filter((k, i) => all ? i < EVE_NEED[n] : pathDone(k)), last = up.length === PATH.length, home = up.concat(CAVERS.filter(rescued));
   const folks = Object.keys(EVE_FOLK).filter(f => home.includes(EVE_FOLK[f])).concat(last ? ['pearl', 'ada', 'basil'] : []);
   return ['her', 'alec', 'dm', 'cat', 'grey', 'blonde'].concat(home.filter(k => EVE_WHO[k]), folks)
     .map((k, i) => ({k, W: EVE_WHO[k], hop: -9, joy: 0, blink: G.t + 1 + Math.random() * 4, ph: i * 1.7, x: EVE_WHO[k].at[0], y: EVE_WHO[k].at[1], next: G.t + 4 + Math.random() * 14, i: 0}));
@@ -148,9 +151,9 @@ const _pikaSeesEv = pikaSees;
 pikaSees = function (o) { return o.key === 'eve' ? 'Something warm, with everybody in it. They’re saving you the middle.' : _pikaSeesEv(o); };
 function openEveCall(how) {
   const n = eveS().n, job = how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf';
-  const card = () => dmCard({face: 'joy', job, line: n < 5 ? EVES[n].ask.replace(/^(Three|Six|Nine|Twelve|Fifteen)\b/, NUM[eveHome()]) : EVES[n].ask,   // (an old game can have more)
+  const card = () => dmCard({face: 'joy', job, line: n < 5 ? EVES[n].ask.replace(/^(Three|Six|Nine|Eleven|Thirteen)\b/, NUM[eveGuests()]) : EVES[n].ask,   // (an old game can have more)
    
-    extra: `<div class="call"><span class="cring">${fitImg('campfire', 46, 42)}</span><div><b>A fire at the ranch tonight</b><small>${NUM[Math.min(19, eveHome())]} friends, and you two</small></div></div>`,
+    extra: `<div class="call"><span class="cring">${fitImg('campfire', 46, 42)}</span><div><b>A fire at the ranch tonight</b><small>${NUM[eveGuests()]} friends, and you two</small></div></div>`,
     btns: [{label: 'In a bit', ghost: true, on: dmClose}, {label: 'Take me there', on: () => { dmClose(); eveStart(); }}]});
   if (leafS().now !== 'eve') { leafS().now = 'eve'; leafS().got.eve = dayKey(); persist(); }
   goalSet(eveIdea());
@@ -238,7 +241,7 @@ function eveOpen(o) {
   EV.on = {n, again: !!o.again, peek: o.peek !== undefined, t: G.t, step: 'light', taps: 0, lit: 0, cast: eveCast(n, o.peek !== undefined), mm: null, sparks: [], tale: n, page: 0, flash: -9, told: false, given: 0, snap: false};
   mgStart({k: 'evening', how: o.again ? 'Everybody’s here already. Light the fire! Three taps should do it.' : 'You’re the guest of honour, so you get to light it. Three taps should do it!',
     tap: eveTap, drag: eveDrag, drop: eveDrop, tick: eveTick, under: eveUnder, items: eveItems, fx: eveFx, abort: eveAbort,
-    cu: {w: 172, h: 222, bg: xmSnowy() ? 'ev_snow' : 'ev_dusk', place: o.again ? 'By the fire' : n === 5 ? 'The whole valley' : `${NUM[o.peek !== undefined ? EVE_NEED[n] : eveHome()]} friends home`, panel: 184}});
+    cu: {w: 172, h: 222, bg: xmSnowy() ? 'ev_snow' : 'ev_dusk', place: o.again ? 'By the fire' : n === 5 ? 'The whole valley' : `${NUM[o.peek !== undefined ? EVE_NEED[n] : eveGuests()]} friends home`, panel: 184}});
 }
 const eveAt = k => EV.on.cast.find(c => c.k === k);
 const eveJump = (c, secs = 1.6) => { c.hop = G.t; c.joy = G.t + secs; };
@@ -318,11 +321,11 @@ function evePhoto() {
   E.step = 'photo'; E.shot = G.t + 1.5;
   evePanel('joy', `Before we start, hold still, everybody! It’s Hazel’s old camera. Look at the birdie.${eveAt('owl') ? ' No, not you, owl.' : ' There isn’t one. Look at me.'}`, [['begin', 'Cheese!']]);
 }
-function eveTale(i, page) {
-  const E = EV.on, T = EVES[i];
+function evePage(i, page) {
+  const E = EV.on, T = eveTale(i);
   E.step = 'tale'; E.tale = i; E.page = page; E.pageAt = G.t;
   if (!page) E.drawn = 0;
-  evePanel(page % 2 ? 'talk' : page === T.tale.length - 1 ? 'joy' : 'open', T.tale[page], [['next', page < T.tale.length - 1 ? 'Go on' : 'The end']]);
+  evePanel(page % 2 ? 'talk' : page === T.length - 1 ? 'joy' : 'open', T[page], [['next', page < T.length - 1 ? 'Go on' : 'The end']]);
   rxSound('page', {k: .5});
 }
 function eveList() {
@@ -349,9 +352,9 @@ $('#cu-extra').addEventListener('click', e => {
   const b = e.target.closest('[data-ev]'), E = EV.on;
   if (!b || !E) return;
   const k = b.dataset.ev;
-  if (k === 'begin') { if (!E.snapped) eveSnap(); setTimeoutGame(() => { if (EV.on === E) eveTale(E.n, 0); }, .55); b.disabled = true; }
-  else if (k === 'next') E.page < EVES[E.tale].tale.length - 1 ? eveTale(E.tale, E.page + 1) : eveEnd();
-  else if (k[0] === 't') eveTale(+k.slice(1), 0);
+  if (k === 'begin') { if (!E.snapped) eveSnap(); setTimeoutGame(() => { if (EV.on === E) evePage(E.n, 0); }, .55); b.disabled = true; }
+  else if (k === 'next') E.page < EVES[E.tale].tale.length - 1 ? evePage(E.tale, E.page + 1) : eveEnd();
+  else if (k[0] === 't') evePage(+k.slice(1), 0);
   else if (k === 'stay') { cuHow(eveFreeHow()); eveTools(); }
   else if (k === 'bed') eveBed();
 });
@@ -381,8 +384,8 @@ function eveBed() {
   const sleep = () => { G.busy = false; if (E.peek) veil(0, .8); else sleepUntil(nextAt(7)); };
   if (E.again) { sleep(); return; }
   G.busy = true;
-  const left = 19 - eveHome(), [kick, title] = chapterName(E.n + 1);
-  chapterCard(kick, title, E.n === 5 ? 'Breakfast for thirty, please.' : `${NUM[E.peek ? EVE_NEED[E.n] : 19 - left]} friends home, ${NUM[E.peek ? 19 - EVE_NEED[E.n] : left].toLowerCase()} to find`, sleep);
+  const all = PATH.length, home = E.peek ? EVE_NEED[E.n] : eveGuests(), left = all - (E.peek ? EVE_NEED[E.n] : eveHome()), [kick, title] = chapterName(E.n + 1);
+  chapterCard(kick, title, E.n === 5 ? 'Breakfast for thirty, please.' : `${NUM[home]} friends home, ${left ? NUM[left].toLowerCase() : 'nobody'} to find`, sleep);
   LEAF.due = G.t + 9;
 }
 function eveAbort() { EV.on = null; PART.length = 0; }
@@ -610,14 +613,14 @@ function eveSit() {
 function chapLine() {
   const S = eveS(), left = eveLeft();
   if (S.n >= 6 || !dmAwake()) return '';
-  return `<div class="chapline"><span class="cring sm">${fitImg('campfire', 32, 30)}</span><div><b>Chapter ${NUM[S.n + 1].toLowerCase()}: ${CHAPTERS[S.n]}</b><small>${left ? `${NUM[left]} more friend${left > 1 ? 's' : ''}, and there’ll be a fire at the ranch.` : 'There’s a fire at the ranch tonight!'}</small></div></div>`;
+  return `<div class="chapline"><span class="cring sm">${fitImg('campfire', 32, 30)}</span><div><b>Chapter ${NUM[S.n + 1].toLowerCase()}: ${CHAPTERS[S.n]}</b><small>${left ? `${NUM[left]} more friend${left > 1 ? 's' : ''} in the valley, and there’ll be a fire at the ranch.` : 'There’s a fire at the ranch tonight!'}</small></div></div>`;
 }
 const _upNextHtmlEv = upNextHtml;
 upNextHtml = function () { return chapLine() + _upNextHtmlEv(); };
 const _callHtmlEv = callHtml;
 callHtml = function (k) {
   const left = eveLeft();
-  return _callHtmlEv(k) + (left && left < 4 ? `<p class="till">${fitImg('campfire', 24, 22)}${left === 1 ? 'Home this one, and there’ll be a fire tonight!' : `${NUM[left]} more friends, and there’ll be a fire at the ranch.`}</p>` : '');
+  return _callHtmlEv(k) + (left && left < 4 && PATH.includes(k) ? `<p class="till">${fitImg('campfire', 24, 22)}${left === 1 ? 'Home this one, and there’ll be a fire tonight!' : `${NUM[left]} more friends in the valley, and there’ll be a fire at the ranch.`}</p>` : '');
 };
 const _openJournalEv = openJournal;
 openJournal = function (tab = 'next', sel) {
@@ -632,6 +635,6 @@ openJournal = function (tab = 'next', sel) {
 function openPhoto(i) {
   const src = evePhotoOf(i);
   openSheet('journal', EVES[i].title, 'book', `<p class="lede">Chapter ${NUM[i + 1].toLowerCase()}: ${CHAPTERS[i]}</p>` + (src ? `<div class="photo big"><img src="${src}" alt="">Taken by ${dmName()}, with Hazel’s camera</div>` : '') +
-    EVES[i].tale.map(p => `<p>${p}</p>`).join('') + '<button type="button" class="btn ghost" data-back="1">Back to the journal</button>');
+    eveTale(i).map(p => `<p>${p}</p>`).join('') + '<button type="button" class="btn ghost" data-back="1">Back to the journal</button>');
   $('#sheet-body [data-back]').addEventListener('click', () => openJournal('story'));
 }

@@ -26,7 +26,10 @@ const TRL = {pts: [], key: '', x: -99, y: -99, t: -9, len: 0};
 // ------------------------------------------------------------------ where she is
 const pikaIs = () => pup.key === 'blonde' ? pup : tag.on && tag.key === 'blonde' ? tag : (typeof mates !== 'undefined' && mates.find(m => m.key === 'blonde')) || null;
 // what's next: the next friend on the path; with everyone home, whatever's nicest just now
-const pikaGoal = () => rescueIdea() || nxAll()[0] || null;
+// (once the valley's all home it's the friends down the mine, if she's the sort who goes down there; if she never has, it's anything else first)
+const pikaGoal = () => rescueIdea() || save.mine && save.mine.deepest > 0 && caveIdea() || nxAll()[0] || caveIdea() || null;
+// the next step for whoever the marker's up for: somebody down the mine, if that's who she chose; if not, whoever's next
+const goalFor = who => CAVERS.includes(who) ? caveIdea(who) : rescueIdea();
 
 // ------------------------------------------------------------------ what she sees, in a few words
 const WHO_SEES = {
@@ -120,7 +123,7 @@ const onScreenAt = a => a.x > cam.x + 6 && a.x < cam.x + VW - 6 && a.y > cam.y +
 function goalSet(o) {
   follow(o);
   Object.assign(G.way, {goal: true, who: o.who || null, art: pikaArt(o), mine: o.mine});
-  pikaS().on = !!o.who; persist();
+  pikaS().on = !!o.who; pikaS().who = o.who || null; persist();
 }
 function goalOn(o, fly, again) {
   goalSet(o);
@@ -140,7 +143,7 @@ wayTick = function (dt) {
     nudgeTick(dt);
     if (save.pika && save.pika.on && !G.way && !VS.on && !G.fade && (goalAcc -= dt) <= 0) {     // a game opened again: it's still up
       goalAcc = 1;
-      const o = rescueIdea();
+      const o = goalFor(save.pika.who);
       if (o) goalSet(o); else goalOff();
     }
   }
@@ -153,7 +156,7 @@ wayTick = function (dt) {
     if (!nxAll().some(s => s.key === w.key) || (w.at === null && Z.id === w.zone)) goalOff();
     return;
   }
-  const o = rescueIdea();
+  const o = goalFor(w.who);
   if (!o || o.who !== w.who || pathDone(w.who)) { goalOff(); return; }       // home and dry (and the dormouse has the next)
   if (o.key === w.key || modal() || MG) return;                        // she's in the middle of something: what's next can wait
   goalSet(o);                                                         // on to the next step
@@ -194,7 +197,7 @@ zoneEntered = function (id) {
   TRL.pts = []; TRL.key = ''; MK.on = false; MK.from = null;
   if (!save || G.intro || !G.way || !G.way.goal) return;
   setTimeoutGame(() => {
-    const w = G.way, o = w && w.goal && rescueIdea();
+    const w = G.way, o = w && w.goal && goalFor(w.who);
     if (o && o.key === w.key && Z.id === id && !modal() && !uiOn('#toast')) goalCard(o, Z.id === w.zone ? 4 : 5);
   }, uiOn('#title') ? 3.1 : .7);
 };

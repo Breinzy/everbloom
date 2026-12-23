@@ -962,7 +962,7 @@ cabinTap = function (x, y) { return _cabinTapLF(x, y) || lifeTap(x, y); };
 const helpUnder = (x, y) => {
   if (G.zone === 'moonglade' && !rescued('stag') && (stoneAt(x, y) >= 0 || Math.hypot(x - stagHome()[0], y - stagHome()[1] + 16) < 18)) return true;
   const on = o => { const at = o && o.zone === G.zone && o.at && nxAt(o); return !!at && Math.abs(x - at[0]) < 18 && y > at[1] - 32 && y < at[1] + 10; };
-  return on(pathIdea()) || PATH.some(k => !pathDone(k) && on(pathStep(k)));
+  return on(pathIdea()) || PATH.concat(CAVERS).some(k => !pathDone(k) && on(pathStep(k)));
 };
 const _tapWorldLF = tapWorld;
 tapWorld = function (x, y) {

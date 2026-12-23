@@ -222,6 +222,10 @@ img { image-rendering: pixelated; }
 .cring { flex: none; width: 60px; height: 58px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: var(--well); border: 2px solid var(--line); }
 .cring.sm { width: 44px; height: 42px; border-radius: 11px; }
 .callrow { width: 100%; color: inherit; text-align: left; font-family: inherit; }
+.caves { gap: 4px; padding: 8px 8px 7px; }
+.caves > span:not(.go) { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 56px; }
+.caves small { margin-top: 4px; font-size: 12px; line-height: 15px; white-space: nowrap; }
+.caves .sil img { filter: brightness(0) opacity(.3); } .caves .on small { color: #4e8a3a; }
 .lth { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-top: 13px; font: 500 14px/18px Nunito, system-ui, sans-serif; color: var(--plum); }
 .lth small { font: 400 13px/16px Nunito, sans-serif; color: var(--muted); }
 .little { list-style: none; margin: 6px 0 0; padding: 0; }

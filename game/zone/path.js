@@ -1,8 +1,14 @@
 'use strict';
-// The path: every friend who needs help, one after another, so there's always a
-// next one, and it's never far from the last. The valley's own come first, going
-// round it once (the meadow, the town, the lake, the ridge, the old woods), then the
-// lost dogs and the little ones down the mine, turn about.
+// The path: the fourteen friends up in the valley who need help, one after another, so
+// there's always a next one, and it's never far from the last. The valley's own come
+// first, going round it once (the meadow, the town, the lake, the ridge, the old woods),
+// then the lost dogs. That's the whole story: six evenings by the fire (evenings.js),
+// and not one step of it is down the mine.
+//
+// CAVERS are the five down Hazel's mine: a list of their own, for whenever she fancies
+// it. Nobody sends her down there; they're in the journal, he'll tell her about them if
+// she asks, and once the valley's all home he can hear that far. Each one home has a
+// place by the fire like everybody else (leafpost.js, evenings.js).
 //
 // pathIdea() is what's next on it: the rescue itself, or whoever opens the way to
 // it. When the only one left just now is waiting on somebody who's asleep, that's
@@ -11,7 +17,8 @@
 // Loaded after hideseek.js; shares the page's globals.
 
 const PATH = ['fox', 'bunny', 'hedgehog', 'otter', 'fawn', 'redpanda', 'goat', 'owl', 'stag', 'dragon',
-  'dog:biscuit', 'batpup', 'dog:clementine', 'mole', 'dog:juniper', 'axolotl', 'dog:domino', 'tortoise', 'snowleopard'];
+  'dog:biscuit', 'dog:clementine', 'dog:juniper', 'dog:domino'];
+const CAVERS = ['batpup', 'mole', 'axolotl', 'tortoise', 'snowleopard'];
 const pathDone = k => k === 'eve' ? !eveDue()                           // (an evening by the fire: evenings.js)
   : k.startsWith('dog:') ? ['found', 'home'].includes(dogStage(k.slice(4)))   // (seeing its owner about it can wait till she's passing)
   : k === 'dragon' ? rescued('dragon') || pupStage() === 'home' : rescued(k);
@@ -86,6 +93,9 @@ function pathIdea() {
   }
   return wait && Object.assign(bedIdea(wait.for) || {}, {who: wait.who});
 }
+// the nearest one still down the mine, once the way in's open, and the way to it
+const caveNext = () => save && !G.intro && mineOpen() ? CAVERS.find(k => !rescued(k)) || null : null;
+function caveIdea(k = caveNext()) { const o = k && !rescued(k) && pathStep(k); return o && nxReach(o.zone) ? Object.assign(o, {who: k}) : null; }
 // whoever's next is asleep: so it's bed
 function bedIdea(who) {
   const b = bedSpot(), name = FOLK[who].name;

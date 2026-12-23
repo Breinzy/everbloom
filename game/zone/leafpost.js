@@ -18,7 +18,10 @@
 //
 // save.leaf: {now: who he's asked for, got: {who: day}, log: {day, z: {place: {what: n}}},
 //             lists: {place: {day, ids}}, paid: {place: day}, said: {place: day}, tree, all,
-//             box, keep, big: the presents (presents.js)}
+//             box, keep, big: the presents (presents.js), cave: he's told her who's down the mine}
+// The five down Hazel's mine (path.js) are never his next: they're a row in the journal and
+// on his card, and one leaf of their own once everyone in the valley's home. A game from
+// when they were on the path, still sent down there, just gets the next one up here.
 // Loaded after lessons.js; shares the page's globals.
 
 const LEAF = {fall: null, due: 0, run: null, note: null, notes: [], acc: 0, badge: ''};
@@ -47,7 +50,7 @@ const HEARD = {
   axolotl: {t: 'The pool that’s nearly dry', say: 'Drip… drip… and then nothing. There’s an axolotl on floor 27 of the mine, in a pool that’s almost run dry. It’s smiling. I don’t think it means it.'},
   'dog:domino': {t: 'Spots at the seaside', say: 'Felix’s dalmatian went to Gull Cove without him! I can hear a tail thumping, under an old boat. Felix has sent you her lead, so Pika can sniff her out.'},
   tortoise: {t: 'Behind the warm stones', say: 'Somebody very small has hatched on floor 37 of the mine, behind a heap of warm stones. A tortoise! It hasn’t met anyone yet. You’d be the first.'},
-  snowleopard: {t: 'A very long tail', say: 'I’ve kept the deepest for last. Floor 47, where it’s all ice: a snow leopard cub, hiding. I think it wants to be found. They usually do.'},
+  snowleopard: {t: 'A very long tail', say: 'I’ve kept the deepest till last. Floor 47, where it’s all ice: a snow leopard cub, hiding. I think it wants to be found. They usually do.'},
 };
 const isDog = k => k.startsWith('dog:');
 const callZone = k => k === 'eve' ? 'home' : isDog(k) ? DOGS[k.slice(4)].zone : MF[k] ? 'mine' : k === 'otter' || k === 'dragon' ? 'town' : k === 'fox' || k === 'stag' || k === 'owl' ? 'whisperwood' : rescueZone(k);
@@ -55,7 +58,7 @@ const callPlace = k => MF[k] ? `Hazel’s mine, floor ${MF[k].floor}` : nxPlace(
 const callArt = (k, w, h) => fitImg(k === 'eve' ? 'campfire' : isDog(k) ? `dog_${k.slice(4)}_teary` : ITEMS[ANIMALS[k].icon] ? ITEMS[ANIMALS[k].icon].icon : ANIMALS[k].icon, w, h);
 
 // ------------------------------------------------------------------ who he's asked for, and who's next
-const callNow = () => { const k = save && leafS().now; return k && HEARD[k] && !pathDone(k) ? k : null; };
+const callNow = () => { const k = save && leafS().now; return k && HEARD[k] && !CAVERS.includes(k) && !pathDone(k) ? k : null; };
 function callNext() {
   if (!save || G.intro || !dmAwake()) return null;
   if (eveDue()) return 'eve';                                             // three more home: a fire first (evenings.js)
@@ -127,6 +130,29 @@ function callHtml(k) {
   const z = callZone(k), here = G.zone === z;
   return `<div class="call"><span class="cring">${callArt(k, 46, 42)}</span><div><b>${HEARD[k].t}</b><small>${callPlace(k)}</small></div></div>` + littleHtml(z, here ? 'While you’re here' : 'While you’re there');
 }
+// ------------------------------------------------------------------ the five down the mine, only if she fancies it
+// a row of them: who's home, and who's still down there, by the floor
+function caveHtml(title) {
+  if (!caveNext()) return '';
+  return `<div class="lth">${title}<small>only if you fancy it</small></div><button type="button" class="need tap callrow caves" data-cave="1" aria-label="Hazel’s mine">` + CAVERS.map(k => {
+    const on = rescued(k), seen = on || save.met.includes(k);
+    return `<span class="${on ? 'on' : seen ? '' : 'sil'}">${fitImg(ANIMALS[k].icon, 38, 34)}<small>${on ? 'Home' : 'Floor ' + MF[k].floor}</small></span>`;
+  }).join('') + '<span class="go">›</span></button>';
+}
+function openCave(how) {
+  const k = caveNext(), o = caveIdea();
+  if (!k) return;
+  if (how) { leafS().cave = 1; persist(); }                              // he's brought it up himself, the once
+  dmCard({face: how ? 'open' : 'talk', job: how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf',
+    line: (how ? 'It’s so quiet up here now that I can hear all the way down. ' : '') + HEARD[k].say + (how ? ' There’s no hurry. Only if you fancy it.' : ''), extra: callHtml(k),
+    btns: [{label: how ? 'Maybe later' : 'Close', ghost: true, on: dmClose}].concat(o ? [{label: 'Take me there', on: () => {
+      dmClose(); goalSet(o);
+      const p = goalPlace(o);
+      if (p && !placeLock(p) && !G.fade) goPlace(p); else goalCard(o, 6);
+    }}] : [])});
+  if (how && sfxOn()) FX.jingle('leaf');
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-cave]')) { if (sheetOpen()) { closeSheet(); setTimeoutGame(openCave, .15); } else openCave(); } });
 // everyone's home
 function openAllHome(how) {
   leafS().all = 1; persist();
@@ -143,6 +169,7 @@ const quiet = () => !modal() && !MG && !CU.on && !CAST && !VS.on && !HC.k && !HC
   G.t > (G.calm || 0) && G.t - (G.enteredAt || 0) > 2 && !uiOn('#toast') && !uiOn('#bubble') && stillHidden('#title') && stillHidden('#area') && !(typeof PV !== 'undefined' && PV.t0);
 const idleNow = () => !witch.path.length && !witch.moving && G.t - (LEAF.moved || 0) > 1;       // stood a moment, so it's not in the middle of something she's tapped
 afterHome = () => { LEAF.due = G.t + 1.6; };                            // (homecoming.js: back where she was)
+const leafCard = (k, how) => k === 'all' ? openAllHome(how) : k === 'cave' ? openCave(how) : openCall(k, how);
 function leafTick(dt) {
   if (witch.path.length || witch.moving) LEAF.moved = G.t;
   if (LEAF.fall) {
@@ -152,7 +179,7 @@ function leafTick(dt) {
   if (LEAF.run) {
     const k = LEAF.run.k;
     if (G.zone !== 'home' || G.t - LEAF.run.t > 9) { LEAF.run = null; return; }
-    if (dm.mode === 'wait' && !modal() && idleNow()) { LEAF.run = null; faceToward(witch, dm.x - witch.x, dm.y - witch.y); k === 'all' ? openAllHome('him') : openCall(k, 'him'); }
+    if (dm.mode === 'wait' && !modal() && idleNow()) { LEAF.run = null; faceToward(witch, dm.x - witch.x, dm.y - witch.y); leafCard(k, 'him'); }
     return;
   }
   if ((LEAF.acc -= dt) > 0) return;
@@ -166,11 +193,11 @@ function leafTick(dt) {
     return;
   }
   if (G.t < LEAF.due || callNow() || LEAF.note) return;
-  const k = callNext() || (allHome() && !leafS().all ? 'all' : null);
+  const k = callNext() || (!allHome() ? null : !leafS().all ? 'all' : !leafS().cave && caveNext() ? 'cave' : null);
   if (!k || !idleNow()) return;
   LEAF.due = G.t + 6;
   if (G.zone === 'home' && dm.mode === 'home' && !dmBed() && Math.hypot(dm.x - witch.x, dm.y - witch.y) < 240 && dmRunTo()) { LEAF.run = {k, t: G.t}; return; }
-  LEAF.fall = {t: G.t, x: witch.x, y: witch.y - 30, side: rand() < .5 ? -1 : 1, then: () => k === 'all' ? openAllHome('leaf') : openCall(k, 'leaf')};
+  LEAF.fall = {t: G.t, x: witch.x, y: witch.y - 30, side: rand() < .5 ? -1 : 1, then: () => leafCard(k, 'leaf')};
   if (sfxOn()) FX.jingle('leaf');
 }
 // up to her, on open ground, where nobody's fluffier in front of him
@@ -357,8 +384,8 @@ function leafOpen() {
   noteOff(); show('#goal', false);
   const k = callNow() || callNext(), z = G.zone;
   if (k) { openCall(k); return; }
-  dmCard({face: 'joy', job: 'On your leaf', line: allHome() ? 'Everyone’s home, and everyone’s happy. The rest is just for fun.' : 'Nobody needs you just this minute. Go and enjoy yourself!',
-    extra: littleHtml(LITTLE[z] ? z : 'whisperwood', LITTLE[z] ? 'While you’re here' : 'Up in Whisperwood'), btns: [{label: 'Lovely', on: dmClose}]});
+  dmCard({face: 'joy', job: 'On your leaf', line: allHome() ? 'Everyone in the valley’s home, and everyone’s happy. The rest is just for fun.' : 'Nobody needs you just this minute. Go and enjoy yourself!',
+    extra: littleHtml(LITTLE[z] ? z : 'whisperwood', LITTLE[z] ? 'While you’re here' : 'Up in Whisperwood') + (allHome() ? caveHtml('Down in Hazel’s mine') : ''), btns: [{label: 'Lovely', on: dmClose}]});
 }
 $('#leaf').addEventListener('click', leafOpen);
 function leafBar() {
@@ -397,7 +424,7 @@ const _upNextHtmlLeaf = upNextHtml;
 upNextHtml = function () {
   const k = callNow() || callNext(), z = G.zone;
   const row = !dmAwake() ? '' : k ? `<button type="button" class="need tap callrow" data-call="1"><span class="cring sm">${callArt(k, 32, 30)}</span><div style="flex: 1">${HEARD[k].t}<small>${callPlace(k)}</small></div><span class="go">›</span></button>` : '';
-  const near = LITTLE[z] && dmAwake() ? littleHtml(z, `While you’re in ${mm() ? 'the mine' : Z.name}`) : '';
+  const near = (LITTLE[z] && dmAwake() ? littleHtml(z, `While you’re in ${mm() ? 'the mine' : Z.name}`) : '') + (dmAwake() ? caveHtml('Down in Hazel’s mine') : '');
   return (row || near ? `<h4>From ${dmName()}</h4>${row}${near}<h4>And if you like</h4>` : '') + _upNextHtmlLeaf();
 };
 const _bindUpNextLeaf = bindUpNext;
