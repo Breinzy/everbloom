@@ -1147,7 +1147,7 @@ def main(out):
     for n, f in {**GF.ICONS, **GF.WORLD}.items():                 # the ranch friends' gifts, the fox's hole, the way-arrow
         save_icon(n, f())
     from world import bigbits as BB
-    for n, f in BB.TOOLS.items():                                  # the close-up care screen's tools (its animals: bigexport.py)
+    for n, f in BB.TOOLS.items():                                  # the close-up care screen's tools
         save_icon(n, f())
     from world import lostdogs as LD
     for n, f in {**LD.ICONS, **LD.WORLD}.items():                 # the neighbours' dogs, and what the pups dig and sniff out

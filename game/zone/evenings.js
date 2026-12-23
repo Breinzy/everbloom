@@ -436,7 +436,7 @@ const evePut = (name, x, y, flip) => {
 function evePerson(c, t) {
   const [cw, ch] = PE.cell, [ax, ay] = PE.feet, sit = c.k === 'alec', A = PE.folk[c.k].anims[sit ? (G.t < c.joy ? 'down_sitgrin' : 'down_sit') : 'down_idle'];
   const [sx, sy] = A.frames[poseFrame(A, t + c.ph) % A.frames.length], k = clamp((G.t - c.hop) / .34, 0, 1), up = sit ? 0 : Math.round(Math.sin(k * Math.PI) * 3);
-  if (!sit) bigShadow(c.x, c.y, 9, .16);
+  if (!sit) footShadow(c.x, c.y, 8, 1.8, 0, .2);
   ctx.drawImage(peopleImg, sx, sy, cw, ch, c.x - ax, c.y - ay - up, cw, ch);
   c.top = c.y - headOf(c.k, sit ? 'down_sit' : 'down_idle'); c.hw = 9;
 }
@@ -450,7 +450,7 @@ function eveHer(c, t) {                                                    // on
 function evePetDraw(c, t) {
   const A = P.pets[c.k].anims, joy = G.t < c.joy, anim = joy ? 'down_happy' : 'down_idle', F = A[anim], i = Math.floor(t * (joy ? 8 : 2.4) + c.ph) % F.frames.length, [ax, ay] = P.feet;
   const k = clamp((G.t - c.hop) / .34, 0, 1), up = Math.round(Math.sin(k * Math.PI) * 4);
-  if (c.k !== 'cat') bigShadow(c.x, c.y, 11, .16);
+  if (c.k !== 'cat') footShadow(c.x, c.y, 10, 1.8, 0, .2);
   ctx.drawImage(petFrame(c.k, anim, i), c.x - ax, c.y - ay - up);
   c.top = c.y - 21; c.hw = 11;
 }
@@ -460,13 +460,13 @@ function eveBeast(c, t) {
   if (!r) return;
   const k = clamp((G.t - c.hop) / .34, 0, 1), up = Math.round(Math.sin(k * Math.PI) * 4), hang = W.art === 'bat_hang', flip = c.x > 90;
   if (W.tub) {                                                              // the axolotl, in its bucket: chin on the rim
-    bigShadow(c.x, c.y, 13, .16);
+    footShadow(c.x, c.y, 12, 1.8, 0, .2);
     ctx.save(); ctx.beginPath(); ctx.rect(c.x - 20, c.y - 40, 40, 29); ctx.clip(); evePut(name, c.x, c.y - 6 - up, flip); ctx.restore();
     sprite('ev_bucket', Math.round(c.x - 13), c.y - 14);
     c.top = c.y - 23; c.hw = 13; return;
   }
   if (hang) { evePut(name, c.x + Math.sin(t * 1.4) * .6, EVE_STR(c.x) + r[3] - 1 + up, flip); c.top = c.y - r[3]; c.hw = 9; return; }
-  if (c.k !== 'owl') bigShadow(c.x, c.y, Math.round(r[2] * .42), .16);
+  if (c.k !== 'owl') footShadow(c.x, c.y, Math.round(r[2] * .4), 1.8, 0, .2);
   evePut(name, c.x, c.y - up, flip);
   c.top = c.y - r[3] + 2; c.hw = r[2] / 2;
 }
@@ -500,7 +500,7 @@ function eveFx(t) {
   const lit = E.lit ? Math.min(1, (G.t - E.lit) / 1.2) : 0, mix = (a, b, k) => Math.round(a + (b - a) * k);
   const g = ctx.createRadialGradient(86, 164, 8, 86, 160, 150 * fl), dark = [mix(255, 104, n), mix(255, 96, n), mix(255, 166, n)], mid = lit ? [mix(dark[0], 236, lit), mix(dark[1], 190, lit), mix(dark[2], 176, lit)] : dark;
   g.addColorStop(0, `rgb(${lit ? [255, mix(dark[1], 244, lit), mix(dark[2], 214, lit)] : dark})`); g.addColorStop(.36, `rgb(${mid})`); g.addColorStop(.62, `rgb(${dark.map((v, i) => mix(v, mid[i], .42))})`); g.addColorStop(1, `rgb(${dark})`);
-  cuTint(g, 172, 222);
+  cuTint(g);
   if (E.n < 5) { cuGlow(26, 23, 26, .3 * n, '255,240,205'); cuGlow(25, 22, 9, .45 * n, '255,240,205'); }      // the moon keeps its own light
   if (E.lit) { cuGlow(86, 152, 58 * fl, .3 * lit, '255,160,70'); cuGlow(86, 158, 26 * fl, .3 * lit, '255,214,130'); }
   if (E.n > 0 || E.again) for (let i = 0; i < 14; i++) {                   // the lights he put up
@@ -509,8 +509,8 @@ function eveFx(t) {
     if (on) cuGlow(x + 1, y + 1, 9, .34 * n, ['255,214,120', '255,150,180', '150,210,255'][c]);
   }
   if (E.cast.some(c => c.k === 'stag')) { const c = eveAt('stag'); cuGlow(c.x, c.y - 20, 26, .2, '200,220,255'); }
-  if (xmSnowy()) for (let i = 0; i < 26; i++) {                             // snow, coming down slowly, and never quite reaching the fire
-    const k = (t * (.055 + i % 5 * .008) + i * .381) % 1, x = (i * 47 % 172 + Math.sin(t * .5 + i) * 7 + 172) % 172, y = k * 226 - 4;
+  if (xmSnowy()) for (let i = 0; i < 64; i++) {                             // snow, coming down slowly, and never quite reaching the fire
+    const k = (t * (.055 + i % 5 * .008) + i * .381) % 1, x = (i * 47 % 210 + Math.sin(t * .5 + i) * 7 + 210) % 210 - 19, y = k * 410 - 100;
     if (Math.hypot(x - 86, (y - 150) * .8) < 34) continue;
     ctx.globalAlpha = .75 * Math.min(1, (1 - k) * 5); dot(x, y, i % 3 ? '#dfe6ff' : '#ffffff'); ctx.globalAlpha = 1;
   }
@@ -526,7 +526,7 @@ function eveFx(t) {
   if (E.mm) eveMallow(E.mm);
   if (E.snap) eveKeep();
   const f = G.t - E.flash;
-  if (f < .7) { ctx.globalAlpha = Math.max(0, 1 - f / .7); ctx.fillStyle = '#fffdf4'; ctx.fillRect(0, 0, 172, 222); ctx.globalAlpha = 1; }
+  if (f < .7) { ctx.globalAlpha = Math.max(0, 1 - f / .7); ctx.fillStyle = '#fffdf4'; ctx.fillRect(-400, -400, 1200, 1200); ctx.globalAlpha = 1; }
 }
 // the story, in sparks: as much of it as he's told so far
 function eveSky(t, al) {
@@ -555,8 +555,8 @@ function eveStar(x, y, t) {
   ctx.fillStyle = '#ffe9a8'; ctx.fillRect(x - 1, y, 1, 1); ctx.fillRect(x + 1, y, 1, 1); ctx.fillRect(x, y - 1, 1, 1); ctx.fillRect(x, y + 1, 1, 1);
   if (Math.sin(t * 2.6 + x * 1.3 + y) > .7) { ctx.fillRect(x - 2, y, 1, 1); ctx.fillRect(x + 2, y, 1, 1); ctx.fillRect(x, y - 2, 1, 1); ctx.fillRect(x, y + 2, 1, 1); }
 }
-function eveMallow(m) {                                                    // on its stick, from the bottom of the picture
-  const x0 = Math.round(m.x), y0 = Math.round(m.y), x1 = x0 + (x0 > 86 ? 26 : 30), y1 = 232;
+function eveMallow(m) {                                                    // on its stick, from down where she's sitting
+  const x0 = Math.round(m.x), y0 = Math.round(m.y), x1 = x0 + (x0 > 86 ? 48 : 56), y1 = y0 + 190;
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
   for (let i = 4; i <= n; i++) { const x = Math.round(x0 + (x1 - x0) * i / n), y = Math.round(y0 + (y1 - y0) * i / n); ctx.fillStyle = '#5a3a3a'; ctx.fillRect(x - 1, y, 3, 1); ctx.fillStyle = '#b98558'; ctx.fillRect(x, y, 1, 1); }
   sprite('ev_mm' + eveDone(m.d), x0 - 6, y0 - 6);

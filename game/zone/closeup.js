@@ -20,7 +20,7 @@
 // (that much of the zone, in its own coordinates, is sure to be in view; the rest of
 // the screen is whatever's round it). The world's drawn there as it is, light, weather
 // and all, without her, the pups or Queso in the way (cast: ['witch', 'pup'...] for
-// whoever's needed), and the game's coordinates are the world's, so a puzzle plays the
+// whoever's needed; hide: whoever the game draws itself), and the game's coordinates are the world's, so a puzzle plays the
 // same way there. What a game says (mgSay) gives way to the objective for a moment,
 // like a hint.
 // Loaded after sfx.js; shares the page's globals.
@@ -78,7 +78,7 @@ function cuOpen(spec) {
   CU.on = true; CU.spec = spec; CU.t0 = G.t; CU.hintUntil = 0; CU.lift = 0; CU.out = null;
   CU.from = spec.live && was ? CU.view : null;                       // (straight on from another one: from where that was looking)
   // what's drawn in the scene's own coordinates while it's open: kept apart from the world's
-  if (spec.live) { [spec.x, spec.y, spec.w, spec.h] = spec.live; CU.keep = null; }
+  if (spec.live) { [spec.x, spec.y, spec.w, spec.h] = spec.live; CU.keep = null; CU.dusk = spec.dusk || 0; }
   else { CU.keep = {hearts, rings, puffs: fx.puffs}; hearts = []; rings = []; fx.puffs = []; }
   hideToast(); hideHint();
   if (uiOn('#bubble')) show('#bubble', false);
@@ -244,9 +244,9 @@ function cuZoom(t, e, from = {S, x: cam.x, y: cam.y}, to = CU.to) {
   const keep = {S, VW, VH, x: cam.x, y: cam.y};
   CU.view = {S: s, x: to.fx - px / s, y: to.fy - py / s};
   S = s; VW = Math.ceil(cv.width / s) + 1; VH = Math.ceil(cv.height / s) + 1; cam.x = CU.view.x; cam.y = CU.view.y;
-  CU.live = e;
+  CU.live = e; hiding = CU.on && CU.spec.hide || null;
   try { _drawCU(t); } finally {
-    CU.live = 0;
+    CU.live = 0; hiding = null;
     S = keep.S; VW = keep.VW; VH = keep.VH; cam.x = keep.x; cam.y = keep.y;
   }
 }
@@ -266,6 +266,28 @@ packItems = function (items, t) {
   if (!cuOff('pups')) { _packItemsCU(items, t); return; }
   const n = items.length; _packItemsCU(items, t);
   for (let i = n; i < items.length; i++) items[i] = [items[i][0], cuFade(items[i][1])];
+};
+const _cabinItemsCU = cabinItems;
+cabinItems = function (items, t) { _cabinItemsCU(items, t); if (CU.live && MG && MG.cu && MG.cu.live && MG.items) MG.items(items, t); };
+// The evening still falls round them, but whoever she's down beside has the light of her
+// lantern; and what a game draws over the top (its hands, hearts, bubbles) isn't dimmed at all.
+const _skyFillCU = skyFill;
+skyFill = function (c) {
+  if (!CU.live || !CU.to) return _skyFillCU(c);
+  const x = CU.to.fx, y = CU.to.fy, mix = k => `rgb(${c.map(v => Math.round(v + (255 - v) * k * CU.live))})`, r = ctx.createRadialGradient(x, y, 8, x, y, 62);
+  r.addColorStop(0, mix(.78)); r.addColorStop(.35, mix(.62)); r.addColorStop(1, mix(.12));
+  return r;
+};
+// a scene that wants the evening (cu: {dusk}): it draws in as the view goes in, and lifts again after
+const _skyNowCU = skyNow;
+skyNow = function () {
+  const n = _skyNowCU(), d = CU.live ? CU.dusk * CU.live : 0;
+  return d > n.n ? Object.assign({}, n, {n: d}) : n;
+};
+const _drawGlimmersCU = drawGlimmers;
+drawGlimmers = function () {
+  _drawGlimmersCU();
+  if (CU.live && CU.on && MG && MG.fx) { ctx.globalAlpha = 1; MG.fx(G.t); }
 };
 function cuTint(c) {                                                   // (over all of it, out to the edges)
   ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = c; ctx.fillRect(-400, -400, 1200, 1200);
@@ -299,9 +321,9 @@ function cuHearts(t) {
   hearts = hearts.filter(hh => t - hh.t < 1.3);
 }
 // a soft glow in the scene (stag.js's glowAt checks the world's view; this doesn't)
-function cuGlow(x, y, r, a, col) {
+function cuGlow(x, y, r, a, col, soft) {                              // (soft: laid on rather than added, so it stays warm on green grass)
   if (a <= 0) return;
-  ctx.globalCompositeOperation = 'lighter';
+  ctx.globalCompositeOperation = soft ? 'source-over' : 'lighter';
   const gr = ctx.createRadialGradient(x, y, 0, x, y, r);
   gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(1, `rgba(${col},0)`);
   ctx.fillStyle = gr; ctx.fillRect(x - r, y - r, r * 2, r * 2);

@@ -776,6 +776,7 @@ function skyNow() {
   const warm = h >= 16.5 && h < 19.5 ? Math.sin(Math.PI * (h - 16.5) / 3) : h >= 4.5 && h < 7 ? .6 * Math.sin(Math.PI * (h - 4.5) / 2.5) : 0;
   return {n, warm};
 }
+let skyFill = c => `rgb(${c})`;                   // (close up, there's a light on whoever she's with: closeup.js)
 function drawSky() {
   if (Z.indoor) { indoorSky(); return; }           // the room's own light (cabin.js)
   if (Z.cave) { caveSky(); return; }              // the mine's own dark (mine.js)
@@ -805,7 +806,7 @@ function drawSky() {
   c = mixc(c, [255, 176, 160], warm * .32 * (1 - n * .5) * (wt[0] / 255));
   c = c.map((v, i) => Math.round(v * wt[i] / 255));
   ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = `rgb(${c})`;
+  ctx.fillStyle = skyFill(c);
   ctx.fillRect(cam.x - 2, cam.y - 2, VW + 4, VH + 4);
   ctx.globalCompositeOperation = 'lighter';
   const glow = (x, y, r, a, col = '255,200,110') => {

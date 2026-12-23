@@ -377,7 +377,7 @@ function ranchItems(items, t) {
   const dark = night(), blink = (t % 3.6) < .15;
   for (const w of save.ncOrder) {
     const n = save.nc[w], s = slotOf(w);
-    if (!s || w === homing) continue;                                 // (not there till it gets there)
+    if (!s || w === homing || hidden(w)) continue;                                 // (not there till it gets there)
     if (n.stage === 'tracks') {
       const tr = 'tracks_' + NC[w].track;
       items.push([s.base - 30, () => { for (const [dx, dy] of TRACK_SPOTS) feetFlip(tr, s.x + dx, s.base + dy, s.flip); }]);

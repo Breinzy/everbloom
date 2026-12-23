@@ -1,8 +1,6 @@
-"""The animals, big: how they look when she sits down with one (the game's
-close-up, cuddle.js). Each is the friend she knows from the ranch, drawn about
-two and a half times the size, in layers the game moves by themselves.
-
-    python3 -m world.bigpals            # from tools/art: exports wild/big.png and big.json
+"""The animals, big: the colours of every coat, and a large drawing of each friend. The game's
+close-ups use its own sprites (cuddle.js, near.py); from here come the coats' colours for the
+eggs (eggs.py), and the rig the app icon is drawn with (bigrig.py).
 
 An animal is a function of (baby) giving {"layers": {name: Layer}, "face": {...}};
 its colours come from its coat. Layer names, back to front: tail, body, earl,

@@ -12,12 +12,10 @@ Small, for the world:
   xm_wreath            on the farmhouse door
   xm_box_b, xm_box_f   an open box, back and front, with a cat's worth of room in it
   xm_globe_s           the snow globe on the mantel, for good
-Close up (172 x 222 scenes, drawn at bigscenes' scale, no dark outlines):
-  xm_room              the hearth on Christmas morning
-  xm_p0..xm_p4         her present: wrapped, bow undone, half torn, only the box, open
+Close up, held up in front of her (her present's own unwrapping is on the near sheet):
   xm_gl_in, xm_gl_out, xm_gl_base   the globe: what's in it, the shine on the glass, the stand
 The evening:
-  ev_dusk, ev_snow     the green at nightfall, and at Christmas (the fire's light is the game's)
+  ev_dusk, ev_snow     the green at nightfall, and at Christmas (the fire's light is the game's), out past every edge
   ev_log, ev_quilt, ev_seat, ev_bucket, ev_pit, ev_fire0..3, ev_ember, ev_pole
   ev_mm0..ev_mm3       a marshmallow: white, warm, golden, extra crispy
 """
@@ -29,12 +27,13 @@ import sys
 
 from PIL import Image
 
-from world.bigscenes import Pic, mix, GRASS, LEAF, WOOD, bush, ground, trees
+from world.bigscenes import WOOD, Pic, mix, ground, trees
 from world.town import Sprite
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 ZONE = os.path.join(ROOT, "game", "zone")
 SW, SH = 172, 222
+EX, EY, ED = 16, 110, 170                                      # how far the evenings' picture goes on: each side, above, below
 
 FIR = [(134, 194, 134), (88, 154, 110), (58, 118, 94), (40, 88, 80)]
 FIR_OUT = (28, 60, 62)
@@ -258,324 +257,6 @@ def globe_small():
 
 
 # ------------------------------------------------------------------ the hearth, close up
-def heart(p, x, y, c, d=None):
-    for dx, dy in ((0, 0), (2, 0), (0, 1), (1, 1), (2, 1), (1, 2)):
-        p.dot(x + dx, y + dy, d if d and dx == 2 else c)
-
-
-def room():
-    p = Pic(SW, SH, (240, 222, 208))
-    for y in range(0, 100):                                               # the wallpaper: soft stripes, sprigs
-        for x in range(SW):
-            k = x % 22
-            p.dot(x, y, (248, 230, 216) if k < 11 else (242, 220, 206))
-    for j, y in enumerate(range(6, 98, 18)):
-        for x in range(5 + (j % 2) * 11, SW, 22):
-            for dx, dy, c in ((0, 0, (238, 164, 178)), (-1, 1, (244, 186, 196)), (1, 1, (244, 186, 196)), (0, 2, (238, 164, 178)), (0, 1, (255, 236, 200)), (0, 4, (164, 196, 150)), (1, 5, (164, 196, 150))):
-                p.dot(x + dx, y + dy, c)
-    for y in range(100, 136):                                             # the wainscot
-        for x in range(SW):
-            p.dot(x, y, (120, 158, 128) if y > 133 else (218, 234, 208) if y < 103 else (150, 186, 154) if x % 9 == 0 else (190, 214, 184) if x % 9 == 1 else (174, 204, 172))
-    # the chimney breast: round stones
-    ST = [(236, 224, 218), (214, 200, 200), (192, 176, 182), (160, 144, 158)]
-    r = random.Random(12)
-    for y in range(0, 138):
-        row = y // 9
-        off = (row * 7) % 17
-        for x in range(10, 118):
-            k = (x + off) % 17
-            t = (row * 5 + (x + off) // 17 * 3) % 3
-            p.dot(x, y, ST[3] if y % 9 == 8 or k == 16 else ST[0] if y % 9 == 0 or k == 0 else ST[1] if t else ST[2])
-    for y in range(0, 138):
-        p.dot(9, y, (150, 134, 150)); p.dot(118, y, (150, 134, 150))
-    # the firebox
-    for y in range(78, 134):
-        for x in range(34, 95):
-            if y >= 92 or ((x - 64) / 30) ** 2 + ((y - 92) / 14) ** 2 <= 1:
-                e = y < 134 and (x < 37 or x > 91 or (y < 92 and ((x - 64) / 27) ** 2 + ((y - 92) / 11.5) ** 2 > 1))
-                p.dot(x, y, (122, 100, 112) if e else mix((58, 38, 48), (96, 58, 54), max(0, (y - 88) / 46)))
-    for lx, ly, w in ((44, 126, 40), (50, 121, 30)):                       # the logs
-        p.rect(lx, ly, lx + w, ly + 6, (118, 76, 62)); p.rect(lx, ly, lx + w, ly + 2, (164, 110, 82)); p.rect(lx, ly + 5, lx + w, ly + 6, (84, 54, 52))
-        p.ell(lx + 1, ly + 2.5, 2.4, 2.8, (232, 192, 142)); p.dot(lx + 1, ly + 3, (188, 138, 98))
-    # the hearthstone
-    p.rect(2, 134, 126, 143, ST[1]); p.rect(2, 134, 126, 136, ST[0]); p.rect(2, 142, 126, 144, ST[3])
-    for x in range(20, 126, 26):
-        p.rect(x, 136, x + 1, 142, ST[2])
-    # the mantel, its garland and the stockings
-    p.rect(4, 38, 124, 46, WOOD[1]); p.rect(4, 38, 124, 40, WOOD[0]); p.rect(6, 45, 122, 48, WOOD[2]); p.rect(4, 44, 124, 45, WOOD[2])
-    for x, h in ((14, 13), (21, 9), (108, 13), (115, 9)):                   # candles
-        p.rect(x, 38 - h, x + 4, 38, (255, 250, 238)); p.rect(x + 3, 38 - h, x + 4, 38, (232, 216, 204))
-        p.ell(x + 1.5, 35 - h, 1.3, 2.4, (255, 214, 120)); p.dot(x + 1, 36 - h, (255, 250, 214)); p.dot(x + 2, 36 - h, (255, 250, 214))
-    p.rect(52, 20, 76, 38, WOOD[2]); p.rect(54, 22, 74, 36, (206, 232, 240))    # a picture: the pups and the cat
-    p.rect(54, 31, 74, 36, (164, 204, 140))
-    for x, c, d in ((56, (150, 148, 168), (240, 236, 240)), (62, (250, 214, 130), (255, 244, 220)), (68, (250, 246, 240), (244, 196, 150))):
-        p.rect(x, 27, x + 5, 33, c); p.rect(x + 1, 29, x + 4, 33, d); p.dot(x + 1, 30, INK); p.dot(x + 3, 30, INK)
-    for x in range(5, 124):                                                 # the garland
-        y = 44 + 5.5 * abs(math.sin((x - 5) / 118 * 4 * math.pi)) ** .8
-        if x % 3 == 0:
-            for _ in range(4):
-                a = r.uniform(0, 6.28); L = r.uniform(2, 4.6); c = FIR[r.choice((0, 1, 1, 2))]
-                for i in range(int(L)):
-                    p.dot(x + math.cos(a) * i, y + math.sin(a) * i, c)
-        p.dot(x, y, FIR[2]); p.dot(x, y + 1, FIR[1])
-    for i, x in enumerate(range(12, 122, 9)):
-        y = 45 + 5.5 * abs(math.sin((x - 5) / 118 * 4 * math.pi)) ** .8
-        c = ((255, 240, 176), RED[1], (255, 240, 176), GOLD[1])[i % 4]
-        p.ell(x, y, 1.3, 1.3, c); p.dot(x, y - 1, (255, 252, 230))
-    for i, (C, tag) in enumerate(((PINK, 0), (BLUE, 1), ([(255, 246, 236), (250, 230, 208), (240, 180, 122), (206, 140, 96)], 2), (LILAC, 3), ([(206, 210, 224), (170, 174, 196), (132, 134, 160), (96, 94, 124)], 4))):
-        sock(p, 14 + i * 22, 50 + (i % 2) * 2, C, tag)
-    floorboards(p, 136)
-    p.rect(2, 134, 126, 143, ST[1]); p.rect(2, 134, 126, 136, ST[0]); p.rect(2, 141, 126, 144, ST[3])
-    for x in range(20, 126, 26):
-        p.rect(x, 136, x + 1, 141, ST[2])
-    big_tree(p)
-    p.ell(84, 192, 82, 27, (178, 72, 92)); p.ell(84, 191, 82, 26, (214, 96, 110)); p.ell(84, 191, 77, 23.5, CREAM[1]); p.ell(84, 191, 73, 21.6, (222, 106, 118))   # the rug
-    p.ell(84, 191, 56, 15.6, CREAM[2]); p.ell(84, 191, 53, 14.4, (240, 170, 170)); p.ell(84, 191, 36, 9, (248, 206, 198))
-    for i in range(40):
-        a = i / 40 * 2 * math.pi
-        p.dot(84 + 65 * math.cos(a), 191 + 18.6 * math.sin(a), CREAM[0]); p.dot(85 + 65 * math.cos(a), 191 + 18.6 * math.sin(a), CREAM[0])
-    return p.im
-
-
-def sock(p, x, y, C, who):
-    for j in range(24):                                                     # the leg, then the foot, turned to the right
-        if j < 14:
-            x0, x1 = 0, 8
-        else:
-            k = j - 14
-            x0, x1 = (0 if k < 7 else 1 if k < 8 else 2), (8 + min(5, k * 1.6) if k < 7 else 12)
-        for i in range(int(x0), int(x1) + 1):
-            t = 0 if i < x0 + 2 else 2 if i > x1 - 2 or j > 21 else 1
-            p.dot(x + i, y + j, C[t])
-    p.rect(x - 1, y - 1, x + 10, y + 5, CREAM[0]); p.rect(x - 1, y + 4, x + 10, y + 5, CREAM[2])
-    for i in range(0, 11, 3):
-        p.dot(x + i, y + 1, CREAM[2])
-    p.rect(x + 1, y + 20, x + 4, y + 23, C[2])
-    hx, hy = x + 3, y + 8
-    if who < 3:                                                             # a paw for the pets, a heart for the two of them
-        for dx, dy in ((0, 0), (2, 0), (1, 2), (0, 3), (1, 3), (2, 3)):
-            p.dot(hx + dx, hy + dy, CREAM[0] if who < 2 else (226, 150, 100))
-    else:
-        heart(p, hx, hy, CREAM[0])
-
-
-def floorboards(p, y0):
-    for y in range(y0, p.h):
-        for x in range(p.w):
-            k = (y - y0) % 12
-            j = (x + (y - y0) // 12 * 37) % 58
-            p.dot(x, y, (166, 114, 88) if k == 11 or j == 0 else (214, 160, 118) if k == 0 else (200, 146, 108))
-    r = random.Random(4)
-    for _ in range(40):
-        x, y = r.randrange(p.w), r.randrange(y0 + 2, p.h)
-        for i in range(r.randrange(3, 9)):
-            p.dot(x + i, y, (190, 136, 102))
-
-
-def big_tree(p):
-    """The tree, close up, half off the right of the picture."""
-    cx = 150
-    r = random.Random(9)
-    p.shade(cx, 176, 34, 7, (110, 70, 66), .35)
-    p.rect(138, 158, 163, 176, RED[1]); p.rect(138, 158, 143, 176, RED[0]); p.rect(157, 158, 163, 176, RED[2]); p.rect(136, 154, 165, 160, CREAM[0]); p.rect(136, 158, 165, 160, CREAM[2])
-    tiers = [(14, 48, 20), (34, 80, 28), (60, 116, 36), (92, 156, 44)]
-    for i in range(3, -1, -1):
-        top, bot, half = tiers[i]
-        for y in range(top, bot + 6):
-            for x in range(cx - half - 2, min(SW, cx + half + 3)):
-                k = (y - top) / (bot - top); d = abs(x - cx)
-                hw = 2 + (half - 2) * min(1, k) ** .85
-                if d > hw:
-                    continue
-                sc = bot + 3 * math.cos(d / half * 3.4 * math.pi) - (d / half) ** 2 * 6 + 2
-                if y > sc:
-                    continue
-                lit = (x - cx) / half * .85 + k * 1.05
-                t = 0 if lit < -.12 else 1 if lit < .62 else 2
-                if y > sc - 3:
-                    t = min(3, t + 1)
-                p.dot(x, y, FIR[t])
-        for _ in range(int(half * 5)):
-            x, y = cx + r.uniform(-half, half), r.randrange(top + 4, bot + 2)
-            if p.get(x, y) in FIR and 0 <= x < SW:
-                c = FIR[r.choice((0, 1, 2, 2, 3))]; s = 1 if x > cx else -1
-                for j in range(r.randrange(2, 5)):
-                    if p.get(x + s * j, y + j * .7) in FIR:
-                        p.dot(x + s * j, y + j * .7, c)
-    for y0, half, dip in ((38, 13, 5), (66, 21, 7), (100, 28, 9), (138, 36, 11)):    # strings of beads
-        for i in range(-half, half + 1):
-            if i % 3 == 0:
-                y = y0 + dip * (1 - (i / half) ** 2)
-                if 0 <= cx + i < SW - 1:
-                    p.dot(cx + i, y, CREAM[0]); p.dot(cx + i + 1, y, GOLD[1])
-    for x, y, C in ((141, 47, PINK), (158, 56, BLUE), (130, 74, GOLD), (150, 82, RED), (166, 90, LILAC), (122, 108, BLUE), (141, 116, PINK), (162, 122, GOLD), (114, 146, RED), (133, 152, LILAC), (154, 154, BLUE)):
-        for dy in range(-4, 5):
-            for dx in range(-4, 5):
-                d = dx * dx + dy * dy
-                if d <= 15 and 0 <= x + dx < SW:
-                    v = dx * .6 + dy * .8
-                    p.dot(x + dx, y + dy, C[0] if v < -1.6 else C[1] if v < 1.4 else C[2] if v < 3 else C[3])
-        p.dot(x - 1, y - 2, (255, 255, 255)); p.dot(x - 2, y - 1, (255, 255, 255)); p.dot(x, y - 5, GOLD[2]); p.dot(x, y - 4, GOLD[1])
-    for dy, row in enumerate(["......a......", "......a......", ".....aab.....", ".....aab.....", "aaaaaaabbbbbb", ".aaaaaaabbbb.", "...aaaaabb...", "...aaaabbb...", "..aaaa.bbbb..", "..aa.....bb..", ".a.........b."]):
-        for dx, ch in enumerate(row):
-            if ch != ".":
-                p.dot(cx - 6 + dx, 5 + dy, GOLD[0] if ch == "a" else GOLD[1])
-
-
-# ------------------------------------------------------------------ her present, being opened
-PW, PH = 84, 74
-BX0, BX1, LIDT, LIDF, BOT = 12, 71, 26, 35, 72                                  # the box: its sides, the lid's top and front edges, the floor
-
-
-def paper(x, y, top):
-    """Cream paper with little pink hearts all over."""
-    c = CREAM[0] if top or x < BX0 + 4 else CREAM[1] if x < BX1 - 6 else CREAM[2]
-    k = (y // 11) % 2
-    u, v = (x + k * 7) % 14, y % 11
-    if (u, v) in ((3, 3), (5, 3), (3, 4), (4, 4), (5, 4), (4, 5)):
-        return PINK[1] if u < 5 else PINK[2]
-    return c
-
-
-def box_at(p, cover, lid=True):
-    """The box; cover(x, y) says whether there's still paper there."""
-    def side(x, y, top):
-        if cover(x, y):
-            return paper(x, y, top)
-        return CARD[0] if top or x < BX0 + 3 else CARD[1] if x < BX1 - 6 else CARD[2]
-    if lid:
-        for y in range(LIDT, LIDF):                                              # the top, narrower at the back
-            k = (LIDF - 1 - y) / (LIDF - LIDT)
-            for x in range(int(BX0 - 1 + k * 5), int(BX1 + 2 - k * 5)):
-                p[x, y] = rgba(side(x, y, True))
-        for y in range(LIDF, LIDF + 9):
-            for x in range(BX0 - 2, BX1 + 3):
-                c = side(x, y, False)
-                p[x, y] = rgba(mix(c, (150, 96, 100), .3) if y == LIDF + 8 else c)
-    for y in range(LIDF + 9 if lid else LIDF, BOT):
-        for x in range(BX0, BX1 + 1):
-            c = side(x, y, False)
-            p[x, y] = rgba(mix(c, (140, 90, 104), .28) if lid and y < LIDF + 11 else mix(c, (140, 90, 104), .2) if y > BOT - 3 else c)
-    if not lid:
-        for y in range(LIDT + 1, LIDF):                                          # looking down into it
-            k = (LIDF - 1 - y) / (LIDF - LIDT)
-            for x in range(int(BX0 + k * 5), int(BX1 + 1 - k * 5)):
-                e = y < LIDT + 3 or x < BX0 + k * 5 + 2 or x > BX1 - k * 5 - 2
-                p[x, y] = rgba(CARD[1] if e else (128, 88, 72))
-
-
-def ribbon(p, bow):
-    for y in range(LIDT, BOT):
-        for i in range(-5, 6):
-            x = 41 + i
-            p[x, y] = rgba(RED[0] if i < -2 else RED[1] if i < 3 else RED[2])
-    for y in range(LIDF, LIDF + 9):
-        p[36, y] = rgba(RED[1]); p[46, y] = rgba(RED[3])
-    for x in range(BX0, BX1 + 1):
-        if abs(x - 41) > 5:
-            for dy in range(8):
-                y = LIDF + 18 + dy
-                p[x, y] = rgba(RED[0] if dy < 2 else RED[1] if dy < 6 else RED[2])
-    if not bow:
-        return
-    loops(p)
-
-
-def loops(p):
-    for s in (-1, 1):                                                              # two fat loops, two tails
-        for y in range(6, 32):
-            for x in range(0, PW):
-                dx, dy = (x - 41) * s, y - 20
-                if dx < 0:
-                    continue
-                u, v = (dx - 14) / 13.5, (dy + 2 - dx * .06) / 9.4
-                if u * u + v * v <= 1:
-                    hole = ((dx - 16) / 7) ** 2 + ((dy + 1) / 4.2) ** 2 <= 1
-                    p[x, y] = rgba(RED[3] if hole else RED[0] if v < -.42 else RED[2] if v > .5 or u > .86 else RED[1])
-        for y in range(24, 45):
-            k = (y - 24) / 20
-            c = 41 + s * (4 + k * 17 - math.sin(k * math.pi) * 2.5)
-            for x in range(int(c - 4), int(c + 5)):
-                if 0 <= x < PW and not (k > .84 and abs(x - c) < (k - .84) * 26):
-                    u = (x - c) * s
-                    p[x, y] = rgba(RED[2] if u < -2 else RED[0] if u > 2 else RED[1])
-    for y in range(13, 28):
-        for x in range(35, 48):
-            if ((x - 41) / 6.4) ** 2 + ((y - 20) / 7.2) ** 2 <= 1:
-                p[x, y] = rgba(RED[0] if y < 17 else RED[1] if y < 24 else RED[2])
-
-
-def shred(p, x, y, n, C, seed):
-    """A scrap of crumpled paper, about n wide: a few folds, lit from the left."""
-    r = random.Random(seed)
-    h = max(5, n // 3 + 1)
-    top = [0] * (n + 1)
-    a, b, c = r.uniform(.2, .34), r.uniform(.36, .5), r.uniform(.62, .8)                # where it peaks and dips
-    for i in range(n + 1):
-        u = i / n
-        k = u / a if u < a else 1 - (u - a) / (b - a) * .45 if u < b else .55 + (u - b) / (c - b) * .3 if u < c else (1 - u) / (1 - c) * .85
-        top[i] = int(round(k * (h - 1)))
-    for i in range(n + 1):
-        u = i / n
-        lit = u < a or b < u < c
-        for j in range(top[i] + 1):
-            xx, yy = x + i, y - j
-            if 0 <= xx < PW and 0 <= yy < PH:
-                t = 0 if lit and j > 0 else 1 if j > 0 else 2
-                p[xx, yy] = rgba(C[t] if (i + j * 2) % 7 or C is not CREAM else PINK[1])
-
-
-def present(n):
-    im = new(PW, PH)
-    p = im.load()
-    tear = lambda x: 47 + math.sin(x * 1.1) * 2.6 + math.sin(x * .43) * 3.4
-    if n == 0:
-        box_at(p, lambda x, y: True); ribbon(p, True)
-        tag = Sprite(PW, PH)                                                       # a tag, on a string
-        tag.part(lambda x, y: 57 <= x <= 72 and 37 <= y <= 46 and not (x < 59 and y in (37, 46)), lambda x, y: CREAM[0], (190, 150, 120))
-        im.alpha_composite(tag.img)
-        for i in range(8):
-            p[50 + i, 30 + i] = rgba((206, 164, 120))
-        for x, y in ((62, 40), (64, 40), (62, 41), (63, 41), (64, 41), (63, 42)):
-            p[x, y] = rgba(RED[1])
-        for x in range(66, 70):
-            p[x, 41] = rgba((170, 130, 130))
-    elif n == 1:
-        box_at(p, lambda x, y: True)
-        for s in (-1, 1):                                                          # the ribbon, slipped off: a loose curl either side
-            for i in range(120):
-                u = i / 119
-                x, y = 41 + s * (12 + u * 26), BOT - 2 - 7 * abs(math.sin(u * 1.5 * math.pi)) * (1 - u * .35)
-                for j in range(5):
-                    xx, yy = int(round(x)), int(round(y)) + j - 3
-                    if 0 <= xx < PW and yy < PH:
-                        back = .34 < u < .67
-                        p[xx, yy] = rgba((RED[2] if j < 4 else RED[3]) if back else RED[0] if j < 1 else RED[1] if j < 4 else RED[2])
-    elif n == 2:
-        box_at(p, lambda x, y: x < tear(y) - 8 + (6 if y < LIDF else 0))
-        for y in range(LIDT, BOT):                                                 # the torn edge, curling back
-            x = int(tear(y) - 8 + (6 if y < LIDF else 0))
-            for j in range(4):
-                if BX0 <= x + j <= BX1:
-                    p[x + j, y] = rgba((255, 255, 255) if j < 3 else (196, 152, 112))
-        shred(p, 66, BOT, 13, [PINK[0], PINK[1], PINK[2]], 5); shred(p, 56, BOT + 1, 18, CREAM, 2)
-    elif n == 3:
-        box_at(p, lambda x, y: False)
-        shred(p, 1, BOT, 19, CREAM, 3); shred(p, 69, BOT - 1, 13, [PINK[0], PINK[1], PINK[2]], 5); shred(p, 58, BOT + 1, 18, CREAM, 2)
-        for y in range(LIDT, LIDF + 9):                                             # tape
-            for x in range(38, 45):
-                p[x, y] = rgba((250, 232, 196) if x < 44 else (226, 200, 160))
-        for x, y in ((52, 52), (57, 52), (53, 54), (54, 55), (55, 55), (56, 54)):     # somebody's drawn a face on it
-            p[x, y] = rgba(CARD[3])
-    else:
-        box_at(p, lambda x, y: False, lid=False)
-        shred(p, 1, BOT, 19, CREAM, 3); shred(p, 60, BOT + 1, 20, CREAM, 2)
-        for x, y in ((52, 52), (57, 52), (53, 54), (54, 55), (55, 55), (56, 54)):
-            p[x, y] = rgba(CARD[3])
-    ink = {0: (150, 92, 112), 1: (150, 92, 112), 2: (140, 92, 90), 3: (130, 88, 72), 4: (130, 88, 72)}[n]
-    return outline(im, ink)
-
-
 # ------------------------------------------------------------------ the snow globe
 GR = 35                                                                        # the glass
 
@@ -684,12 +365,18 @@ def globe():
 # ------------------------------------------------------------------ the evening
 def dusk(snow=False):
     """The green at nightfall, the woods round it. The fire's own light is laid on in the game.
-    At Christmas it's under snow, trodden down round the fire and melted back to earth beside it."""
-    p = Pic(SW, SH)
-    p.bands(0, 96, [(70, 72, 142), (82, 82, 156), (98, 94, 170), (120, 108, 182), (150, 124, 190), (190, 146, 192), (226, 170, 188)])
+    At Christmas it's under snow, trodden down round the fire and melted back to earth beside it.
+    It's painted past the scene's own edges (172 x 222, from EX, EY), so it fills any phone."""
+    q = Pic(SW + 2 * EX, SH + EY + ED)
+    class p:                                                                        # the scene's own coordinates, on the bigger picture
+        im, w, h = q.im, q.w, q.h
+        dot = staticmethod(lambda x, y, c: q.dot(x + EX, y + EY, c)); get = staticmethod(lambda x, y: q.get(x + EX, y + EY))
+        ell = staticmethod(lambda x, y, a, b, c: q.ell(x + EX, y + EY, a, b, c))
+    q.bands(0, EY - 40, [(50, 52, 116), (57, 59, 126), (64, 66, 135)])
+    q.bands(EY - 40, 96 + EY, [(70, 72, 142), (70, 72, 142), (76, 77, 149), (82, 82, 156), (98, 94, 170), (120, 108, 182), (150, 124, 190), (190, 146, 192), (226, 170, 188)])
     r = random.Random(21)
-    for i in range(70):
-        x, y = r.randrange(SW), int(r.random() ** 1.3 * 78)
+    for i in range(150):
+        x, y = r.randrange(-EX, SW + EX), int(r.random() ** 1.15 * (78 + EY)) - EY
         c = (255, 250, 230) if i % 3 else (214, 218, 255)
         p.dot(x, y, c)
         if i % 11 == 0:
@@ -699,16 +386,16 @@ def dusk(snow=False):
     FAR_WOOD, NEAR_WOOD = [(112, 112, 176), (98, 100, 164), (86, 90, 152)], [(86, 112, 142), (72, 98, 130), (62, 86, 120)]
     if snow:                                                                         # snow lying along the tops of the woods
         NEAR_WOOD = [(214, 222, 248), (134, 150, 196), (92, 112, 160)]
-    trees(p, 92, 8, FAR_WOOD, 20)
-    trees(p, 99, 15, NEAR_WOOD, 15)
+    trees(q, 92 + EY, 8, FAR_WOOD, 20)
+    trees(q, 99 + EY, 15, NEAR_WOOD, 15)
     G = [(150, 190, 118), (128, 172, 106), (110, 154, 98), (88, 130, 92)]
     if snow:
         G = [(236, 240, 254), (216, 224, 248), (196, 206, 238), (170, 182, 222)]
-    ground(p, 97, G, seed=6, tuft=not snow, flowers=None if snow else [(255, 236, 242), (255, 226, 160), (220, 206, 250)])
+    ground(q, 97 + EY, G, seed=6, tuft=not snow, flowers=None if snow else [(255, 236, 242), (255, 226, 160), (220, 206, 250)])
     if snow:
         r = random.Random(44)
-        for _ in range(60):                                                         # a glint here and there
-            p.dot(r.randrange(SW), r.randrange(104, SH), (255, 255, 255))
+        for _ in range(150):                                                        # a glint here and there
+            p.dot(r.randrange(-EX, SW + EX), r.randrange(104, SH + ED), (255, 255, 255))
         for x0, y0, dx, n in ((18, 206, 6, 7), (150, 128, -5, 5), (64, 216, 7, 5)):  # who's been across it already: little paws
             for i in range(n):
                 x, y = x0 + i * dx, y0 - i * 3 + (i % 2) * 3
@@ -727,7 +414,7 @@ def dusk(snow=False):
         for dx, h in ((-1, 2), (0, 4), (1, 3)):
             for k in range(h):
                 p.dot(x + dx, y - k, G[2] if k < h - 1 else G[0])
-    return p.im
+    return q.im
 
 
 def log_seat():
@@ -854,10 +541,8 @@ def sprites():
     b, f = open_box()
     gi, go, gb = globe()
     out = {"xm_tree0": small_tree(0), "xm_tree1": small_tree(1), "xm_gifts": gifts(), "xm_gift": her_gift(), "xm_socks": socks(), "xm_wreath": wreath(),
-           "xm_box_b": b, "xm_box_f": f, "xm_globe_s": globe_small(), "xm_room": room(), "xm_gl_in": gi, "xm_gl_out": go, "xm_gl_base": gb,
+           "xm_box_b": b, "xm_box_f": f, "xm_globe_s": globe_small(), "xm_gl_in": gi, "xm_gl_out": go, "xm_gl_base": gb,
            "ev_dusk": dusk(), "ev_snow": dusk(True), "ev_log": log_seat(), "ev_quilt": quilt(), "ev_seat": seat(), "ev_bucket": bucket(), "ev_pit": pit(), "ev_ember": ember(), "ev_pole": pole()}
-    for i in range(5):
-        out[f"xm_p{i}"] = present(i)
     for i in range(4):
         out[f"ev_fire{i}"] = flames(i)
         out[f"ev_mm{i}"] = marsh(i)
@@ -924,7 +609,7 @@ def main():
     S, rects = pack(sp)
     S.save(os.path.join(ZONE, "wild", "hearth.png"), optimize=True)
     with open(os.path.join(ZONE, "wild", "hearth.json"), "w") as f:
-        json.dump(rects, f, separators=(",", ":"))
+        json.dump(dict(rects, _edges={n: rects.pop(n) + [EX, EY] for n in ("ev_dusk", "ev_snow")}), f, separators=(",", ":"))
     icons()
     print(len(rects), "pictures,", S.size, os.path.getsize(os.path.join(ZONE, "wild", "hearth.png")) // 1024, "KB")
 

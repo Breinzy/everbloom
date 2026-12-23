@@ -22,7 +22,9 @@ const SPINE = ['fox', 'bunny', 'hedgehog', 'fawn', 'redpanda', 'owl', 'stag'];  
 const W_ = {};                    // the rescue under way, per friend: {phase, t, ...}
 const ease = k => k < 0 ? 0 : k > 1 ? 1 : k * k * (3 - 2 * k);
 let homing = null;                // somebody on the way home just now, in a scene of its own (homecoming.js): not there till it gets there
-const rescued = k => k !== homing && save.rescued.includes(k);
+let hiding = null;                // whoever she's sitting with: while the close-up's being drawn, it draws them itself (closeup.js)
+const hidden = k => hiding !== null && (hiding === k || (Array.isArray(hiding) && hiding.includes(k)));
+const rescued = k => k !== homing && !hidden(k) && save.rescued.includes(k);
 
 // a sprite stood on its feet: (x, y) is the middle of its bottom row
 function feet(name, x, y, alpha = 1) {
@@ -99,7 +101,7 @@ function wildItems(items, t) {
 
 // a game's own sparkles and things in flight
 function drawWildFx(t) {
-  if (MG && MG.fx && Z.id === MG.zone) MG.fx(t);
+  if (MG && MG.fx && Z.id === MG.zone && !CU.live) MG.fx(t);          // (zoomed in, they're on top of the evening too: closeup.js)
 }
 
 // ------------------------------------------------------------------ tapping them

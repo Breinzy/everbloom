@@ -141,7 +141,7 @@ function drawAlec() {
 }
 function alecItems(items) {
   if (alec.zone !== G.zone || alec.alpha <= 0 || !peopleImg || !PE.folk.alec) return;
-  items.push([alec.key || alec.y + .1, drawAlec]);
+  items.push([alec.key || alec.y + .1, hidden('alec') ? cuFade(drawAlec) : drawAlec]);
 }
 
 // ------------------------------------------------------------------ her and him: tap him and she goes over

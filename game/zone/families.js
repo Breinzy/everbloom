@@ -266,7 +266,7 @@ function famTick(dt) {
   if ((FAM_.acc -= dt) > 0) return;
   FAM_.acc = .5;
   strawBack(); eggTick();
-  const S = famS(), quiet = !modal() && !MG && !G.busy && !G.fade && !uiOn('#toast') && !G.camFocus && G.t > (G.calm || 0) && bigReady();
+  const S = famS(), quiet = !modal() && !MG && !G.busy && !G.fade && !uiOn('#toast') && !G.camFocus && G.t > (G.calm || 0) && nearReady();
   if (!quiet || !FAM_.coats || AW.since !== null) return;                 // (away.js says what she missed, first)
   if (!S.told && treeGlows() && dmAwake() && G.zone === 'home' && howFar() > 2 && lull(8)) { S.told = 1; persist(); toast('The roots are glowing!', 'There’s a warm little hollow under the Everbloom. Go and see.', 'egg'); return; }
   if (eggReady() && !S.egg.told) { S.egg.told = 1; persist(); toast('Tap, tap, tap…', `Something wants to come out! The ${kinWord(S.egg.k)} egg under the Everbloom is wobbling.`, `egg_${S.egg.k}_${S.egg.coat}`); return; }
@@ -320,7 +320,7 @@ function kinPos(K, t = G.t) {
 }
 function famItems(items, t) {
   if (Z.id !== 'home' || !famArt(Z)) return;
-  const e = eggOf(), dark = night(), [x, y] = EGG_AT;
+  const e = hidden('egg') ? null : eggOf(), dark = night(), [x, y] = EGG_AT;
   if (save.rescued.length && FAM_KINDS.some(rescued)) {
     const ready = eggReady(), r = (t % (ready ? 2.2 : 6)) , wob = e && r < .7 ? Math.round(Math.sin(r * 24) * (ready ? 1.5 : 1)) : 0;
     items.push([y, () => {
@@ -334,7 +334,7 @@ function famItems(items, t) {
     }
   }
   for (const K of kinAll()) {
-    if (!rescued(K.kind) || K.id === save.squeeze || homing === 'kin:' + K.id) continue;
+    if (!rescued(K.kind) || K.id === save.squeeze || hidden(K.id) || hidden('egg') || homing === 'kin:' + K.id) continue;
     const go = FAM_.walk[K.id];
     if (go) {                                                               // on its way through the gate, or home from it
       const f = Math.min(1, (t - go.t0) / go.d);
@@ -375,7 +375,7 @@ function famTap(x, y) {
 // the nest under the tree: an egg to sit with, or an empty one, and somebody to share a treat with
 function nestTap() {
   if (modal()) return;
-  if (!bigReady() || !FAM_.coats) { artWait('big fam', nestTap, () => true); return; }
+  if (!nearReady() || !FAM_.coats) { artWait(NEAR_ART, nestTap, () => true); return; }
   if (eggOf()) { if (eggReady()) hatchScene(); else eggSit(); return; }
   const fr = treatFriends();
   if (!fr.length) {

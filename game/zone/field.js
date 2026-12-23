@@ -288,7 +288,8 @@ const _wildItemsField = wildItems;
 wildItems = function (items, t) {
   _wildItemsField(items, t);
   if (!save || !here() || !fieldArt(Z)) return;
-  for (const A of FD.list) if (inView(A.x, A.y - 12, 40)) items.push([fBase(A), () => fDraw(A, t)]);
+  const at = hiding && (FD.list.find(A => A.K.id === hiding) || {});            // she's down beside one: it's drawn close up, and nobody stands in front of it
+  for (const A of FD.list) if (inView(A.x, A.y - 12, 40) && !(at && (A.K.id === hiding || (Math.abs(A.x - at.x) < 24 && A.y > at.y - 6 && A.y < at.y + 24)))) items.push([fBase(A), () => fDraw(A, t)]);
   const p = props.find(p => p.basket), n = fieldFinds();
   if (p) {
     p.sprite = p.basket[n > 7 ? 2 : n ? 1 : 0];

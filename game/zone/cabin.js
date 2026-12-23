@@ -267,7 +267,7 @@ function cabinTick(dt) {
   napTick(dt);
 }
 function cabinItems(items) {
-  for (const m of mates) items.push([m.base || (m.hop && m.hop.z) || m.y, () => drawMate(m)]);   // a hop: over what it's hopping on or off
+  for (const m of mates) items.push([m.base || (m.hop && m.hop.z) || m.y, hidden(m.key) ? cuFade(() => drawMate(m)) : () => drawMate(m)]);   // a hop: over what it's hopping on or off
   if (G.zone === 'home' && carImg && !G.noCar) items.push([CAR.base, () => drawCar('car_parked', CAR.x, CAR.base - 50)]);
 }
 
@@ -576,7 +576,7 @@ function indoorSky() {
   c = mixc(c, [255, 212, 190], warm * .22);
   if (dull) c = mixc(c, [222, 222, 234], .6 * (1 - n));
   ctx.globalCompositeOperation = 'multiply';
-  ctx.fillStyle = `rgb(${c})`;
+  ctx.fillStyle = skyFill(c);
   ctx.fillRect(cam.x - 2, cam.y - 2, VW + 4, VH + 4);
   ctx.globalCompositeOperation = 'lighter';
   const glow = (x, y, r, a, col = '255,190,110') => {

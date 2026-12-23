@@ -6,7 +6,7 @@
 //   24 December to 1 January    snow on the ranch (snow.js), and a snowman nobody will own up to
 //
 // And under the tree, the first Christmas she plays, a present from Alec. Tap it and she
-// kneels down to open it (a close-up, like the rescues, with the pups helping): the bow,
+// kneels down to open it (the view goes right in, and the pups come to help): the bow,
 // the paper, more paper, the lid… It's a snow globe, with the ranch in it, and the two of
 // them, and the three pets. Shake it and it snows, and plays the ranch's own waltz.
 // Queso gets the box.
@@ -19,10 +19,10 @@
 
 // ------------------------------------------------------------------ the art (tools/art/world/hearth.py)
 const HX = {j: null, sheet: -1};
-artSheet('hearth', ['wild/hearth.png', 'wild/hearth.json'], (i, j) => { HX.sheet = SHEETS.push(i) - 1; HX.j = j; });
+artSheet('hearth', ['wild/hearth.png', 'wild/hearth.json'], (i, j) => { HX.sheet = SHEETS.push(i) - 1; cuEdges(j, HX.sheet); HX.j = j; });
 function hxArt(zone) {
   if (!HX.j || !zone) return false;
-  if (!zone.sprites.xm_room) for (const [n, r] of Object.entries(HX.j)) zone.sprites[n] = r.concat(HX.sheet);
+  if (!zone.sprites.xm_gift) for (const [n, r] of Object.entries(HX.j)) zone.sprites[n] = r.concat(HX.sheet);
   return true;
 }
 
@@ -45,7 +45,7 @@ const XM_TREE = [8, 131], XM_GIFTS = [30, 169], XM_HERS = [51, 170], XM_BOX = [4
 const XM = {key: null, said: null, U: null, box: null, acc: 0, called: false, hold: 0, stay: 0};
 function xmDress() {
   if (!save || !zones.cabin || !zones.home) return;
-  const zc = zones.cabin, tree = xmTree(), wait = xmWait(), open = !!xmS().open, key = [tree, wait, open, !!HX.j].join();
+  const zc = zones.cabin, tree = xmTree(), busy = !!XM.U && !XM.U.again, wait = xmWait() && !busy, open = !!xmS().open && !busy, key = [tree, wait, open, !!HX.j].join();      // (while she's opening it, the scene draws it)
   if (!!HX.j && key !== XM.key) {
     XM.key = key;
     hxArt(zc.Z); hxArt(zones.home.Z);
@@ -166,7 +166,7 @@ cabinItems = function (items, t) {
     if (barn) items.push([barn.base + .05, xmBarn]);
     if (T) items.push([T.base + .2, xmStar]);
   }
-  if (G.zone === 'cabin' && xmWait()) items.push([191.2, xmHers]);
+  if (G.zone === 'cabin' && xmWait() && !XM.U) items.push([191.2, xmHers]);
 };
 // hers gives a little hop now and then, and glows
 function xmHers() {
@@ -282,19 +282,20 @@ pick = function (m, still) {
 };
 
 // ------------------------------------------------------------------ opening it
-const XM_CARD = [44, 142], XM_FRONT = 142 + 35;                            // where the present sits in the scene; the top of the box's front
+const XM_LIVE = [12, 70, 96, 130], XM_X = 60, XM_FRONT = XM_BOX[1] + 9, XM_PUPS = [[33, 192], [86, 192]];      // what the view goes in to; the middle of the present; the top of the box's front; where the pups sit to help
 const XM_HOWS = ['“To you, from Alec.” Give the bow a tap!', 'Now the paper. Yuuki would love to help.', 'And the rest of it!', 'Just a box, with a smile on it. Off with the lid!'];
 function xmOpen(again) {
   if (MG || CU.on) return;
-  if (!HX.j || !bigReady() || !cuReady()) { artWait('hearth big closeup', () => xmOpen(again), () => again || xmWait()); return; }
+  if (!HX.j || !nearReady()) { artWait('hearth ' + NEAR_ART, () => xmOpen(again), () => again || xmWait()); return; }
   hxArt(Z);
   if (G.way && G.way.key === 'xmas') { G.way = null; show('#goal', false); }
   const U = XM.U = {step: again ? 5 : 0, t: G.t, again: !!again, wob: -9, bits: [], globe: again ? G.t - 9 : 0, power: again ? 1 : 0, shakes: 0, sx: 0, sy: 0, sway: 0, flakes: [], sat: 0, cat: 0, card: false, last: null,
-                    who: [bigWho('grey'), bigWho('blonde'), bigWho('cat')], P: [bigPose(), bigPose(), bigPose()]};
+                    who: [nearWho('grey'), nearWho('blonde'), nearWho('cat')], P: [nearPose(), nearPose(), nearPose()]};
+  U.P[1].flip = true;
   for (let i = 0; i < 66; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 31; U.flakes.push({x: Math.cos(a) * r, y: Math.sin(a) * r, vx: 0, vy: 0, s: .6 + Math.random() * .8, rest: true, big: i % 5 === 0}); }
-  if (!again) XM.box = 'hush';
-  mgStart({k: 'xmas', how: again ? 'It’s always snowing in there. Give it a shake!' : XM_HOWS[0], tap: xmTap, drag: xmDrag, drop: () => { XM.U.last = null; }, tick: xmUTick, under: xmUnder, items: xmItems, fx: xmFx, abort: xmAbort,
-    cu: {w: 172, h: 222, bg: 'xm_room', place: again ? 'On the mantel' : xmCal().day < 0 ? 'Christmas Eve' : 'Christmas morning', panel: 190}});
+  if (!again) { XM.box = 'hush'; xmDress(); }
+  mgStart({k: 'xmas', how: again ? 'It’s always snowing in there. Give it a shake!' : XM_HOWS[0], tap: xmTap, drag: xmDrag, drop: () => { XM.U.last = null; }, tick: xmUTick, items: xmItems, fx: xmFx, abort: xmAbort,
+    cu: {live: XM_LIVE, hide: ['grey', 'blonde', 'cat', 'alec'], place: again ? 'On the mantel' : xmCal().day < 0 ? 'Christmas Eve' : 'Christmas morning', panel: 190}});
   if (again) { XM.box = 'play'; MUS.rest = 0; xmPanel(); }
 }
 const xmGlobe = () => xmOpen(true);
@@ -307,25 +308,22 @@ musicWanted = function () { return XM.U ? (XM.box === 'play' ? 'xmbox' : XM.box 
 
 const XM_SCRAPS = ['#fffdf4', '#faf0e0', '#f8b0c8', '#ffdee8'], XM_RIBBON = ['#f88c8a', '#de5862', '#b83c54'];
 function xmBits(cols, n, x, y) {
-  for (let i = 0; i < n; i++) toss({x: x + (Math.random() - .5) * 60, y: y + (Math.random() - .5) * 26, vx: (Math.random() - .5) * 110, vy: -50 - Math.random() * 70, g: 150, life: .7 + Math.random() * .5, c: cols[i % cols.length], big: i % 2 === 0});
+  for (let i = 0; i < n; i++) toss({x: x + (Math.random() - .5) * 20, y: y + (Math.random() - .5) * 12, vx: (Math.random() - .5) * 64, vy: -28 - Math.random() * 40, g: 85, life: .7 + Math.random() * .5, c: cols[i % cols.length], big: i % 2 === 0});
 }
 function xmTap(x, y) {
   const U = XM.U;
   if (U.step < 4) {
-    if (!xmNear(x, y, XM_CARD, 84, 78, 8)) {                                   // one of the pups: she says hello
-      const i = x < 60 && y > 130 ? 0 : x > 112 && y > 130 ? 1 : -1;
-      if (i >= 0) { jump(U.P[i], 2); U.who[i].voice(); hearts.push({x: i ? 142 : 32, y: 146, t: G.t}); }
-      return;
-    }
+    const i = XM_PUPS.findIndex(([px, py]) => Math.abs(x - px) < 13 && y > py - 24 && y < py + 6);
+    if (i >= 0 && !xmNear(x, y, XM_HERS, 20, 21, 0)) { jump(U.P[i], 2); U.who[i].voice(); hearts.push({x: XM_PUPS[i][0], y: XM_PUPS[i][1] - 26, t: G.t}); return; }      // one of the pups: she says hello
     if (G.t - U.wob < .3) return;
     U.wob = G.t; U.step++;
-    if (U.step === 1) { xmBits(XM_RIBBON, 10, 86, 160); rxSound('paper', {k: .5}); ckNote(1); feel(U.P[0], 'tongue', 1); }
-    else if (U.step === 2) { xmBits(XM_SCRAPS, 18, 104, 178); rxSound('paper'); ckNote(3); jump(U.P[1]); }
-    else if (U.step === 3) { xmBits(XM_SCRAPS, 24, 70, 178); rxSound('paper'); ckNote(4); jump(U.P[0], 3); U.who[0].voice(); }
+    if (U.step === 1) { xmBits(XM_RIBBON, 10, XM_X, 174); rxSound('paper', {k: .5}); ckNote(1); doing(U.P[0], 'down_blep', 1); }
+    else if (U.step === 2) { xmBits(XM_SCRAPS, 18, XM_X + 5, 182); rxSound('paper'); ckNote(3); jump(U.P[1]); }
+    else if (U.step === 3) { xmBits(XM_SCRAPS, 24, XM_X - 4, 182); rxSound('paper'); ckNote(4); jump(U.P[0], 3); U.who[0].voice(); }
     else {                                                                   // the lid: and up it comes
       U.globe = G.t + .35;
       xmS().open = xmCal().y; persist();
-      rxSound('door', {k: .4}); ckJingle('home'); glints(86, 170, 9, 40);
+      rxSound('door', {k: .4}); ckJingle('home'); glints(XM_X, 176, 9, 18);
       jump(U.P[0], 3); jump(U.P[1], 2);
       XM.box = 'play'; MUS.rest = SND.live ? SND.now() + 1.4 : 0;
       U.sat = G.t + 2.4;
@@ -334,16 +332,16 @@ function xmTap(x, y) {
     return;
   }
   if (!U.globe || G.t < U.globe + 1.6) return;
-  xmShake(1.2, (Math.random() - .5) * 60, -30);
+  U.sx += (Math.random() - .5) * 8; xmShake(1.2, (Math.random() - .5) * 60, -30);
 }
 function xmDrag(x, y) {
   const U = XM.U;
   if (U.step < 4 || !U.globe || G.t < U.globe + 1.6) return;
   if (U.last) {
     const dx = x - U.last[0], dy = y - U.last[1], d = Math.hypot(dx, dy);
-    U.sx = clamp(U.sx + dx * .5, -12, 12); U.sy = clamp(U.sy + dy * .4, -8, 8);
+    U.sx = clamp(U.sx + dx * .6, -11, 11); U.sy = clamp(U.sy + dy * .5, -8, 8);
     U.run = (U.run || 0) + d;
-    if (U.run > 26) { U.run = 0; xmShake(.5, dx * 7, dy * 7); }
+    if (U.run > 15) { U.run = 0; xmShake(.5, dx * 12, dy * 12); }
   }
   U.last = [x, y];
 }
@@ -353,10 +351,10 @@ function xmShake(p, vx, vy) {
   for (const f of U.flakes) { f.rest = false; f.vx += vx * (.4 + Math.random()) + (Math.random() - .5) * 90; f.vy += vy * (.4 + Math.random()) - Math.random() * 70; }
   if (G.t - (U.rang || 0) > .22) { U.rang = G.t; rxSound('chime', {note: oneOf([86, 90, 93, 98]), k: .4}); }
 }
-// where the globe is, in the scene: up out of the box, then hanging there, turning a little
+// where the globe is: up out of the box, then hanging there, turning a little
 function xmAt() {
-  const U = XM.U, k = U.again ? 1 : clamp((G.t - U.globe) / 1.5, 0, 1), e = 1 - (1 - k) ** 3, by = 206 + (76 - 206) * e;
-  return [86 + U.sx + Math.sin(G.t * 26) * 1.6 * Math.max(0, .35 - (G.t - U.wob)) / .35, by + U.sy + (k >= 1 ? Math.sin(G.t * 1.3) * 1.4 : 0), k];
+  const U = XM.U, k = U.again ? 1 : clamp((G.t - U.globe) / 1.5, 0, 1), e = 1 - (1 - k) ** 3, by = 184 + (109 - 184) * e;
+  return [XM_X + U.sx + Math.sin(G.t * 26) * 1.6 * Math.max(0, .35 - (G.t - U.wob)) / .35, by + U.sy + (k >= 1 ? Math.sin(G.t * 1.3) * 1.4 : 0), k, .16 + .84 * e];
 }
 function xmUTick(dt) {
   const U = XM.U;
@@ -374,7 +372,7 @@ function xmUTick(dt) {
       if (f.y > 18 + f.s * 9 && U.power < .5) f.rest = true;
     }
     if (U.step === 4 && G.t > U.sat) { U.step = 5; cuHow('It’s the ranch! And you two, and all three of them. Give it a shake!'); }
-    if (U.step === 5 && !U.again && !U.cat && (U.shakes > 3.4 || G.t > U.sat + 14)) { U.cat = G.t; U.who[2].voice(); jump(U.P[2]); feel(U.P[2], 'joy', 1.6); xmBits(['#dfb985', '#f0ce9e'], 6, 86, 178); cuHow('Queso! …Well. It’s his box now.'); }
+    if (U.step === 5 && !U.again && !U.cat && (U.shakes > 3.4 || G.t > U.sat + 14)) { U.cat = G.t; U.who[2].voice(); jump(U.P[2]); feel(U.P[2], 'joy', 1.6); xmBits(['#dfb985', '#f0ce9e'], 6, XM_X, 180); cuHow('Queso! …Well. It’s his box now.'); }
     if (U.cat && !U.card && G.t - U.cat > 2) { U.card = true; xmPanel(); }
   }
 }
@@ -388,11 +386,11 @@ $('#cu-extra').addEventListener('click', e => {
 });
 function xmDone() {
   const again = XM.U.again;
-  mgEnd(); XM.U = null; XM.box = null; PART.length = 0; GLINTS.length = 0;
+  mgEnd(); XM.U = null; XM.box = null; PART.length = 0; GLINTS.length = 0; xmDress();
   if (again) return;
   xmAfter();
 }
-function xmAbort() { const opened = XM.U.step >= 4 && !XM.U.again; XM.U = null; XM.box = null; PART.length = 0; GLINTS.length = 0; if (opened) xmAfter(); }
+function xmAbort() { const opened = XM.U.step >= 4 && !XM.U.again; XM.U = null; XM.box = null; PART.length = 0; GLINTS.length = 0; xmDress(); if (opened) xmAfter(); }
 // back in the room: Queso in his box, the globe on the mantel, and a hug
 function xmAfter() {
   XM.stay = G.t + 45;
@@ -415,59 +413,51 @@ function xmAfter() {
 }
 
 // ------------------------------------------------------------------ drawing it
-const XM_BIGLIGHTS = [[143, 34], [157, 42], [137, 62], [152, 70], [163, 63], [128, 92], [147, 98], [166, 106], [118, 132], [139, 138], [158, 134], [126, 113], [150, 146]];
-function xmUnder(t) {
-  sprite('ev_fire' + Math.floor(t * 8) % 4, 49, 96);
-  sprite('ev_fire' + Math.floor(t * 8 + 2) % 4, 60, 97);
-  XM_BIGLIGHTS.forEach(([x, y], i) => { const on = Math.sin(t * 1.9 + i * 2.4) > -.2; dot(x, y, on ? '#fffbe0' : '#f0b868'); if (on) { dot(x + 1, y, '#ffe08a'); dot(x - 1, y, '#ffe08a'); dot(x, y + 1, '#ffe08a'); dot(x, y - 1, '#ffe08a'); } });
+function xmPet(i) {
+  const U = XM.U, P = U.P[i], o = poseOf(P, U.who[i]), k = clamp((G.t - U.t - .1 - i * .15) / .5, 0, 1), [x, y] = XM_PUPS[i];
+  if (k <= 0) return;
+  if (!U.again && !P.act) o.lean += (i ? -1 : 1) * (U.globe ? 0 : 2);
+  const X = x + (i ? 1 : -1) * Math.round((1 - ease(k)) * 34);            // in they come, one from each side
+  if (k < 1) o.hop = Math.abs(Math.sin(k * Math.PI * 2)) * 4;
+  nearShadow(U.who[i], X, y, o);
+  nearDraw(U.who[i], X, y, o);
 }
-function xmPet(i, x, y) {
-  const U = XM.U, P = U.P[i], o = poseOf(P, U.who[i]);
-  if (o.eyes === 'open' && !U.again) o.eyes = U.globe && (G.t - U.globe < 7 || G.t % 5 < 2) ? 'up' : !U.globe && G.t % 4 < 2.6 ? (i ? 'left' : 'right') : 'open';
-  if (P.hop > 1) o.eyes = 'joy';
-  if (!U.again) { o.lean += (i ? -1 : 1) * (U.globe ? 0 : 2); o.wag = U.step ? 2 : 1.2; }
-  if (i === 0 && feels(P, 'tongue')) o.tongue = true;
-  bigShadow(x, y, 25);
-  bigDraw(U.who[i], x, y, o);
-}
+const xmWrap = (n, x, y) => { if (n) nb('nb_unwrap' + n, x, y); else sprite('xm_gift', x, y); };
 function xmItems(items, t) {
-  const U = XM.U, [cx, cy] = XM_CARD, sq = Math.max(0, .3 - (G.t - U.wob)) / .3;
-  items.push([1, () => xmPet(0, 31, 199)], [2, () => xmPet(1, 141, 196)]);
+  const U = XM.U, sq = Math.max(0, .3 - (G.t - U.wob)) / .3;
+  items.push([XM_PUPS[0][1], () => xmPet(0)], [XM_PUPS[1][1], () => xmPet(1)]);
   if (U.again) return;
-  items.push([3, () => {
-    bigShadow(86, 214, 36, .2);
-    if (U.step < 4) { ctx.save(); const s = Math.sin(sq * Math.PI * 2) * .05 * sq; ctx.translate(86, 216); ctx.scale(1 + s, 1 - s); ctx.translate(-86, -216); sprite('xm_p' + U.step, cx, cy); ctx.restore(); }
-    else sprite('xm_p4', cx, cy);
-  }]);
-  if (U.cat) items.push([4, () => {                                          // up out of the box: only as much of him as shows over its edge
-    const k = clamp((G.t - U.cat) / .5, 0, 1), P = U.P[2], y = 199 + (1 - k) ** 3 * 46, o = poseOf(P, U.who[2]);
-    ctx.save(); ctx.beginPath(); ctx.rect(0, 60, 172, XM_FRONT - 60); ctx.clip();
-    o.hop *= .5;
-    bigDraw(U.who[2], 86, y, o);
+  if (U.step < 4) items.push([191.2, () => xmWrap(U.step, XM_HERS[0] + (sq > 0 ? Math.round(Math.sin(sq * 18) * sq * 1.6) : 0), XM_HERS[1])]);
+  else items.push([191, () => sprite('xm_box_b', XM_BOX[0], XM_BOX[1])], [191.4, () => sprite('xm_box_f', XM_BOX[0], XM_BOX[1])]);
+  if (U.cat) items.push([191.2, () => {                                      // up out of the box, head first
+    const k = clamp((G.t - U.cat) / .5, 0, 1), o = poseOf(U.P[2], U.who[2]);
+    ctx.save(); ctx.beginPath(); ctx.rect(XM_BOX[0] - 10, 130, 46, XM_BOX[1] + 15 - 130); ctx.clip();
+    nearDraw(U.who[2], XM_BOX[0] + 13, 187 + Math.round((1 - k) ** 3 * 22), o);
     ctx.restore();
   }]);
 }
 function xmFx(t) {
   const U = XM.U;
-  cuGlow(64, 118, 62, .3 + .05 * Math.sin(t * 9.1) * Math.sin(t * 3.7), '255,176,96');
-  XM_BIGLIGHTS.forEach(([x, y], i) => { if (Math.sin(t * 1.9 + i * 2.4) > -.2) cuGlow(x, y, 8, .28, '255,222,140'); });
+  if (!U) return;
+  if (!U.globe && !U.again && MGP === null && t - U.wob > 4 && t - U.t > 3) nb('nb_hand', XM_X - 1, 180 - Math.abs(Math.sin(t * 4)) * 3, .95);
   if (U.globe && G.t > U.globe) {
-    const [x, y, k] = xmAt();
-    if (k < 1 && !U.again) {                                                 // still rising: it comes up from behind the front of the box
-      ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 172, Math.min(222, XM_FRONT)); ctx.clip();
-      xmGlass(x, y); ctx.restore();
-      cuGlow(86, 172, 46, .55 * (1 - k), '255,240,180');
+    const [x, y, k, z] = xmAt();
+    if (k < 1 && !U.again) {                                                 // still rising: up from behind the front of the box, and nearer as it comes
+      ctx.save();
+      if (k < .35) { ctx.beginPath(); ctx.rect(XM_LIVE[0] - 60, 0, 220, XM_FRONT); ctx.clip(); }
+      ctx.translate(x, y); ctx.scale(z, z); ctx.translate(-Math.round(x), -bq(y)); xmGlass(x, y); ctx.restore();
+      cuGlow(XM_X, 176, 30, .5 * (1 - k), '255,240,180');
     } else xmGlass(x, y);
   }
   drawParts(); drawGlints();
 }
 function xmGlass(x, y) {
   const U = XM.U, gx = Math.round(x), gy = bq(y);
-  cuGlow(gx, gy, 64, .22, '255,236,200');
+  cuGlow(gx, gy, 56, .2, '255,236,200');
   sprite('xm_gl_in', gx - 36, gy - 36);
   for (const f of U.flakes) {
-    const near2 = f.big, c = f.y < 6 || !f.rest ? '#ffffff' : '#f2f6ff';
-    dot(gx + f.x, gy + f.y, c); if (near2) { dot(gx + f.x + 1, gy + f.y, c); dot(gx + f.x, gy + f.y + 1, c); dot(gx + f.x + 1, gy + f.y + 1, c); }
+    const c = f.y < 6 || !f.rest ? '#ffffff' : '#f2f6ff';
+    dot(gx + f.x, gy + f.y, c); if (f.big) { dot(gx + f.x + 1, gy + f.y, c); dot(gx + f.x, gy + f.y + 1, c); dot(gx + f.x + 1, gy + f.y + 1, c); }
   }
   sprite('xm_gl_out', gx - 36, gy - 36);
   sprite('xm_gl_base', gx - 31, gy + 31);
