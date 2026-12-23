@@ -932,6 +932,12 @@ function lifeTap(x, y) {
 }
 const _cabinTapLF = cabinTap;
 cabinTap = function (x, y) { return _cabinTapLF(x, y) || lifeTap(x, y); };
+// a friend who needs help, right under her finger: that's who the tap's for, whatever's fluttering past its nose
+const helpUnder = (x, y) => {
+  if (G.zone === 'moonglade' && !rescued('stag') && (stoneAt(x, y) >= 0 || Math.hypot(x - stagHome()[0], y - stagHome()[1] + 16) < 18)) return true;
+  const on = o => { const at = o && o.zone === G.zone && o.at && nxAt(o); return !!at && Math.abs(x - at[0]) < 18 && y > at[1] - 32 && y < at[1] + 10; };
+  return on(pathIdea()) || PATH.some(k => !pathDone(k) && on(pathStep(k)));
+};
 const _tapWorldLF = tapWorld;
 tapWorld = function (x, y) {
   if (WL.card) { closeBug(); return; }
@@ -939,7 +945,7 @@ tapWorld = function (x, y) {
   if (lfOut() && !lfQuiet() && !CAST && !modal()) {        // a bug right under her finger comes before the water behind it, or whatever's lying about
     const at = b => [b.x, b.y - b.z - (b.up || 0) - 4], b = nearestLife(WL.bugs.filter(b => !b.held && !b.free && !b.gone), x, y, 12, at), s = b && spotAt(x, y);
     const d = b && Math.hypot(x - at(b)[0], y - at(b)[1]), near_ = o => Math.hypot(x - o.x, y - o.y + 9) < d + 2;
-    if (b && !(s && Math.hypot(x - s.at[0], y - s.at[1]) < d + 5) && !near_(pup) && !(tag.on && near_(tag))) { goLook(b); return; }
+    if (b && !onArrow(x, y) && !helpUnder(x, y) && !(s && Math.hypot(x - s.at[0], y - s.at[1]) < d + 5) && !near_(pup) && !(tag.on && near_(tag))) { goLook(b); return; }
   }
   _tapWorldLF(x, y);
 };
