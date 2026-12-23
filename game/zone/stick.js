@@ -1,8 +1,9 @@
 'use strict';
 // A joystick that sets down under her finger. Out roaming, hold anywhere in the
 // world (or start to drag) and a little stick appears right there: push it the
-// way she should go, push it all the way to run, and let go to stop. The base
-// follows a finger that wanders past its rim. A quick tap still walks her to the
+// way she should go, push it all the way to run, and let go to stop. The ring
+// stays exactly where it was set down, however far the finger wanders: only the
+// knob moves, and it stops at the rim. A quick tap still walks her to the
 // spot, as before; so does a slow tap that never pushed the stick.
 // Walking into the farmhouse door takes her in, as a tap on it would.
 // In the story, on a card, in a little game or with the rod out, every touch is
@@ -43,22 +44,16 @@ function stickLive(p) {
 }
 // it pops in where the finger is and fades away when let go
 function stickShow(on) {
-  const el = $('#stick');
+  const el = $('#stick'), p = STICK.p;
   el.classList.remove('run', 'in');
+  if (on && p) { el.style.left = p.bx + 'px'; el.style.top = p.by + 'px'; }
   if (on) { void el.offsetWidth; el.classList.add('in'); }
   el.classList.toggle('hide', !on);
 }
-// the knob under her finger, the base pulled along behind it past the rim
+// the knob goes with her finger as far as the rim; the ring never moves
 function stickKnob(p) {
-  let dx = p.kx - p.bx, dy = p.ky - p.by;
-  const d = Math.hypot(dx, dy);
-  if (d > STICK.R) {
-    p.bx = p.kx - dx / d * STICK.R; p.by = p.ky - dy / d * STICK.R;
-    dx = p.kx - p.bx; dy = p.ky - p.by;
-  }
-  const el = $('#stick');
-  el.style.left = p.bx + 'px'; el.style.top = p.by + 'px';
-  $('#stick .knob').style.transform = `translate(${dx}px, ${dy}px)`;
+  const dx = p.kx - p.bx, dy = p.ky - p.by, k = Math.min(1, STICK.R / (Math.hypot(dx, dy) || 1));
+  $('#stick .knob').style.transform = `translate(${dx * k}px, ${dy * k}px)`;
 }
 // let go: she glides to a stop over a step or two, unless something's in the way
 function stickEnd(p) {
@@ -164,6 +159,7 @@ stage.addEventListener('lostpointercapture', e => { if (STICK.p && STICK.p.id ==
 function stickDrop() { const p = STICK.p; if (!p) return; STICK.p = null; stickEnd(p); }
 window.addEventListener('blur', stickDrop);
 document.addEventListener('visibilitychange', () => { if (document.hidden) stickDrop(); });
+stage.addEventListener('touchmove', e => { if (STICK.p && e.cancelable) e.preventDefault(); }, {passive: false});     // and the page never slides about under it
 stage.addEventListener('contextmenu', e => e.preventDefault());     // a long press is the stick, not a menu
 TIPS.push({key: 'stick', text: 'Hold anywhere to steer', at: () => [witch.x, witch.y - 58],
   when: () => save.tut.walkFar && idleFor(2) && !Z.indoor, done: () => save.tut.stick, secs: 7});

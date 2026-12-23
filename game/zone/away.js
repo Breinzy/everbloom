@@ -76,7 +76,7 @@ let awAcc = 1.6;
 const _ranchTickAw = ranchTick;
 ranchTick = function (dt) {
   _ranchTickAw(dt);
-  if (AW.since === null || !save || G.intro || G.fade || G.busy || modal() || G.sleeping || G.camFocus || MG || (awAcc -= dt) > 0) return;
+  if (AW.since === null || !save || STICK.p || G.intro || G.fade || G.busy || modal() || G.sleeping || G.camFocus || MG || (awAcc -= dt) > 0) return;
   const gone = realNow() - AW.since;
   AW.since = null; awAcc = .8;
   if (gone >= AWAY_MIN && dmAwake()) openAway();

@@ -639,7 +639,7 @@ function zoneEntered(id) {
 // ------------------------------------------------------------------ tips (game.js shows them): when each one's moment comes, and what it points at
 // In order: the first one whose moment has come shows, once. A tip whose
 // done() is already true is never shown: she worked it out by herself.
-const idleFor = s => !witch.moving && !witch.path.length && G.t - (G.movedAt || 0) > s;
+const idleFor = s => !STICK.p && !witch.moving && !witch.path.length && G.t - (G.movedAt || 0) > s;
 const ripeBed = () => { const i = save.beds.findIndex((b, i) => b && b.ripe && isOpen(i)); return i < 0 ? null : bedXY(i); };
 function emptyBed() {
   let best = null, bd = 1e9;
