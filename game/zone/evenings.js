@@ -147,7 +147,7 @@ const eveIdea = () => ({key: 'eve', icon: 'campfire', text: 'A fire at the ranch
 const _pikaSeesEv = pikaSees;
 pikaSees = function (o) { return o.key === 'eve' ? 'Something warm, with everybody in it. They’re saving you the middle.' : _pikaSeesEv(o); };
 function openEveCall(how) {
-  const n = eveS().n, job = how === 'leaf' ? `A LEAF FROM ${dmName().toUpperCase()}` : how === 'him' ? undefined : 'ON YOUR LEAF';
+  const n = eveS().n, job = how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf';
   const card = () => dmCard({face: 'joy', job, line: n < 5 ? EVES[n].ask.replace(/^(Three|Six|Nine|Twelve|Fifteen)\b/, NUM[eveHome()]) : EVES[n].ask,   // (an old game can have more)
    
     extra: `<div class="call"><span class="cring">${fitImg('campfire', 46, 42)}</span><div><b>A fire at the ranch tonight</b><small>${NUM[Math.min(19, eveHome())]} friends, and you two</small></div></div>`,
@@ -172,14 +172,14 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #cu-card.evst #cu-how, #cu-card.evst #cu-top { display: none; }
 .evs { display: flex; gap: 12px; align-items: flex-start; text-align: left; min-height: 92px; }
 .evs img { width: 58px; height: auto; image-rendering: pixelated; flex: none; margin-top: 2px; }
-.evs p { margin: 0; font-size: 15px; line-height: 20.5px; font-weight: 700; }
+.evs p { margin: 0; font-size: 15px; line-height: 20.5px; font-weight: 400; }
 .evlist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .evlist .btn { font-size: 14px; padding: 9px 6px; }
 .chapline { display: flex; gap: 12px; align-items: center; margin: 2px 0 12px; } .chapline b { display: block; } .chapline small { display: block; opacity: .75; } .chapline .cring { flex: none; }
 .photos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 6px 0 14px; }
-.photo { appearance: none; border: 0; background: #fff; padding: 6px 6px 7px; border-radius: 5px; box-shadow: 0 2px 6px rgba(60, 30, 60, .28); font: inherit; font-size: 12px; line-height: 15px; font-weight: 700; color: inherit; transform: rotate(-1.4deg); }
+.photo { appearance: none; border: 0; background: #fff; padding: 6px 6px 7px; border-radius: 5px; box-shadow: 0 2px 6px rgba(60, 30, 60, .28); font: inherit; font-size: 12px; line-height: 15px; font-weight: 400; color: inherit; transform: rotate(-1.4deg); }
 .photo:nth-child(even) { transform: rotate(1.6deg); } .photo img { display: block; width: 100%; aspect-ratio: 172 / 200; object-fit: cover; image-rendering: pixelated; border-radius: 3px; margin-bottom: 5px; background: #4b4a85; }
 .photo.big { display: block; width: min(100%, 300px); margin: 4px auto 14px; padding: 10px 10px 12px; font-size: 14px; transform: none; text-align: center; } .photo.big img { aspect-ratio: auto; }
-.till { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 13px; font-weight: 700; opacity: .85; }
+.till { display: flex; gap: 8px; align-items: center; margin: 10px 0 0; font-size: 13px; font-weight: 400; opacity: .85; }
 </style>`);
 const CH = {then: null, till: 0};
 function chapterCard(kick, title, sub, then) {
@@ -238,7 +238,7 @@ function eveOpen(o) {
   EV.on = {n, again: !!o.again, peek: o.peek !== undefined, t: G.t, step: 'light', taps: 0, lit: 0, cast: eveCast(n, o.peek !== undefined), mm: null, sparks: [], tale: n, page: 0, flash: -9, told: false, given: 0, snap: false};
   mgStart({k: 'evening', how: o.again ? 'Everybody’s here already. Light the fire! Three taps should do it.' : 'You’re the guest of honour, so you get to light it. Three taps should do it!',
     tap: eveTap, drag: eveDrag, drop: eveDrop, tick: eveTick, under: eveUnder, items: eveItems, fx: eveFx, abort: eveAbort,
-    cu: {w: 172, h: 222, bg: xmSnowy() ? 'ev_snow' : 'ev_dusk', place: o.again ? 'BY THE FIRE' : n === 5 ? 'THE WHOLE VALLEY' : `${NUM[o.peek !== undefined ? EVE_NEED[n] : eveHome()].toUpperCase()} FRIENDS HOME`, panel: 184}});
+    cu: {w: 172, h: 222, bg: xmSnowy() ? 'ev_snow' : 'ev_dusk', place: o.again ? 'By the fire' : n === 5 ? 'The whole valley' : `${NUM[o.peek !== undefined ? EVE_NEED[n] : eveHome()]} friends home`, panel: 184}});
 }
 const eveAt = k => EV.on.cast.find(c => c.k === k);
 const eveJump = (c, secs = 1.6) => { c.hop = G.t; c.joy = G.t + secs; };

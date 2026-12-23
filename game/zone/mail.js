@@ -121,7 +121,7 @@ function openMail() {
   const gifts = g.length ? `<div class="need"><span class="ics">${g.map(([item]) => img(item === 'coins' ? 'coin' : ITEMS[item].icon, .6)).join('')}</span>` +
     `<div style="flex: 1">${listAnd(g.map(([item, n]) => item === 'coins' ? `${n} coins` : `${n} ${lc(itemName(item, n))}`))}` +
     `<small>${coin && g.length === 1 ? 'Into your purse.' : 'Into your bag.'}</small></div></div>` : '';
-  $('#gift .kicker').textContent = 'IN THE MAILBOX';
+  $('#gift .kicker').textContent = 'In the mailbox';
   $('#gift-icon').innerHTML = fitImg('mail', 60, 50);
   $('#gift-title').textContent = `A letter from ${L.from}`;
   $('#gift-text').textContent = '';

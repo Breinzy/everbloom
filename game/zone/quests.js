@@ -168,7 +168,7 @@ function askBox(k) {
   if (!q) { box.classList.add('gone'); return; }
   const icons = Object.keys(q.need).map(i => img(ITEMS[i].icon, Math.min(.5, 24 / iconSize(ITEMS[i].icon)[0]))).join('');
   const have = Object.entries(q.need).map(([i, n]) => `${Math.min(countOf(i), n)}/${n}`).join(', '), ok = canHand(k);
-  box.innerHTML = `<div class="ask-icons">${icons}</div><div class="ask-text"><small>A FAVOUR</small>${needText(q)}<small>${ok ? 'You have everything!' : 'You have ' + have}</small></div>` +
+  box.innerHTML = `<div class="ask-icons">${icons}</div><div class="ask-text"><small>A favour</small>${needText(q)}<small>${ok ? 'You have everything!' : 'You have ' + have}</small></div>` +
     `<button class="btn sm" id="ask-give"${ok ? '' : ' disabled'}>Hand over</button>`;
   box.classList.remove('gone');
   $('#ask-give').addEventListener('click', () => handOver(k));

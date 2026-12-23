@@ -277,8 +277,8 @@ function openLoot(o) {
   const icon = o.coins ? 'coin' : ITEMS[o.item].icon, n = o.coins || o.n;
   const [iw] = iconSize(icon);
   $('#loot-icon').innerHTML = img(icon, Math.min(1.25, 60 / iw)) + (n > 1 && !o.coins ? `<span class="n">×${n}</span>` : '');
-  const where = (G.area || Z.name || '').toUpperCase();
-  $('#loot-kicker').textContent = o.pup ? `${o.pup.toUpperCase()}'S FIND` : `FOUND${where ? ' · ' + where : ''}`;
+  const where = G.area || Z.name || '';
+  $('#loot-kicker').textContent = o.pup ? `${o.pup}’s find` : `Found${where ? ' · ' + where : ''}`;
   $('#loot-title').innerHTML = (o.coins ? `${o.coins} coins` : n > 1 ? ITEMS[o.item].plural : ITEMS[o.item].name) + (first ? ' <span class="tag new">New!</span>' : '');
   $('#loot-text').textContent = o.text || ITEMS[o.item].note;
   const worth = o.coins ? 0 : (SELL[o.item] || 0) * n;

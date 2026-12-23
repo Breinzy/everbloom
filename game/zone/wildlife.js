@@ -744,7 +744,7 @@ function drawNet(s) {
 // ------------------------------------------------------------------ the card: a good look, and off it goes
 (function bugMarkup() {
   const st = document.createElement('style');
-  st.textContent = `#bug { position: absolute; left: calc(50% - 158px); width: 316px; top: 150px; padding: 16px 18px 18px; border-radius: 22px; box-shadow: var(--lift); text-align: center; }
+  st.textContent = `#bug { position: absolute; left: calc(50% - 158px); width: 316px; top: 150px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: var(--lift); text-align: center; }
 #bug .tile { width: 100%; height: 190px; display: flex; align-items: center; justify-content: center; background: linear-gradient(#cfeaf6 0 62%, #b4dc96 62% 100%); margin-bottom: 10px; }
 #bug.dark .tile { background: linear-gradient(#4a4a86 0 62%, #4e7a6c 62% 100%); }
 #bug .tile img { animation: bugbob 2.4s ease-in-out infinite; }
@@ -752,9 +752,9 @@ function drawNet(s) {
 @media (prefers-reduced-motion: reduce) { #bug .tile img { animation: none; } }
 #bug .when { justify-content: center; margin: 8px 0 12px; }
 #bug .row { justify-content: space-between; }
-#bug-coins { display: inline-flex; align-items: center; gap: 4px; font: 400 17px/20px 'Pixelify Sans', sans-serif; color: var(--ink); }
+#bug-coins { display: inline-flex; align-items: center; gap: 4px; font: 500 15.5px/20px Nunito, system-ui, sans-serif; color: var(--ink); }
 .bugpay { display: flex; gap: 8px; margin: 2px 0 6px; }
-.bugpay div { flex: 1; min-width: 0; padding: 5px 2px 6px; border: 2px dashed #d9c3b4; border-radius: 12px; text-align: center; font: 700 12px/14px Nunito, sans-serif; color: var(--muted); }
+.bugpay div { flex: 1; min-width: 0; padding: 5px 2px 6px; border: 2px dashed var(--hair); border-radius: 12px; text-align: center; font: 400 12px/14px Nunito, sans-serif; color: var(--muted); }
 .bugpay div.on { border-style: solid; border-color: #e0b040; background: #fff7dc; color: var(--ink); }
 .bugpay canvas, .bugpay img { display: block; margin: 0 auto 3px; height: 34px; width: auto; }
 .bugpay div:not(.on) canvas { filter: brightness(0) opacity(.28); }`;
@@ -770,7 +770,7 @@ function bugCard(b) {
   const [w, h] = iconSize('bug_' + id), k = Math.min(1.5, 236 / w, 168 / h);
   $('#bug-pic').innerHTML = img('bug_' + id, k < 1 ? .75 : k >= 1.25 ? 1.25 : 1);
   $('#bug').classList.toggle('dark', B.h === NIGHTTIME || night());
-  $('#bug-kicker').textContent = first ? `NEW! NUMBER ${WL.card.n} OF ${BUG_IDS.length}` : `SEEN ${L.bugs[id]} TIMES`;
+  $('#bug-kicker').textContent = first ? `New! Number ${WL.card.n} of ${BUG_IDS.length}` : `Seen ${L.bugs[id]} times`;
   $('#bug-title').textContent = B.n;
   $('#bug-text').textContent = B.say;
   $('#bug-when').textContent = bugWhen(B) + '.';

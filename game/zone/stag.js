@@ -131,7 +131,7 @@ dmTalk = function () {
   _dmTalkStag();
 };
 function stagLegend(how) {                                              // how: 'leaf', when it's come to her on one
-  const job = how === 'leaf' ? `A LEAF FROM ${dmName().toUpperCase()}` : undefined, next = (face, line, label, on) => dmCard({face, line, job, intro: true, btns: [{label, on}]});
+  const job = how === 'leaf' ? `A leaf from ${dmName()}` : undefined, next = (face, line, label, on) => dmCard({face, line, job, intro: true, btns: [{label, on}]});
   next('open', 'Oh, do sit down a moment. There’s one more friend I should tell you about. The oldest one of all.', 'Go on', () =>
     next('talk', 'Above the Old Oak in Whisperwood there are two stones with stars carved on them, and a deer path between, full of silver mist. It never lifts.', 'Never?', () =>
       next('open', 'Well. Hardly ever. Hazel said it parts for someone the lost things follow home. Past it is the Moonlit Glade. And the white stag.', 'A white stag?', () =>

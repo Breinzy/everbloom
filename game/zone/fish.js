@@ -239,7 +239,7 @@ function openCatch() {
   persist();
   const stars = RARITY[f.rarity].stars;
   $('#catch-icon').innerHTML = img('f_' + id, Math.min(1.25, 150 / iconSize('f_' + id)[0]));
-  $('#catch-kicker').innerHTML = (first ? '<span class="tag new">New!</span> ' : '') + (f.special ? 'LEGENDARY' : f.rarity.toUpperCase()) +
+  $('#catch-kicker').innerHTML = (first ? '<span class="tag new">New!</span> ' : '') + (f.special ? 'Legendary' : cap(f.rarity)) +
     ` <span class="stars">${'★'.repeat(stars)}${'☆'.repeat(4 - stars)}</span>`;
   $('#catch-title').textContent = f.name;
   $('#catch-size').textContent = `${CAST.size} cm${best ? ' · your biggest yet!' : first ? '' : ` · best ${log[id].big} cm`}`;

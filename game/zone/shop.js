@@ -93,7 +93,7 @@ function openShop(tab = 'sell', keep, honest = shopHonest) {
     const seeds = stocked().map(c => {
       const p = SEED_PRICE[c], who = LURES.find(l => lureReady(l) && l.needs[c] && save.rescued.includes(l.animal) && !cropKnown(c));
       const note = who ? `<small class="keep">For a ${who.name.toLowerCase()}</small>` : '';
-      return `<div class="pick row-sell">${img('seed_' + c, .75)}<div><b>${CROPS[c].name} seeds</b><small>${img('coin', .4)} ${p} · ${span(CROPS[c].grow)} · you have ${save.bag['seed_' + c] || 0}</small>${note}</div>` +
+      return `<div class="pick row-sell">${img('seed_' + c, .75)}<div><b>${CROPS[c].name} seeds</b><small>${img('coin', .4)} ${p} · ${span(CROPS[c].grow)}</small>${save.bag['seed_' + c] ? `<small>You have ${save.bag['seed_' + c]}</small>` : ''}${note}</div>` +
         `<button class="btn sm" data-buy="${c}" data-n="1"${save.coins >= p ? '' : ' disabled'}>Buy</button>` +
         `<button class="btn sm ghost" data-buy="${c}" data-n="5"${save.coins >= p * 5 ? '' : ' disabled'}>Buy 5</button></div>`;
     }).join('');

@@ -106,7 +106,7 @@ function openCall(k, how) {
   if (o && o.sleep) line = `${o.sleep}’s fast asleep, so this one’ll have to wait for the morning. Bed’s a good idea. I’m for it myself.`;
   const ps = fresh && DOG_KEYS.find(d => dogStage(d) === 'found');
   if (ps) line += ` Oh, and ${DOGS[ps].name}’s home! ${FOLK[DOGS[ps].owner].name} would love to see you, when you’re passing.`;
-  dmCard({face: fresh ? 'talk' : 'open', job: how === 'leaf' ? `A LEAF FROM ${dmName().toUpperCase()}` : how === 'him' ? undefined : 'ON YOUR LEAF', line, extra: callHtml(k),
+  dmCard({face: fresh ? 'talk' : 'open', job: how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf', line, extra: callHtml(k),
     btns: [{label: fresh ? 'In a bit' : 'Close', ghost: true, on: dmClose},
            {label: o && o.sleep ? 'Off to bed' : go ? 'Take me there' : 'Show me the way', on: () => { dmClose(); callTake(k); }}]});
   if (sfxOn()) FX.jingle('leaf');
@@ -128,7 +128,7 @@ function callHtml(k) {
 // everyone's home
 function openAllHome(how) {
   leafS().all = 1; persist();
-  const next = (face, line, label, on) => dmCard({face, line, intro: true, job: how === 'leaf' ? `A LEAF FROM ${dmName().toUpperCase()}` : undefined, btns: [{label, on}]});
+  const next = (face, line, label, on) => dmCard({face, line, intro: true, job: how === 'leaf' ? `A leaf from ${dmName()}` : undefined, btns: [{label, on}]});
   next('open', 'Shh. Listen.', 'I’m listening', () =>
     next('closed', 'Nothing! Nobody crying, nobody cold, nobody lost. Not anywhere, not in the whole valley.', 'Nobody?', () =>
       next('joy', 'Not one. You’ve brought every last one of them home. I’ve waited forty years to hear it this quiet.', 'Me too', dmClose)));
@@ -343,7 +343,7 @@ function leafOpen() {
   noteOff(); show('#goal', false);
   const k = callNow() || callNext(), z = G.zone;
   if (k) { openCall(k); return; }
-  dmCard({face: 'joy', job: 'ON YOUR LEAF', line: allHome() ? 'Everyone’s home, and everyone’s happy. The rest is just for fun.' : 'Nobody needs you just this minute. Go and enjoy yourself!',
+  dmCard({face: 'joy', job: 'On your leaf', line: allHome() ? 'Everyone’s home, and everyone’s happy. The rest is just for fun.' : 'Nobody needs you just this minute. Go and enjoy yourself!',
     extra: littleHtml(LITTLE[z] ? z : 'whisperwood', LITTLE[z] ? 'While you’re here' : 'Up in Whisperwood'), btns: [{label: 'Lovely', on: dmClose}]});
 }
 $('#leaf').addEventListener('click', leafOpen);

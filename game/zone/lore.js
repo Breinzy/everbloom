@@ -8,7 +8,7 @@ const _openBrewPlain = openBrew;
 openBrew = function () {
   if (save.tut.hazelPot) return _openBrewPlain();
   save.tut.hazelPot = 1; persist();
-  $('#gift .kicker').textContent = 'HAZEL’S CAULDRON';
+  $('#gift .kicker').textContent = 'Hazel’s cauldron';
   $('#gift-icon').innerHTML = fitImg('pot', 60, 54);
   $('#gift-title').textContent = 'A recipe book under the lid';
   $('#gift-text').textContent = 'The old cauldron is still warm, somehow. Inside is a book in loopy handwriting: Treats to Win a Shy Heart.';

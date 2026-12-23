@@ -296,7 +296,7 @@ function xmOpen(again) {
   for (let i = 0; i < 66; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 31; U.flakes.push({x: Math.cos(a) * r, y: Math.sin(a) * r, vx: 0, vy: 0, s: .6 + Math.random() * .8, rest: true, big: i % 5 === 0}); }
   if (!again) XM.box = 'hush';
   mgStart({k: 'xmas', how: again ? 'It’s always snowing in there. Give it a shake!' : XM_HOWS[0], tap: xmTap, drag: xmDrag, drop: () => { XM.U.last = null; }, tick: xmUTick, under: xmUnder, items: xmItems, fx: xmFx, abort: xmAbort,
-    cu: {w: 172, h: 222, bg: 'xm_room', place: again ? 'ON THE MANTEL' : xmCal().day < 0 ? 'CHRISTMAS EVE' : 'CHRISTMAS MORNING', panel: 190}});
+    cu: {w: 172, h: 222, bg: 'xm_room', place: again ? 'On the mantel' : xmCal().day < 0 ? 'Christmas Eve' : 'Christmas morning', panel: 190}});
   if (again) { XM.box = 'play'; MUS.rest = 0; xmPanel(); }
 }
 const xmGlobe = () => xmOpen(true);

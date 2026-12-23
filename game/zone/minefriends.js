@@ -656,7 +656,7 @@ function mfCard(k) {
   if (sfxOn()) jingle('rescue');
   const A = ANIMALS[k], kind = MINE_HAB[k], H = HAB[kind], home = !!mfSlot(k);
   const room = !home && !!roomFor(kind);                                  // the woods will make room for one (homecoming.js)
-  $('#gift .kicker').textContent = 'RESCUED';
+  $('#gift .kicker').textContent = 'Rescued';
   $('#gift-icon').innerHTML = fitImg(A.icon, 66, 60);
   $('#gift-title').textContent = `The ${lc(A.name)} is coming home!`;
   $('#gift-text').textContent = home ? `It will live in your ${lc(H.name)}.` : room ? 'And something’s stirring in the woods by the ranch…' : `Till it has a ${lc(H.name)} of its own, it will wait for you in the cabin.`;

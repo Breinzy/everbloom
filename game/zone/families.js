@@ -147,18 +147,19 @@ document.body.insertAdjacentHTML('beforeend',
   '<div style="flex: 1; min-width: 0"><div id="fam-kicker" class="kicker"></div><div id="fam-title" class="title" style="font-size: 22px; line-height: 25px"></div></div></div>' +
   '<p id="fam-text" class="body"></p><div id="fam-extra"></div><div id="fam-btns" class="row"></div></div>');
 document.head.insertAdjacentHTML('beforeend', '<style>' +
-  '#famcard { position: absolute; left: max(12px, calc(50% - 200px)); right: max(12px, calc(50% - 200px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: 0 5px 0 var(--ink); }' +
+  '#famcard { position: absolute; left: max(12px, calc(50% - 200px)); right: max(12px, calc(50% - 200px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 16px; box-shadow: var(--lift); }' +
+  '#famcard::after { content: ""; position: absolute; right: 15px; top: 14px; width: 13px; height: 10px; background: var(--beat) center / 100% no-repeat; pointer-events: none; }' +
   '#famcard .tile img { image-rendering: pixelated; }' +
   '#fam-text { margin-top: 10px; font-size: 16px; line-height: 21px; }' +
   '#fam-btns { flex-wrap: wrap; gap: 8px; margin-top: 12px; }' +
   '#fam-btns .btn { flex: 1 1 auto; padding: 10px 12px; }' +
   '#fam-extra .kids { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }' +
-  '#fam-extra .kids > div { text-align: center; font: 400 13px/16px "Pixelify Sans", sans-serif; }' +
-  '.stamp { display: inline-block; padding: 1px 7px; border-radius: 9px; font: 400 12px/16px "Pixelify Sans", sans-serif; border: 2px solid currentColor; }' +
+  '#fam-extra .kids > div { text-align: center; font: 500 12.5px/16px Nunito, system-ui, sans-serif; }' +
+  '.stamp { display: inline-block; padding: 1px 7px; border-radius: 9px; font: 500 11.5px/16px Nunito, system-ui, sans-serif; border: 2px solid currentColor; }' +
   '.stamp.common { color: #6b7a5a; } .stamp.rare { color: #8a4fb3; } .stamp.sky { color: #3f7fb8; } .stamp.bloom { color: #c0487c; background: #fde7f0; }' +
   '.stamp.new { color: #b8761f; background: #fff1c9; }' +
   '.famrow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; }' +
-  '.famrow .kin { display: inline-flex; align-items: center; gap: 3px; font: 400 13px/16px "Pixelify Sans", sans-serif; }' +
+  '.famrow .kin { display: inline-flex; align-items: center; gap: 3px; font: 500 12.5px/16px Nunito, system-ui, sans-serif; }' +
   '.slot.sky { background: #e3eefa; } .slot.bloom { background: #fde7f0; }' +
   '</style>');
 function famCard({icon, kicker, title, text = '', extra = '', btns, stay}) {

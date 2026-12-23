@@ -150,21 +150,21 @@ document.head.insertAdjacentHTML('beforeend', '<style>' +
   '#cu-card.ck.both #cu-how { display: block; }' +
   '#cu-tray { gap: 7px; height: 51px; overflow-x: auto; overflow-y: hidden; pointer-events: auto; align-items: center; scrollbar-width: none; touch-action: pan-x; }' +
   '#cu-tray::-webkit-scrollbar { display: none; }' +
-  '#cu-tray button { position: relative; flex: none; width: 48px; height: 47px; padding: 0; border: 2px solid #d9b99b; border-radius: 12px; background: #fff8ec; cursor: pointer; }' +
+  '#cu-tray button { position: relative; flex: none; width: 48px; height: 47px; padding: 0; border: 2px solid var(--hair); border-radius: 12px; background: var(--well); cursor: pointer; }' +
   '#cu-tray button.on { border-color: var(--rose); background: #ffe6ee; }' +
   '#cu-tray button img { image-rendering: pixelated; display: block; margin: auto; max-width: 38px; max-height: 38px; }' +
-  '#cu-tray button b { position: absolute; right: 3px; bottom: 0; font: 400 12px/14px "Pixelify Sans", sans-serif; color: var(--ink); }' +
+  '#cu-tray button b { position: absolute; right: 3px; bottom: 0; font: 500 11.5px/14px Nunito, system-ui, sans-serif; color: var(--ink); }' +
   '#cu-tray button i { position: absolute; left: 1px; top: 1px; }' +
-  '#cu-tray p { margin: 0; font-size: 16px; line-height: 20px; font-weight: 800; color: var(--ink); }' +
+  '#cu-tray p { margin: 0; font-size: 16px; line-height: 20px; font-weight: 400; color: var(--ink); }' +
   '#cu-card.ck #cu-tools { display: flex; gap: 7px; margin-top: 8px; }' +
-  '#cu-tools button { position: relative; flex: 1 1 0; min-width: 0; height: 62px; padding: 5px 0 0; border: 3px solid var(--ink); border-radius: 14px; background: #fff3df; pointer-events: auto; cursor: pointer;' +
-  ' font: 900 13px/16px Nunito, sans-serif; color: var(--ink); white-space: nowrap; box-shadow: 0 3px 0 #d9b99b; }' +
+  '#cu-tools button { position: relative; flex: 1 1 0; min-width: 0; height: 62px; padding: 5px 0 0; border: 2px solid var(--line); border-radius: 14px; background: #fff3df; pointer-events: auto; cursor: pointer;' +
+  ' font: 500 13px/16px Nunito, sans-serif; color: var(--ink); white-space: nowrap; box-shadow: 0 3px 0 var(--hair); }' +
   '#cu-tools button.on { background: #ffd9e4; box-shadow: 0 3px 0 #e79ab2; }' +
   '#cu-tools button.go { background: #fff1b8; box-shadow: 0 3px 0 #e2b95a; animation: ckgo 1.6s ease-in-out infinite; }' +
   '@keyframes ckgo { 50% { transform: translateY(-2px); } }' +
   '#cu-tools button span { display: flex; height: 34px; align-items: center; justify-content: center; }' +
   '#cu-tools button img { image-rendering: pixelated; }' +
-  '#cu-tools button u { position: absolute; right: -5px; top: -7px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink); background: #7cc26a; color: #fff; font: 900 13px/16px Nunito, sans-serif; text-decoration: none; }' +
+  '#cu-tools button u { position: absolute; right: -5px; top: -7px; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--line); background: #7cc26a; color: #fff; font: 500 13px/16px Nunito, sans-serif; text-decoration: none; }' +
   '#cu-tools.six { gap: 4px; } #cu-tools.six button { font-size: 12px; }' +
   '#cu-card.ck.form #cu-extra { display: block; }' +
   '#cu-extra { pointer-events: auto; margin-top: 4px; }' +

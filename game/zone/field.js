@@ -412,7 +412,7 @@ const moveKin = K => K.where === 'barn' ? runFree(K) : comeHome(K);
 // ------------------------------------------------------------------ the book by the gate
 document.head.insertAdjacentHTML('beforeend', '<style>' +
   '.fbook { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin: 8px 0 14px; }' +
-  '.fbook button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-height: 84px; padding: 8px 4px 7px; background: var(--paper); border: 2px solid var(--line, #d9c3a5); border-radius: 12px; color: inherit; font: 500 14px/16px "Pixelify Sans", sans-serif; cursor: pointer; }' +
+  '.fbook button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-height: 84px; padding: 8px 4px 7px; background: var(--paper); border: 2px solid var(--line, #d9c3a5); border-radius: 12px; color: inherit; font: 500 13px/16px Nunito, system-ui, sans-serif; cursor: pointer; }' +
   '.fbook button:active { transform: translateY(1px); }' +
   '.fbook button small { font-size: 12px; line-height: 13px; opacity: .72; }' +
   '.fbook .tag { position: absolute; top: -6px; right: -4px; }' +
@@ -444,7 +444,7 @@ function bookTap(K) {
     return;
   }
   const at = K.where === 'field' ? 'Out in Wanderfield, running about with the others.' : K.where === 'barn' ? 'Lives at the ranch, with you.' : `Lives with ${FOLK[K.folk].name} in Bramblebrook, and is very spoilt.`;
-  famCard({icon: kinIcon(K), kicker: `${coatOf(K.kind, K.coat).name.toUpperCase()} ${kinWord(K.kind).toUpperCase()}`, title: K.name, text: `${at}${natureOf(K) ? ` It’s ${natureOf(K)} ${kinWord(K.kind)} in the valley.` : ''}`,
+  famCard({icon: kinIcon(K), kicker: `${coatOf(K.kind, K.coat).name} ${kinWord(K.kind)}`, title: K.name, text: `${at}${natureOf(K) ? ` It’s ${natureOf(K)} ${kinWord(K.kind)} in the valley.` : ''}`,
     btns: [...(K.where === 'town' ? [] : [{label: K.where === 'barn' ? 'Off to Wanderfield' : 'Come home', on: () => { famClose(); moveKin(K); }}]), {label: 'Lovely', ghost: K.where !== 'town', on: famClose}]});
 }
 
@@ -517,7 +517,7 @@ function askNote() {
   const folk = who[(famS().adopt || 0) % who.length], twins = K => out.filter(B => B.kind === K.kind && B.coat === K.coat).length;
   const K = out.slice().sort((a, b) => twins(b) - twins(a) || trustOf(a.id).pts - trustOf(b.id).pts)[0];         // one with a twin or two, that she's sat with least
   F.ask = today + 4; persist();
-  famCard({icon: kinIcon(K), kicker: 'A NOTE, TIED TO THE BOOK', title: `From ${FOLK[folk].name}`, stay: true, text: ASK_LINE[folk].replace(/%n/g, K.name),
+  famCard({icon: kinIcon(K), kicker: 'A note, tied to the book', title: `From ${FOLK[folk].name}`, stay: true, text: ASK_LINE[folk].replace(/%n/g, K.name),
     btns: [{label: `${K.name} stays here`, on: () => { famClose(); say(`${K.name} rolls over in the grass. That’s settled, then.`, 3.4); }},
       {label: `A home with ${FOLK[folk].name}`, ghost: true, on: () => {
         const [item, n] = ASK_GIFT[folk];

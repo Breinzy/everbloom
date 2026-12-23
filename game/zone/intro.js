@@ -21,14 +21,14 @@ const DRIVE = 14;                       // seconds on the road
 
 // the two bits of paper in the story, on one card: Nora's notice, and her note on the door
 const CARDS = {
-  notice: {kick: 'SOMEONE KIND WANTED', title: 'Everbloom Ranch needs a keeper',
+  notice: {kick: 'Someone kind wanted', title: 'Everbloom Ranch needs a keeper',
            text: 'For fifty years Hazel kept Everbloom Ranch, at the edge of Whisperwood, and fed every stray in the valley ' +
                  'from her old cauldron. The valley called her its witch.\n\nShe’s gone now, and the ranch stands empty. ' +
                  'Her animals still come to the door at dusk, looking for her, and some of them are in trouble.\n\n' +
                  'They need someone. The farmhouse comes with it: a wood stove, a big soft bed, a garden gone wild. ' +
                  'No rent. Just be kind to them.',
            ps: 'Pets very welcome.', sig: 'Dr. Nora, the vet in Bramblebrook'},
-  door: {kick: 'PINNED TO THE DOOR', title: 'You came!',
+  door: {kick: 'Pinned to the door', title: 'You came!',
          text: 'Welcome to Everbloom! The key’s under the flowerpot. There are logs by the stove and clean sheets on the bed.\n\n' +
                'Hazel’s animals will have seen you arrive. They’re shy, so go gently. I’ll leave a letter in the mailbox ' +
                'in the morning with all I know.\n\nThank you. Truly.',

@@ -230,7 +230,7 @@ function devDo(id, el) {
 // on or off too, for a phone where the address can't be changed.
 (function devButton() {
   const st = document.createElement('style');
-  st.textContent = '#dev { position: absolute; top: 74px; right: 14px; z-index: 5; padding: 2px 9px; border: 2px solid var(--ink); border-radius: 10px; background: #fff3c4; color: var(--ink); font: 400 13px/16px "Pixelify Sans", sans-serif; cursor: pointer; }' +
+  st.textContent = '#dev { position: absolute; top: 74px; right: 14px; z-index: 5; padding: 2px 9px; border: 2px solid var(--line); border-radius: 10px; background: #fff3c4; color: var(--ink); font: 500 12.5px/16px Nunito, system-ui, sans-serif; cursor: pointer; }' +
     '#dev.off { display: none; } .devrow { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 8px; }';
   document.head.appendChild(st);
   const btn = document.createElement('button');

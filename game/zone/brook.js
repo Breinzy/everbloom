@@ -194,7 +194,7 @@ openTalk = function (n, said, mood) {
 };
 function vouchBox() {
   const box = $('#talk-ask');
-  box.innerHTML = `<div class="ask-icons">${img('a_dragon', .5)}</div><div class="ask-text"><small>THE BRIDGE PUP</small>Put in a good word for Theo<small>You’ve met the pup. Is he ready?</small></div>` +
+  box.innerHTML = `<div class="ask-icons">${img('a_dragon', .5)}</div><div class="ask-text"><small>The bridge pup</small>Put in a good word for Theo<small>You’ve met the pup. Is he ready?</small></div>` +
     `<button class="btn sm" id="ask-vouch">He’s ready</button>`;
   box.classList.remove('gone');
   $('#ask-vouch').addEventListener('click', adaYes);
@@ -299,7 +299,7 @@ handOver = function (k) {
 
 // ------------------------------------------------------------------ the rescue card
 function brookCard(k, title, text, rows) {
-  $('#gift .kicker').textContent = 'RESCUED';
+  $('#gift .kicker').textContent = 'Rescued';
   $('#gift-icon').innerHTML = img(ANIMALS[k].icon, 1.5);
   $('#gift-title').textContent = title;
   $('#gift-text').textContent = text;

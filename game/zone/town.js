@@ -564,7 +564,7 @@ function openTalk(n, said, mood) {
     persist();
   }
   drawFace($('#talk-face'), k, mood || (heartsOf(f.pts) >= 3 ? 'joy' : 'open'));
-  $('#talk-job').textContent = F.job.toUpperCase();
+  $('#talk-job').textContent = cap(F.job);
   $('#talk-name').textContent = F.name;
   $('#talk-hearts').innerHTML = heartRow(f.pts);
   $('#talk-line').textContent = line;

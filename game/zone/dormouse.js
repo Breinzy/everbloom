@@ -201,7 +201,7 @@ function dmWoken() {
 function dmCard({face = 'open', line, extra = '', btns, intro, job}) {
   $('#dm-face').src = icoURL('dm_' + face); G.dmShown = face;
   $('#dm-name').textContent = dmOf().name || 'A dormouse';
-  $('#dm-job').textContent = job || (dmOf().name ? 'LIVES IN THE EVERBLOOM' : 'HAZEL\'S DORMOUSE');
+  $('#dm-job').textContent = job || (dmOf().name ? 'Lives in the Everbloom' : 'Hazel’s dormouse');
   $('#dm-line').textContent = line;
   $('#dm-extra').innerHTML = extra;
   const row = $('#dm-btns');
@@ -378,7 +378,7 @@ function dmSwap() {
 }
 function dmKeepCard(k) {
   const K = DM_KEEPS[k];
-  $('#gift .kicker').textContent = 'HAZEL\'S KEEPSAKE';
+  $('#gift .kicker').textContent = 'Hazel’s keepsake';
   $('#gift-icon').innerHTML = fitImg('ks_' + k, 60, 54);
   $('#gift-title').textContent = K.name;
   $('#gift-text').textContent = K.note;

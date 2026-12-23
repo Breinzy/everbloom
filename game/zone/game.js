@@ -1066,6 +1066,7 @@ function uiTick() {
 function toast(title, text, icon) {
   $('#toast-title').innerHTML = (icon ? `<img src="${icoURL(icon)}" alt="" width="22" height="22">` : '') + title;
   $('#toast-text').textContent = text;
+  $('#toast').classList.toggle('hearty', icon === 'heart');            // (one heart's enough)
   show('#toast', true);
   G.toastAt = G.t; G.toastKind = null;
 }

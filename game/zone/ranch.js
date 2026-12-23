@@ -458,7 +458,7 @@ function meetNewcomer(w) {
   for (let i = 0; i < 3; i++) hearts.push({x: s.x - 4 + i * 4, y: s.base - 22, t: G.t + i * .2});
   say(`You crouch down and hold out your hand, very still. The ${N.name.toLowerCase()} creeps closer, sniffs… ${N.pet} It’s staying!`, 4.4);
   setTimeoutGame(() => {
-    $('#gift .kicker').textContent = 'NEW FRIEND';
+    $('#gift .kicker').textContent = 'New friend';
     $('#gift-icon').innerHTML = img(friendIcon(w), 1.2);
     $('#gift-title').textContent = `The ${N.name.toLowerCase()} has come to stay!`;
     $('#gift-text').textContent = `It lives in your ${HAB[N.kind].name.toLowerCase()} now.`;
@@ -616,7 +616,7 @@ function bloomReveal() {
 }
 function bloomCard(n) {
   const B = BLOOM[n];
-  $('#gift .kicker').textContent = 'THE EVERBLOOM';
+  $('#gift .kicker').textContent = 'The Everbloom';
   $('#gift-icon').innerHTML = fitImg('eb_' + n, 66, 60);
   $('#gift-title').textContent = B.title;
   $('#gift-text').textContent = B.text;
@@ -629,7 +629,7 @@ function bloomCard(n) {
   show('#gift', true);
 }
 function letterCard(first) {
-  $('#gift .kicker').textContent = 'FOUND IN THE HOLLOW';
+  $('#gift .kicker').textContent = 'Found in the hollow';
   $('#gift-icon').innerHTML = fitImg('eb_letter', 66, 60);
   $('#gift-title').textContent = 'A letter, in an old sweet tin';
   $('#gift-text').textContent = '';
@@ -641,7 +641,7 @@ function letterCard(first) {
 const letterHtml = () => `<div class="letter">${LETTER}<div class="sig">${LETTER_FROM}</div></div>`;
 const fitImg = (name, w, h) => { const [iw, ih] = iconSize(name); return img(name, Math.min(w / iw, h / ih)); };
 $('#gift-ok').addEventListener('click', () => {                    // after farm.js's own handler: put the card back as it was
-  $('#gift .kicker').textContent = 'RESCUED';
+  $('#gift .kicker').textContent = 'Rescued';
   $('#gift-ok').textContent = 'Yay!';
   $('#gift').classList.remove('low');
   const was = G.bloomCard;

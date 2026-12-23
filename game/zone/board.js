@@ -106,7 +106,7 @@ folkTick = function (dt) {
 function boardCard() {
   const b = boardNote(), F = FOLK[b.k], ok = bdCan(b);
   b.seen = true; persist();
-  $('#gift .kicker').textContent = 'ON THE NOTICE BOARD';
+  $('#gift .kicker').textContent = 'On the notice board';
   $('#gift-icon').innerHTML = '<canvas width="60" height="56" style="width: 60px; height: 56px; image-rendering: pixelated"></canvas>';
   drawFace($('#gift-icon canvas'), b.k, 'open');
   $('#gift-title').textContent = `Help wanted: ${F.name}`;
@@ -114,7 +114,7 @@ function boardCard() {
   $('#gift-list').innerHTML = `<div class="letter wanted">${bdText(b)}<div class="sig">${BD_SIG[b.k]}</div></div>` +
     `<div class="need"><span class="ics">${img(ITEMS[b.item].icon, iconSize(ITEMS[b.item].icon)[0] <= 32 ? 1 : .5)}</span>` +
     `<div style="flex: 1">${bdNeed(b).replace(/^./, c => c.toUpperCase())}<small>${ok ? 'You have everything!' : `You have ${Math.min(countOf(b.item), b.n)} of ${b.n}. Up all day.`}</small></div>` +
-    `<button class="btn sm" id="board-give"${ok ? '' : ' disabled'}>Leave them</button></div>` +
+    `<button class="btn sm" id="board-give"${ok ? '' : ' disabled'}>Leave ${b.n > 1 ? 'them' : 'it'}</button></div>` +
     `<p class="also">Also pinned up: ${BOARD_OLD}</p>`;
   $('#gift-ok').textContent = ok ? 'Not now' : 'Okay';
   $('#gift').classList.add('low', 'mail');
