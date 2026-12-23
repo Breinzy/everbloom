@@ -766,7 +766,7 @@ function drawNet(s) {
 // ------------------------------------------------------------------ the card: a good look, and off it goes
 (function bugMarkup() {
   const st = document.createElement('style');
-  st.textContent = `#bug { position: absolute; left: calc(50% - 158px); width: 316px; top: 150px; padding: 16px 18px 18px; border-radius: 18px; box-shadow: var(--lift); text-align: center; }
+  st.textContent = `#bug { position: absolute; left: calc(50% - 158px); width: 316px; top: calc(150px + var(--st)); padding: 16px 18px 18px; border-radius: 18px; box-shadow: var(--lift); text-align: center; }
 #bug .tile { width: 100%; height: 190px; display: flex; align-items: center; justify-content: center; background: linear-gradient(#cfeaf6 0 62%, #b4dc96 62% 100%); margin-bottom: 10px; }
 #bug.dark .tile { background: linear-gradient(#4a4a86 0 62%, #4e7a6c 62% 100%); }
 #bug .tile img { animation: bugbob 2.4s ease-in-out infinite; }

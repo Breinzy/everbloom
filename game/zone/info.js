@@ -71,7 +71,7 @@ function showInfo(item, el) {
   const cx = (r.left + r.width / 2 - s.left) / k, top = (r.top - s.top) / k, bottom = (r.bottom - s.top) / k;
   const w = box.offsetWidth, h = box.offsetHeight;
   box.style.left = clamp(cx - w / 2, 10, stage.offsetWidth - 10 - w) + 'px';
-  box.style.top = (top - h - 10 > 70 ? top - h - 10 : bottom + 10) + 'px';
+  box.style.top = (top - h - 10 > 70 + VIEW.st ? top - h - 10 : bottom + 10) + 'px';
 }
 function hideInfo() { show('#iteminfo', false); G.infoItem = null; }
 const INFO_AT = '.chip img, .bslot .bi img, .friend small img, .nxi img, .need img, .rw img, .ii-ok';

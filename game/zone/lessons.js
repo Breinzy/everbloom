@@ -125,7 +125,7 @@ function placeLesson(L, p) {
   const hides = (x, y) => { const hx = (witch.x - cam.x) * k, hy = (witch.y - cam.y) * k; return x < hx + 11 * k && x + w > hx - 11 * k && y < hy && y + h > hy - 52 * k; };
   if (typeof at !== 'string' && !p.up && hides(clamp(p.x - w / 2, 10, VIEW.w - 10 - w), p.y - h - 9)) {
     const y = p.y + (L.under || 34) * k;
-    if (y + h < VIEW.h - 104 && !hides(clamp(p.x - w / 2, 10, VIEW.w - 10 - w), y + 9)) p = {x: p.x, y, up: true};
+    if (y + h < VIEW.h - VIEW.sb - 104 && !hides(clamp(p.x - w / 2, 10, VIEW.w - 10 - w), y + 9)) p = {x: p.x, y, up: true};
   }
   placeTip(p);
 }

@@ -398,14 +398,14 @@ function dcNotes(p, t) {
 
 // ------------------------------------------------------------------ the button, the tray, and the little pair of buttons by a piece
 document.head.insertAdjacentHTML('beforeend', `<style>
-#deco { position: absolute; right: 21px; bottom: 90px; width: 46px; height: 46px; transition: opacity .25s; }
+#deco { position: absolute; right: 21px; bottom: calc(90px + var(--sb)); width: 46px; height: 46px; transition: opacity .25s; }
 #deco.gone { display: none; }
 #stage.tipping #mark { opacity: 0 !important; pointer-events: none !important; }
 #deco .badge { right: -5px; top: -5px; }
 #stage.scene #deco, #stage.cu #deco, #stage.intro #deco, #stage.deco #deco, #deco.off { opacity: 0 !important; pointer-events: none !important; }
 #stage.deco #bar, #stage.deco #clock, #stage.deco #hearts, #stage.deco #sound, #stage.deco #hintbar, #stage.deco #toast, #stage.deco #bubble, #stage.deco #tip, #stage.deco #mark, #stage.deco #vision, #stage.deco #goal, #stage.deco #leafnote, #stage.deco #area, #stage.deco #title { opacity: 0 !important; pointer-events: none !important; }
 #stage.deco #purse { display: flex !important; margin-right: -48px; }
-#dc-tray { position: absolute; left: max(0px, calc(50% - 240px)); right: max(0px, calc(50% - 240px)); bottom: 0; padding: 10px 0 14px; background: var(--paper); border: 2px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.9,.3,1); touch-action: none; user-select: none; -webkit-user-select: none; }
+#dc-tray { position: absolute; left: max(0px, calc(50% - 240px)); right: max(0px, calc(50% - 240px)); bottom: 0; padding: 10px 0 calc(14px + var(--sb)); background: var(--paper); border: 2px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; transform: translateY(105%); transition: transform .28s cubic-bezier(.2,.9,.3,1); touch-action: none; user-select: none; -webkit-user-select: none; }
 #stage.deco #dc-tray { transform: none; }
 #stage.deco #dc-tray.low { transform: translateY(46%); }
 #dc-tray.away { background: #f6e3ea; }
@@ -689,7 +689,7 @@ function dcPop() {
   if (!p) return;
   const [, h] = dcSize(p.i), x = (p.x - cam.x) * PXK(), top = (p.y - h - cam.y) * PXK() - 58, under = (p.y - cam.y) * PXK() + 12;
   el.style.left = clamp(x, 92, VIEW.w - 92) + 'px';
-  el.style.top = (top > 62 ? top : Math.min(under, dcTrayTop() - 54)) + 'px';
+  el.style.top = (top > 62 + VIEW.st ? top : Math.min(under, dcTrayTop() - 54)) + 'px';
 }
 
 // ------------------------------------------------------------------ the rest of the time

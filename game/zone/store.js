@@ -323,7 +323,10 @@ const Store = (() => {
     const c = gid && (await copies().catch(() => [])).find(c => c.gid === gid);
     if (!c) return false;
     S.asleep = 'swapping';
-    setMain(c.text); await photosBack(c.gid);
+    const s = JSON.parse(c.text), bad = readMain().game;                    // (further on than the one that wouldn't open, or its copy would be taken for the newer)
+    s.gid = s.gid || id(); s.rev = Math.max(s.rev || 0, bad && bad.rev || 0) + 1;
+    const text = JSON.stringify(s);
+    setMain(text); await putCopy(s.gid, s.rev, text, {}); await photosBack(c.gid);
     return true;
   };
   S.peek = () => readMain().game || null;

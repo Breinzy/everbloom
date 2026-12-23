@@ -208,9 +208,9 @@ const MARK = 25, TIP = 37;                                          // its radiu
 function markAt(a) {
   const px = (a.x - cam.x) * PXK(), py = (a.y - cam.y) * PXK(), [sx, sy] = STEP[a.dir];
   const x = px - sx * TIP, y = py - sy * TIP;
-  let top = document.body.classList.contains('hearts-on') ? 146 : 122;
+  let top = document.body.classList.contains('hearts-on') ? 146 + VIEW.st : 122 + VIEW.st;
   for (const k of ['#toast', '#goal']) if (uiOn(k) && !$(k).classList.contains('low')) top = Math.max(top, $(k).offsetTop + $(k).offsetHeight + 42);   // under a note, never on its words
-  const cx = clamp(x, 34, VIEW.w - 34), cy = clamp(y, top, VIEW.h - (uiOn('#goal') && $('#goal').classList.contains('low') ? 112 + $('#goal').offsetHeight + 40 : 150));
+  const cx = clamp(x, 34, VIEW.w - 34), cy = clamp(y, top, VIEW.h - VIEW.sb - (uiOn('#goal') && $('#goal').classList.contains('low') ? 112 + $('#goal').offsetHeight + 40 : 150));
   const off = Math.abs(cx - x) > 3 || Math.abs(cy - y) > 3;
   return {x: cx, y: cy, off, ang: off ? Math.atan2(py - cy, px - cx) : Math.atan2(sy, sx)};
 }

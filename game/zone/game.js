@@ -55,7 +55,7 @@ const q = v => Math.round(v * S) / S;     // snap to a device pixel
 // back out after (zoomTo). VIEW keeps the screen's own size (CSS px) and density;
 // VW, VH and S follow the zoom, so taps, the camera and drawing need nothing else.
 // PXK: CSS px per art pixel right now (2, or 4 close up).
-const VIEW = {w: 390, h: 844, s: 4, z: 1, to: 1};
+const VIEW = {w: 390, h: 844, s: 4, z: 1, to: 1, st: 0, sb: 0};
 const PXK = () => 2 * VIEW.z;
 function applyView() { VW = VIEW.w / 2 / VIEW.z; VH = VIEW.h / 2 / VIEW.z; S = VIEW.s * VIEW.z; }
 function zoomTo(z, snap) { VIEW.to = z; if (snap) { VIEW.z = z; applyView(); } }
@@ -1120,7 +1120,7 @@ function placeBubble() {
   const w = b.offsetWidth, h = b.offsetHeight;
   const x = Math.max(8, Math.min(VIEW.w - 11 - w, (G.bubbleAt[0] - cam.x) * PXK() - w / 2));   // room for the drop shadow
   b.style.left = x + 'px';
-  b.style.top = Math.max(74, (G.bubbleAt[1] - cam.y) * PXK() - h - 5) + 'px';
+  b.style.top = Math.max(74 + VIEW.st, (G.bubbleAt[1] - cam.y) * PXK() - h - 5) + 'px';
 }
 function onLog(x, y) {
   if (!Z.log) return false;
@@ -1407,6 +1407,11 @@ function fit() {
     w = Math.ceil(w / 2 - 1e-6) * 2; h = Math.ceil(h / 2 - 1e-6) * 2;       // whole art pixels
   }
   stage.style.width = w + 'px'; stage.style.height = h + 'px';
+  // On the Home Screen the picture goes right to the edges, under the clock and the camera
+  // and the bar she swipes up: the world does, but the buttons and cards keep clear of them.
+  const e = getComputedStyle($('#edges')), off = (ih - h * s) / 2;
+  VIEW.st = Math.round(Math.max(0, parseFloat(e.paddingTop) - off) / s); VIEW.sb = Math.round(Math.max(0, parseFloat(e.paddingBottom) - 12 - off) / s);
+  stage.style.setProperty('--st', VIEW.st + 'px'); stage.style.setProperty('--sb', VIEW.sb + 'px');
   stage.style.transform = `scale(${s})`;
   VIEWK = (w / 2) * (h / 2) / (195 * 422);
   let want = RECORD ? 4 : clamp(Math.round(2 * s * (window.devicePixelRatio || 1)), 2, 8);
@@ -1523,6 +1528,7 @@ function loaded(intro) {
   const gone = () => { l.classList.add('out'); setTimeout(() => l.remove(), 700); if (!intro) setTimeoutGame(() => zoneTitle(Z.id), .3); };
   if (!intro) { setTimeout(gone, Math.max(300, 1100 - (performance.now() - loading.at))); return; }
   setTimeout(() => l.classList.add('ready'), 350);
+  keepOffer();                                                             // (keep.js)
   l.addEventListener('click', () => {
     if (!l.classList.contains('ready') || l.classList.contains('out')) return;
     gone();
@@ -1539,7 +1545,7 @@ function loaded(intro) {
 // as soon as she's done what it says. It never catches a tap.
 let tipNow = null, tipGap = 0;
 const uiOn = sel => !!ui.get($(sel))?.on;
-const modal = () => !!(G.deco || G.intro || G.scene || G.fade || G.sleeping || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#gift') || uiOn('#bug') || uiOn('#catch') || uiOn('#loot') || uiOn('#pawmenu') || uiOn('#map') || $('#loading'));
+const modal = () => !!(KP.page || G.deco || G.intro || G.scene || G.fade || G.sleeping || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#gift') || uiOn('#bug') || uiOn('#catch') || uiOn('#loot') || uiOn('#pawmenu') || uiOn('#map') || $('#loading'));
 function tipPoint(t) {
   const a = typeof t.at === 'function' ? t.at() : t.at;
   if (!a) return null;
@@ -1549,7 +1555,7 @@ function tipPoint(t) {
     return top < VIEW.h / 2 ? {x, y: bottom + 6, up: true} : {x, y: top - 6, up: false};
   }
   const x = (a[0] - cam.x) * PXK(), y = (a[1] - cam.y) * PXK();
-  return x < 20 || x > VIEW.w - 20 || y < 120 || y > VIEW.h - 104 ? null : {x, y, up: !!a[2]};     // a third value: the tip hangs below it
+  return x < 20 || x > VIEW.w - 20 || y < 120 + VIEW.st || y > VIEW.h - VIEW.sb - 104 ? null : {x, y, up: !!a[2]};     // a third value: the tip hangs below it
 }
 function placeTip(p) {
   const el = $('#tip'), w = el.offsetWidth, h = el.offsetHeight, x = clamp(p.x - w / 2, 10, VIEW.w - 10 - w);
@@ -1672,7 +1678,7 @@ Promise.all([
   document.fonts.load("17px 'Pixelify Sans'", 'Aa5').then(() => document.fonts.load("700 15px Nunito")),
   // every script on the page has run (the art can come back before the last of them, on a quick load)
   // and her game, if she has one (store.js: it's sure before it says she hasn't)
-  new Promise(ok => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', ok, {once: true}) : ok()).then(() => Store.open()),
+  new Promise(ok => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', ok, {once: true}) : ok()).then(() => appFresh()).then(() => Store.open()),
 ].map(track)).then(([witchData, petData]) => {
   D = witchData; P = petData;
   const [cw, ch] = D.cell;
@@ -1693,10 +1699,11 @@ Promise.all([
   frame(0);
   loaded(intro);
   window.EB.ready = true;
-  Store.opened();
+  Store.opened(); appStart();
   if (!RECORD) requestAnimationFrame(loop);
-}).catch(err => {
+}).catch(async err => {
   console.error(err);
+  if (await Store.undoTrial().catch(() => false)) { location.reload(); return; }      // a copy she brought in that won't open: her own game back again
   clearInterval(loading.timer);
   $('#ld-bar').style.display = 'none';
   $('#ld-line').textContent = 'Everbloom couldn’t load. Is there any signal?';

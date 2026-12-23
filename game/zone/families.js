@@ -145,7 +145,7 @@ document.body.insertAdjacentHTML('beforeend',
   '<div style="flex: 1; min-width: 0"><div id="fam-kicker" class="kicker"></div><div id="fam-title" class="title" style="font-size: 22px; line-height: 25px"></div></div></div>' +
   '<p id="fam-text" class="body"></p><div id="fam-extra"></div><div id="fam-btns" class="row"></div></div>');
 document.head.insertAdjacentHTML('beforeend', '<style>' +
-  '#famcard { position: absolute; left: max(12px, calc(50% - 200px)); right: max(12px, calc(50% - 200px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 16px; box-shadow: var(--lift); }' +
+  '#famcard { position: absolute; left: max(12px, calc(50% - 200px)); right: max(12px, calc(50% - 200px)); bottom: calc(92px + var(--sb)); padding: 14px 16px 16px; border-radius: 16px; box-shadow: var(--lift); }' +
   '#famcard::after { content: ""; position: absolute; right: 15px; top: 14px; width: 13px; height: 10px; background: var(--beat) center / 100% no-repeat; pointer-events: none; }' +
   '#famcard .tile img { image-rendering: pixelated; }' +
   '#fam-text { margin-top: 10px; font-size: 16px; line-height: 21px; }' +
