@@ -67,7 +67,7 @@ const Store = (() => {
   const copies = ms => tx('readonly', g => g.getAll(), ms);
   const newest = l => l.filter(c => !c.left && judge(c.text).state === 'ok').sort((a, b) => b.at - a.at)[0] || null;
 
-  let pending = null, copyTimer = 0, copied = 0, copying = Promise.resolve(true);
+  let pending = null, held = false, copyTimer = 0, copied = 0, copying = Promise.resolve(true);
   function putCopy(gid, rev, text, extra) {
     return tx('readwrite', g => {
       const q = g.get(gid);
@@ -76,7 +76,7 @@ const Store = (() => {
   }
   function copyNow() {
     clearTimeout(copyTimer); copyTimer = 0;
-    if (!pending) return copying;
+    if (!pending || held) return copying;
     const p = pending; pending = null; copied = Date.now();
     return copying = putCopy(p.gid, p.rev, p.text);
   }
@@ -224,7 +224,7 @@ const Store = (() => {
   // 'ok', 'asleep' (this tab's not the one that writes), or 'late' (the phone wouldn't take
   // it: the second copy might, and S.flush() says)
   S.write = function (s) {
-    if (S.asleep) return 'asleep';
+    if (S.asleep || held) return 'asleep';
     if (!mine()) { flushFor(); sleep('elsewhere'); return 'asleep'; }
     let cur;
     try { cur = localStorage.getItem(SAVE_KEY); }
@@ -274,7 +274,8 @@ const Store = (() => {
   async function putAside(why) {
     const m = readMain(), text = S.asleep || !save || S.state === 'new' ? m.text : JSON.stringify(save);
     if (!text) return true;
-    const s = judge(text).game, gid = (s && s.gid || 'old') + '~' + id(), ph = photosHere();
+    const s = judge(text).game, gid = (s && s.gid || 'old') + '~' + id(), ph = photosHere(), due = pending;
+    held = true; pending = null;                                           // nothing that's still to be written puts it back as it was
     try {
       await tx('readwrite', (g, p) => {
         g.put({gid, rev: s && s.rev || 0, at: Date.now(), text, left: why});
@@ -284,7 +285,7 @@ const Store = (() => {
       const all = (await copies()).filter(c => c.left).sort((a, b) => b.at - a.at);       // the last five put aside
       if (all.length > 5) await tx('readwrite', (g, p) => { for (const c of all.slice(5)) { g.delete(c.gid); p.delete(IDBKeyRange.bound(c.gid + ':', c.gid + ':\uffff')); } });
       return gid;
-    } catch (e) { return false; }
+    } catch (e) { if (due) pending = due; return false; } finally { held = false; }
   }
   // data: {save, look?, sound?, photos?}. The page is reloaded after.
   S.replace = async function (data, keep = true) {
