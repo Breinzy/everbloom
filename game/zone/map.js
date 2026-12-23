@@ -80,7 +80,7 @@ function closeMap() { show('#map', false); }
 // the map at the game's own pixel size where it fits, smaller where it doesn't
 function sizeMap() {
   const w = stage.offsetWidth, h = stage.offsetHeight;
-  const m = Math.min(3, (w - 40) / MAP_W, (h - VIEW.st - VIEW.sb - 92 - (VIEW.st ? 190 : 150) - (inMine() ? 150 : 0)) / MAP_H);   // in the mine, room for the Climb out button and the hearts
+  const m = Math.min(3, (w - 40) / MAP_W, (h - VIEW.st - VIEW.sb - 92 - (VIEW.st ? 212 : 150) - (inMine() ? 150 : 0)) / MAP_H);   // in the mine, room for the Climb out button and the hearts
   const art = $('#map-art');
   art.style.width = `${Math.floor(MAP_W * m)}px`; art.style.height = `${Math.floor(MAP_H * m)}px`;
   art.style.fontSize = `${Math.max(10, Math.round(5.4 * m))}px`;
