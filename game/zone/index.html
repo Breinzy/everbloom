@@ -367,6 +367,9 @@ body.hearts-on #goal { top: 112px; }
 .tabs { display: flex; gap: 6px; margin: 2px 0 6px; }
 .tabbtn { flex: 1; min-height: 38px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); font: 400 16px/18px 'Pixelify Sans', sans-serif; cursor: pointer; }
 .tabbtn.on { background: var(--plum); color: var(--paper); }
+/* five or six of them on one phone: each only as wide as its name */
+.tabs:has(> :nth-child(5)) { gap: 4px; }
+.tabs:has(> :nth-child(5)) .tabbtn { flex: 1 1 auto; padding: 0 3px; white-space: nowrap; font-size: 14.5px; border-width: 2.5px; border-radius: 11px; }
 .row-sell { cursor: default; gap: 8px; }
 .row-sell .btn.sm { padding: 6px 10px; }
 .row-sell small.keep { color: #c0587e; font-weight: 700; }
@@ -665,6 +668,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 <script src="christmas.js"></script>
 <script src="evenings.js"></script>
 <script src="decor.js"></script>
+<script src="wildlife.js"></script>
 <script src="dev.js"></script>
 </body>
 </html>

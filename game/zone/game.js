@@ -1508,7 +1508,7 @@ function loaded(intro) {
 // as soon as she's done what it says. It never catches a tap.
 let tipNow = null, tipGap = 0;
 const uiOn = sel => !!ui.get($(sel))?.on;
-const modal = () => !!(G.deco || G.intro || G.scene || G.fade || G.sleeping || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#gift') || uiOn('#catch') || uiOn('#loot') || uiOn('#pawmenu') || uiOn('#map') || $('#loading'));
+const modal = () => !!(G.deco || G.intro || G.scene || G.fade || G.sleeping || G.busy || G.acting || G.talk || sheetOpen() || uiOn('#gift') || uiOn('#bug') || uiOn('#catch') || uiOn('#loot') || uiOn('#pawmenu') || uiOn('#map') || $('#loading'));
 function tipPoint(t) {
   const a = typeof t.at === 'function' ? t.at() : t.at;
   if (!a) return null;

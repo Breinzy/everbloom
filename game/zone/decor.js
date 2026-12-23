@@ -471,7 +471,7 @@ function dcTray(fresh) {
   const here = G.zone, own = dcOwn(here), shop = DC.tab === 'shop', row = $('#dc-row'), left = row.scrollLeft;
   document.querySelectorAll('.dc-tab').forEach(b => b.classList.toggle('on', b.dataset.dct === DC.tab));
   if (shop) {
-    const xm = xmTree() || new Date(realNow()).getMonth() === 11, list = Object.keys(DCP).filter(id => dcFits(id, here) && (!DCP[id].x || xm)).sort((a, b) => (DCP[b].x || 0) - (DCP[a].x || 0) || DCP[a].c - DCP[b].c);
+    const xm = xmTree() || new Date(realNow()).getMonth() === 11, list = Object.keys(DCP).filter(id => dcFits(id, here) && !DCP[id].won && (!DCP[id].x || xm)).sort((a, b) => (DCP[b].x || 0) - (DCP[a].x || 0) || DCP[a].c - DCP[b].c);
     row.innerHTML = list.map(id => `<button type="button" class="dc-tile${DC.pick === id ? ' on' : ''}${(save.coins || 0) < DCP[id].c ? ' short' : ''}" data-shop="${id}" aria-label="${DCP[id].t}, ${DCP[id].c} coins">${dcPic(id)}<small><img src="${icoURL('coin')}" alt="" width="14" height="14">${DCP[id].c}</small></button>`).join('');
   } else row.innerHTML = own.map(([id, n]) => `<button type="button" class="dc-tile" data-own="${id}" aria-label="${dcDef(id).t}">${dcPic(id)}<small>${dcDef(id).t}</small>${n > 1 ? `<span class="n">×${n}</span>` : ''}</button>`).join('');
   row.style.minHeight = row.children.length ? '104px' : '0';
@@ -660,6 +660,7 @@ $('#dc-pop').addEventListener('click', e => {
   dcSet(p);
 });
 $('#deco').addEventListener('click', dcOpen);
+$('#gift').before($('#deco'));                                              // under every card and letter, never on top of their buttons
 
 // ------------------------------------------------------------------ the view: hers to slide about
 function dcClampCam() {

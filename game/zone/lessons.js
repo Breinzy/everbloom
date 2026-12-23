@@ -105,7 +105,7 @@ const HOWTO = [
 
 // ------------------------------------------------------------------ the pictures
 function lessonPic(pic, w = 34, h = 32) {
-  if (pic === 'grey' || pic === 'blonde') return `<canvas class="pupic" data-pup="${pic}"></canvas>`;
+  if (['grey', 'blonde', 'cat'].includes(pic)) return `<canvas class="pupic" data-pup="${pic}"></canvas>`;
   const n = ITEMS[pic] ? ITEMS[pic].icon : pic;
   return fitImg(n, w, h);
 }

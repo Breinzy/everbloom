@@ -115,6 +115,7 @@ function fruitTap(x, y) {
   for (const tr of fruitTrees()) {
     const p = tr.p;
     if (x < p.x + 3 || x > p.x + tr.w - 3 || y < p.y + 2 || y > p.base - 8) continue;
+    if (foraged(tr.key)) return false;                                         // picked clean till tomorrow: only a tree now, to shake (wildlife.js)
     const stand = nearestFree(p.x + tr.w / 2, p.base + 6);
     if (!stand) return false;
     return walkTo(stand[0], stand[1], () => {

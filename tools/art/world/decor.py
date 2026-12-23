@@ -1183,10 +1183,114 @@ def snowglow():
     return s.img
 
 
+# ------------------------------------------------------------------ thank-yous from Dr. Nora, for finding the valley's bugs (wildlife.js)
+def bug_picture():
+    """Three butterflies, painted and framed."""
+    from world.bugs import OPEN, FLIES
+
+    def paint(im):
+        w, h = im.size
+        for y in range(h):
+            for x in range(w):
+                im.putpixel((x, y), rgba((255, 250, 236) if (x * 3 + y * 5) % 11 else (246, 236, 218)))
+        for k, x, y in (("hollyblue", 1, 1), ("brimstone", 12, 1), ("peacock", 6, 10)):
+            A, B, C, body, ink = FLIES[k]
+            f = rows(OPEN, {"A": A, "B": B, "C": C, "k": ink})
+            im.alpha_composite(f, (x, y))
+    return framed(27, 23, paint)
+
+
+def firefly_jar(f):
+    """A jam jar with its lid off, and the fireflies that moved in."""
+    s = Sprite(17, 21)
+    G = [(255, 252, 214), (238, 236, 176), (206, 214, 160)]
+    s.part(lambda x, y: 1 <= x <= 15 and 5 <= y <= 19 and not (x in (1, 15) and y in (5, 19)) and not (x in (1, 15) and y == 6),
+           lambda x, y: G[0] if math.hypot(x - 8, y - 13) < 4.6 else G[1] if x < 11 else G[2], (104, 128, 122))
+    s.box(3, 2, 13, 5, lambda x, y: (240, 250, 246) if x < 8 else (206, 226, 222), (104, 128, 122))
+    for y in range(8, 17):
+        s.put(3, y, (255, 255, 252))
+    s.put(4, 8, (255, 255, 252))
+    for x, y in ((4, 17), (6, 18), (8, 17), (10, 18), (12, 17), (5, 16), (11, 16), (9, 18), (7, 18)):         # a little moss at the bottom
+        s.put(x, y, LEAF[1]); s.put(x, 18, LEAF[2])
+    for i, (x, y) in enumerate(((6, 9), (11, 11), (7, 14))):
+        on = (i + f) % 2 == 0
+        y -= f if i == 1 else 0
+        s.put(x, y, (92, 58, 72)); s.put(x + 1, y, (92, 58, 72)); s.put(x, y + 1, (255, 214, 60) if on else (214, 176, 96)); s.put(x + 1, y + 1, (255, 236, 120) if on else (196, 160, 90))
+    im = s.img
+    for x, y in ((2, 6), (3, 6), (4, 6), (12, 6), (13, 6), (14, 6)):                                          # string round the neck
+        im.putpixel((x, y), rgba((206, 120, 130)))
+    for x in range(5, 12):
+        im.putpixel((x, 6), rgba((232, 146, 152)))
+    for x, y in ((12, 7), (13, 8), (12, 9), (14, 7)):
+        im.putpixel((x, y), rgba((206, 88, 108)))
+    return im
+
+
+def bug_hotel():
+    """Three floors, a roof, and something for everybody: canes, bark, pine cones, moss."""
+    s = Sprite(35, 43)
+    for x in (4, 27):
+        s.box(x, 36, x + 3, 41, lambda a, b: WOOD[1] if a < x + 2 else WOOD[2], WOOD_OUT)
+    s.box(3, 11, 31, 37, lambda x, y: (112, 72, 64), WOOD_OUT)
+    r = random.Random(4)
+    for cy in (15, 20):                                                                                      # canes, end on
+        for cx in range(6, 15, 4):
+            ell(s, cx, cy, 2.2, 2.2, [(244, 220, 160), (222, 188, 124), (190, 150, 96)], (136, 96, 66)); s.put(cx, cy, (84, 54, 50)); s.put(cx + 1, cy, (110, 74, 60))
+    for i, y in enumerate((14, 17, 20)):                                                                      # logs with holes in
+        s.box(18, y - 1, 30, y + 2, lambda x, yy, i=i: lit([(214, 160, 112), (186, 130, 92), (152, 100, 80)], (x - 18) / 13, (yy - y + 1) / 4), (112, 70, 58))
+        for x in (20 + i, 24, 28 - i): s.put(x, y, (84, 50, 50)); s.put(x, y + 1, (120, 78, 62))
+    s.box(3, 22, 31, 24, lambda x, y: WOOD[0] if y < 23 else WOOD[1], WOOD_OUT)
+    for y in range(26, 36):                                                                                  # moss and leaves; pine cones
+        for x in range(5, 15):
+            s.put(x, y, r.choice(LEAF[:3]) if (x + y) % 3 else LEAF[3] if len(LEAF) > 3 else LEAF[2])
+    for cx in (20, 26):
+        for y in range(26, 35):
+            hw = 2.9 * math.sin((y - 25) / 10.5 * math.pi) + .5
+            for x in range(17, 31):
+                if abs(x - cx) <= hw: s.put(x, y, (176, 122, 88) if (x + y) % 3 else (118, 74, 64))
+    s.box(15, 22, 17, 37, lambda x, y: WOOD[0] if x < 17 else WOOD[1], WOOD_OUT)
+    s.part(lambda x, y: 1 <= y <= 12 and abs(x - 17) <= 2 + (y - 1) * 1.36, lambda x, y: RED[0] if x + y < 18 else RED[1] if x < 23 else RED[2], RED_OUT)
+    for y in (5, 9):
+        for x in range(1, 34):
+            if abs(x - 17) <= 1 + (y - 1) * 1.36 - 1: s.put(x, y, mix(RED[2], RED_OUT, .25))
+    ell(s, 17, 8, 2.4, 2.4, [(255, 246, 226), (240, 224, 204), (214, 190, 180)], RED_OUT); s.put(17, 8, (84, 50, 50)); s.put(16, 8, (84, 50, 50)); s.put(17, 9, (84, 50, 50))
+    s.put(12, 24, (238, 82, 72)); s.put(13, 24, (238, 82, 72)); s.put(12, 23, (238, 82, 72)); s.put(13, 23, (62, 40, 58))    # a guest
+    return s.img
+
+
+def butterfly_bush():
+    """A buddleia: arching stems, long purple cones."""
+    im = leafy(47, 44, [(23, 30, 11), (13, 33, 8.5), (33, 33, 8.5), (23, 36, 8), (16, 25, 7), (31, 25, 7)], seed=7)
+    P = [(232, 206, 255), (188, 146, 240), (146, 104, 212), (104, 72, 168)]
+    r = random.Random(3)
+    for x0, y0, x1, y1 in ((23, 24, 23, 3), (17, 26, 9, 7), (29, 26, 37, 7), (12, 31, 2, 19), (34, 31, 44, 19), (20, 30, 16, 17), (27, 30, 31, 17)):
+        L = math.hypot(x1 - x0, y1 - y0)
+        for i in range(int(L * .35) + 1):
+            line(im, x0, y0, x0 + (x1 - x0) * .4, y0 + (y1 - y0) * .4, LEAF[2])
+        q = new(im.width, im.height)
+        for i in range(int(L * 2)):
+            k = i / (L * 2)
+            if k < .3: continue
+            cx, cy, w = x0 + (x1 - x0) * k, y0 + (y1 - y0) * k, 3.1 * (1 - (k - .3) / .7) ** .7 + .5
+            for dy in range(-4, 5):
+                for dx in range(-4, 5):
+                    X, Y = round(cx) + dx, round(cy) + dy
+                    if math.hypot(dx, dy) <= w and 0 <= X < q.width and 0 <= Y < q.height:
+                        q.putpixel((X, Y), rgba(P[0] if dx + dy < -1.4 and (X + Y) % 2 else P[2] if dx + dy > 1.5 else P[1]))
+        q = outline(q, P[3])
+        for _ in range(5):
+            X, Y = r.randrange(q.width), r.randrange(q.height)
+            if q.getpixel((X, Y))[:3] == P[1]: q.putpixel((X, Y), rgba((255, 214, 150)))
+        im.alpha_composite(q)
+    return im
+
+
 OUT = {"bench": bench, "swing": (swing, (-1, 0, 1)), "lights": (lights, (0, 1)), "gnome": gnome, "pinwheel": (pinwheel, (0, 1, 2)), "birdbath": birdbath, "bird": (bird, (0, 1)), "fountain": (fountain, (0, 1, 2)),
-       "barrel": barrel, "tulips": tulips, "arch": arch, "picnic": picnic, "stones": stones, "toadstools": toadstools, "flamingo": flamingo, "picket": picket, "well": well, "tent": tent}
+       "barrel": barrel, "tulips": tulips, "arch": arch, "picnic": picnic, "stones": stones, "toadstools": toadstools, "flamingo": flamingo, "picket": picket, "well": well, "tent": tent,
+       "hotel": bug_hotel, "buddleia": butterfly_bush}
 IN = {"monstera": monstera, "cactus": cactus, "lamp": lamp, "rug_heart": rug_heart, "rug_cloud": rug_cloud, "beanbag": beanbag, "cattree": cattree, "gramophone": gramophone, "books": books, "candles": candles,
-      "vase": vase, "teaset": teaset, "fairy": (fairy, (0, 1)), "bunting": bunting, "moon": painting_moon, "fox": painting_fox, "mirror": mirror, "shelf": shelf, "hanging": hanging, "photo": photo_frame}
+      "vase": vase, "teaset": teaset, "fairy": (fairy, (0, 1)), "bunting": bunting, "moon": painting_moon, "fox": painting_fox, "mirror": mirror, "shelf": shelf, "hanging": hanging, "photo": photo_frame,
+      "bugpic": bug_picture, "jar": (firefly_jar, (0, 1))}
 XMAS = {"candy": candy, "reindeer": (reindeer, (0, 1)), "snowlan": snow_lantern, "potfir": (potted_fir, (0, 1)), "sleigh": sleigh, "wreath": big_wreath, "star": paper_star, "chain": paper_chain, "ginger": gingerbread,
         "nut": nutcracker, "cocoa": cocoa, "advent": advent, "garland": (garland, (0, 1)), "gifts": gift_pile, "bear": snowglow}
 
