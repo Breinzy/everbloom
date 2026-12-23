@@ -19,7 +19,7 @@ const MAIL = {
     gifts: {seed_radish: 3, seed_carrot: 3}},
   fox: {from: 'Nora', icon: 'honey', after: () => rescued('fox'),
     text: 'You found Hazel’s fox kit! Theo saw it asleep at your ranch, and now the whole of Bramblebrook knows. You’ve made a little boy very happy, and a vet too.\n\n' +
-          'The brambles on the south lane are gone, so come down and see us! The clinic is just off the square.\n\n' +
+          'The brambles on the south lane are gone, so come down any time you like. The clinic is just off the square.\n\n' +
           'Here’s some honey from the hives behind the clinic. Hazel’s bees, once upon a time.',
     gifts: {honey: 2}},
   bunny: {from: 'Felix', icon: 'coin', after: () => rescued('bunny'),
@@ -96,7 +96,7 @@ function mailTick(dt) {
   }
   if (G.zone !== 'home' || !mailWaiting()) return;
   const m = mailOf();
-  if (m.noticed !== m.box[0] && dmAwake() && !callNext() && !LEAF.run && !LEAF.fall && !modal() && G.t - (G.enteredAt || 0) > 1.4 && Math.hypot(witch.x - MB.x, witch.y - MB.base) < 260) {
+  if (m.noticed !== m.box[0] && dmAwake() && (resting() || !callNext()) && !LEAF.run && !LEAF.fall && !modal() && !uiOn('#title') && !uiOn('#tip') && !uiOn('#bubble') && G.t - (G.enteredAt || 0) > 1.4 && Math.hypot(witch.x - MB.x, witch.y - MB.base) < 260) {
     m.noticed = m.box[0]; persist();
     bubble('Oh! The flag’s up on the mailbox.', witch.x, witch.y - 60, 3);
   }

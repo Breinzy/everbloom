@@ -9,7 +9,7 @@
 // When she's ready he takes everybody's photograph and tells a story about Hazel, and the
 // sparks draw it in the sky. Then bed, a new chapter in the morning, and a new friend to find.
 //
-// It's his next call like any other (leafpost.js, as 'eve'): a card with "Take me there".
+// It's his next call like any other (leafpost.js, as 'eve'): a card with "Home to the fire".
 // She can leave it, and it'll keep; a friend she finds by herself meanwhile still counts.
 //
 // From the first one on there's a fire pit by the Everbloom. Tap it any night to sit there
@@ -154,7 +154,7 @@ function openEveCall(how) {
   const card = () => dmCard({face: 'joy', job, line: n < 5 ? EVES[n].ask.replace(/^(Three|Six|Nine|Eleven|Thirteen)\b/, NUM[eveGuests()]) : EVES[n].ask,   // (an old game can have more)
    
     extra: `<div class="call"><span class="cring">${fitImg('campfire', 46, 42)}</span><div><b>A fire at the ranch tonight</b><small>${NUM[eveGuests()]} friends, and you two</small></div></div>` + (how ? '' : hereHtml(G.zone)),
-    btns: [{label: 'In a bit', ghost: true, on: dmClose}, {label: 'Take me there', on: () => { dmClose(); eveStart(); }}]});
+    btns: [{label: 'In a bit', ghost: true, on: dmClose}, {label: 'Home to the fire', on: () => { dmClose(); eveStart(); }}]});
   if (leafS().now !== 'eve') { leafS().now = 'eve'; leafS().got.eve = dayKey(); persist(); }
   goalSet(eveIdea());
   if (sfxOn()) FX.jingle('leaf');

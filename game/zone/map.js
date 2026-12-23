@@ -2,12 +2,14 @@
 // ------------------------------------------------------------------ the valley map
 // The map button in the bottom bar opens the whole valley on a sheet of parchment
 // (map/valley.png, drawn by tools/art/world/valleymap.py), north up. Tap a place
-// and she goes straight there: a fade, and she's at its edge (or at the cabin
-// door). A place still behind the brambles says what's in the way instead. A pink
-// pin marks where she is. The clock stands still while the map is open.
-// Down in the mine the map works too: "Climb out" takes her up to the cave
-// mouth, and any place she could reach from the ridge takes her straight there,
-// with everything she found.
+// and a marker goes up over it, with gold paw prints to follow: she walks there, and
+// sees what there is to see on the way (it's under half a minute from one end of the valley
+// to the other, at a run). Home's different: one tap on "Go home" (or the ranch, or the
+// cabin) and she's there, from anywhere, any time.
+// A place still behind the brambles says what's in the way instead. A pink pin marks
+// where she is. The clock stands still while the map is open.
+// Down in the mine the map works too: "Climb out" takes her up to the cave mouth, with
+// everything she found, and so does "Go home", all the way.
 // Loaded after sleep.js; shares the page's globals.
 
 // where each place sits on the 160 x 240 map: its name's spot, and the patch a tap can land on
@@ -48,13 +50,18 @@ function mapHtml() {
   return `<img class="mapimg" src="map/valley.png" alt="">${labels}`;
 }
 function mapNote(text) { $('#map-note').textContent = text; }
-// down in the mine, the note always keeps its way out
-function mineNote(text) {
-  $('#map-note').textContent = text + ' ';
-  const b = document.createElement('button');
-  b.className = 'btn sm'; b.id = 'map-leave'; b.textContent = 'Climb out';
-  b.addEventListener('click', leaveMine);
-  $('#map-note').appendChild(b);
+// the two that take her there and then: home, and (down in the mine) back up into the daylight
+document.head.insertAdjacentHTML('beforeend', `<style>
+#map-go { display: flex; justify-content: center; gap: 10px; margin-top: 8px; }
+#map-go:empty { display: none; }
+#map-go .btn { display: inline-flex; align-items: center; gap: 7px; }
+</style>`);
+$('#map-note').insertAdjacentHTML('afterend', '<div id="map-go"></div>');
+const atHome = () => ['home', 'cabin'].includes(G.zone);
+function mapGo() {
+  $('#map-go').innerHTML = (inMine() ? '<button type="button" class="btn ghost" id="map-leave">Climb out</button>' : '') + (atHome() ? '' : '<button type="button" class="btn" id="map-home">Go home</button>');
+  if ($('#map-leave')) $('#map-leave').addEventListener('click', leaveMine);
+  if ($('#map-home')) $('#map-home').addEventListener('click', () => goHome());
 }
 function openMap() {
   if (!save || G.intro || G.fade || G.sleeping) return;
@@ -63,11 +70,12 @@ function openMap() {
   if (modal()) return;
   witch.path = []; witch.arrive = null;
   $('#map-art').innerHTML = mapHtml();
+  mapGo();
   sizeMap();
   const here = MAP_PLACES.find(placeHere);
   const where = here && ({cabin: 'at home in your cabin', home: 'at the ranch', ridge: 'up on Mistpine Ridge', cove: 'at Gull Cove', wanderfield: 'out in Wanderfield'}[here.zone] || `in ${placeName(here)}`);
-  if (inMine()) mineNote('You’re down in the mine, under Mistpine Ridge. Tap a place to climb out and go straight there, with everything you found.');
-  else mapNote(here ? `You’re ${where}. Tap a place to go there.` : 'Tap a place to go there.');
+  if (inMine()) mapNote('You’re down in the mine, under Mistpine Ridge. Everything you’ve found comes with you.');
+  else mapNote(`${here ? `You’re ${where}. ` : ''}Tap a place, and the paw prints will show you the way.`);
   show('#map', true);
 }
 // up the rope to the cave mouth (mine.js)
@@ -80,20 +88,33 @@ function closeMap() { show('#map', false); }
 // the map at the game's own pixel size where it fits, smaller where it doesn't
 function sizeMap() {
   const w = stage.offsetWidth, h = stage.offsetHeight;
-  const m = Math.min(3, (w - 40) / MAP_W, (h - VIEW.st - VIEW.sb - 92 - (VIEW.st ? 212 : 150) - (inMine() ? 150 : 0)) / MAP_H);   // in the mine, room for the Climb out button and the hearts
+  const m = Math.min(3, (w - 40) / MAP_W, (h - VIEW.st - VIEW.sb - 92 - (VIEW.st ? 212 : 150) - (inMine() ? 150 : atHome() ? 0 : 50)) / MAP_H);   // room for the buttons, and in the mine for the hearts
   const art = $('#map-art');
   art.style.width = `${Math.floor(MAP_W * m)}px`; art.style.height = `${Math.floor(MAP_H * m)}px`;
   art.style.fontSize = `${Math.max(10, Math.round(5.4 * m))}px`;
 }
 function goPlace(p) {
   const lock = placeLock(p);
-  if (lock) { (inMine() ? mineNote : mapNote)(lock); return; }
-  if (inMine() && p.zone === 'ridge') { leaveMine(); return; }
+  if (lock) { mapNote(lock); return; }
+  if (['home', 'cabin'].includes(p.zone)) { goHome(p); return; }
+  save.tut.mapped = 1;
+  if (inMine()) { leaveMine(); if (p.zone === 'ridge') return; } else closeMap();
+  if (!placeHere(p)) pointTo(p);
+}
+// home, from wherever she is
+function goHome(p = MAP_PLACES.find(p => p.zone === 'home')) {
+  if (G.fade || !save) return;
   closeMap();
   if (placeHere(p)) return;
-  save.tut.mapped = 1;
+  save.tut.mapped = 1; save.tut.homed = 1;
   if (inMine()) { MN.up = false; MN.swing = MN.queue = null; }
   setTimeoutGame(() => travel({to: p.zone, entry: p.entry}), .15);
+}
+// a marker over a place, till she's there. (If somebody's waiting for her there, theirs is up
+// already, and it's a better one. And if somebody's waiting somewhere else, theirs comes back after.)
+function pointTo(p) {
+  if (G.way && G.way.zone === p.zone) return;
+  G.way = {key: 'map:' + p.zone, zone: p.zone, at: null, text: placeName(p), since: G.t, map: true, art: {icon: 'paw'}};
 }
 // a tap anywhere on a place counts, not just on its name
 $('#map-art').addEventListener('click', e => {
@@ -106,5 +127,5 @@ $('#map-art').addEventListener('click', e => {
 });
 $('#map-x').addEventListener('click', closeMap);
 $('#mapbtn').addEventListener('click', () => uiOn('#map') ? closeMap() : openMap());
-TIPS.push({key: 'map', text: 'Tap the map to travel', at: '#mapbtn', when: () => !G.intro && G.t > 90 && idleFor(4) && save.tut.picked,
+TIPS.push({key: 'map', text: 'The map shows the way', at: '#mapbtn', when: () => !G.intro && G.t > 90 && idleFor(4) && save.tut.picked,
            done: () => save.tut.mapped, secs: 8});

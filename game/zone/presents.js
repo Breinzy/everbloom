@@ -40,7 +40,7 @@ const PR_BASKET = {whisperwood: ['plum', 3], meadow: ['apple', 3], town: ['peach
 const PR_COINS = 50;
 const PRS = {z: null, open: false, t: 0};
 
-const prPlace = z => z === 'mine' ? 'the mine' : zones[z] ? zones[z].Z.name : '';
+const prPlace = z => z === 'mine' ? 'the mine' : z === 'gnomes' ? 'Hazel’s gnomes' : zones[z] ? zones[z].Z.name : '';
 const prKept = z => (leafS().keep || {})[z] || 0;
 const prHas = id => { const [z, i] = [DCP[id].won, PR_KEEP[DCP[id].won].indexOf(id)]; return prKept(z) > i; };
 const prCount = () => PR_ALL.filter(prHas).length;
@@ -95,6 +95,7 @@ function prGive(z) {
 const prOwed = () => (save && leafS().box && leafS().box.length ? leafS().box[0] : null);
 JINGLES.present = [[72, 0, .7, .4], [76, .12, .7, .45], [79, .24, .7, .5], [84, .38, 2, .6], [88, .52, 2.2, .45]];
 const PR_SAY = ['“You did all three! I wrapped it myself. Well. Mostly.”', '“All three! This one’s been hidden under my bed. Don’t shake it.”', '“I tied the bow. It took me four goes. Go on, pull it!”', '“All three, and it isn’t even dinner time! This is for you.”', '“I’ve been sitting on this all day. Not on it. Near it.”'];
+const GNO_SAY = ['“From all four of us. We each carried a corner.”', '“From the eight of us. Sorry about the bow. Everybody wanted a go.”', '“From all of us, now we’re all here to sign it. There’s nowhere left to look, you’ve found the lot!”'];
 function presOpen() {
   const z = prOwed();
   if (!z || PRS.z) return;
@@ -103,11 +104,11 @@ function presOpen() {
   show('#toast', false); show('#bubble', false);
   const el = $('#pres');
   el.classList.remove('open');
-  $('#pres-kick').textContent = z === G.zone ? `From ${dmName()}` : `From ${dmName()}, for ${prPlace(z)}`;
+  $('#pres-kick').textContent = z === 'gnomes' ? 'From Hazel’s gnomes' : z === G.zone ? `From ${dmName()}` : `From ${dmName()}, for ${prPlace(z)}`;
   $('#pres-title').textContent = 'A present!';
   $('#pres-lid').src = icoURL('parcel_lid'); $('#pres-low').src = icoURL('parcel_open'); $('#pres-shut').src = icoURL('parcel');
   $('#pres-in').innerHTML = ''; $('#pres-bits').innerHTML = '';
-  $('#pres-text').textContent = PR_SAY[(hashStr(dayKey() + z) >>> 3) % PR_SAY.length];
+  $('#pres-text').textContent = z === 'gnomes' ? GNO_SAY[Math.min(2, prKept(z))] : PR_SAY[(hashStr(dayKey() + z) >>> 3) % PR_SAY.length];
   $('#pres-also').innerHTML = '';
   $('#pres-ok').textContent = 'Open it';
   show('#pres', true);

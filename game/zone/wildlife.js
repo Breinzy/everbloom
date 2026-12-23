@@ -313,11 +313,11 @@ function bushPick() {
 function bushTick() {
   const b = WL.bush;
   if (b) {
-    if (G.t > b.till || b.p.gone) { WL.bush = null; WL.bushAt = G.t + 12 + Math.random() * 12; return; }
+    if (G.t > b.till || b.p.gone) { WL.bush = null; WL.bushAt = G.t + (howFar() < 3 ? 26 : 12) + Math.random() * 12; return; }
     if (G.t > b.next) { b.next = G.t + 1.5 + Math.random() * .7; shakeIt(b.p, 1.8, .55); dropLeaves(b.p, 3, null, true); lfFx('rustle', {x: bushMid(b.p), y: b.p.base, k: .5}); }
     return;
   }
-  if (G.t < WL.bushAt || howFar() < 3 || modal() || CAST) return;
+  if (G.t < WL.bushAt || howFar() < 2 || modal() || CAST) return;
   WL.bushAt = G.t + 2.5;
   const p = bushPick();
   if (p) WL.bush = {p, till: G.t + 26, next: G.t, on: G.t};

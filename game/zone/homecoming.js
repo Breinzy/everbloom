@@ -3,8 +3,9 @@
 //
 // Her present's opened (the card), and the picture cuts to the ranch: a bare patch
 // of ground, her and the pups, and the friend she's just helped. Up pops its home, in
-// it hops, and it's happy. Then straight back to where she was, so she never has to
-// walk anybody home. Seven seconds or so; a tap moves it along.
+// it hops, and it's happy. And there she stays: she's home, standing beside it, with the
+// rest of the ranch to potter about in. (The goat kid's home is Nora's paddock, so that
+// one ends in town.) Seven seconds or so; a tap moves it along.
 //
 // The ranch starts out with no homes at all, only the bare patches where Hazel's used to
 // stand: each one goes up as its friend arrives.
@@ -19,7 +20,7 @@
 // save.squeeze: the id of one of her own, on its way home to a barnyard that was full
 // Loaded after pika.js; shares the page's globals.
 
-let afterHome = () => {};                                               // what comes next (leafpost.js)
+let afterHome = () => {};                                               // what comes next (leafpost.js, roam.js)
 const HC = {k: null, t0: 0, q: [], back: null, a: null, build: null, woods: null, puffs: [], done: false};
 
 // ------------------------------------------------------------------ whose home is which, and how each of them gets there
@@ -176,8 +177,7 @@ function besideHome([x, y], list) {
 }
 function sceneSet() {
   const k = HC.k, H = HC.H, zone = H.zone || 'home';
-  const keep = a => ({x: a.x, y: a.y, dir: a.dir, flip: a.flip});
-  HC.back = {zone: G.zone, w: keep(witch), pup: keep(pup), tag: keep(tag), both: tag.on};
+  HC.back = {zone: G.zone, both: tag.on};                                 // where she'd been
   reelIn(true);
   useZone(zone);
   if (zone === 'town') placeFolk();
@@ -317,7 +317,7 @@ function sceneThere() {
 }
 JINGLES.home = [[72, 0], [76, .14], [79, .28], [84, .46, 1.6], [83, .74, 1, .7], [84, .92, 2.2], [76, .92, 2.2, .5], [79, .92, 2.2, .5]];
 
-// ------------------------------------------------------------------ and back to where she was
+// ------------------------------------------------------------------ and that's her home
 function sceneEnd(quick) {
   if (HC.ending) return;
   HC.ending = true; HC.q = [];
@@ -327,11 +327,18 @@ function sceneEnd(quick) {
     homing = null; hideHab = null; HC.up = true; HC.a = HC.build = HC.pops = HC.glims = HC.flash = null; HC.puffs = [];
     G.camFocus = null; zoomTo(1, true);
     if (B) {
-      useZone(B.zone);
-      if (B.zone === 'home') refreshHome();
-      Object.assign(witch, B.w, {path: [], arrive: null, v: 0, moving: false, trail: [], still: 1});
-      Object.assign(pup, B.pup, {path: [], v: 0, happy: 0}); Object.assign(tag, B.tag, {path: [], v: 0, happy: 0, on: B.both});
+      const id = Z.id, at = a => ({x: a.x, y: a.y, dir: a.dir, flip: a.flip}), was = at(witch), sat = [[pup.key, at(pup)], [tag.key, at(tag)]];
+      if (B.zone !== id) {                                                // she's come home with it: the rest of the ranch wakes up round her
+        if (B.zone === 'mine') { MN.up = false; MN.swing = MN.queue = null; }
+        if (!G.titled.includes(id)) G.titled.push(id);
+        enterZone(id, 'start');
+      }
+      if (id === 'home') refreshHome();
+      Object.assign(witch, was, {path: [], arrive: null, v: 0, moving: false, trail: [], still: 1});
+      witch.anim = `${witch.dir}_idle`;
       if (!free(witch.x, witch.y)) { const n = nearestFree(witch.x, witch.y); if (n) [witch.x, witch.y] = n; }
+      for (const a of [pup, tag]) { const s = sat.find(e => e[0] === a.key); if (s) Object.assign(a, s[1], {path: [], v: 0, happy: 0, moving: false}); }
+      if (!B.both && B.zone === id) tag.on = false;
       G.enteredAt = G.t; $('#where').textContent = Z.name;
       updateCamera(0, true);
     }
@@ -367,7 +374,12 @@ let hcAcc = 0;
 ranchTick = function (dt) {
   _ranchTickHC(dt);
   if (HC.k && HC.pin && !HC.ending) for (const [a, p] of HC.pin) Object.assign(a, {x: p[0], y: p[1], path: [], v: 0, moving: false});
-  if (!HC.k) { if (save && !G.intro && (hcAcc -= dt) <= 0) { hcAcc = 1; lateRoom(); } return; }
+  if (!HC.k) {
+    const b = $('#gift-ok');
+    if (uiOn('#gift') && b.textContent === 'Yay!' && HOMING[cardFor()]) b.textContent = 'Home we go!';     // because that's where she'll be
+    if (save && !G.intro && (hcAcc -= dt) <= 0) { hcAcc = 1; lateRoom(); }
+    return;
+  }
   const now = HC.q.filter(e => e.at <= G.t);
   if (!now.length) return;
   HC.q = HC.q.filter(e => e.at > G.t);

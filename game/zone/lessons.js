@@ -42,7 +42,7 @@ const LESSONS = [
   {k: 'pick', pic: 'strawberry', t: 'The garden', say: 'It’s ripe! Tap it to pick it.', from: 'pick'},
   {k: 'plant', pic: 'bag', t: 'Plant a seed', say: 'Tap an empty bed. It’ll grow while you’re off having adventures.', from: 'plant'},
   {k: 'journal', pic: 'book', t: 'Your journal', say: 'Friends, fish, and what to do next. How everything works is in here too.', at: '#journal', max: 2, when: () => G.done && !MG && idleFor(1) && !Z.indoor, done: () => !!save.tut.journal},
-  {k: 'map', pic: 'map', t: 'The map', say: 'Tap it, then a place, and you’re there. No walking!', at: '#mapbtn', max: 2, when: () => !mm() && !Z.indoor && (save.rescued.length > 0 || G.zone !== 'home') && G.t - G.enteredAt > 12 && idleFor(1.5), done: () => !!save.tut.mapped},
+  {k: 'map', pic: 'map', t: 'The map', say: 'Tap a place, and the paw prints show the way. And home’s one tap, from anywhere.', at: '#mapbtn', max: 2, when: () => !mm() && !Z.indoor && (save.rescued.length > 0 || G.zone !== 'home') && G.t - G.enteredAt > 12 && idleFor(1.5), done: () => !!save.tut.mapped},
   {k: 'gift', pic: 'heart', t: 'A present!', say: 'One of your friends left you something. Tap it.', from: 'gift'},
   {k: 'care', pic: 'heart', t: 'Look after them', say: 'Tap a friend to sit down with it: a rub, a snack, a brush, a game. Happy friends bring you presents.', at: () => { const p = someFriend(); return p && [p[0], p[1] - 24]; }, max: 2, when: () => Z.id === 'home' && idleFor(1.5), done: () => Object.values(save.trust).some(t => t.pts > 0)},
   {k: 'find', pic: 'berry', t: 'Little finds', say: 'If it glints, it’s yours. Tap it to pick it up.', at: () => { const p = someFind(); return p && [p[0], p[1] - 12]; }, when: () => !Z.indoor && !mm() && idleFor(1), done: () => !!save.forage && Object.keys(save.forage.ever || {}).length > 0},
@@ -67,8 +67,8 @@ const LESSONS = [
 const HOWTO = [
   ['Getting about', [
     ['boots', 'Walk', 'Tap anywhere. Double tap to run. Or hold your finger down and drag.'],
-    ['map', 'The map', 'Tap a place and you’re there.'],
-    ['leaf', 'The leaf post', 'The dormouse hears who needs help, and sends word wherever you are. Tap the leaf to read it again.', () => dmAwake(), 'Somebody’s snoring in the old stump at the ranch.'],
+    ['map', 'The map', 'Tap a place, and gold paw prints lead there. “Go home” takes you straight home, from anywhere.'],
+    ['leaf', 'The leaf post', 'The dormouse hears who needs help, and sends word wherever you are. In between, have a wander. Tap the leaf to read it again, or to ask who’s next.', () => dmAwake(), 'Somebody’s snoring in the old stump at the ranch.'],
     ['blonde', 'Ask Pika', 'Lost the way? Tap the paw, then Pika. A gold marker goes up over whoever needs you.'],
     ['grey', 'Yuuki’s treasure', 'Tap the paw, then Yuuki. Every place hides something new each day.'],
     ['sun', 'The weather', 'Tap the sky for the forecast. Some friends and fish only come out in the rain, or at night.'],
@@ -94,7 +94,7 @@ const HOWTO = [
     ['book', 'The notice board', 'A new wish every day, and a thank-you for whoever helps.', () => rescued('fox'), 'Once the fox kit clears the path south.'],
   ]],
   ['Out and about', [
-    ['leaf', 'Little things', 'Every place has three little things to do, new each day: they’re on your leaf. Each one’s ten coins, and all three is a present.', () => howFar() > 2, 'Once two friends are home.'],
+    ['leaf', 'Little things', 'Every place has three little things to do, new each day: they’re on your leaf. Each one’s ten coins, and all three is a present.', () => howFar() > 1, 'Once the fox kit is home.'],
     ['berry', 'Little finds', 'If it glints, it’s yours. Fruit trees fill up again every day.'],
     ['rod', 'Fishing', 'Stand by water and tap it to cast. When the float dips, tap!', () => has('rod'), 'Bram, in Bramblebrook, has an old rod he never uses.'],
     ['pickaxe', 'Hazel’s mine', 'Tap rocks to break them, and find the ladder down. Every few floors there’s a lift, a bench and a lantern.', () => mineOpen(), 'Up on Mistpine Ridge, once three friends are home.'],

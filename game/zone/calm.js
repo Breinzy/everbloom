@@ -8,8 +8,8 @@
 // turns up a piece at a time, once there's a use for it.
 //
 // howFar(): how far along she is
-//   0  just got here, nobody met       2  one friend home
-//   1  off to find her first friend    3  two or more: she knows her way about
+//   0  just got here, nobody met       2  the fox kit's home, and there's a valley to look round
+//   1  off to find her first friend    3  she's met the town (roam.js), or two friends are home: she knows her way about
 // lull(secs): nothing has said anything for that long. Whatever isn't an answer to
 // something she's just done asks this first (lessons.js, leafpost.js, upnext.js).
 //
@@ -20,7 +20,7 @@ const CALM = {last: 0, acc: 0, gave: -99};
 function howFar() {
   if (!save) return 3;
   const n = save.rescued.length;
-  return n > 1 || n && save.leaf && PATH.filter(pathDone).length > 1 ? 3 : n ? 2 : dmAwake() ? 1 : 0;
+  return n > 1 || n && save.leaf && (save.leaf.wel === 2 || PATH.filter(pathDone).length > 1) ? 3 : n ? 2 : dmAwake() ? 1 : 0;
 }
 // ------------------------------------------------------------------ the quiet in between
 const VOICES = ['toast', 'title', 'bubble', 'tip', 'vision', 'goal', 'leafnote', 'gift', 'talk', 'dm', 'loot', 'pres', 'map', 'sheet', 'hintbar', 'pawmenu', 'closeup', 'iteminfo'];
@@ -83,7 +83,7 @@ function hudTick() {
   const H = hudOf(), lv = howFar();
   if (!H.includes('bag') && bagHas()) { hudGive('bag'); return; }          // there's something in it
   if (lv > 1 && H.length < HUD_ALL.length && !G.busy && !G.fade && !modal() && !MG && !G.scene && G.t - CALM.gave > (lv > 2 ? 5 : 14) && lull(lv > 2 ? 2 : 4)) {
-    const k = !H.includes('sniff') ? 'sniff' : !H.includes('mapbtn') && leafS().got.bunny ? 'mapbtn' : lv > 2 ? HUD_ALL.find(k => !H.includes(k)) : null;
+    const k = !H.includes('mapbtn') ? 'mapbtn' : !H.includes('sniff') ? 'sniff' : lv > 2 ? HUD_ALL.find(k => !H.includes(k)) : null;
     if (k) { hudGive(k); if (sfxOn()) FX.tick(); return; }
   }
   hudShow();

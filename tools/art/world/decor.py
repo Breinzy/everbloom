@@ -17,6 +17,7 @@ from PIL import Image
 
 from world.cabin import (BLUE, BLUE_OUT, COPPER, CREAMY, CREAMY_OUT, DARK, DARK_OUT, IRON, LEAF, LILAC, PINK, PINK_OUT, STONE, STONE_OUT,
                          WOOD, WOOD_OUT)
+from world.gnomegifts import GNOMES
 from world.hearth import (CARD, CREAM, FIR, FIR_OUT, GOLD, RED, RED_OUT, SNOW, STAR, ZONE, fir, gift, new, outline, pad, rgba, rows)
 from world.paint import mix
 from world.town import Sprite
@@ -1298,7 +1299,7 @@ XMAS = {"candy": candy, "reindeer": (reindeer, (0, 1)), "snowlan": snow_lantern,
 
 def sprites(*sets):
     out = {}
-    for d in sets or (OUT, IN, XMAS, VALLEY):
+    for d in sets or (OUT, IN, XMAS, VALLEY, GNOMES):
         for k, v in d.items():
             if isinstance(v, tuple):
                 for i, a in enumerate(v[1]):
@@ -1327,7 +1328,7 @@ def pack(sp, width=512):
 def main():
     if "--look" in sys.argv:
         i = sys.argv.index("--look")
-        which = {"in": IN, "out": OUT, "xmas": XMAS, "valley": VALLEY}.get(sys.argv[i + 2] if len(sys.argv) > i + 2 else "", None)
+        which = {"in": IN, "out": OUT, "xmas": XMAS, "valley": VALLEY, "gnomes": GNOMES}.get(sys.argv[i + 2] if len(sys.argv) > i + 2 else "", None)
         sp = sprites(which) if which else sprites()
         z, W = 6, 1500
         rowsz, x, y, sh = [], 8, 8, 0

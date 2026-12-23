@@ -282,7 +282,7 @@ function wayTick(dt) {
     if (!P) { if (w.at === null) stopWay(); return; }                // an area to find: here it is
     if (Math.hypot(witch.x - P[0], witch.y - P[1]) < 30) { stopWay(true); return; }
   }
-  if (Math.floor(G.t) % 2 === 0 && !nxAll().some(s => s.key === w.key)) stopWay();      // done already, or no longer to do
+  if (!w.map && Math.floor(G.t) % 2 === 0 && !nxAll().some(s => s.key === w.key)) stopWay();      // done already, or no longer to do
 }
 // The arrow: an 11 px pink arrow from the art, turned in quarter turns (so its pixels stay square).
 const ROT = {right: 0, down: Math.PI / 2, left: Math.PI, up: -Math.PI / 2};
@@ -326,7 +326,7 @@ function onArrow(x, y) {
 function arrowTap(x, y) {
   if (!onArrow(x, y)) return false;
   const l = Z.id !== G.way.zone && nxRoute(Z.id, G.way.zone);
-  if (l && l.exit) { const [x0, y0, x1, y1] = l.exit.box; walkTo((x0 + x1) / 2, (y0 + y1) / 2); return true; }
+  if (l && l.exit) { const [x0, y0, x1, y1] = l.exit.box; if (walkTo((x0 + x1) / 2, (y0 + y1) / 2)) witch.run = true; return true; }     // (it's a way off: she'll run)
   const [tx, ty] = l && l.spot ? l.spot.at : nxAt(G.way);
   arrowing = true;
   try { tapWorld(tx, ty); } finally { arrowing = false; }

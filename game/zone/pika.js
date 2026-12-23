@@ -7,7 +7,8 @@
 // goes up over the place, wherever it is: at the edge of the screen while it's a
 // way off, with a pointer turned towards it, and over the thing itself once she's
 // near, with gold paw prints along the ground to walk on. A card at the top says
-// where, and "Go there" takes her straight to that part of the valley, like the map.
+// where. She walks there (and sees what there is to see on the way); only home's a
+// button. The marker never sits on top of words: it's gone while they're up.
 //
 // It stays up, step after step (Bram and his rod, then the lake, then the reeds), till
 // that friend is home, or she shuts it. Ask again on the way and Pika says how it's
@@ -26,8 +27,8 @@ const TRL = {pts: [], key: '', x: -99, y: -99, t: -9, len: 0};
 // ------------------------------------------------------------------ where she is
 const pikaIs = () => pup.key === 'blonde' ? pup : tag.on && tag.key === 'blonde' ? tag : (typeof mates !== 'undefined' && mates.find(m => m.key === 'blonde')) || null;
 // what's next: the next friend on the path; with everyone home, whatever's nicest just now
-// (once the valley's all home it's the friends down the mine, if she's the sort who goes down there; if she never has, it's anything else first)
-const pikaGoal = () => rescueIdea() || save.mine && save.mine.deepest > 0 && caveIdea() || nxAll()[0] || caveIdea() || null;
+// (while nobody's calling it's somewhere to have a look round: roam.js; once the valley's all home it's the friends down the mine, if she's the sort who goes down there; if she never has, it's anything else first)
+const pikaGoal = () => rescueIdea() || resting() && roamIdeas()[0] || save.mine && save.mine.deepest > 0 && caveIdea() || nxAll()[0] || caveIdea() || null;
 // the next step for whoever the marker's up for: somebody down the mine, if that's who she chose; if not, whoever's next
 const goalFor = who => CAVERS.includes(who) ? caveIdea(who) : rescueIdea();
 
@@ -168,10 +169,10 @@ follow = function (s) { _followPika(s); G.way.icon = s.icon; G.way.who = s.who |
 const _stopWayPika = stopWay;
 stopWay = function (arrived) { const w = G.way; _stopWayPika(arrived); if (w && w.goal && save.pika) { save.pika.on = false; persist(); } };
 
-// ------------------------------------------------------------------ the card at the top: what, where, and straight there
+// ------------------------------------------------------------------ the card at the top: what, and where
 const goalPlace = o => o.zone === Z.id ? null : MAP_PLACES.find(p => p.zone === o.zone);
 function goalCard(o, secs, kick, line) {
-  const p = goalPlace(o), go = p && !placeLock(p), g = $('#goal');
+  const p = goalPlace(o), go = p && ['home', 'cabin'].includes(p.zone) && !atHome(), g = $('#goal');     // only home's a button
   $('#goal-ic').innerHTML = artOf(o, 40, 38);
   $('#goal-kick').textContent = kick || 'Next';
   $('#goal-text').textContent = line || o.text;
@@ -186,7 +187,7 @@ function goalCard(o, secs, kick, line) {
 $('#goal-go').addEventListener('click', () => {
   const p = G.goalNow && goalPlace(G.goalNow);
   show('#goal', false);
-  if (p && !G.busy && !G.fade) goPlace(p);
+  if (p && !G.busy && !G.fade) goHome(p);
 });
 $('#goal-x').addEventListener('click', goalOff);
 const _toastPika = toast;
@@ -209,8 +210,19 @@ function markAt(a) {
   const off = Math.abs(cx - x) > 3 || Math.abs(cy - y) > 3;
   return {x: cx, y: cy, off, ang: off ? Math.atan2(py - cy, px - cx) : Math.atan2(sy, sx)};
 }
+// is it on top of something she's reading?
+const WORDS = ['#bubble', '#tip', '#leafnote', '#toast', '#goal', '#title', '#hintbar', '#unsaved'];
+function overWords(x, y) {
+  const s = stage.getBoundingClientRect(), k = s.width / VIEW.w || 1;
+  return WORDS.some(w => {
+    const e = $(w);
+    if (!uiOn(w)) return false;
+    const r = e.getBoundingClientRect(), [x0, y0, x1, y1] = [(r.left - s.left) / k, (r.top - s.top) / k, (r.right - s.left) / k, (r.bottom - s.top) / k];
+    return r.width > 0 && x > x0 - 29 && x < x1 + 29 && y > y0 - 38 && y < y1 + 32;
+  });
+}
 wayOnScreen = a => { const m = markAt(a); return [cam.x + m.x / PXK(), cam.y + m.y / PXK()]; };
-const wayHidden = () => !G.way || G.intro || G.fade || G.sleeping || sheetOpen() || G.talk || MG || G.scene || G.dmCard || uiOn('#map') || uiOn('#gift') || uiOn('#loot') || uiOn('#catch') || uiOn('#reel');
+const wayHidden = () => !G.way || G.intro || G.fade || G.sleeping || sheetOpen() || G.talk || MG || G.scene || G.dmCard || uiOn('#map') || uiOn('#gift') || uiOn('#loot') || uiOn('#catch') || uiOn('#reel') || uiOn('#pres') || uiOn('#pawmenu') || uiOn('#iteminfo') || uiOn('#bug');
 drawWay = function (t) {
   visionTick();
   const el = $('#mark'), a = wayHidden() || (VS.on && !VS.said) || mm() ? null : wayAnchor();
@@ -230,6 +242,7 @@ drawWay = function (t) {
   const bob = m.off ? 0 : Math.round(Math.abs(Math.sin(t * 3.2)) * 5);
   el.style.transform = `translate(${MK.x.toFixed(1)}px, ${(MK.y - bob).toFixed(1)}px)`;
   $('#mark-ptr').style.transform = `rotate(${(MK.ang * 180 / Math.PI).toFixed(1)}deg)`;
+  el.classList.toggle('shy', overWords(MK.x, MK.y));
   // which place it's in, if it isn't this one
   const label = Z.id === w.zone ? '' : nxPlace(w.zone);
   const lb = $('#mark-l');
@@ -333,7 +346,7 @@ const _openMapPika = openMap;
 openMap = function () {
   _openMapPika();
   const w = G.way, p = w && MAP_PLACES.find(p => p.zone === w.zone);
-  if (uiOn('#map') && p && !inMine() && !placeHere(p)) mapNote(`${w.goal && !NX_KICK[w.key] ? 'Pika sees someone' : 'The marker’s'} at ${placeName(p).replace(/^Your /, 'your ')}. Tap it to go straight there.`);
+  if (uiOn('#map') && p && !inMine() && !placeHere(p)) mapNote(`${w.goal && !NX_KICK[w.key] ? 'Pika sees someone' : 'The marker’s'} at ${placeName(p).replace(/^Your /, 'your ')}. The paw prints will take you.`);
 };
 
 // ------------------------------------------------------------------ Yuuki's half of the paw: anything to find round here

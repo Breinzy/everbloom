@@ -157,7 +157,7 @@ run({
   },
   'starting again keeps the old one aside': async ({ctx, url, is}) => {
     await played(ctx, url, 51); const p = await open(ctx, url); await ready(p);
-    await p.evaluate(async () => { await Store.startOver(); }); await p.reload(); await ready(p);
+    is('it said it had', await p.evaluate(() => Store.startOver())); await p.reload(); await ready(p);
     is('new', await p.evaluate(() => G.fresh)); const l = await p.evaluate(async () => (await Store.aside()).map(c => JSON.parse(c.text).bag.apple));
     is('the old one’s aside', l.length === 1 && l[0] === 51, l);
   },

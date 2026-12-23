@@ -13,7 +13,7 @@ async function start(ctx, url, then, at = '2026-06-10T10:00:00') {
     const T0 = performance.now(), was = {}; window.SAID = []; window.MOST = 0; window.BARS = []; window.PLACES = [];
     const IDS = ['toast', 'title', 'bubble', 'tip', 'goal', 'leafnote', 'dm', 'gift', 'hintbar'];
     window.LOG_ = setInterval(() => {
-      const t = (performance.now() - T0) / 1000, on = IDS.filter(k => uiOn('#' + k)); window.MOST = Math.max(MOST, on.length);
+      const t = (performance.now() - T0) / 1000, on = IDS.filter(k => uiOn('#' + k)); if (on.length > MOST) { window.MOST = on.length; window.BOTH = on.join(); }
       for (const k of IDS) { const v = on.includes(k) ? document.getElementById(k).innerText.replace(/\s+/g, ' ') : ''; if (v && v !== was[k]) SAID.push({t, k, v}); was[k] = v; }
       const bar = ['journal', 'bag', 'leaf', 'mapbtn', 'sniff'].filter(k => document.getElementById(k).offsetParent).join(' '); if (bar !== BARS[BARS.length - 1]) BARS.push(bar);
       if (G.zone !== PLACES[PLACES.length - 1]) PLACES.push(G.zone);
@@ -47,17 +47,17 @@ const list = {
     is('Alec says so', /Merry Christmas/.test(kinds(r.SAID, 'bubble')[0] || ''), r.SAID); is('one at a time', r.MOST <= 1, r.MOST); is('and there’s a marker on it', r.way); is('no lessons on top', !kinds(r.SAID, 'tip', 'toast', 'leafnote').length, r.SAID);
     is('no buttons, not even the paintbrush', r.BARS.join() === '' && await p.evaluate(() => !document.querySelector('#deco').offsetParent), r.BARS);
   },
-  'one friend home: the buttons come one by one, nothing on the side': async ({ctx, url, is}) => {
-    const p = await start(ctx, url, () => { Object.assign(dmOf(), {awake: dayKey(), name: 'Bean'}); save.met.push('fox'); save.rescued.push('fox'); gain('seed_strawberry', 3, 0, 0); leafS().got.fox = dayKey(); enterZone('home', 'door'); });
-    await till(p, () => G.dmCard); const card = await p.evaluate(() => $('#dm').innerText); is('the bunny, and only the bunny', /bunny/.test(card) && !/While you|present|fire/.test(card), card);
-    await p.evaluate(() => $('#dm-btns').lastElementChild.click()); await till(p, () => G.zone === 'meadow'); await sleep(2500);
-    await p.evaluate(() => { const [x, y] = wayOnScreen(wayAnchor()); arrowTap(x, y); }); await sleep(9500);
-    const r = await p.evaluate(() => ({SAID, MOST, BARS, n: $('#leaf-n').innerText, little: littleList('meadow').length}));
-    is('one at a time', r.MOST <= 1, r.MOST); is('a button at a time', r.BARS.every((b, i) => !i || !b || !r.BARS[i - 1] || b.split(' ').length - r.BARS[i - 1].split(' ').length <= 1), r.BARS); is('the paw’s come', /sniff/.test(r.BARS[r.BARS.length - 1]), r.BARS); is('the journal hasn’t', !/journal/.test(r.BARS.join()), r.BARS);
-    is('no list, no count', !r.little && !r.n, [r.little, r.n]); is('quiet on the way in', !r.SAID.some(s => s.t > r.SAID.find(e => /^Clover/.test(e.v)).t && s.k !== 'tip'), r.SAID);
+  'one friend home: nobody calls, there’s the town to see, and the buttons come one by one': async ({ctx, url, is}) => {
+    const p = await start(ctx, url, () => { Object.assign(dmOf(), {awake: dayKey(), name: 'Bean'}); leafS().homes = 0; save.met.push('fox'); save.rescued.push('fox'); gain('seed_strawberry', 3, 0, 0); leafS().got.fox = dayKey(); enterZone('home', 'door'); });
+    await till(p, () => G.dmCard); const card = await p.evaluate(() => $('#dm').innerText); is('the town, and only the town', /Bramblebrook/.test(card) && !/bunny|While you|present|fire/.test(card), card);
+    await p.evaluate(() => $('#dm-btns').lastElementChild.click()); await sleep(1500); is('she’s where she was, with a marker up', await p.evaluate(() => G.zone === 'home' && !G.fade && G.way && G.way.zone === 'town'));
+    await p.evaluate(() => { const [x, y] = wayOnScreen(wayAnchor()); arrowTap(x, y); }); await till(p, () => G.zone === 'town'); await sleep(9500);
+    const r = await p.evaluate(() => ({SAID, MOST, BARS}));
+    is('one at a time', r.MOST <= 1, await p.evaluate(() => BOTH)); is('a button at a time', r.BARS.every((b, i) => !i || !b || !r.BARS[i - 1] || b.split(' ').length - r.BARS[i - 1].split(' ').length <= 1), r.BARS); is('the journal hasn’t come', !/journal/.test(r.BARS.join()), r.BARS);
+    is('quiet on the way in', !r.SAID.some(s => s.t > r.SAID.find(e => /^Bramble/.test(e.v)).t && s.k !== 'tip'), r.SAID);
   },
   'two friends home: all her buttons, and the little things, after a while': async ({ctx, url, is}) => {
-    const p = await start(ctx, url, () => { Object.assign(dmOf(), {awake: dayKey(), name: 'Bean'}); for (const k of ['fox', 'bunny']) { save.met.push(k); save.rescued.push(k); leafS().got[k] = dayKey(); } gain('seed_strawberry', 3, 0, 0); giveCall('hedgehog'); callGoal(); enterZone('meadow', 'start'); });
+    const p = await start(ctx, url, () => { Object.assign(dmOf(), {awake: dayKey(), name: 'Bean'}); for (const k of ['fox', 'bunny']) { save.met.push(k); save.rescued.push(k); leafS().got[k] = dayKey(); } Object.assign(leafS(), {homes: 2, wel: 2}); gain('seed_strawberry', 3, 0, 0); giveCall('hedgehog'); callGoal(); enterZone('meadow', 'start'); });
     await sleep(34000); const r = await p.evaluate(() => ({SAID, MOST, BARS, at: performance.now()}));
     is('all five', r.BARS[r.BARS.length - 1] === 'journal bag leaf mapbtn sniff', r.BARS); is('one at a time', r.MOST <= 1, r.MOST);
     const n = r.SAID.find(s => s.k === 'leafnote'); is('the little things, once she’s had a look round', n && n.t > 19, r.SAID); const own = r.SAID.filter(s => s.k !== 'bubble'); is('with room between', own.every((s, i) => !i || s.t - own[i - 1].t > 4.5), own.map(s => [s.t.toFixed(1), s.k]));

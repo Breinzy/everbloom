@@ -3,11 +3,12 @@
 //
 // Down in the Everbloom's roots he can hear the whole valley, and he's the one who
 // sends her to every friend. The first morning he wakes, runs up to her and tells her
-// about the fox kit. From then on, as soon as one friend's home he tells her about
-// the next: he scurries over if she's nearby, and if she's anywhere else a leaf comes
-// drifting down with a word from him on it. So she never has to go back and ask.
+// about the fox kit. From then on, some while after one friend's home (roam.js), he tells
+// her about the next: he scurries over if she's nearby, and if she's anywhere else a leaf
+// comes drifting down with a word from him on it. So she never has to go back and ask,
+// but she can: "Who's next?" is on the leaf whenever nobody's calling.
 //
-// Each card says who, where, and what he's heard, with a button that takes her there;
+// Each card says who, where, and what he's heard, with a button that puts the marker up;
 // under it are three little things to do in that part of the valley while she's about
 // (fish, fruit, a find in the grass, the pups' treasure), new every day. The number on
 // the leaf counts the ones where she is, so that's the list it opens, by name, under
@@ -35,7 +36,7 @@ JINGLES.leaf = [[76, 0, 1.2, .5], [83, .13, 1.2, .55], [88, .28, 2, .65]];
 // ------------------------------------------------------------------ what he's heard: t, the card's title; say, in his own words
 const HEARD = {
   fox: {t: 'The fox in the hollow log', say: 'There’s a fox kit in the hollow log, up in Whisperwood. It’s been in there all night, holding its breath. Would you go and see?'},
-  bunny: {t: 'The bunny in the brambles', say: 'The brambles on the south lane have gone! And past them, in Clover Meadow: thump, thump, thump. That’s a bunny, all tangled up in old rope.'},
+  bunny: {t: 'The bunny in the brambles', say: 'Thump, thump, thump. That’s coming from Clover Meadow, down past the town. It’s a bunny, I should think, all tangled up in old rope.'},
   hedgehog: {t: 'Somebody shivering', say: 'Somebody’s shivering in Clover Meadow, by the leaf pile. A hedgehog, I should think. They go ever so quiet when they’re cold.'},
   otter: {t: 'Stuck on the mill pond', say: 'Squeaking, and a great deal of splashing, from the mill pond in Bramblebrook. The old logs have jammed, and there’s an otter pup on the wrong side of them.'},
   fawn: {t: 'Hoofprints at the lake', say: 'Four tiny hooves, tip-toeing into the reeds up at Lakeside. It’s only a fawn, and it’s shy. But do you know, I think it wants to play.'},
@@ -76,6 +77,7 @@ rescueIdea = function () {
   if (!dmAwake()) return {key: 'wake', icon: 'dm_curl', text: 'Somebody’s snoring in the old stump', zone: 'home', at: [507, 470], who: null,
     plain: 'At the ranch, in the roots of the big old stump. Go and have a look.'};
   const k = callNow();
+  if (resting()) return null;                                             // nobody's calling just now (roam.js)
   if (k === 'eve' || !k && eveDue()) return eveIdea();
   if (k) {
     const o = k === 'fox' ? pathIdea() : pathStep(k);
@@ -86,7 +88,7 @@ rescueIdea = function () {
 };
 function giveCall(k) {
   const L = leafS();
-  L.now = k; L.got[k] = dayKey();
+  L.now = k; L.got[k] = dayKey(); delete L.rest;
   if (isDog(k) && !dogStage(k.slice(4))) {                              // the owner's sent word by him, and the lead
     const D = DOGS[k.slice(4)];
     dogsOf()[k.slice(4)] = 'asked';
@@ -107,7 +109,7 @@ function openCall(k, how) {
   const fresh = !leafS().got[k];
   if (k === 'stag' && !stagS().legend) { stagLegend(how); return; }      // that one's a story (stag.js): it ends in callTake
   if (fresh || leafS().now !== k) giveCall(k);
-  const C = HEARD[k], o = rescueIdea(), p = o && goalPlace(o), go = p && !placeLock(p) && howFar() > 1;     // (the first one she walks to)
+  const C = HEARD[k], o = rescueIdea();
   let line = C.say;
   if (o && o.key === 'rod') line += ' The trail’s all brambles, but Bram knows a way through. See him first!';
   if (o && o.sleep) line = `${o.sleep}’s fast asleep, so this one’ll have to wait for the morning. Bed’s a good idea. I’m for it myself.`;
@@ -115,18 +117,17 @@ function openCall(k, how) {
   if (ps) line += ` Oh, and ${DOGS[ps].name}’s home! ${FOLK[DOGS[ps].owner].name} would love to see you, when you’re passing.`;
   dmCard({face: fresh ? 'talk' : 'open', job: how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf', line, extra: callHtml(k, how || fresh ? null : G.zone, fresh),
     btns: [{label: fresh ? 'In a bit' : 'Close', ghost: true, on: dmClose},
-           {label: o && o.sleep ? 'Off to bed' : go ? 'Take me there' : 'Show me the way', on: () => { dmClose(); callTake(k); }}]});
+           {label: o && o.sleep ? 'Off to bed' : 'Show me the way', on: () => { dmClose(); callTake(k); }}]});
   if (sfxOn()) FX.jingle('leaf');
 }
-// off she goes: the marker's up, and if it's another part of the valley she's there
+// off she goes: the marker's up, and it's a walk, with things to find on the way
 function callTake(k) {
   if (k === 'eve') { eveStart(); return; }
   if (leafS().now !== k) giveCall(k);
   const o = callGoal();
   if (!o) return;
   const p = goalPlace(o);
-  if (p && !placeLock(p) && !G.fade && howFar() > 1) goPlace(p);
-  else if (p && placeLock(p)) goalCard(o, 6);
+  if (p && (o.sleep || placeLock(p))) goalCard(o, 6);
 }
 // place: whose little things go under it: where she is (the ones the leaf counts), or if it's not said, where she'd be going
 const IN_PLACE = {home: 'at the ranch', town: 'in Bramblebrook', whisperwood: 'in Whisperwood', meadow: 'in Clover Meadow', lake: 'at Lakeside', cove: 'at Gull Cove', ridge: 'on Mistpine Ridge', moonglade: 'in the Moonlit Glade', mine: 'in the mine'};
@@ -151,11 +152,7 @@ function openCave(how) {
   if (how) { leafS().cave = 1; persist(); }                              // he's brought it up himself, the once
   dmCard({face: how ? 'open' : 'talk', job: how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf',
     line: (how ? 'It’s so quiet up here now that I can hear all the way down. ' : '') + HEARD[k].say + (how ? ' There’s no hurry. Only if you fancy it.' : ''), extra: callHtml(k),
-    btns: [{label: how ? 'Maybe later' : 'Close', ghost: true, on: dmClose}].concat(o ? [{label: 'Take me there', on: () => {
-      dmClose(); goalSet(o);
-      const p = goalPlace(o);
-      if (p && !placeLock(p) && !G.fade) goPlace(p); else goalCard(o, 6);
-    }}] : [])});
+    btns: [{label: how ? 'Maybe later' : 'Close', ghost: true, on: dmClose}].concat(o ? [{label: 'Show me the way', on: () => { dmClose(); goalSet(o); goalCard(o, 6); }}] : [])});
   if (how && sfxOn()) FX.jingle('leaf');
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-cave]')) { if (sheetOpen()) { closeSheet(); setTimeoutGame(openCave, .15); } else openCave(); } });
@@ -172,10 +169,10 @@ function openAllHome(how) {
 // ------------------------------------------------------------------ word comes: he runs over, or a leaf drifts down
 const stillHidden = sel => $(sel).classList.contains('hide');
 const quiet = () => !modal() && !MG && !CU.on && !CAST && !VS.on && !HC.k && !HC.next && !G.dmCard && !G.dmScene && !LEAF.fall && !LEAF.run && !lootOpen() && !G.bloomFx && !G.camFocus &&
-  G.t > (G.calm || 0) && G.t - (G.enteredAt || 0) > 2 && !uiOn('#toast') && !uiOn('#bubble') && stillHidden('#title') && !(typeof PV !== 'undefined' && PV.t0);
+  G.t > (G.calm || 0) && G.t - (G.enteredAt || 0) > 2 && !uiOn('#toast') && !uiOn('#bubble') && !uiOn('#tip') && stillHidden('#title') && !(typeof PV !== 'undefined' && PV.t0);
 const idleNow = () => !STICK.p && !witch.path.length && !witch.moving && G.t - (LEAF.moved || 0) > 1;       // stood a moment, so it's not in the middle of something she's tapped
-afterHome = () => { LEAF.due = G.t + (howFar() < 3 ? 6 : 3); };                            // (homecoming.js: back where she was)
-const leafCard = (k, how) => k === 'all' ? openAllHome(how) : k === 'cave' ? openCave(how) : openCall(k, how);
+afterHome = () => { LEAF.due = G.t + 6; restCheck(); };                                    // (homecoming.js: there she is, at home)
+const leafCard = (k, how) => k === 'town' ? openTown(how) : k === 'all' ? openAllHome(how) : k === 'cave' ? openCave(how) : openCall(k, how);
 function leafTick(dt) {
   if (witch.path.length || witch.moving) LEAF.moved = G.t;
   if (LEAF.fall) {
@@ -190,6 +187,7 @@ function leafTick(dt) {
   }
   if ((LEAF.acc -= dt) > 0) return;
   LEAF.acc = .3;
+  restCheck();
   if (!dmAwake() || !quiet()) return;
   noteTick();
   if (DC.j && prOwed() && !LEAF.notes.length && (!LEAF.note || LEAF.note.done && G.t - LEAF.note.t > 1.4) && idleNow()) {      // all three done: his present, before anything else
@@ -199,7 +197,7 @@ function leafTick(dt) {
     return;
   }
   if (G.t < LEAF.due || callNow() || LEAF.note) return;
-  const k = callNext() || (!allHome() ? null : !leafS().all ? 'all' : !leafS().cave && caveNext() ? 'cave' : null);
+  const k = resting() ? restWord() : callNext() || (!allHome() ? null : !leafS().all ? 'all' : !leafS().cave && caveNext() ? 'cave' : null);
   if (!k || !idleNow()) return;
   LEAF.due = G.t + 6;
   if (G.zone === 'home' && dm.mode === 'home' && !dmBed() && Math.hypot(dm.x - witch.x, dm.y - witch.y) < 240 && dmRunTo()) { LEAF.run = {k, t: G.t}; return; }
@@ -289,7 +287,8 @@ const LITTLE = {
 };
 function littleList(z) {
   const D = LITTLE[z];
-  if (!D || !save || !dmAwake() || howFar() < 3) return [];             // (not till she knows her way about: calm.js)
+  if (!D || !save || !dmAwake() || howFar() < 2) return [];             // (not till the fox kit's home: calm.js)
+  if (z === 'town' && welOn()) return welList();                         // her first look round Bramblebrook (roam.js)
   const L = leafS(), day = dayKey(), at = L.lists[z];
   const all = {f: D.fish && [D.fish[0], D.fish[1], 'fish']};
   D.pick.forEach((e, i) => { all['p' + i] = e; }); D.find.forEach((e, i) => { all['d' + i] = e; });
@@ -371,7 +370,7 @@ function noteTick() {
   if (!n) {
     // the first time she's somewhere each day: what else there is to do. Not till she's looked round.
     const z = G.zone, L = leafS();
-    if (!LITTLE[z] || L.said[z] === dayKey() || !littleLeft(z) || G.t - G.enteredAt < 20 || !lull(8) || !idleFor(1.5) || !callNow() && callNext()) return;
+    if (!LITTLE[z] || L.said[z] === dayKey() || !littleLeft(z) || G.t - G.enteredAt < 20 || !lull(8) || !idleFor(1.5) || !callNow() && !resting() && callNext() || callNow() && howFar() < 3) return;     // (while somebody needs her, or is about to, that comes first)
     L.said[z] = dayKey(); persist();
     n = {list: z};
   }
@@ -388,8 +387,9 @@ $('#leafnote').addEventListener('click', () => { if (!LEAF.note) return; noteOff
 function leafOpen() {
   if (!save || G.busy || G.fade || G.intro || MG || G.dmCard) return;
   noteOff(); show('#goal', false);
-  const k = callNow() || callNext(), z = G.zone;
+  const k = callNow() || !resting() && callNext(), z = G.zone;
   if (k) { openCall(k); return; }
+  if (resting() && callNext()) { openRest(); return; }
   dmCard({face: 'joy', job: 'On your leaf', line: allHome() ? 'Everyone in the valley’s home, and everyone’s happy. The rest is just for fun.' : 'Nobody needs you just this minute. Go and enjoy yourself!',
     extra: (hereHtml(z) || littleHtml('whisperwood', 'Up in Whisperwood')) + (allHome() ? caveHtml('Down in Hazel’s mine') : ''), btns: [{label: 'Lovely', on: dmClose}]});
 }
@@ -419,16 +419,16 @@ dmTalk = function () {
 };
 const _dmTradeHtmlLeaf = dmTradeHtml;
 dmTradeHtml = function () {
-  const k = callNow();
-  return (k ? `<button type="button" class="need tap callrow" data-call="1"><span class="cring sm">${callArt(k, 32, 30)}</span><div style="flex: 1">${HEARD[k].t}<small>${callPlace(k)}</small></div><span class="go">›</span></button>` : '') + _dmTradeHtmlLeaf();
+  const k = callNow(), on = k ? null : callNext();
+  return (on ? `<button type="button" class="need tap callrow" data-next="1"><span class="cring sm">${fitImg('leaf', 32, 30)}</span><div style="flex: 1">Is anybody calling?<small>If you’d like somebody to help</small></div><span class="go">›</span></button>` : '') + (k ? `<button type="button" class="need tap callrow" data-call="1"><span class="cring sm">${callArt(k, 32, 30)}</span><div style="flex: 1">${HEARD[k].t}<small>${callPlace(k)}</small></div><span class="go">›</span></button>` : '') + _dmTradeHtmlLeaf();
 };
-$('#dm-extra').addEventListener('click', e => { if (e.target.closest('[data-call]') && callNow()) openCall(callNow(), 'him'); });
+$('#dm-extra').addEventListener('click', e => { if (e.target.closest('[data-next]') && callNext()) openCall(callNext(), 'him'); else if (e.target.closest('[data-call]') && callNow()) openCall(callNow(), 'him'); });
 dmRescueTip = () => null;                                               // (it's at the top of his card now)
 
 // ------------------------------------------------------------------ the journal: his leaf comes first
 const _upNextHtmlLeaf = upNextHtml;
 upNextHtml = function () {
-  const k = callNow() || callNext(), z = G.zone;
+  const k = callNow() || !resting() && callNext(), z = G.zone;
   const row = !dmAwake() ? '' : k ? `<button type="button" class="need tap callrow" data-call="1"><span class="cring sm">${callArt(k, 32, 30)}</span><div style="flex: 1">${HEARD[k].t}<small>${callPlace(k)}</small></div><span class="go">›</span></button>` : '';
   const near = (dmAwake() ? hereHtml(z) : '') + (dmAwake() ? caveHtml('Down in Hazel’s mine') : '');
   return (row || near ? `<h4>From ${dmName()}</h4>${row}${near}<h4>And if you like</h4>` : '') + _upNextHtmlLeaf();

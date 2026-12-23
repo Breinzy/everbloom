@@ -384,7 +384,7 @@ body.unsaved #toast, body.unsaved #goal, body.unsaved #leafnote { top: calc(132p
 #scene.dark .sveil { opacity: 1; }
 /* the marker */
 #mark { position: absolute; left: 0; top: 0; pointer-events: none; transition: opacity .2s; }
-#mark.off { opacity: 0; }
+#mark.off, #mark.shy { opacity: 0; }
 #mark svg { position: absolute; left: -40px; top: -40px; overflow: visible; }
 #mark-ic { position: absolute; left: -25px; top: -25px; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--paper); border: 2px solid var(--line); box-shadow: inset 0 0 0 3px #ffd257, 2px 3px 0 1px #27262d; }
 #mark .pulse { position: absolute; left: -25px; top: -25px; width: 50px; height: 50px; border-radius: 50%; border: 3px solid #ffd257; animation: mpulse 1.9s ease-out infinite; }
@@ -568,14 +568,15 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 
   <div id="title" class="hide"></div>
 
+  <!-- the marker over the place (pika.js): under anything with words on it -->
+  <div id="mark" class="off" aria-hidden="true"><i class="pulse"></i><svg id="mark-ptr" viewBox="-40 -40 80 80" width="80" height="80"><path d="M19 -14 L38 0 L19 14 Z" fill="#ffd257" stroke="#492c41" stroke-width="3" stroke-linejoin="round"/></svg><span id="mark-ic"></span><b id="mark-l" class="gone"></b></div>
   <div id="bubble" class="hide"><div id="bubble-who"></div><p id="bubble-text"></p><svg class="heart" viewBox="0 0 13 10" width="13" height="10" shape-rendering="crispEdges" aria-hidden="true"><path fill="#f47494" d="M3 0h1v1H3zM9 0h1v1H9zM2 1h3v1H2zM8 1h3v1H8zM1 2h5v1H1zM7 2h5v1H7zM0 3h13v1H0zM1 4h11v1H1zM2 5h9v1H2zM3 6h7v1H3zM4 7h5v1H4zM5 8h3v1H5zM6 9h1v1H6z"/></svg></div>
   <div id="tip" class="hide"><div class="in"><span id="tip-text"></span><i id="tip-arrow"></i></div></div>
-  <!-- what Pika sees, the marker over the place, and the card that says where (pika.js) -->
+  <!-- what Pika sees, and the card that says where (pika.js) -->
   <div id="vision" class="off" aria-hidden="true"><div class="orb"><i></i><i></i><i></i><span id="vision-in"></span></div></div>
-  <div id="mark" class="off" aria-hidden="true"><i class="pulse"></i><svg id="mark-ptr" viewBox="-40 -40 80 80" width="80" height="80"><path d="M19 -14 L38 0 L19 14 Z" fill="#ffd257" stroke="#492c41" stroke-width="3" stroke-linejoin="round"/></svg><span id="mark-ic"></span><b id="mark-l" class="gone"></b></div>
   <div id="goal" class="panel hide" role="status" aria-live="polite">
     <span id="goal-ic"></span><div class="gt"><span id="goal-kick"></span><b id="goal-text"></b><small id="goal-where"></small></div>
-    <button id="goal-go" class="btn sm">Go there</button><button id="goal-x" type="button" aria-label="Hide the marker">✕</button>
+    <button id="goal-go" class="btn sm">Go home</button><button id="goal-x" type="button" aria-label="Hide the marker">✕</button>
   </div>
   <button id="leafnote" type="button" class="panel hide" aria-live="polite"></button>
 
@@ -782,6 +783,8 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 <script src="keep.js"></script>
 <script src="keys.js"></script>
 <script src="calm.js"></script>
+<script src="roam.js"></script>
+<script src="gnomes.js"></script>
 <script src="app.js"></script>
 <script src="dev.js"></script>
 </body>

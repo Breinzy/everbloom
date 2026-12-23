@@ -56,7 +56,7 @@ const FOLK = {
   },
   june: {
     name: 'June', job: 'the florist', home: 'glasshouse',
-    sched: [[8, 17, 'cart'], [17, 23, 'glasshouse']],
+    sched: [[7, 17, 'cart'], [17, 23, 'glasshouse']],
     loves: ['lavender', 'sunflower', 'moonbloom', 'starlily'], likes: ['strawberry', 'dewberry', 'honey', 'radish'],
     lines: [
       ["Oh, hello! Are you here for flowers? Everyone's here for flowers, really.",
@@ -77,7 +77,7 @@ const FOLK = {
   },
   theo: {
     name: 'Theo', job: 'the kid next door', home: 'house',
-    sched: [[8, 12, ['square_n', 'square_w', 'fountain_e', 'fountain_s']], [12, 17, 'bridge'], [17, 20, 'porch']],
+    sched: [[7, 12, ['square_n', 'square_w', 'fountain_e', 'fountain_s']], [12, 17, 'bridge'], [17, 20, 'porch']],
     loves: ['strawberry', 'berries', 'honeymelon'], likes: ['radish', 'carrot', 'honey'],
     lines: [
       ['Whoa, are you a real witch?! Gran says the lady at the ranch had a cauldron and EVERYTHING. Can you turn Felix into a frog?', "I'm Theo! I'm seven and three quarters."],
@@ -97,7 +97,7 @@ const FOLK = {
   },
   mari: {
     name: 'Nora', job: 'the vet', home: 'clinic',
-    sched: [[8, 12, 'clinic_door'], [12, 14, 'paddock'], [14, 18, 'clinic_door'], [18, 21, 'bench_e']],
+    sched: [[7, 12, 'clinic_door'], [12, 14, 'paddock'], [14, 18, 'clinic_door'], [18, 21, 'bench_e']],
     loves: ['dewberry', 'moonbloom', 'honey'], likes: ['carrot', 'radish', 'lavender', 'berries'],
     lines: [
       ["You came! I'm Nora, the vet. I put up the notice for Everbloom. Hazel would be so glad. And this must be Yuuki! What a healthy coat.",
