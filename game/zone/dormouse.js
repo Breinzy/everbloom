@@ -142,7 +142,7 @@ function dmGoHome() {
 // ------------------------------------------------------------------ waking up, her first morning out on the ranch
 // The camera finds the old stump, he wriggles and yawns, sees her, and comes running.
 function dmMaybeWake() {
-  if (G.dmScene || modal() || uiOn('#toast') || uiOn('#goal') || G.revealNext || G.camFocus || G.bloomFx || G.t < (G.calm || 0) || G.fade || G.intro ||
+  if (G.dmScene || modal() || uiOn('#toast') || uiOn('#goal') || G.camFocus || G.bloomFx || G.t < (G.calm || 0) || G.fade || G.intro ||
       G.t - (G.enteredAt || 0) < 1.6 || !$('#title').classList.contains('hide')) return;
   const H = dmHome(), S = G.dmScene = {at: G.t};
   G.busy = true;
@@ -287,10 +287,7 @@ function dmHints() {
   const r = dmRescueTip();
   if (r) tip(r.text, r.at);
   // the woods, and who'd come if there were somewhere for them
-  const next = nextStep(), h = totalHearts();
-  const open = Object.keys(Z.patches).find(clearable);
-  if (open) tip(`Your friends' hearts add up to ${h} now! The neighbours would help clear more of the woods, for ${next[1]} coins.`, Z.patches[open].stand);
-  else if (next && !save.clearing && save.rescued.length) tip(`When your friends' hearts add up to ${next[0]}, the neighbours can clear more woods. ${h} so far. Cuddles and treats help!`);
+  if (save.rescued.length > 1 && NC_KEYS.some(w => !save.nc[w])) tip('The woods round here listen, you know. When somebody needs a home, they budge up. Hazel never had to ask twice.');
   const seen = NC_KEYS.find(w => save.glimpsed[w] && !save.nc[w] && !builtKinds().has(NC[w].kind));
   if (seen) tip(`That ${lower(NC[seen].name)} you saw at the edge of the woods… it looked like it was dreaming of ${DM_DREAM[NC[seen].kind]}.`);
   if (!has('rod')) tip('Bram, the fisherman in town, has an old rod he never uses. I\'d ask him!');

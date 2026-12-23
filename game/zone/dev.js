@@ -60,7 +60,7 @@ function openDev() {
     `<h4>The valley’s clock</h4><div class="devrow">${b('h1', '+1 hour')}${b('h6', '+6 hours')}${b('morning', 'Next morning')}${b('night', 'Tonight')}</div>` +
     `<h4>Real time (garden, eggs, daily things)</h4><div class="devrow">${b('r1', '+1 hour')}${b('r8', '+8 hours')}${b('r24', '+1 day')}</div>` +
     `<h4>Farm and bag</h4><div class="devrow">${b('ripen', 'Ripen all beds')}${b('coins', '+250 coins')}${b('kit', 'Treat ingredients')}</div>` +
-    `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Finish clearing')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
+    `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Somebody new moves in')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
     `<h4>Christmas (real 24 December to 6 January)</h4><div class="devrow">${b('xmas', save.xm && save.xm.peek ? 'Back to today' : 'Christmas morning, now')}</div>` +
     `<h4>Evenings by the fire (only a look: nothing’s saved)</h4><div class="devrow">${EVES.map((e, i) => b('eve' + i, `${i + 1}`)).join('')}</div>` +
     `<h4>Decorating</h4><div class="devrow">${b('decor', 'One of everything')}</div>` +
@@ -69,7 +69,7 @@ function openDev() {
     `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('minehurt', 'Down to 1 heart')}</div>` +
     `<h4>Eggs</h4><div class="devrow">${b('famready', 'Friends ready')}${b('fambirth', 'Hatch the egg')}${b('famgrow', 'Little ones +1 day')}</div>` +
     `<h4>Wanderfield</h4><div class="devrow">${b('fd1', '+1 grown up')}${b('fd10', '+10 grown up')}${b('fdfull', 'Fill the basket')}${b('fdask', 'A note on the book')}</div>` +
-    `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}.${nextStep() ? ` Next clearing: ${nextStep()[0]} hearts and ${nextStep()[1]} coins.` : ''} Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
+    `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}. Patches of woods left: ${freePatches().length}. Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
     `<h4>Pets</h4><div class="devrow">${b('zoomies', 'Yuuki’s zoomies')}${b('goof', 'Yuuki being silly')}${b('fit', 'Queso’s fit')}${b('bark', 'Pika barks at nothing')}${b('rub', 'Pika’s happy rub')}</div>` +
     `<h4>Start over</h4><div class="devrow">${b('new', 'New game')}</div>` +
     '<p class="lede">"Treat ingredients" fills your bag with everything for every treat at the cauldron.</p>');
@@ -152,9 +152,10 @@ function devDo(id, el) {
     return done(fr.length ? '+1 heart each' : 'No friends yet', fr.length ? `Hearts: ${totalHearts()}.` : 'Rescue someone first.', 'heart');
   }
   if (id === 'clearnow') {
-    if (!save.clearing) return done('Nothing to clear', 'Pick a habitat for a patch first.', 'wood');
-    save.clearing.ready = clockNow(); finishClearing();
-    return done('Cleared!', 'The habitat is ready.', 'wood');
+    if (G.zone !== 'home') return done('Go home first', 'It happens at the ranch.', 'wood');
+    const w = whoNeedsRoom(true);
+    if (!w) return done('Not right now', NC_KEYS.some(canCome) ? 'There’s a space for somebody already: “Next newcomer step” brings them.' : 'Everybody’s moved in, or there’s no woods left to move.', 'wood');
+    closeSheet(); newcomerComes(w); return;
   }
   if (id === 'arrive') {
     let moved = 0;

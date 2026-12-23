@@ -56,7 +56,6 @@ const LESSONS = [
   {k: 'fish', pic: 'rod', t: 'Go fishing', say: 'You’ve got Bram’s rod. Stand by the water and tap it, then tap again when the float dips.', at: herHead, when: () => has('rod') && ['lake', 'cove', 'town'].includes(G.zone) && G.t - G.enteredAt > 8 && idleFor(2), done: () => !!save.tut.fish},
   {k: 'cook', pic: 'pot', t: 'Hazel’s cauldron', say: 'Cook a treat here for a friend, two legs or four.', at: () => Z.cauldron && byHer(Z.cauldron.bubble, 110) && [Z.cauldron.bubble[0], Z.cauldron.bubble[1] - 8], when: () => Z.id === 'home' && save.rescued.length > 0 && idleFor(1), done: () => Object.keys(save.cooked || {}).length > 0 || !!save.tut.brewed},
   {k: 'tree', pic: 'bundle', t: 'The Everbloom', say: 'It’s growing again. Tap it to see what it’s hoping for.', from: 'bundles'},
-  {k: 'woods', pic: 'wood', t: 'More room', say: 'Your friends’ hearts are adding up! Tap the woods by the pink tag, and choose what goes there.', from: 'clear'},
   {k: 'bed', pic: 'moon', t: 'Sleep', say: 'Tap your bed, and sleep as long as you like. Some friends only come out at night, or in the rain.', from: 'bed'},
   {k: 'tank', pic: 'fish', t: 'The aquarium', say: 'Fish you catch can come and live in here.', at: () => Z.aquarium && byHer(Z.aquarium.at, 110) && [Z.aquarium.at[0], Z.aquarium.at[1] - 22], when: () => Z.id === 'cabin' && !!save.tut.fish && idleFor(1)},
   {k: 'sky', pic: 'sun', t: 'The weather', say: 'Tap the sky for today’s forecast. Rain waters the garden for you.', at: '#sky', when: () => G.t > 200 && !Z.indoor && !mm() && idleFor(2.5), done: () => !!save.tut.forecast},
@@ -80,7 +79,7 @@ const HOWTO = [
     ['heart', 'Sit with a friend', 'Tap anyone at the ranch: a rub, a snack, a brush, a game. At 2 hearts it brings you presents. At 3 it helps out.'],
     ['cat', 'Your own three', 'Tap Yuuki, Pika or Queso, then tap again to sit down with them.'],
     ['egg', 'Eggs', 'Tap the nest under the Everbloom, and share a treat with a friend who has 3 hearts. There’ll be an egg! It hatches by itself, in real time.', () => FAM_KINDS.some(rescued), 'Once the fox kit is home.'],
-    ['wood', 'More room', 'Friends from the mine get a place of their own by themselves. For anyone else, tap the woods by the pink tag when your friends’ hearts add up.', () => save.rescued.length > 0, 'Once there’s a friend at the ranch.'],
+    ['wood', 'More room', 'When somebody needs a home, the woods round the ranch make room for it by themselves. Nothing to pay, and nothing to do.', () => save.rescued.length > 0, 'Once there’s a friend at the ranch.'],
     ['bundle', 'The Everbloom', 'Bring it what it’s hoping for, and it grows. The dormouse who lives there swaps things, too.', () => treeOpen(), 'Once the fox kit is home.'],
   ]],
   ['The ranch', [

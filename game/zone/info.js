@@ -27,7 +27,7 @@ function whereFound(item) {
   if (I.kind === 'keep') return I.note || 'A keepsake.';
   if (I.kind === 'mine') return mnWhere(item);                       // mine.js
   const out = [];
-  if (item === 'wood') out.push('Clearing the woods round the ranch');
+  if (item === 'wood') out.push('The woods round the ranch leave some behind when they make room for somebody');
   if (I.kind === 'harvest') out.push(`Grow it at home from ${CROPS[item] ? CROPS[item].name.toLowerCase() : I.name.toLowerCase()} seeds`);
   const sz = spotZones(item);
   if (sz.length) out.push(`${SPOT_WORD[item] || 'Find some'} at ${listAnd(sz.map(zoneName))}, once a day`);

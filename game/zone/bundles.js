@@ -39,7 +39,7 @@ const TREE_PARTS = [
      {id: 'flowers', name: 'Flower Border', note: 'Grown in your garden.', slots: [{item: 'lavender', n: 3}, {item: 'sunflower', n: 2}], coins: 80},
      {id: 'lake', name: 'Lakeside', note: 'Any three different fish from the lake.', slots: [{any: FISH_LAKE, n: 3}], coins: 90},
      {id: 'kitchen', name: 'Kitchen', note: 'Any two different dishes from the cauldron.', slots: [{any: BN_DISHES, n: 2}], coins: 90},
-     {id: 'woodpile', name: 'Woodpile', note: 'From clearing the woods round the ranch.', slots: [{item: 'wood', n: 6}], coins: 60},
+     {id: 'woodpile', name: 'Woodpile', note: 'What the woods leave behind when they move over.', slots: [{item: 'wood', n: 6}], coins: 60},
    ]},
   {id: 'blossom', name: 'The Blossom',
    hello: 'Oh, the blossom! That wants the softest things. Dew and moonlight, honey, the sea… and every kind of weather.',
@@ -107,7 +107,7 @@ function whereFrom(item) {
   if (I.kind === 'harvest') return 'Grow';
   if (I.kind === 'dish') return 'Cook';
   if (I.kind === 'fish') return {river: 'River', pond: 'Pond', lake: 'Lake', sea: 'Sea'}[FISH[item].water] || 'Fish';
-  return {berries: 'Bushes', honey: 'Hives', mushroom: 'Hedgehog, Pika', truffle: 'Pika', wood: 'Clearing', pinecone: 'Pines, red panda', shiny: 'Fox, Yuuki'}[item] || 'Find';
+  return {berries: 'Bushes', honey: 'Hives', mushroom: 'Hedgehog, Pika', truffle: 'Pika', wood: 'The woods', pinecone: 'Pines, red panda', shiny: 'Fox, Yuuki'}[item] || 'Find';
 }
 
 // ------------------------------------------------------------------ the bundle list, when she taps the tree

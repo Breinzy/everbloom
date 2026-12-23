@@ -292,10 +292,25 @@ function famAlong(go, f) {
   return {p: famLerp(a, b, n ? (s - go.at[i - 1]) / n : 1), left: b[0] < a[0] - .5 || (Math.abs(b[0] - a[0]) <= .5 && go.pts[go.pts.length - 1][0] < go.pts[0][0])};
 }
 const famLerp = (a, b, f) => [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
+// past the twelve in the barnyard: the grass round the paddock, once there is one
+const PADDOCK_ROOM = 8;
+let PAD = null;
+function padSpots() {
+  const patch = save.habOrder.find(k => save.habitats[k] === 'paddock'), L = LAYERS.paddock;
+  if (!patch || Z.id !== 'home' || !L || !L.data || hideHab === patch) return PAD ? PAD.at : [];
+  if (PAD && PAD.patch === patch) return PAD.at;
+  const [x0, y0, x1, y1] = Z.patches[patch].box, [cx, cy] = Z.patches[patch].centre, {slots, props: PP} = L.data.patches[patch], at = [], c = [];
+  const behind = (x, y) => PP.some(p => { const r = L.data.sprites[p.sprite]; return r && r[3] > 9 && p.base > y - 5 && p.base - r[3] < y - 2 && x > p.x - 9 && x < p.x + r[2] + 9; });
+  for (let y = y0 + 20; y < y1 - 8; y += 5) for (let x = x0 + 16; x < x1 - 12; x += 5) if ([-9, 0, 9].every(d => free(x + d, y) && free(x + d, y - 6)) && !behind(x, y)) c.push([x, y, Math.hypot(x - cx, y - cy)]);
+  c.sort((a, b) => a[2] - b[2]);
+  for (const [x, y] of c) if (at.length < PADDOCK_ROOM && slots.every(s => Math.hypot(s.x - x, s.base - y) > 24) && at.every(p => Math.hypot(p[0] - x, (p[1] - y) * 1.3) > 27)) at.push([x, y]);
+  if (at.length) PAD = {patch, at};
+  return at;
+}
 // where a little one is now: toddling round the tree by day, still by night
 function kinPos(K, t = G.t) {
   if (K.where === 'barn') {
-    const i = atRanch().indexOf(K), [bx, by] = BARNYARD[Math.max(0, i) % BARNYARD.length];
+    const i = Math.max(0, atRanch().indexOf(K)), [bx, by] = i >= BARNYARD.length && padSpots()[i - BARNYARD.length] || BARNYARD[i % BARNYARD.length];
     return [bx + Math.round(Math.sin(t * .23 + i * 2) * 5), by];
   }
   const i = Math.max(0, littleOnes().indexOf(K)), n = KIT_AT.length, [x, y] = KIT_AT[i % n];
@@ -320,7 +335,7 @@ function famItems(items, t) {
     }
   }
   for (const K of kinAll()) {
-    if (!rescued(K.kind)) continue;
+    if (!rescued(K.kind) || K.id === save.squeeze || homing === 'kin:' + K.id) continue;
     const go = FAM_.walk[K.id];
     if (go) {                                                               // on its way through the gate, or home from it
       const f = Math.min(1, (t - go.t0) / go.d);

@@ -186,9 +186,6 @@ function readyIdeas() {
     if (!t.done && countOf(t.want[0]) >= t.want[1]) add({key: 'swap', icon: 'dm_joy', text: `Swap with ${dmName()}`, zone: 'home', at: [dmHome().x, dmHome().base],
       plain: `He's craving ${lc(itemName(t.want[0], t.want[1]))}, and you have some. Tap him by the Everbloom.`});
   }
-  const patch = Object.keys(ZH().patches).find(clearable);
-  if (patch) add({key: 'clear', icon: 'wood', text: 'Clear more of the woods', zone: 'home', at: [ZH().patches[patch].tag[0], ZH().patches[patch].tag[1] - 6],
-    plain: `Your friends' hearts add up to ${totalHearts()}! Tap the woods by the pink tag. It costs ${nextStep()[1]} coins.`});
   for (const k of FOLK_KEYS) {
     const f = save.folk && save.folk[k];
     if (!f || !f.met || friend(k).wished) continue;

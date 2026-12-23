@@ -157,7 +157,7 @@ const dayNum = () => Math.floor(new Date(realNow() - DAWN).setHours(12, 0, 0, 0)
 // one of the valley's own days, midnight to midnight
 const valleyKey = () => new Date(clockNow()).toDateString();
 const valleyNum = () => Math.floor(new Date(clockNow()).setHours(12, 0, 0, 0) / 864e5);
-// what happens overnight (the tree grows, the post comes, the neighbours clear a patch, a
+// what happens overnight (the tree grows, the post comes, somebody new turns up, a
 // shy newcomer turns up): a night's sleep in the valley will do it, and so will a real one.
 // Nothing in the story ever has to wait for tomorrow
 const storyKey = () => new Date(clockNow() - 6 * 3600e3).toDateString() + '/' + dayKey();

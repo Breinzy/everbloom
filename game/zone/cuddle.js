@@ -283,7 +283,7 @@ function wishFor(w) {
 }
 // she did it: trust, the wish, the best day of all
 function ckDone(what, pts = 1) {
-  const C = CK, w = C.w, tr = ckTrust(w), today = dayKey(), was = heartsOfTrust(tr.pts), woods = totalHearts();
+  const C = CK, w = C.w, tr = ckTrust(w), today = dayKey(), was = heartsOfTrust(tr.pts);
   if (tr[what] === today) return 0;
   tr[what] = today;
   let got = pts, wished = C.wish && C.wish.want === what;
@@ -298,9 +298,6 @@ function ckDone(what, pts = 1) {
   const now = heartsOfTrust(tr.pts);
   C.new = now > was ? now : 0;
   if (now > was) { rxSound('hearts'); ckLater(`${w.name} ♥ ${now}`, TRUST_LINES[now] + (w.kin ? '' : perkLine(w.id, now)), w.kin ? kinIcon(w.kin) : friendIcon(w.id)); }
-  const step = nextStep();
-  if (step && woods < step[0] && totalHearts() >= step[0])
-    ckLater('The woods are ready', `Your friends' hearts add up to ${totalHearts()}! The neighbours will help clear a patch. Look for a pink tag.`, 'wood');
   if (best) C.bestAt = G.t + 1.5;
   ckTools();
   return {got, wished, best};

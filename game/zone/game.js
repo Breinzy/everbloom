@@ -1458,7 +1458,7 @@ window.EB = {
                  friends: JSON.parse(JSON.stringify(save.folk || {})), weather: weatherNow(), coins: save.coins || 0,
                  cast: CAST ? {state: CAST.state, fish: CAST.fish || null, x: CAST.x, y: CAST.y} : null,
                  fish: JSON.parse(JSON.stringify(save.fish || {})),
-                 ranch: {habitats: {...save.habitats}, clearing: save.clearing, nc: JSON.parse(JSON.stringify(save.nc)), trust: JSON.parse(JSON.stringify(save.trust)),
+                 ranch: {habitats: {...save.habitats}, nc: JSON.parse(JSON.stringify(save.nc)), trust: JSON.parse(JSON.stringify(save.trust)),
                          hearts: totalHearts(), glimpsed: {...save.glimpsed}, visitor: G.visitor && G.visitor.who ? {who: G.visitor.who, x: G.visitor.x, y: G.visitor.y, gone: !!G.visitor.gone} : null},
                  intro: G.intro ? G.intro.step : null, tip: tipNow ? tipNow.key : null, tips: Object.keys(save.tut).filter(k => k.startsWith('tip_')).map(k => k.slice(4))}),
   ready: false,

@@ -9,14 +9,14 @@
 // The ranch starts out with no homes at all, only the bare patches where Hazel's used to
 // stand: each one goes up as its friend arrives.
 //
-// The mine's friends need more than a hutch: a grotto, a lily pond, a sunny grove, a
-// frost pool. If there isn't one, the woods make room: the trees go, one after another,
-// and there it is, for nothing. (The rest of the woods is hers to clear and choose
-// for, ranch.js, but a patch is always kept back for each of them still to come.)
+// Some need more than a hutch: a grotto, a lily pond, a sunny grove, a frost pool. If
+// there isn't one, the woods make room: the trees go, one after another, and there it is,
+// for nothing. The same when somebody new would like to live here, or the barnyard's
+// full: the next time she's home, the woods see to it.
 //
 // Everything's saved before the scene begins; closed halfway, it's home all the same.
 //
-// save.auto: {patch: 1} (the ones the woods made room for by themselves)
+// save.squeeze: the id of one of her own, on its way home to a barnyard that was full
 // Loaded after pika.js; shares the page's globals.
 
 let afterHome = () => {};                                               // what comes next (leafpost.js)
@@ -70,26 +70,66 @@ lookAt = function (s) {
 
 // ------------------------------------------------------------------ the woods make room
 const mineKindsLeft = () => [...new Set(Object.keys(MINE_HAB).filter(k => !save.rescued.includes(k)).map(k => MINE_HAB[k]))].filter(kind => !builtKinds().has(kind));
-const freePatches = () => Object.keys(Z_home().patches).filter(k => !save.habitats[k] && !(save.clearing && save.clearing.patch === k));
-// a patch for it, joined to the ranch: the first in line
-function roomFor(kind) {
-  if (builtKinds().has(kind) || (save.clearing && save.clearing.kind === kind)) return null;
-  return freePatches().filter(openTo).sort((a, b) => Z_home().patches[a].order - Z_home().patches[b].order)[0] || null;
-}
-function makeRoom(k) {
-  const kind = MINE_HAB[k], patch = kind && roomFor(kind);
+const freePatches = () => Object.keys(Z_home().patches).filter(k => !save.habitats[k]);
+// a patch joined to the ranch, the first in line, for one more home of this kind. One's
+// always kept back for each friend in the mine who'll need a place of its own.
+const patchFor = kind => freePatches().length > mineKindsLeft().filter(k => k !== kind).length
+  ? freePatches().filter(openTo).sort((a, b) => Z_home().patches[a].order - Z_home().patches[b].order)[0] || null : null;
+const roomFor = kind => builtKinds().has(kind) ? null : patchFor(kind);
+function openWoods(kind, patch) {
   if (!patch) return null;
   save.habitats[patch] = kind; save.habOrder.push(patch);
-  (save.auto = save.auto || {})[patch] = 1;
+  save.bag.wood = (save.bag.wood || 0) + WOOD;
   persist();
   loadLayer(kind);
   return patch;
 }
-// a game from before, with one of them still waiting in the cabin: the woods make room as soon as she's home
+const makeRoom = k => openWoods(MINE_HAB[k], MINE_HAB[k] && roomFor(MINE_HAB[k]));
+
+// ------------------------------------------------------------------ somebody new, and nowhere for it to live
+// the kinds of home in the order the newcomers bring them, when nobody's been spotted at the woods' edge
+const NC_ORDER = ['glade', 'pups', 'paddock', 'pond', 'sunny', 'frost'];
+function whoNeedsRoom(any) {
+  if (!any && (save.rescued.length < 2 || save.ncDay === storyKey())) return null;            // two friends home first, and one a day
+  if (NC_KEYS.some(canCome)) return null;                                                     // there's a space for somebody already
+  return NC_KEYS.filter(w => !save.nc[w] && patchFor(NC[w].kind))
+    .sort((a, b) => (save.glimpsed[b] || 0) - (save.glimpsed[a] || 0) || NC_ORDER.indexOf(NC[a].kind) - NC_ORDER.indexOf(NC[b].kind))[0] || null;
+}
+const aThe = n => (/^[aeiou]/i.test(n) ? 'An ' : 'A ') + lc(n);
+const MOVED_IN = {
+  glade: 'Ferns, toadstools, and a hollow log to hide in.', pups: 'A yard, a tunnel, and nobody to say no.', paddock: 'Sweet grass, and a fence to lean on.',
+  pond: 'Lily pads, reeds, and its very own jetty.', sunny: 'Warm sand, and the sun all day long.', frost: 'Snow that never melts. It went straight in.'};
+function newcomerComes(w, at) {
+  const N = NC[w], kind = N.kind, patch = at && !save.habitats[at] && openTo(at) && patchFor(kind) ? at : patchFor(kind);
+  if (!patch) return;
+  save.nc[w] = {stage: 'home', day: storyKey()}; save.ncOrder.push(w); save.ncDay = storyKey();
+  trustOf(w).pts += 2;
+  openWoods(kind, patch);
+  if (G.visitor) G.visitor.gone = true;
+  homecoming(w, patch, {kind, slot: () => slotOf(w), look: `nf_${w}`, joy: w === 'capybara' ? 'nf_capybara_bath_joy' : null, splash: kind === 'pond',
+    voice: kind === 'pups' ? 'yap' : kind === 'paddock' ? 'bleat' : null, title: `${aThe(N.name)} has moved in`, line: `${MOVED_IN[kind]} The woods made room.`});
+}
+// one of her own, coming home to a barnyard that's full (field.js): the paddock's the overflow
+function kinComes(K) {
+  const patch = roomFor('paddock');
+  delete save.squeeze; delete K.came;
+  if (!patch) { persist(); return; }
+  openWoods('paddock', patch);
+  homecoming('kin:' + K.id, patch, {kind: 'paddock', slot: () => { const c = Z_home().patches[patch].centre; return {x: c[0], base: c[1]}; }, settle: () => kinPos(K).slice(0, 2), look: `coat_${K.kind}_${K.coat}`,
+    title: `${K.name} is home`, line: 'The barnyard was full, so the woods made room for a paddock.'});
+}
+// the moment for it: she's home, and standing about, and nothing else is going on
+let hcEnd = -99;
 function lateRoom() {
-  if (HC.k || HC.next || G.zone !== 'home' || modal() || uiOn('#toast') || G.revealNext || G.t - G.enteredAt < 2.5) return;
-  const k = mineFriends().find(m => !builtKinds().has(MINE_HAB[m]) && roomFor(MINE_HAB[m]));
-  if (k) homecoming(k, makeRoom(k));
+  if (HC.k || HC.next || G.zone !== 'home' || modal() || uiOn('#toast') || G.t - G.enteredAt < 2.5) return;
+  const k = mineFriends().find(m => !builtKinds().has(MINE_HAB[m]) && roomFor(MINE_HAB[m]));    // a game from before, with one of them still waiting in the cabin
+  if (k) { homecoming(k, makeRoom(k)); return; }
+  if (HC.soon) { if (G.t < HC.soon.at || witch.path.length) return; const s = HC.soon; HC.soon = null; if (whoNeedsRoom() === s.w) newcomerComes(s.w, s.patch); return; }
+  if (!quiet() || !idleNow()) return;
+  if (save.squeeze) { const K = kinAll().find(K => String(K.id) === String(save.squeeze)); if (K && K.where === 'barn') { kinComes(K); return; } delete save.squeeze; }
+  if (G.t - hcEnd < 75 || !dmAwake()) return;                             // (never one on top of another)
+  const w = whoNeedsRoom();
+  if (w) newcomerComes(w);
 }
 
 // ------------------------------------------------------------------ after the card: off home
@@ -110,9 +150,9 @@ $('#gift-ok').addEventListener('click', () => {                          // (las
   homecoming(k, HC.room);
 });
 
-function homecoming(k, patch) {
-  const H = HOMING[k], kind = MINE_HAB[k];
-  Object.assign(HC, {k, patch, kind, up: false, t0: G.t, q: [], puffs: [], a: null, build: null, woods: null, ending: false, seen: false});
+function homecoming(k, patch, H = HOMING[k]) {
+  const kind = H.kind || MINE_HAB[k];
+  Object.assign(HC, {k, H, patch, kind, up: false, t0: G.t, q: [], puffs: [], a: null, build: null, woods: null, ending: false, seen: false});
   homing = k;
   if (patch) hideHab = patch;
   G.scene = true; G.busy = true;
@@ -135,7 +175,7 @@ function besideHome([x, y], list) {
   return nearestFree(x + list[0][0], y + list[0][1]) || [x, y + 40];
 }
 function sceneSet() {
-  const k = HC.k, H = HOMING[k], zone = H.zone || 'home';
+  const k = HC.k, H = HC.H, zone = H.zone || 'home';
   const keep = a => ({x: a.x, y: a.y, dir: a.dir, flip: a.flip});
   HC.back = {zone: G.zone, w: keep(witch), pup: keep(pup), tag: keep(tag), both: tag.on};
   reelIn(true);
@@ -144,8 +184,8 @@ function sceneSet() {
   fawnArt(Z); owlArt(Z); brookArt(Z); mfArt(Z);
   let home, stand, look;
   const P = HC.patch && Z.patches[HC.patch];
-  if (MINE_HAB[k]) {
-    const s = slotFor(k);
+  if (HC.kind) {
+    const s = H.slot ? H.slot() : slotFor(k);
     if (!s) { sceneEnd(true); return; }
     home = [s.x, s.base]; HC.slot = s;
     if (P) {                                                             // at the very edge of the trees, on whichever side's open
@@ -195,7 +235,7 @@ function slotFor(k) {
 
 // ------------------------------------------------------------------ its home goes up
 function sceneBuild(t) {
-  const H = HOMING[HC.k], p = Z.props.find(p => p.sprite === H.prop);
+  const H = HC.H, p = Z.props.find(p => p.sprite === H.prop);
   if (!p) { sceneGo(t); return; }
   const [, , w] = Z.sprites[p.sprite];
   for (const d of [-.42, -.24]) hcAt(t + d, () => { if (sfxOn()) FX.knock({x: p.x, y: p.base}); hcPuff(p.x + w / 2, p.base, 3, w * .4); });
@@ -231,6 +271,7 @@ function sceneWoods(P) {
   hcAt(1.1 + span + .6, () => {
     hideHab = null; HC.pops = null; HC.up = true;
     refreshHome();
+    if (HC.H.settle) HC.home = HC.H.settle();                              // (only now is there grass to find a spot on)
     const c = P.centre;
     for (let i = 0; i < 14; i++) glimmerAt(c[0] - 70 + rand() * 140, c[1] - 60 + rand() * 120);
     if (!free(witch.x, witch.y)) { const n = nearestFree(witch.x, witch.y); if (n) [witch.x, witch.y] = n; }
@@ -241,7 +282,7 @@ const glimmerAt = (x, y) => { (HC.glims = HC.glims || []).push({x, y, t: G.t + r
 
 // ------------------------------------------------------------------ and in it goes
 function sceneGo(t, along) {
-  const H = HOMING[HC.k];
+  const H = HC.H;
   hcAt(t, () => {
     const a = HC.a, [hx, hy] = HC.home, d = Math.hypot(hx - a.x, hy - a.y);
     a.state = 'go'; a.t = G.t; a.from = [a.x, a.y]; a.flip = hx > a.x;
@@ -263,7 +304,7 @@ function seeHome() {
   return s;
 }
 function sceneThere() {
-  const H = HOMING[HC.k], a = HC.a, [hx, hy] = HC.home;
+  const H = HC.H, a = HC.a, [hx, hy] = HC.home;
   a.state = 'home'; a.t = G.t; [a.x, a.y] = HC.home; HC.up = true; HC.seen = true;
   if (H.splash) { rings.push({x: hx, y: hy, t: G.t}, {x: hx, y: hy, t: G.t + .25}); if (sfxOn()) FX.splash({x: hx, y: hy}); }
   for (let i = 0; i < 7; i++) hearts.push({x: hx - 15 + i * 5, y: hy - 20 - (i % 2) * 7, t: G.t + i * .11});
@@ -292,10 +333,12 @@ function sceneEnd(quick) {
       G.enteredAt = G.t; $('#where').textContent = Z.name;
       updateCamera(0, true);
     }
-    HC.k = null; HC.back = null; G.scene = false; G.busy = false;
+    const wood = HC.patch, theirs = HOMING[k];
+    HC.k = null; HC.back = null; G.scene = false; G.busy = false; hcEnd = G.t;
     G.nudgeUntil = G.t + 45;
     $('#scene').className = ''; $('#stage').classList.remove('scene');
-    afterHome(k);
+    if (theirs) afterHome(k);
+    if (wood) setTimeoutGame(() => { if (!modal() && !uiOn('#toast')) toast('Good straight timber', `The woods left ${WOOD} bits of it behind. It’s in your bag.`, 'wood'); }, .5);
   };
   if (quick === true) back(); else setTimeoutGame(back, .42);
 }
@@ -331,7 +374,7 @@ ranchTick = function (dt) {
 
 // ------------------------------------------------------------------ drawing it
 function sceneItems(items, t) {
-  const a = HC.a, H = HOMING[HC.k];
+  const a = HC.a, H = HC.H;
   if (!a) return;
   const b = HC.build;
   if (b) {                                                              // up it pops: tall, squat, and there

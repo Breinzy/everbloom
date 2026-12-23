@@ -662,7 +662,7 @@ function mfCard(k) {
   $('#gift-text').textContent = home ? `It will live in your ${lc(H.name)}.` : room ? 'And something’s stirring in the woods by the ranch…' : `Till it has a ${lc(H.name)} of its own, it will wait for you in the cabin.`;
   $('#gift-list').innerHTML =
     (room ? `<div class="need">${img('hab_' + kind, .22)}<div style="flex: 1">A new habitat: the ${lc(H.name)}<small>${H.line} The woods are making room for it.</small></div></div>`
-           : !home ? `<div class="need">${img('hab_' + kind, .22)}<div style="flex: 1">It would love a ${lc(H.name)}<small>Pick one next time you clear a patch of woods.</small></div></div>` : '') +
+           : !home ? `<div class="need">${img('hab_' + kind, .22)}<div style="flex: 1">It would love a ${lc(H.name)}<small>The woods will make room for one.</small></div></div>` : '') +
     `<div class="need">${img('heart', .75)}<div style="flex: 1">${A.name} ♥<small>Pet it and feed it each day, like your friends at the ranch. ${MF[k].likes}</small></div></div>`;
   $('#gift-ok').textContent = 'Yay!';
   G.giftNC = 'mine'; MFC.card = k;

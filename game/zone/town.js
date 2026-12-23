@@ -173,7 +173,7 @@ const FOLK = {
        'Hazel paid me in jam for every fence I ever fixed. Best deal I ever made.'],
       ["You're good for this town. And for Mum. She's knitting in colours again.",
        "I've drawn up plans for a proper doghouse. Theo doesn't know. Yet.",
-       'The wood from your clearing is lovely stuff. Straight grain. Hazel\'s trees always were.'],
+       'The wood from your ranch is lovely stuff. Straight grain. Hazel\'s trees always were.'],
       ["If you ever want the ranch fixed up, porch, barn, anything, I'm yours. Mates' rates. Free, actually.",
        'You and those pups. Theo wants to be you when he grows up. So do I, a bit.'],
     ],
@@ -537,8 +537,8 @@ const LINE_NOW = {
   "I finished it. You, the pups, the ranch at sunset. It's yours, if you'll have it.":
     () => questOf('basil').i >= 3 ? "Every time I walk past the ranch I check the window for Queso. He's always there. Just like I painted him."
                                   : "My big painting's nearly there. I just need the right yellow. And the right blue. And courage.",
-  "The wood from your clearing is lovely stuff. Straight grain. Hazel's trees always were.":
-    () => !cleared() && "Hazel's woods are full of good straight timber. If you ever clear a patch, save me some?",
+  "The wood from your ranch is lovely stuff. Straight grain. Hazel's trees always were.":
+    () => !save.habOrder.length && "Hazel's woods move about, Gran says. Budge up when they're needed. If they ever leave any timber behind, save me some?",
   "I've drawn up plans for a proper doghouse. Theo doesn't know. Yet.": () => questOf('ada').i >= 2 ? 'skip' : null,
 };
 function lineFor(k, f) {

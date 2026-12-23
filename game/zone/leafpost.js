@@ -137,7 +137,7 @@ function openAllHome(how) {
 
 // ------------------------------------------------------------------ word comes: he runs over, or a leaf drifts down
 const stillHidden = sel => $(sel).classList.contains('hide');
-const quiet = () => !modal() && !MG && !CU.on && !CAST && !VS.on && !HC.k && !HC.next && !G.dmCard && !G.dmScene && !LEAF.fall && !LEAF.run && !lootOpen() && !G.revealNext && !G.bloomFx && !G.camFocus &&
+const quiet = () => !modal() && !MG && !CU.on && !CAST && !VS.on && !HC.k && !HC.next && !G.dmCard && !G.dmScene && !LEAF.fall && !LEAF.run && !lootOpen() && !G.bloomFx && !G.camFocus &&
   G.t > (G.calm || 0) && G.t - (G.enteredAt || 0) > 2 && !uiOn('#toast') && !uiOn('#bubble') && stillHidden('#title') && stillHidden('#area') && !(typeof PV !== 'undefined' && PV.t0);
 const idleNow = () => !witch.path.length && !witch.moving && G.t - (LEAF.moved || 0) > 1;       // stood a moment, so it's not in the middle of something she's tapped
 afterHome = () => { LEAF.due = G.t + 1.6; };                            // (homecoming.js: back where she was)

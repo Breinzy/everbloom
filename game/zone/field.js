@@ -9,7 +9,8 @@
 //   The animals  about twenty-five out at once, a different lot each real day.
 //                Tap one to sit with it (cuddle.js); "Home" brings it to live at the
 //                ranch, "Roam" sends it back. Twelve fit in the barnyard; when
-//                it's full, she picks who swaps
+//                it's full, the woods make room for a paddock, and eight more
+//                fit in there. Past that, she picks who swaps
 //   The book     everybody, by kind. Tap a name and it comes running, wherever it was
 //   The basket   they leave what they find in it. One tap, and it's all hers
 //   It grows     wildflowers at ten of them, a bigger pond at twenty-five, lanterns in
@@ -351,10 +352,18 @@ function fCome(K, then) {
 const FAMVOICE = K => (say1[VOICE_OF[K.kind]] || say1.squeak)();
 
 // ------------------------------------------------------------------ home to the ranch, and back again
+const ranchRoom = () => FIELD_ROOM + (builtKinds().has('paddock') ? PADDOCK_ROOM : 0);        // the paddock's grass, once there is one
 const grownName = K => K.name || 'It';
 function comeHome(K, quiet) {
   if (K.where === 'barn') return;
-  if (atRanch().length >= FIELD_ROOM) { swapSheet(K); return; }
+  if (atRanch().length >= ranchRoom()) {
+    if (!roomFor('paddock') || save.squeeze) { swapSheet(K); return; }
+    K.where = 'barn'; K.came = 1; save.squeeze = K.id; persist();         // the woods will see to it, as soon as she's home (homecoming.js)
+    if (here()) { const A = fIn(K); if (A) FD.list = FD.list.filter(B => B !== A); }
+    rxSound('chime');
+    if (!quiet) toast(`${K.name} is coming home!`, 'The barnyard’s full, but something’s stirring in the woods by the ranch…', kinIcon(K));
+    return;
+  }
   K.where = 'barn'; K.came = 1; persist();
   if (here()) {
     const A = fIn(K);
@@ -374,7 +383,7 @@ function runFree(K, quiet) {
 // whoever she's asked home comes through the gate the next time she's there to see it
 function walkHome() {
   let i = 0;
-  for (const K of atRanch()) if (K.came) {
+  for (const K of atRanch()) if (K.came && K.id !== save.squeeze) {
     delete K.came;
     if (night()) continue;
     famWalk(K, FIELD_GATE, kinPos(K), {home: true, delay: .6 + i++ * .8});
@@ -382,7 +391,7 @@ function walkHome() {
   if (i) persist();
 }
 function swapSheet(K) {
-  openSheet('fieldswap', 'The barnyard’s full', 'ck_home', `<p class="lede">Twelve’s a houseful! Who’d like a run in Wanderfield, so ${K.name} can come home?</p><div class="fbook">` + atRanch().map(B => fTile(B)).join('') + '</div>');
+  openSheet('fieldswap', 'A full house', 'ck_home', `<p class="lede">${atRanch().length} is a houseful! Who’d like a run in Wanderfield, so ${K.name} can come home?</p><div class="fbook">` + atRanch().map(B => fTile(B)).join('') + '</div>');
   $('#sheet-body').querySelectorAll('[data-kin]').forEach(el => el.addEventListener('click', () => {
     const B = kinOf(el.dataset.kin);
     closeSheet();
@@ -420,7 +429,7 @@ function openFieldBook(tab) {
   openSheet('fieldbook', 'Everyone in Wanderfield', 'book',
     `<p class="lede">${n && save.tut.fpage ? (here() ? 'Tap a name, and it’ll come running.' : 'Tap a name to ask it home to the ranch.') : 'On the first page, in Hazel’s handwriting: “For everyone who goes through this gate. You’re not gone. You’re only just down the path.”'}</p>` +
     (kinds.length > 1 ? `<div class="fkinds"><button class="chip${tab ? '' : ' on'}" data-tab="">All ${all.length}</button>${kinds.map(k => `<button class="chip${tab === k ? ' on' : ''}" data-tab="${k}">${KIN_PLURAL[k]} ${all.filter(K => K.kind === k).length}</button>`).join('')}</div>` : '') +
-    block('', list.filter(K => K.where === 'field')) + block(`At the ranch <small>${atRanch().length} of ${FIELD_ROOM}</small>`, list.filter(K => K.where === 'barn')) + block('With friends in town', list.filter(K => K.where === 'town')) +
+    block('', list.filter(K => K.where === 'field')) + block(`At the ranch <small>${atRanch().length} of ${ranchRoom()}</small>`, list.filter(K => K.where === 'barn')) + block('With friends in town', list.filter(K => K.where === 'town')) +
     `<p class="lede">${next ? `${all.length} grown up so far. At ${next}, ${next === 10 ? 'wildflowers' : next === 25 ? 'a bigger pond' : 'something in the trees'}${next === 50 ? '…' : '.'}` : `${all.length} of them, all grown up. Hazel would have cried.`}</p>`);
   const b = $('#sheet-body');
   b.querySelectorAll('[data-tab]').forEach(el => el.addEventListener('click', () => { save.tut.fpage = 1; openFieldBook(el.dataset.tab); }));

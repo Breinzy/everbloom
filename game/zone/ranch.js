@@ -1,23 +1,21 @@
 'use strict';
 // The sanctuary grows. Everbloom Ranch sits in a clearing with eight patches
-// of woods round it. Every friend at the ranch has a trust of 0 to 5 hearts,
-// earned with a pet and a meal each day, and never lost. Her friends' hearts,
-// added up, open the next clearing: she taps a patch, picks what it becomes,
-// pays the neighbours, and by morning it's that habitat, with 20 wood to keep.
+// of woods round it, and the woods make room by themselves (homecoming.js):
+//   - she rescues somebody who needs a place of its own: there it is, that moment;
+//   - somebody new would like to live here, and there's nowhere for it: the next
+//     time she's home, the trees move over, and in it goes, one a day at most;
+//   - the barnyard's full, and another of her own would come home (field.js).
+// Nothing to pay, nothing to choose, nothing to wait for. There's a patch for every
+// kind of home anybody needs, and a second pup yard: six pups are a lot of pups.
+// Each time, they leave a bit of good timber behind.
 //
-// Each habitat calls the friends who love it, one new friend a day at most:
-// tracks in it first, then a shy newcomer the next morning. She says hello,
-// very gently, and it's won over: nothing to bring.
+// While a home has a space in it, a new friend finds it by itself: tracks first,
+// then a shy newcomer the next morning. She says hello, very gently, and it stays.
+// Most days somebody peeks out at the woods' edge, too: whoever would like to be next.
+// Tap it, and the journal remembers, and it's first in line.
 //
-// The game never says which habitat brings whom. It nudges:
-//   - a visitor peeks out at the woods' edge most days: someone who'd come if
-//     only there were a home it liked (too warm here, nowhere to run). Tap it
-//     and it says so in its own way, and the journal remembers;
-//   - the picker shows, on a habitat's card, the visitors she's seen who'd
-//     love it, and who already lives in one;
-//   - the neighbours mention odd things they've seen near the ranch;
-//   - when every friend already adores her and the next clearing is still
-//     out of reach, the sanctuary sign says new faces would help.
+// Every friend at the ranch has a trust of 0 to 5 hearts, earned with a pet and a
+// meal each day, and never lost.
 // Loaded after wild.js; shares the page's globals.
 
 const HAB = {
@@ -35,9 +33,8 @@ const ROOM = {glade: 3, pond: 2, pups: 4, paddock: 3, frost: 2, sunny: 1, grotto
 // own place in that habitat's art, apart from the newcomers'. Till it has one, it waits in the cabin.
 const MINE_HAB = {batpup: 'grotto', mole: 'grotto', axolotl: 'pond', tortoise: 'sunny', snowleopard: 'frost'};
 const mineFriends = () => Object.keys(MINE_HAB).filter(k => save.rescued.includes(k));
-const LADDER = [[4, 100], [10, 250], [18, 500], [26, 750], [35, 1000], [45, 1500], [55, 2000], [65, 2500]];   // hearts, coins
 const TRUST = [2, 5, 9, 14, 20];                                              // care for each heart
-const WOOD = 20;
+const WOOD = 20;                                                              // what the trees leave behind, each time they move over
 
 // the friends who live at the ranch from a rescue, and what they love to eat
 const CARE = {
@@ -182,12 +179,15 @@ const GOSSIP = {
   pond: 'Something keeps paddling in the puddles down the lane. It looked so disappointed in them.',
 };
 
-ITEMS.wood = {name: 'Wood', plural: 'Wood', kind: 'found', icon: 'wood', note: 'From clearing the woods. For house upgrades one day; Felix pays a little for it too.'};
+ITEMS.wood = {name: 'Wood', plural: 'Wood', kind: 'found', icon: 'wood', note: 'Good straight timber. The woods leave some behind whenever they move over. Felix pays a little for it, too.'};
 SELL.wood = 2;
 
 // ------------------------------------------------------------------ the save
 function ranchSave() {
   for (const [k, v] of Object.entries({trust: {}, habitats: {}, habOrder: [], nc: {}, ncOrder: [], glimpsed: {}})) if (!save[k]) save[k] = v;
+  const c = save.clearing;                                             // a game from when she paid the neighbours: it's done, that's all
+  if (c && !save.habitats[c.patch]) { save.habitats[c.patch] = c.kind; save.habOrder.push(c.patch); save.bag.wood = (save.bag.wood || 0) + WOOD; }
+  delete save.clearing; delete save.auto;
 }
 const _loadSave = loadSave;
 loadSave = function () { _loadSave(); ranchSave(); };
@@ -201,13 +201,9 @@ const heartsOfTrust = pts => TRUST.filter(t => pts >= t).length;
 const totalHearts = () => ranchFriends().reduce((a, k) => a + heartsOfTrust(trustOf(k).pts), 0);
 const trustRow = pts => { const n = heartsOfTrust(pts); return [0, 1, 2, 3, 4].map(i => img(i < n ? 'heart' : 'heart_empty', .5)).join(''); };
 let hideHab = null;                                                  // a patch still under trees while its scene plays (homecoming.js)
-const cleared = () => Object.keys(save.habitats).filter(k => !(save.auto && save.auto[k])).length + (save.clearing ? 1 : 0);   // the ones she's had cleared herself
-// the next one: while there's a patch to spare (one's kept for each friend from the mine who'll need a place of its own)
-const nextStep = () => freePatches().length > mineKindsLeft().length ? LADDER[cleared()] || null : null;
 const openTo = k => Z_home().patches[k].touch.some(t => t === 'start' || save.habitats[t]);
 const Z_home = () => zones.home.Z;
 const builtKinds = () => new Set(Object.values(save.habitats));
-const clearable = k => !save.habitats[k] && !save.clearing && openTo(k) && nextStep() && totalHearts() >= nextStep()[0];
 
 // ------------------------------------------------------------------ habitat layers: loaded when she has one
 const LAYERS = {}, SHEETS = [];
@@ -221,7 +217,7 @@ function loadLayer(kind) {
 }
 try {                                               // fetch the ones a returning game needs straight away
   const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-  for (const kind of new Set(Object.values(s && s.habitats || {}).concat(s && s.clearing ? [s.clearing.kind] : []))) loadLayer(kind);
+  for (const kind of new Set(Object.values(s && s.habitats || {}))) loadLayer(kind);
 } catch (e) {}
 // the home zone as it is now: the base map with every habitat she has laid over it
 function homeLayers(zs) {
@@ -289,33 +285,7 @@ const room = kind => Object.values(save.habitats).filter(v => v === kind).length
 const present = kind => save.ncOrder.filter(k => NC[k].kind === kind).length;
 const canCome = w => !save.nc[w] && present(NC[w].kind) < room(NC[w].kind);
 
-// ------------------------------------------------------------------ mornings: clearings finish, newcomers come
-function sixAm() {
-  const now = clockNow(), d = new Date(now);
-  d.setHours(6, 0, 0, 0);
-  if (d.getTime() <= now) d.setDate(d.getDate() + 1);
-  return d.getTime();
-}
-function finishClearing() {
-  const c = save.clearing;
-  if (!c || (clockNow() < c.ready && (!c.day || c.day === dayKey()))) return;          // a night in the valley, or a real one
-  save.habitats[c.patch] = c.kind; save.habOrder.push(c.patch); save.clearing = null;
-  gain('wood', WOOD);
-  persist();
-  G.revealNext = c;
-  loadLayer(c.kind).then(() => { refreshHome(); startCaller(); if (G.zone === 'home') reveal(); });
-}
-function reveal() {
-  const c = G.revealNext;
-  if (!c || G.zone !== 'home' || G.intro) return;
-  G.revealNext = null;
-  G.calm = G.t + 7;                                 // the Everbloom waits its turn
-  const [x, y] = Z.patches[c.patch].centre;
-  G.camFocus = [x, y + 20];
-  setTimeoutGame(() => { for (let i = 0; i < 6; i++) hearts.push({x: x - 20 + i * 8, y: y - 10 - (i % 2) * 8, t: G.t + i * .15}); }, 1.2);
-  setTimeoutGame(() => { if (!G.intro) G.camFocus = null; }, 3.6);
-  setTimeoutGame(() => toast(`Your ${HAB[c.kind].name.toLowerCase()}!`, `The neighbours cleared the woods overnight. ${WOOD} wood is in your bag.`, 'wood'), .8);
-}
+// ------------------------------------------------------------------ mornings: newcomers come
 // one new friend a day at most: the habitat with the fewest newcomers so far goes first,
 // and in it, a friend she's glimpsed at the woods' edge
 function startCaller() {
@@ -347,9 +317,7 @@ function ranchTick(dt) {
   if (!save || !zones.home) return;
   if ((ranchAcc -= dt) > 0) return;
   ranchAcc = 1;
-  finishClearing();
   ranchMorning();
-  if (G.revealNext && G.zone === 'home' && !G.fade && !modal()) reveal();
   if (zones.home.Z.everbloom) { bloomGrow(); if (G.zone === 'home') bloomReveal(); }
 }
 
@@ -364,7 +332,7 @@ function visitorToday() {
   const built = builtKinds();
   const who = NC_KEYS.filter(w => !save.nc[w] && !canCome(w))
     .sort((a, b) => (built.has(NC[a].kind) - built.has(NC[b].kind)) || ((save.glimpsed[a] || 0) - (save.glimpsed[b] || 0)));
-  const woods = Object.keys(Z.patches).filter(k => !save.habitats[k] && !(save.clearing && save.clearing.patch === k));
+  const woods = Object.keys(Z.patches).filter(k => !save.habitats[k]);
   if (!who.length || !woods.length) return (G.visitor = {day: today, gone: true}) && null;
   const seed = hashStr(today);
   const w = who[seed % Math.min(3, who.length)], k = woods[(seed >>> 3) % woods.length], P = Z.patches[k];
@@ -382,6 +350,7 @@ function glimpse(v) {
   save.glimpseDay = storyKey();
   persist();
   say(n ? N.again : N.glimpse, 5);
+  if (whoNeedsRoom() === v.who) { HC.soon = {w: v.who, patch: v.patch, at: G.t + 4.2}; return; }       // today's the day (homecoming.js)
   if (!n) setTimeoutGame(() => toast('Noted in your journal', `${N.name}: ${N.note}`, 'book'), 5.2);
 }
 
@@ -408,7 +377,7 @@ function ranchItems(items, t) {
   const dark = night(), blink = (t % 3.6) < .15;
   for (const w of save.ncOrder) {
     const n = save.nc[w], s = slotOf(w);
-    if (!s) continue;
+    if (!s || w === homing) continue;                                 // (not there till it gets there)
     if (n.stage === 'tracks') {
       const tr = 'tracks_' + NC[w].track;
       items.push([s.base - 30, () => { for (const [dx, dy] of TRACK_SPOTS) feetFlip(tr, s.x + dx, s.base + dy, s.flip); }]);
@@ -417,16 +386,6 @@ function ranchItems(items, t) {
     const mood = n.stage === 'shy' ? (blink ? 'closed' : 'teary') : dark ? 'closed' : blink ? 'closed' : n.joy > G.t ? 'joy' : 'open';
     const hop = n.joy > G.t ? Math.round(Math.abs(Math.sin((n.joy - G.t) * 9)) * 2) : 0;
     items.push([s.base, () => feetFlip(ncSprite(w, s, mood, t), s.x, s.base - hop, s.flip)]);
-  }
-  // pink tags on the woods she can clear, and a lantern-lit one on the patch being cleared tonight
-  for (const [k, P] of Object.entries(Z.patches)) {
-    const pend = save.clearing && save.clearing.patch === k;
-    if (!pend && !clearable(k)) continue;
-    const ph = (t + (hashStr(k) % 10) * .23) % 2.6, left = P.tag[0] < P.stand[0];
-    items.push([P.tag[1], () => {
-      feetFlip(pend ? 'tag_night' : 'tag', P.tag[0], P.tag[1], left);
-      if (!pend && ph < .85) drawSparkle(P.tag[0] + (left ? 2 : -2), P.tag[1] - 13, ph, true);   // a twinkle now and then
-    }]);
   }
   const v = visitorToday();
   if (v) {
@@ -462,9 +421,9 @@ function ranchTap(x, y) {
   }
   for (const [k, P] of Object.entries(Z.patches)) {
     if (save.habitats[k]) continue;
-    const [x0, y0, x1, y1] = P.box, onTag = Math.hypot(x - P.tag[0], y - P.tag[1] + 6) < 14;
-    if (!onTag && !(x >= x0 && x <= x1 && y >= y0 && y <= y1 + 20 && !free(x, y))) continue;
-    walkTo(P.stand[0], P.stand[1], () => { faceToward(witch, P.tag[0] - witch.x, P.tag[1] - witch.y); setTimeoutGame(() => woodsTap(k), .2); });
+    const [x0, y0, x1, y1] = P.box;
+    if (!(x >= x0 && x <= x1 && y >= y0 && y <= y1 + 20 && !free(x, y))) continue;
+    walkTo(P.stand[0], P.stand[1], () => { faceToward(witch, P.tag[0] - witch.x, P.tag[1] - witch.y); setTimeoutGame(woodsTap, .2); });
     return true;
   }
   return false;
@@ -486,16 +445,7 @@ function beside(s) {
   }
   return s.stand;
 }
-function woodsTap(k) {
-  const pend = save.clearing, step = nextStep(), h = totalHearts();
-  if (pend && pend.patch === k) return say(`The neighbours are coming tonight to clear it. By morning it'll be your ${HAB[pend.kind].name.toLowerCase()}!`);
-  if (!openTo(k)) return say('These woods are too deep to reach yet. Clear a patch next to them first.');
-  if (pend) return say(`One patch at a time! The neighbours are busy with your ${HAB[pend.kind].name.toLowerCase()} tonight.`);
-  if (!save.rescued.length) return say('Thick, old woods all round the ranch. One day, when it\'s full of friends, the neighbours could help clear them.');
-  if (!step) return say('Thick, old woods, and the last of them. Best leave these be: somebody you haven’t met yet might need them.');
-  if (h < step[0]) return say(`Thick, old woods. When your friends' hearts add up to ${step[0]}, the neighbours will help you clear them. (${h} so far)`);
-  openPicker(k);
-}
+const woodsTap = () => say(save.habOrder.length ? 'Thick, old woods. They’ve moved over before, when somebody needed the room.' : 'Thick, old woods, all the way round the ranch. They lean in a little, as if they’re listening.');
 function meetNewcomer(w) {
   const n = save.nc[w], N = NC[w];
   if (n.stage === 'tracks') { say(N.tracks, 4.4); return; }
@@ -512,46 +462,10 @@ function meetNewcomer(w) {
     $('#gift-icon').innerHTML = img(friendIcon(w), 1.2);
     $('#gift-title').textContent = `The ${N.name.toLowerCase()} has come to stay!`;
     $('#gift-text').textContent = `It lives in your ${HAB[N.kind].name.toLowerCase()} now.`;
-    $('#gift-list').innerHTML = `<div class="need">${img('heart', .75)}<div style="flex: 1">${N.name} ♥ 1<small>Pet it and feed it each day and it'll trust you more. Every heart helps the ranch grow.</small></div></div>`;
+    $('#gift-list').innerHTML = `<div class="need">${img('heart', .75)}<div style="flex: 1">${N.name} ♥ 1<small>Pet it and feed it each day, and it’ll trust you more.</small></div></div>`;
     G.giftNC = w;
     show('#gift', true);
   }, 2.2);
-}
-
-// ------------------------------------------------------------------ the picker
-function openPicker(k) {
-  const [, cost] = nextStep(), built = builtKinds();
-  const mine = kind => mineFriends().filter(m => MINE_HAB[m] === kind);
-  const cards = HAB_KINDS.filter(kind => kind !== 'grotto' || mine(kind).length).map(kind => {     // the grotto, once someone from the mine needs it
-    const home = save.ncOrder.filter(w => NC[w].kind === kind).concat(mine(kind)).map(w => img(friendIcon(w), .38)).join('');
-    const seen = CALLS[kind].filter(w => save.glimpsed[w] && !save.nc[w]).map(w => img(friendIcon(w), .38, 'sil')).join('');
-    const full = built.has(kind) && CALLS[kind].every(w => save.nc[w]) && Object.keys(MINE_HAB).every(m => MINE_HAB[m] !== kind || save.rescued.includes(m));
-    const foot = home || seen ? `<span class="who">${home}${seen}</span>` : '';
-    return `<button class="hab" data-hab="${kind}"><img src="${icoURL('hab_' + kind)}" alt="" width="149" height="123">` +
-      `<b>${HAB[kind].name}</b><small>${HAB[kind].line}</small>${foot}${full ? '<small class="full">Everyone who loves it lives here now.</small>' : ''}</button>`;
-  }).join('');
-  openSheet('clear', 'What should it become?', 'wood',
-    `<p class="lede">The neighbours will clear this patch overnight. By morning it will be whatever you choose, with ${WOOD} wood to keep.</p>` +
-    `<div class="habs">${cards}</div><div id="hab-go"></div>`);
-  const body = $('#sheet-body');
-  body.querySelectorAll('[data-hab]').forEach(el => el.addEventListener('click', () => {
-    body.querySelectorAll('.hab').forEach(c => c.classList.toggle('on', c === el));
-    const kind = el.dataset.hab, have = save.coins || 0;
-    $('#hab-go').innerHTML = `<button class="btn" id="hab-ok"${have < cost ? ' disabled' : ''}>Clear it for ${img('coin', .45)} ${cost}</button>` +
-      (have < cost ? `<p class="lede">You have ${have} coins. Selling crops and fish at Felix's will get you there.</p>` : '');
-    $('#hab-ok').addEventListener('click', () => orderClearing(k, kind));
-    $('#hab-go').scrollIntoView({behavior: 'smooth', block: 'nearest'});
-  }));
-}
-function orderClearing(k, kind) {
-  const [, cost] = nextStep();
-  if ((save.coins || 0) < cost) return;
-  coins(-cost);
-  save.clearing = {patch: k, kind, ready: sixAm(), day: dayKey()};
-  persist();
-  closeSheet();
-  loadLayer(kind);
-  say(`It's settled! The neighbours will come tonight. By morning it'll be a ${HAB[kind].name.toLowerCase()}.`, 4);
 }
 
 // ------------------------------------------------------------------ care: a pet and a meal, once a day each
@@ -577,14 +491,10 @@ let openCare = k => {};                 // down beside it, close up (cuddle.js)
 
 // ------------------------------------------------------------------ the sanctuary sign, the journal, the neighbours
 function signLine() {
-  const h = totalHearts(), step = nextStep(), friends = ranchFriends();
-  if (!friends.length) return 'The sanctuary. Every friend you rescue gets a home here, made just for them.';
-  if (!step) return `Your friends' hearts: ${h}. ${freePatches().length ? 'The last of the woods is waiting for somebody new.' : 'Every patch of woods is cleared.'} What a ranch!`;
-  if (save.clearing) return `Your friends' hearts: ${h}. The neighbours are clearing the woods tonight.`;
-  if (h >= step[0]) return `Your friends' hearts: ${h}! That's enough to clear more woods, for ${step[1]} coins. Look for a pink tag.`;
-  if (friends.every(k => heartsOfTrust(trustOf(k).pts) >= 5))
-    return `Your friends' hearts: ${h}. Every one of them adores you. A few new faces would warm the place up…`;
-  return `Your friends' hearts: ${h}. At ${step[0]}, the neighbours will help you clear more of the woods.`;
+  const n = ranchFriends().length + atRanch().length, h = totalHearts();
+  if (!n) return 'The sanctuary. Every friend you rescue gets a home here, made just for them.';
+  return `Everbloom Ranch. ${n === 1 ? 'One friend lives' : `${n} friends live`} here, with ${h} heart${h === 1 ? '' : 's'} between ${n === 1 ? 'the two of you' : 'them'}. ` +
+    (NC_KEYS.some(w => !save.nc[w]) ? 'If anybody else comes along, the woods will make room.' : 'What a ranch!');
 }
 const _friendsHtml = friendsHtml;
 friendsHtml = function () {
@@ -612,8 +522,6 @@ lineFor = function (k, f) {
 TIPS.push(
   {key: 'care', text: 'Tap a friend at home to pet and feed it', at: () => { const p = Z.homes && save.rescued.includes('fox') && Z.basket; return p && [p[0] + 10, p[1] - 14]; },
    when: () => Z.id === 'home' && save.rescued.includes('fox') && idleFor(2), done: () => Object.values(save.trust).some(t => t.pts > 0)},
-  {key: 'clear', text: 'Tap the woods by the pink tag', at: () => { const k = Z.patches && Object.keys(Z.patches).find(clearable); return k && [Z.patches[k].tag[0], Z.patches[k].tag[1] - 14]; },
-   when: () => Z.id === 'home' && Z.patches && Object.keys(Z.patches).some(clearable) && idleFor(2), done: () => cleared() > 0},
 );
 
 // ------------------------------------------------------------------ the Everbloom
@@ -690,7 +598,7 @@ function bloomGrow() {
 // she watches it grow: the camera turns to the tree, it shimmers, and it's bigger
 function bloomReveal() {
   const b = bloomOf();
-  if (b.shown >= b.stage || G.zone !== 'home' || modal() || uiOn('#toast') || G.revealNext || G.camFocus || G.t < (G.calm || 0)) return;
+  if (b.shown >= b.stage || G.zone !== 'home' || modal() || uiOn('#toast') || G.camFocus || G.t < (G.calm || 0)) return;
   const n = b.stage, st = Z.everbloom.stages[n], [, , w, h] = Z.sprites[st.sprite], cx = st.x + w / 2;
   G.busy = true;
   G.camFocus = [cx, st.base - Math.min(h, 150) / 2];
