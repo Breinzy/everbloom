@@ -21,6 +21,8 @@ function gsSaved() {
   const p = save && save.rx && save.rx.goat && save.rx.goat.piles;
   return Array.isArray(p) && p.length === 4 && p.every(s => /^[sc]{0,6}$/.test(s)) && [...p.join('')].sort().join('') === 'cccccsssss' ? p.slice() : GS_START.slice();
 }
+// Help, quietly: after a good many moves without a new step, three taps that go nowhere,
+// or a long pause, the best next stone gleams, and then where it goes.
 // Every way the piles can stand, and how far each is from done: worked back from
 // the finished steps, a little at a time while she plays, for the gleam
 function gsMapMore(st, n) {
@@ -65,25 +67,35 @@ function goatGame() {
 function gsTap(x, y) {
   const st = GSS();
   if (st.ending || st.mv) return;
-  if (x < 18) { if (y < 42) { st.lookT = G.t; rxSound('squeak', {k: .5}); } return; }
+  if (x < 18) { if (y < 42) { st.lookT = G.t; rxSound('squeak', {k: .5}); } gsNo(st, 'Pile the stones up beside it, to make its way down.'); return; }
   const i = Math.max(0, Math.min(3, Math.floor((x - 19) / 18)));
   if (st.sel < 0) {
-    if (!st.piles[i]) { cuHint('Tap a pile to lift its top stone.', 2.2); return; }
-    st.sel = i; rxSound('tick', {k: .8}); return;
+    if (!st.piles[i]) { gsNo(st, 'Tap a pile to lift its top stone.'); return; }
+    st.sel = i; rxSound('tick', {k: .8});
+    if (st.way && st.no) cuNo(st, i === st.way[0] ? 'Now set it down where it’s glowing.' : 'Not that one. Tap it again to put it back.', 4);
+    return;
   }
-  if (i === st.sel) { st.sel = -1; rxSound('knock', {k: .3}); return; }                    // back down where it was
-  if (st.piles[i].length >= GS_TOP) { st.full = {i, t: G.t}; rxSound('knock', {k: .5}); cuHint('That pile’s as high as it’ll go.', 2.2); return; }
+  if (i === st.sel) { st.sel = -1; rxSound('knock', {k: .3}); gsNo(st); return; }          // back down where it was
+  if (st.piles[i].length >= GS_TOP) { st.full = {i, t: G.t}; rxSound('knock', {k: .5}); gsNo(st, 'That pile’s as high as it’ll go.'); return; }
   const a = st.sel, ch = st.piles[a].slice(-1);
   st.sel = -1;
   st.piles[a] = st.piles[a].slice(0, -1);
   st.mv = {ch, a, b: i, t: G.t, y0: GS_Y - (st.piles[a].length + 1) * GS_H - 5, y1: GS_Y - (st.piles[i].length + 1) * GS_H, v: gsMoss(a, st.piles[a].length)};
-  st.moves++; st.way = null;
+  st.moves++; st.way = null; cuFound(st);
   rxSound('swish', {k: .3});
 }
+// a tap that got her nowhere: after three, the next stone gleams, and where it goes
+function gsNo(st, text) {
+  cuLost(st);
+  if (cuStuck(st) && gsShow(st)) cuNo(st, st.sel < 0 ? 'Try lifting the one that’s glowing.' : 'Try the one that’s glowing.');
+  else if (text) cuNo(st, text);
+}
+const gsShow = st => !!st.map && st.mapI >= st.mapQ.length && !!(st.way = st.way || gsBest(st));
 const gsMoss = (i, j) => (i + j) % 2;
 function gsTick() {
   const st = GSS(), m = st.mv;
   if (!st.map || st.mapI < st.mapQ.length) gsMapMore(st, 1500);
+  if (!m && !st.way && !st.ending && cuStuck(st)) gsShow(st);
   if (!m || G.t - m.t < .3) return;
   st.mv = null; st.piles[m.b] += m.ch;
   rxKeep('goat', {piles: st.piles.slice()});                       // kept at every move
@@ -152,7 +164,7 @@ function gsItems(items, t) {
 function gsFx(t) {
   const st = GSS();
   if (!st.way || st.mv || st.ending) return;
-  const i = st.sel < 0 ? st.way[0] : st.sel === st.way[0] ? st.way[1] : -1;
+  const i = st.sel < 0 ? st.way[0] : st.sel === st.way[0] ? st.way[1] : st.sel;   // (holding another one: back down with it first)
   if (i < 0) return;
   const y = GS_Y - st.piles[i].length * GS_H + (st.sel < 0 ? 7 : -7);
   cuGlow(GS_X[i], y, 14, .32 + .16 * Math.sin(t * 4.2), '255,240,150'); drawSparkle(GS_X[i] + 6, y - 6, t, true);

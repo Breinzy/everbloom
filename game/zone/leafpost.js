@@ -9,7 +9,9 @@
 //
 // Each card says who, where, and what he's heard, with a button that takes her there;
 // under it are three little things to do in that part of the valley while she's about
-// (fish, fruit, a find in the grass, the pups' treasure), new every day. They're never
+// (fish, fruit, a find in the grass, the pups' treasure), new every day. The number on
+// the leaf counts the ones where she is, so that's the list it opens, by name, under
+// whoever needs her; only his first word about somebody looks ahead to theirs. They're never
 // needed for anything, but every one's ten coins, and all three is a present, tied under
 // a leaf (presents.js): the card shows what's in it before she starts.
 //
@@ -111,7 +113,7 @@ function openCall(k, how) {
   if (o && o.sleep) line = `${o.sleep}’s fast asleep, so this one’ll have to wait for the morning. Bed’s a good idea. I’m for it myself.`;
   const ps = fresh && DOG_KEYS.find(d => dogStage(d) === 'found');
   if (ps) line += ` Oh, and ${DOGS[ps].name}’s home! ${FOLK[DOGS[ps].owner].name} would love to see you, when you’re passing.`;
-  dmCard({face: fresh ? 'talk' : 'open', job: how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf', line, extra: callHtml(k),
+  dmCard({face: fresh ? 'talk' : 'open', job: how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf', line, extra: callHtml(k, how || fresh ? null : G.zone),
     btns: [{label: fresh ? 'In a bit' : 'Close', ghost: true, on: dmClose},
            {label: o && o.sleep ? 'Off to bed' : go ? 'Take me there' : 'Show me the way', on: () => { dmClose(); callTake(k); }}]});
   if (sfxOn()) FX.jingle('leaf');
@@ -126,9 +128,12 @@ function callTake(k) {
   if (p && !placeLock(p) && !G.fade) goPlace(p);
   else goalCard(o, 6);
 }
-function callHtml(k) {
+// place: whose little things go under it: where she is (the ones the leaf counts), or if it's not said, where she'd be going
+const IN_PLACE = {home: 'at the ranch', town: 'in Bramblebrook', whisperwood: 'in Whisperwood', meadow: 'in Clover Meadow', lake: 'at Lakeside', cove: 'at Gull Cove', ridge: 'on Mistpine Ridge', moonglade: 'in the Moonlit Glade', mine: 'in the mine'};
+const hereHtml = z => LITTLE[z] ? littleHtml(z, `While you’re ${IN_PLACE[z]}`) : '';
+function callHtml(k, place) {
   const z = callZone(k), here = G.zone === z;
-  return `<div class="call"><span class="cring">${callArt(k, 46, 42)}</span><div><b>${HEARD[k].t}</b><small>${callPlace(k)}</small></div></div>` + littleHtml(z, here ? 'While you’re here' : 'While you’re there');
+  return `<div class="call"><span class="cring">${callArt(k, 46, 42)}</span><div><b>${HEARD[k].t}</b><small>${callPlace(k)}</small></div></div>` + (place && hereHtml(place) || littleHtml(z, here ? 'While you’re here' : 'While you’re there'));
 }
 // ------------------------------------------------------------------ the five down the mine, only if she fancies it
 // a row of them: who's home, and who's still down there, by the floor
@@ -385,7 +390,7 @@ function leafOpen() {
   const k = callNow() || callNext(), z = G.zone;
   if (k) { openCall(k); return; }
   dmCard({face: 'joy', job: 'On your leaf', line: allHome() ? 'Everyone in the valley’s home, and everyone’s happy. The rest is just for fun.' : 'Nobody needs you just this minute. Go and enjoy yourself!',
-    extra: littleHtml(LITTLE[z] ? z : 'whisperwood', LITTLE[z] ? 'While you’re here' : 'Up in Whisperwood') + (allHome() ? caveHtml('Down in Hazel’s mine') : ''), btns: [{label: 'Lovely', on: dmClose}]});
+    extra: (hereHtml(z) || littleHtml('whisperwood', 'Up in Whisperwood')) + (allHome() ? caveHtml('Down in Hazel’s mine') : ''), btns: [{label: 'Lovely', on: dmClose}]});
 }
 $('#leaf').addEventListener('click', leafOpen);
 function leafBar() {
@@ -424,7 +429,7 @@ const _upNextHtmlLeaf = upNextHtml;
 upNextHtml = function () {
   const k = callNow() || callNext(), z = G.zone;
   const row = !dmAwake() ? '' : k ? `<button type="button" class="need tap callrow" data-call="1"><span class="cring sm">${callArt(k, 32, 30)}</span><div style="flex: 1">${HEARD[k].t}<small>${callPlace(k)}</small></div><span class="go">›</span></button>` : '';
-  const near = (LITTLE[z] && dmAwake() ? littleHtml(z, `While you’re in ${mm() ? 'the mine' : Z.name}`) : '') + (dmAwake() ? caveHtml('Down in Hazel’s mine') : '');
+  const near = (dmAwake() ? hereHtml(z) : '') + (dmAwake() ? caveHtml('Down in Hazel’s mine') : '');
   return (row || near ? `<h4>From ${dmName()}</h4>${row}${near}<h4>And if you like</h4>` : '') + _upNextHtmlLeaf();
 };
 const _bindUpNextLeaf = bindUpNext;

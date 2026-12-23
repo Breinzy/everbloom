@@ -35,14 +35,14 @@ function treat(k) {
   treatChoose();
 }
 function treatChoose() {
-  const S = TS, list = [{i: 'biscuit'}].concat(foodsInBag(S.a)), i = S.food, fav = i && loves(S.k, i), dish = i && isDish(i);
+  const S = TS, list = [{i: 'biscuit'}].concat(foodsInBag(S.a)), i = S.food, fav = i && loves(S.k, i), dish = i && isDish(i), first = !famS().eggs;      // (the very first egg's a quick one, whatever they share)
   const top = $('#cu-tray').scrollLeft;
   ckPanel({tray: list.map(o => foodChip(o, o.i === i)).join(''), form: `<button class="btn" id="sp-serve"${i ? '' : ' disabled'}>${i ? 'Share it' : 'Tap something tasty'}</button>`});
   $('#cu-card').classList.add('both');
   $('#cu-tray').scrollLeft = top;
-  cuHow(!i ? 'What will you share? Anything will do. A favourite hatches sooner, and home cooking helps with rare coats.'
-    : fav && dish ? 'You cooked it, and it’s a favourite! A quick egg, and maybe a rare one.' : dish ? 'You cooked it yourself! A rare coat is likelier.'
-    : fav ? 'Oh, look at that face. A favourite! This one will hatch sooner.' : i === 'biscuit' ? 'Simple, sweet, and just enough for two.' : `${cap(itemName(i, 1))} for two. That’ll do very nicely.`);
+  cuHow(!i ? `What will you share? Anything will do. ${first ? 'H' : 'A favourite hatches sooner, and h'}ome cooking helps with rare coats.`
+    : fav && dish ? `You cooked it, and it’s a favourite! ${first ? 'Your first egg takes about ten minutes, and it might be a rare one.' : 'A quick egg, and maybe a rare one.'}` : dish ? 'You cooked it yourself! A rare coat is likelier.'
+    : fav ? first ? 'A favourite! Your first egg takes about ten minutes.' : 'Oh, look at that face. A favourite! This one will hatch sooner.' : i === 'biscuit' ? 'Simple, sweet, and just enough for two.' : `${cap(itemName(i, 1))} for two. That’ll do very nicely.`);
   $('#cu-tray').querySelectorAll('[data-food]').forEach(el => el.addEventListener('click', () => {
     if (!TS || TS.s !== 'choose') return;
     S.food = el.dataset.food; giftImg(foodIcon(S.food)); rxSound('pop', {k: .6});

@@ -14,7 +14,7 @@
 // The globe stands on the mantel from then on, all year: tap it to shake it again. If she
 // hasn't opened the present by Twelfth Night, the tree stays up for her, all through January.
 //
-// save.xm: {open: the year she opened it, sock: the year she emptied her stocking, peek: 1 (the playtest panel's)}
+// save.xm: {open: the year she opened it, sock: the year she emptied her stocking, peek: 1 (the playtest panel's), real: what it was before she peeked}
 // Loaded after snow.js; shares the page's globals.
 
 // ------------------------------------------------------------------ the art (tools/art/world/hearth.py)
@@ -86,8 +86,9 @@ homeLayers = function (zs) {
     if (Math.abs(px - x) < 9 && py > b - 6 && py < b + 1) zs.solid[gy * zs.GW + gx] = 1;
   }
 };
-// what the playtest panel's button does: Christmas morning, today, with the present wrapped again
-function xmPeek() { const on = !xmS().peek; save.xm = on ? {peek: 1} : {}; XM.said = null; XM.called = false; XM.hold = 0; XM.key = null; persist(); xmDress(); return on; }
+// what the playtest panel's button does: Christmas morning, today, with the present wrapped
+// again. It's only a look: the real Christmas is put by, and comes back just as it was.
+function xmPeek() { const was = xmS(), on = !was.peek; save.xm = on ? {peek: 1, real: was} : was.real || {}; XM.said = null; XM.called = false; XM.hold = 0; XM.key = null; persist(); xmDress(); return on; }
 // lights along the eaves, a wreath on the door, a very small star on the Everbloom
 const XM_BULB = [['#ff8d9c', '#c94a68'], ['#ffe08a', '#d99a3c'], ['#9fd8ff', '#5a8cd0'], ['#b6eba0', '#5c9e62']];
 const xmHouseP = () => props.find(p => p.sprite === 'house' || p.sprite === 'house_glow');

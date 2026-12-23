@@ -470,5 +470,5 @@ MAIL.family = {from: 'Nora', icon: 'egg', after: () => famS().eggs > 0,
         'I thought Hazel was pulling my leg. She used to say the tree gives back whatever you share under it. Share a treat with a friend who feels at home, and there it’d be, ' +
         'tucked in the roots. Foxes, bunnies, owls. Yes, eggs. I’m a vet, and I’ve stopped asking.\n\n' +
         'Hazel kept a book of every coat she ever saw. The shell’s a clue. Start a book of your own.',
-  ps: 'P.S. A favourite treat, and it hatches sooner. She swore by something home cooked for the rare coats.',
+  ps: 'P.S. After the first one, a favourite treat hatches them sooner. She swore by something home cooked for the rare coats.',
   gifts: {honey: 2}};

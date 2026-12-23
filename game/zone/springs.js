@@ -63,15 +63,22 @@ function axoGame() {
 function spTap(x, y) {
   const st = SPS(), c = Math.floor((x - SP_X) / SP_T), r = Math.floor((y - SP_Y) / SP_T);
   if (st.ending) return;
-  if (c < 0 || r < 0 || c >= SP_N || r >= SP_N) { if (r >= SP_N) { st.boo = G.t; rxSound('squeak', {k: .4}); } return; }
+  if (c < 0 || r < 0 || c >= SP_N || r >= SP_N) { if (r >= SP_N) { st.boo = G.t; rxSound('squeak', {k: .4}); } spNo(st, 'Tap a channel to turn it.'); return; }
   const i = r * SP_N + c;
-  if (SP_KIND[i] === 'x') { rxSound('knock', {k: .3}); st.stuck = G.t; cuHint('That one’s stuck fast. The two streams cross over there.', 2.6); return; }
+  if (SP_KIND[i] === 'x') { rxSound('knock', {k: .3}); st.stuck = G.t; spNo(st, 'That one’s stuck fast. The two streams cross over there.'); return; }
+  if (i === st.last && ++st.round >= 4) { st.round = 0; cuLost(st); } else if (i !== st.last) { st.last = i; st.round = 1; cuFound(st); }      // (all the way round is nowhere, too)
   st.rot[i] = (st.rot[i] + 1) % 4; st.turn[i] = G.t; st.n++; st.way = -1;
   rxSound('knock', {k: .35});
   spFlow(st);
   if (st.done[0] && st.done[1]) { spFull(); return; }
   rxKeep('axolotl', {rot: st.rot.join('')});
-  if (st.n >= SP_PATIENCE) st.way = spNext(st);
+  if (st.n >= SP_PATIENCE || cuStuck(st)) st.way = spNext(st);
+}
+// a tap that got her nowhere: after three, the next channel gleams
+function spNo(st, text) {
+  cuLost(st);
+  if (cuStuck(st) && (st.way = spNext(st)) >= 0) cuNo(st, 'Try turning the one that’s glowing.');
+  else cuNo(st, text);
 }
 // the next one that's the wrong way round, along the way each spring should go
 function spNext(st) {
@@ -82,6 +89,7 @@ function spNext(st) {
 function spTick() {
   const st = SPS(), n = st.done.filter(d => d && G.t > d).length, want = [.12, .5, 1][n];
   st.level += Math.max(-.004, Math.min(.007, want - st.level));
+  if (st.way < 0 && !st.ending && cuStuck(st)) st.way = spNext(st);
 }
 
 // ------------------------------------------------------------------ full again

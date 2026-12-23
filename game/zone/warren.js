@@ -5,7 +5,8 @@
 // and the top rabbit pops up on the grass; tap another and in it goes. Any rabbit can
 // sit on any other, so nothing's ever a dead end; four of a family together settle down
 // and stay. All three families home, and they thump, all together, and out she pops.
-// Help, quietly: after a good many hops, the best next rabbit gleams.
+// Help, quietly: after a good many hops, three taps that go nowhere, or a long pause, the
+// best next rabbit gleams.
 // save.rx.biscuit: {b: who's in each burrow, from the bottom up}. Loaded after
 // lostdogs.js; shares the page's globals.
 
@@ -20,26 +21,28 @@ function warrenGame() {
   delete W_.biscuit;
   const st = WRS(), s = save.rx && save.rx.biscuit && save.rx.biscuit.b, ok = typeof s === 'string' && /^[wbg]{0,4}(\/[wbg]{0,4}){3}$/.test(s) && ['w', 'b', 'g'].every(c => s.split(c).length === 5) && !wrDone(s.split('/'));
   st.b = (ok ? s : WR_FROM).split('/');
-  mgStart({k: 'biscuit', how: WR_HOW, cu: WR_CU, tap: wrTap, items: wrItems, fx: wrFx,
+  mgStart({k: 'biscuit', how: WR_HOW, cu: WR_CU, tap: wrTap, tick: wrTick, items: wrItems, fx: wrFx,
     abort() { const q = W_.biscuit; delete W_.biscuit; if (q && q.ending) dogOut('biscuit', 'joy'); },
   });
 }
 function wrTap(x, y) {
   const st = WRS();
   if (st.ending || y < 18) return;
-  if (Math.abs(x - 48) < 10) { st.kick = G.t; rxSound('squeak', {k: .4}); if (st.up < 0) cuHint('She’s stuck fast! The rabbits could push, if they were all home.', 2.6); return; }
+  if (Math.abs(x - 48) < 10) { st.kick = G.t; rxSound('squeak', {k: .4}); wrNo(st, st.up < 0 ? 'She’s stuck fast! The rabbits could push, if they were all home.' : 'Not in with Biscuit! Pop it in another burrow.'); return; }
   let i = 0; WR_X.forEach((c, j) => { if (Math.abs(x - c) < Math.abs(x - WR_X[i])) i = j; });
   if (st.up < 0) {
-    if (!st.b[i]) return;
-    if (wrSettled(st.b[i])) { st.home[i] = G.t; rxSound('squeak', {k: .35}); return; }
-    st.up = i; st.upAt = G.t; rxSound('pop', {k: .4}); return;
+    if (!st.b[i]) { wrNo(st, 'Nobody in that one. Tap a burrow with a rabbit in it.'); return; }
+    if (wrSettled(st.b[i])) { st.home[i] = G.t; rxSound('squeak', {k: .35}); wrNo(st, 'That family’s all home, and settled.'); return; }
+    st.up = i; st.upAt = G.t; rxSound('pop', {k: .4});
+    if (st.way && st.no) cuNo(st, i === st.way[0] ? 'Now the burrow that’s glowing.' : 'Not that one. Tap it again to put it back.', 4);
+    return;
   }
-  if (i === st.up) { st.hops.push({c: st.b[i].slice(-1), from: i, to: i, slot: st.b[i].length - 1, t: G.t}); st.up = -1; rxSound('tick'); return; }
-  if (st.b[i].length >= WR_CAP) { st.full = {i, t: G.t}; rxSound('knock', {k: .4}); cuHint(wrSettled(st.b[i]) ? 'That family’s all home, and settled.' : 'No room in that one!', 1.8); return; }
+  if (i === st.up) { st.hops.push({c: st.b[i].slice(-1), from: i, to: i, slot: st.b[i].length - 1, t: G.t}); st.up = -1; rxSound('tick'); wrNo(st); return; }
+  if (st.b[i].length >= WR_CAP) { st.full = {i, t: G.t}; rxSound('knock', {k: .4}); wrNo(st, wrSettled(st.b[i]) ? 'That family’s all home, and settled.' : 'No room in that one!'); return; }
   const c = st.b[st.up].slice(-1);
   st.b[st.up] = st.b[st.up].slice(0, -1);
   st.hops.push({c, from: st.up, to: i, slot: st.b[i].length, t: G.t});
-  st.b[i] += c; st.up = -1; st.n++; st.way = null;
+  st.b[i] += c; st.up = -1; st.n++; st.way = null; cuFound(st);
   rxSound('rustle', {k: .4});
   if (wrDone(st.b)) { wrOut(); return; }
   rxKeep('biscuit', {b: st.b.join('/')});
@@ -48,6 +51,16 @@ function wrTap(x, y) {
     cuHint(st.b.filter(wrSettled).length > 1 ? 'Two families home! Just one more.' : 'One family, all home and settled!', 2.6);
   }
   if (st.n >= WR_PATIENCE) st.way = wrNext(st.b);
+}
+// a tap that got her nowhere: after three, it shows her one that would
+function wrNo(st, text) {
+  cuLost(st);
+  if (cuStuck(st) && (st.way = st.way || wrNext(st.b))) cuNo(st, st.up < 0 ? 'Try the rabbit that’s glowing.' : 'Try the burrow that’s glowing.');
+  else if (text) cuNo(st, text);
+}
+function wrTick() {
+  const st = WRS();
+  if (!st.way && !st.ending && cuStuck(st)) st.way = wrNext(st.b);
 }
 // the best next hop: which burrow, to which (the fewest hops from here)
 function wrNext(b) {
@@ -92,7 +105,7 @@ function wrItems(items, t) {
     if (st.hops.some(h => h.to === i && h.slot === s)) return;
     if (i === st.up && s === b.length - 1) {                          // up on the grass, waiting to be told where
       const k = Math.min(1, (G.t - st.upAt) / .16), e = 1 - (1 - k) * (1 - k);
-      items.push([200, () => { if (st.way) { const j = st.way[1]; if (st.way[0] === i) cuGlow(WR_X[j], wrY(st.b[j].length) - 5, 13, .3 + .15 * Math.sin(t * 5), '255,240,150'); } feet('cu_rab_' + c, WR_X[i], wrY(s) + (45 - wrY(s)) * e - (k >= 1 ? Math.abs(Math.sin(t * 6)) * 1.5 : 0)); }]);
+      items.push([200, () => { if (st.way) { const back = st.way[0] !== i, j = back ? i : st.way[1]; cuGlow(WR_X[j], wrY(st.b[j].length - (back ? 1 : 0)) - 5, 13, .4 + .15 * Math.sin(t * 5), '255,240,150'); drawSparkle(WR_X[j] + 6, wrY(st.b[j].length - (back ? 1 : 0)) - 11, t, true); } feet('cu_rab_' + c, WR_X[i], wrY(s) + (45 - wrY(s)) * e - (k >= 1 ? Math.abs(Math.sin(t * 6)) * 1.5 : 0)); }]);
       return;
     }
     const nap = wrSettled(b), shake = st.full && st.full.i === i && G.t - st.full.t < .3 ? Math.round(Math.sin(G.t * 60)) : 0, hop = nap && st.home[i] && G.t - st.home[i] < .5 ? Math.abs(Math.sin((G.t - st.home[i]) * 12)) * 2 : 0;

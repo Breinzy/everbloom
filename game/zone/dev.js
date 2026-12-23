@@ -95,7 +95,10 @@ function devDo(id, el) {
   if (id === 'present') {                                                    // the next place's present, as if she'd just done all three
     closeSheet();
     const z = LITTLE[G.zone] ? G.zone : Object.keys(PR_KEEP).reduce((a, b) => prKept(b) < prKept(a) ? b : a);
-    leafS().box = (leafS().box || []).concat(z); persist(); return;
+    leafS().box = (leafS().box || []).concat(z); persist();
+    if (!dmAwake()) toast('Queued until the dormouse wakes', 'He’s asleep in the old stump at the ranch. Wake him, and it’s the next thing he brings.', 'dm_curl');
+    else toast('A present’s on its way', 'Stand still a moment, with nothing open, and a leaf brings it down.', 'leaf');
+    return;
   }
   if (id === 'wlbush') { closeSheet(); WL.bush = null; WL.bushAt = 0; return; }
   if (id === 'wlacorn') { gain('acorn', 5); forageSave().ever.acorn = 1; return done('Five acorns', 'The squirrels will be pleased.', 'acorn'); }

@@ -112,6 +112,19 @@ function cuHint(text, secs = 3) {
   $('#cu-how').textContent = text;
   CU.hintUntil = G.t + secs;
 }
+// Taps that got her nowhere, and long pauses: a puzzle calls cuLost(st) for each such
+// tap (with why, if there's something to say), cuFound(st) when one does something. After
+// three, or a good while without any, cuStuck(st) says so, and the puzzle can show her one
+// thing to try.
+const CU_LOST = 3, CU_PAUSE = 14;
+function cuLost(st) { st.lost = (st.lost || 0) + 1; st.foundAt = Math.max(st.foundAt ?? CU.t0, G.t - CU_PAUSE + 5); }   // (she's trying things: don't cut in this second)
+function cuNo(st, text, secs = 2.6) { cuHint(text, secs); st.no = text; }
+function cuFound(st) {
+  st.lost = 0; st.foundAt = G.t;
+  if (st.no && CU.hintUntil && $('#cu-how').textContent === st.no) { CU.hintUntil = 0; $('#cu-how').textContent = CU.how; }      // (she's got it: what it said is old news)
+  st.no = null;
+}
+const cuStuck = st => (st.lost || 0) >= CU_LOST || G.t - (st.foundAt ?? CU.t0) > CU_PAUSE;
 function cuTick() {
   if (CU.on && CU.hintUntil && G.t > CU.hintUntil) { CU.hintUntil = 0; $('#cu-how').textContent = CU.how; }
 }

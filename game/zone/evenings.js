@@ -153,7 +153,7 @@ function openEveCall(how) {
   const n = eveS().n, job = how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf';
   const card = () => dmCard({face: 'joy', job, line: n < 5 ? EVES[n].ask.replace(/^(Three|Six|Nine|Eleven|Thirteen)\b/, NUM[eveGuests()]) : EVES[n].ask,   // (an old game can have more)
    
-    extra: `<div class="call"><span class="cring">${fitImg('campfire', 46, 42)}</span><div><b>A fire at the ranch tonight</b><small>${NUM[eveGuests()]} friends, and you two</small></div></div>`,
+    extra: `<div class="call"><span class="cring">${fitImg('campfire', 46, 42)}</span><div><b>A fire at the ranch tonight</b><small>${NUM[eveGuests()]} friends, and you two</small></div></div>` + (how ? '' : hereHtml(G.zone)),
     btns: [{label: 'In a bit', ghost: true, on: dmClose}, {label: 'Take me there', on: () => { dmClose(); eveStart(); }}]});
   if (leafS().now !== 'eve') { leafS().now = 'eve'; leafS().got.eve = dayKey(); persist(); }
   goalSet(eveIdea());
@@ -619,9 +619,9 @@ function chapLine() {
 const _upNextHtmlEv = upNextHtml;
 upNextHtml = function () { return chapLine() + _upNextHtmlEv(); };
 const _callHtmlEv = callHtml;
-callHtml = function (k) {
+callHtml = function (k, place) {
   const left = eveLeft();
-  return _callHtmlEv(k) + (left && left < 4 && PATH.includes(k) ? `<p class="till">${fitImg('campfire', 24, 22)}${left === 1 ? 'Home this one, and there’ll be a fire tonight!' : `${NUM[left]} more friends in the valley, and there’ll be a fire at the ranch.`}</p>` : '');
+  return _callHtmlEv(k, place) + (left && left < 4 && PATH.includes(k) ? `<p class="till">${fitImg('campfire', 24, 22)}${left === 1 ? 'Home this one, and there’ll be a fire tonight!' : `${NUM[left]} more friends in the valley, and there’ll be a fire at the ranch.`}</p>` : '');
 };
 const _openJournalEv = openJournal;
 openJournal = function (tab = 'next', sel) {
