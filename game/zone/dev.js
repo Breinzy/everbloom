@@ -63,7 +63,7 @@ function openDev() {
     `<h4>Ranch</h4><div class="devrow">${b('hearts', '+1 heart each')}${b('clearnow', 'Somebody new moves in')}${b('arrive', 'Next newcomer step')}${b('visitor', 'New visitor')}${b('bloom', 'Grow the Everbloom')}${b('dmwake', 'Wake the dormouse again')}${b('dmswap', 'New dormouse swap')}${b('gifts', 'Gifts and help again')}</div>` +
     `<h4>Christmas (real 24 December to 6 January)</h4><div class="devrow">${b('xmas', save.xm && save.xm.peek ? 'Back to today' : 'Christmas morning, now')}</div>` +
     `<h4>Evenings by the fire (only a look: nothing’s saved)</h4><div class="devrow">${EVES.map((e, i) => b('eve' + i, `${i + 1}`)).join('')}</div>` +
-    `<h4>Decorating</h4><div class="devrow">${b('decor', 'One of everything')}</div>` +
+    `<h4>Decorating</h4><div class="devrow">${b('decor', 'One of everything')}${b('present', 'A present')}</div>` +
     `<h4>The woods</h4><div class="devrow">${b('wlbush', 'Rustle a bush')}${b('wlbugs', 'A bug right here')}${b('wlkinds', '+5 kinds of bug')}${b('wlacorn', '5 acorns')}</div>` +
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
     `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('minehurt', 'Down to 1 heart')}</div>` +
