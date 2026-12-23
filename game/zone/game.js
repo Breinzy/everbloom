@@ -988,7 +988,7 @@ function draw(t) {
     // The overhangs sort at the building's foot like the canopies. Keep
     // the player readable without treating roofs as leaf emitters.
     if (p.fade || roofs.has(p.sprite)) {
-      const want = behind(p, witch, 46) || behind(p, pup, 20) || (tag.on && behind(p, tag, 20)) ? .45 : 1;
+      const want = !CU.live && (behind(p, witch, 46) || behind(p, pup, 20) || (tag.on && behind(p, tag, 20))) ? .45 : 1;
       p.alpha += (want - p.alpha) * Math.min(1, G.dt * 8);
     }
     if (!Z.indoor && (p.fade || p.sprite === 'lantern' || p.sprite === 'lamp')) {

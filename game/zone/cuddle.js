@@ -309,6 +309,21 @@ function nearAt(w) {
   if (w.id === 'seal') return [x, y - 10, y - 10];                          // (up on the ice: there's a snowman where it sits)
   return [x, y, w.id === 'redpanda' || w.id === 'owl' ? y + 60 : y];       // (they're up on top of something)
 }
+// a log, a bush or a sign in front of it, or water under it? Then they sit down together on the nearest open grass
+function inTheOpen(w, x, y) {
+  if (Z.indoor || !(w.pet || w.kin)) return [x, y];
+  const l = x - w.w / 2 + 2, r = x + w.w / 2 - 2, top = y - w.h + 3;
+  const near = props.filter(p => !p.gone && Math.abs(p.base - y) < 160 && Math.abs(p.x - x) < 200);
+  const ok = (dx, dy) => free(x + dx, y + dy) && !near.some(p => {
+    const [, , pw, ph] = Z.sprites[p.sprite];
+    return p.base > y + dy && p.x < r + dx && p.x + pw > l + dx && p.y < y + dy && p.y + ph > top + dy;
+  });
+  for (let d = 0; d <= 96; d += 8) for (let i = 0; i < (d ? 16 : 1); i++) {
+    const dx = Math.round(Math.sin(i * Math.PI / 8) * d), dy = Math.round(Math.cos(i * Math.PI / 8) * d);
+    if (ok(dx, dy)) return [x + dx, y + dy];
+  }
+  return [x, y];
+}
 // that much of the world, round it, is what fills the screen
 const nearView = (x, y, h, w = 56) => [Math.round(x - w / 2), Math.round(y - h - 17), w, Math.round(h + 34)];
 function sitWith(id, tool) {
@@ -317,8 +332,8 @@ function sitWith(id, tool) {
   const w = nearWho(id), at = w && nearAt(w);
   if (!at) return false;
   PART.length = GLINTS.length = 0;
-  const [x, y] = at.map(Math.round);
-  CK = {w, x, y, z: at[2], tool: null, P: nearPose(), rub: 0, bliss: 0, blissN: 0, patAt: 0, spotRub: 0, wish: wishFor(w), wishPop: 0, tangles: [], food: null, toy: null, t0: G.t, touched: G.t, best: 0};
+  const [x, y] = inTheOpen(w, ...at.slice(0, 2).map(Math.round)), z = Math.max(at[2], y);
+  CK = {w, x, y, z, tool: null, P: nearPose(), rub: 0, bliss: 0, blissN: 0, patAt: 0, spotRub: 0, wish: wishFor(w), wishPop: 0, tangles: [], food: null, toy: null, t0: G.t, touched: G.t, best: 0};
   if (!ckDid(w, 'brush')) ckTangle();
   mgStart({k: 'cuddle', cu: {live: nearView(x, y, w.h, w.baby || w.w < 13 ? 44 : 56), hide: id, place: w.name, panel: 192}, how: '',
     items: ckItems, fx: ckFx, tap: ckTap, drag: ckDrag, drop: ckDrop, tick: ckTick, abort: ckLeave});
