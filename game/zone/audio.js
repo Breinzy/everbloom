@@ -177,14 +177,14 @@ const SND = (() => {
     const name = {all: 'Music and sounds on', sounds: 'Sounds on, music off', off: 'Quiet'}[S.mode];
     button.title = name; button.setAttribute('aria-label', name);
     if (!S.ctx) return;
-    const play = S.mode !== 'off' && !document.hidden;
+    const play = S.mode !== 'off' && !document.hidden && !Store.asleep;
     S.glide(S.bus.master.gain, play ? 1 : 0, .05);
     S.glide(S.bus.music.gain, S.mode === 'all' ? LEVEL.music : 0, .3);
     if (play) { if (S.ctx.state !== 'running') S.ctx.resume().catch(() => {}); }
-    else setTimeout(() => { if (S.mode === 'off' || document.hidden) S.ctx.suspend().catch(() => {}); }, 120);
+    else setTimeout(() => { if (S.mode === 'off' || document.hidden || Store.asleep) S.ctx.suspend().catch(() => {}); }, 120);
   }
   function unlock() {
-    if (S.mode === 'off' || document.hidden || S.ctx?.state === 'running') return;
+    if (S.mode === 'off' || document.hidden || Store.asleep || S.ctx?.state === 'running') return;
     if (!S.ctx) {
       try { use(new Ctx({latencyHint: 'playback'})); }
       catch { S.ctx = null; S.mode = 'off'; button.hidden = true; return; }
@@ -196,6 +196,7 @@ const SND = (() => {
   S.unlock = unlock;
   apply();
   document.addEventListener('visibilitychange', apply);
+  addEventListener('eb-asleep', apply);
   let sayTimer = 0;
   button.addEventListener('click', () => {
     S.mode = MODES[(MODES.indexOf(S.mode) + 1) % 3];

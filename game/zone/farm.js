@@ -69,7 +69,7 @@ const iconSize = name => ICON_SIZES[name] || [40, 40];
 const img = (name, k = .75, cls = '') => { const [w, h] = iconSize(name); return `<img class="${cls}" src="${icoURL(name)}" alt="" width="${w * k}" height="${h * k}">`; };
 
 // ------------------------------------------------------------------ the save: the bag, the beds, who she's met
-const SAVE_KEY = 'everbloom.save.v1';
+// (where it's kept, and how it's read and written: store.js)
 let save = null;
 const farmZ = () => zones.home.Z.farm;
 const isOpen = i => farmZ().order.indexOf(i) < save.open;
@@ -85,11 +85,7 @@ function freshSave() {
   return s;
 }
 function loadSave() {
-  save = null;
-  if (!RECORD) try {
-    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s && s.v === 1 && Array.isArray(s.beds)) save = s;
-  } catch (e) {}
+  save = Store.found;                                                      // null: the phone's been asked, and there certainly isn't one
   G.fresh = !save;
   // the valley's clock (game.js): a new game wakes at 7 am on today's date; a game from the
   // days of the real clock carries on from now (and any time the playtest panel skipped)
@@ -136,11 +132,16 @@ function persist() {
   save.story = {done: G.done};
   if (RECORD) return;
   if (holding) { dirty++; return; }                                       // the middle of something: all of it goes in at the end, or none
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); }
-  catch (e) { dirty++; saveFailed(); return; }                            // the last good save's still there, whole
-  dirty = 0;
-  if (SAVING.tries) saveBack();
+  const how = Store.write(save);
+  if (how === 'ok') saved();
+  else if (how !== 'asleep') {                                            // the last good save's still there, whole
+    dirty++;
+    const n = dirty;
+    if (how === 'late') Store.flush().then(ok => { if (!ok) saveFailed(); else if (dirty === n) saved(); });    // the second copy may have room for it
+    else saveFailed();
+  }
 }
+function saved() { dirty = 0; if (SAVING.tries) saveBack(); }
 // one thing she's done, however many helpers it takes: one save, with all of it in
 function together(f) {
   holding++;
@@ -152,6 +153,7 @@ function together(f) {
 const SAVING = {tries: 0, timer: 0};
 function saveFailed() {
   clearTimeout(SAVING.timer);
+  if (Store.asleep) return;
   SAVING.timer = setTimeout(() => persist(), Math.min(30, 2 ** SAVING.tries) * 1000);
   if (!SAVING.tries++) { document.body.classList.add('unsaved'); $('#unsaved-try').textContent = 'Try again'; show('#unsaved', true); }
 }
@@ -167,7 +169,7 @@ $('#unsaved-try').addEventListener('click', () => {
   $('#unsaved-try').textContent = 'Not yet…';
   setTimeout(() => { $('#unsaved-try').textContent = 'Try again'; }, 1400);
 });
-addEventListener('visibilitychange', () => { if (document.hidden) persist(); });
+addEventListener('visibilitychange', () => { if (document.hidden) { persist(); Store.flush(); } });
 // after: how long till it's seen to land in the bag (it's in there from now)
 function gain(item, n, wx, wy, after = 0) {
   save.bag[item] = (save.bag[item] || 0) + n;

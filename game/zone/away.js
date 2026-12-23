@@ -58,10 +58,9 @@ function openAway() {
 // how long it's been: from the save when the game opens, and from when it was put away when it's only been in her pocket
 const _loadSaveAw = loadSave;
 loadSave = function () {
-  let s = null;
-  try { s = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) {}
+  const s = Store.found, seen = s && s.seen && {...s.seen};
   _loadSaveAw();
-  if (!RECORD && s && s.seen) { AW.since = s.seen.at; AW.day = s.seen.day; }
+  if (!RECORD && seen) { AW.since = seen.at; AW.day = seen.day; }
 };
 const _persistAw = persist;
 persist = function () {

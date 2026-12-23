@@ -1387,6 +1387,7 @@ function frame(dt) {
 let last = 0;
 function loop(ms) {
   const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms;
+  if (Store.asleep) return;                                               // it's being played in another tab (store.js)
   requestAnimationFrame(loop);                                            // (asked for first: one bad frame isn't the end of the game)
   frame(dt);
 }
@@ -1670,7 +1671,8 @@ Promise.all([
     .then(([z, g, a]) => prepZone(id, z, g, a))),
   document.fonts.load("17px 'Pixelify Sans'", 'Aa5').then(() => document.fonts.load("700 15px Nunito")),
   // every script on the page has run (the art can come back before the last of them, on a quick load)
-  new Promise(ok => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', ok, {once: true}) : ok()),
+  // and her game, if she has one (store.js: it's sure before it says she hasn't)
+  new Promise(ok => document.readyState === 'loading' ? addEventListener('DOMContentLoaded', ok, {once: true}) : ok()).then(() => Store.open()),
 ].map(track)).then(([witchData, petData]) => {
   D = witchData; P = petData;
   const [cw, ch] = D.cell;
@@ -1691,6 +1693,7 @@ Promise.all([
   frame(0);
   loaded(intro);
   window.EB.ready = true;
+  Store.opened();
   if (!RECORD) requestAnimationFrame(loop);
 }).catch(err => {
   console.error(err);

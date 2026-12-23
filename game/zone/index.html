@@ -465,6 +465,15 @@ body.hearts-on #goal { top: 112px; }
 #loading.ready #ld-go { display: inline-flex; }
 #loading.ready { cursor: pointer; }
 #loading.stuck #ld-bar { display: none; } #loading.stuck #ld-line { margin-bottom: 14px; } #loading.stuck #ld-go { display: inline-flex; animation: none; }
+/* her saved game won't open: what's the matter, and what she'd like to do */
+#ld-or { display: none; min-height: 44px; margin-top: 10px; padding: 6px 14px; border: 0; background: none; color: #ffd3e2; font: 500 15px/20px Nunito, system-ui, sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+#loading.or #ld-or { display: block; }
+#loading.ask #ld-line { max-width: 310px; margin: 0 0 16px; text-align: center; font: 500 16px/22px Nunito, system-ui, sans-serif; color: #fff6e8; }
+#loading.ask #ld-foot { margin-top: 34px; }
+#asleep { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(27, 20, 32, .62); }
+#asleep.hide { display: none; }
+#asleep .panel { width: 310px; padding: 18px 18px 20px; border-radius: 18px; text-align: center; }
+#asleep .body { margin: 8px 0 14px; }
 @keyframes pulse { 0%, 100% { transform: scale(1) } 50% { transform: scale(1.05) } }
 /* the little story on a new game: a few lines over the ranch, tap to go on */
 #hud, #bar { transition: opacity .6s ease; }
@@ -666,10 +675,14 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
       <div id="ld-bar" role="progressbar" aria-label="Loading"><i id="ld-fill"></i></div>
       <p id="ld-line">Waking the bees…</p>
       <button id="ld-go" class="btn">Tap to begin</button>
+      <button id="ld-or" type="button"></button>
     </div>
   </div>
+  <!-- the game's open in another tab, or there's a newer save than this one's (store.js) -->
+  <div id="asleep" class="hide" role="alertdialog" aria-labelledby="asleep-t"><div class="panel"><img src="icons/dm_curl.png" alt="" id="asleep-ic" width="80" height="64"><div class="title" id="asleep-t"></div><p class="body" id="asleep-p"></p><button id="asleep-go" class="btn" type="button"></button></div></div>
 </div>
 <script src="game.js"></script>
+<script src="store.js"></script>
 <script src="audio.js"></script>
 <script src="farm.js"></script>
 <script src="town.js"></script>

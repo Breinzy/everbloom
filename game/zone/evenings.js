@@ -365,8 +365,7 @@ function eveSnap() {
   rxSound('shutter', {k: .7});
   E.cast.forEach(c => { c.joy = G.t + 1.2; });
 }
-const photoKey = n => 'everbloom.photo.' + n;
-const evePhotoOf = n => { try { return localStorage.getItem(photoKey(n)); } catch (e) { return null; } };
+const evePhotoOf = Store.photo;
 function eveKeep() {                                                       // the scene as it is, at its own size, before the flash goes over it
   const E = EV.on, r = cuRect(), c = document.createElement('canvas');
   E.snap = false;
@@ -375,7 +374,7 @@ function eveKeep() {                                                       // th
   g.imageSmoothingEnabled = false;
   g.fillStyle = '#4b4a85'; g.fillRect(0, 0, 172, 222);
   g.drawImage(cv, r.x, r.y, 172 * r.k, 222 * r.k, 0, 0, 172, 222);
-  try { localStorage.setItem(photoKey(E.peek ? 'peek' : E.n), c.toDataURL('image/png')); } catch (e) { /* no room for it: the evening's still hers */ }
+  Store.keepPhoto(E.peek ? 'peek' : E.n, c.toDataURL('image/png'));
 }
 
 function eveBed() {

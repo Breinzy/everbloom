@@ -216,7 +216,7 @@ function loadLayer(kind) {
   return L.p;
 }
 try {                                               // fetch the ones a returning game needs straight away
-  const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+  const s = Store.peek();
   for (const kind of new Set(Object.values(s && s.habitats || {}))) loadLayer(kind);
 } catch (e) {}
 // the home zone as it is now: the base map with every habitat she has laid over it

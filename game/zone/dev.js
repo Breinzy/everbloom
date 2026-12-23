@@ -229,9 +229,7 @@ function devDo(id, el) {
   }
   if (id === 'new') {
     if (el.dataset.sure !== '1') { el.dataset.sure = '1'; el.textContent = 'Tap again to wipe the save'; return; }
-    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-    save = null;                         // so nothing writes the old save back on the way out
-    location.reload();
+    Store.startOver().then(ok => { if (ok) location.reload(); else toast('It wouldn’t wipe', 'The phone isn’t letting Everbloom put the old game aside just now.', 'heart_empty'); });
   }
 }
 // The panel's button sits under the bag. Five quick taps on the clock's time switch it
