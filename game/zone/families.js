@@ -195,7 +195,7 @@ function nameBox(k, ph) {
   const r = famRng(hashStr(dayKey() + k + kinAll().length));
   const pick = [];
   while (pick.length < Math.min(5, ideas.length)) { const n = pickOf(ideas, r); if (!pick.includes(n)) pick.push(n); }
-  return `<div class="namebox"><input id="fam-input" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${ph}">` +
+  return `<div class="namebox"><input id="fam-input" maxlength="12" enterkeyhint="done" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${ph}">` +
     `<div class="chips">${pick.map(n => `<button class="chip" data-name="${n}">${n}</button>`).join('')}</div></div>`;
 }
 function bindNames(root = $('#fam-extra')) { root.querySelectorAll('[data-name]').forEach(el => el.addEventListener('click', () => { $('#fam-input').value = el.dataset.name; })); }

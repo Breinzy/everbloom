@@ -210,7 +210,7 @@ img { image-rendering: pixelated; }
 .tile.face.sm canvas { width: 60px; height: 56px; }
 .hearts { display: flex; gap: 3px; margin-top: 5px; }
 #talk-line { margin-top: 12px; font-size: 16px; line-height: 22px; }
-#dm { position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: var(--lift); }
+#dm { transition: translate .25s ease-out; position: absolute; left: max(12px, calc(50% - 220px)); right: max(12px, calc(50% - 220px)); bottom: 92px; padding: 14px 16px 16px; border-radius: 18px; box-shadow: var(--lift); }
 #dm .tile.face img { image-rendering: pixelated; margin-top: 10px; }
 #dm-line { margin-top: 12px; font-size: 16px; line-height: 22px; }
 #dm-line::before { content: '“'; } #dm-line::after { content: '”'; }
@@ -504,7 +504,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 @keyframes bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-3px) } }
 /* the close-up: a rescue's puzzle on a screen of its own (closeup.js) */
 #closeup { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; transition: opacity .25s; }
-#cu-card { display: flex; flex-direction: column; transition: transform .25s ease-out; filter: drop-shadow(3px 4px 0 #17121a); }
+#cu-card { display: flex; flex-direction: column; transition: transform .25s ease-out, translate .25s ease-out; filter: drop-shadow(3px 4px 0 #17121a); }
 #closeup.hide #cu-card { transform: translateY(18px); }
 #cu-window { position: relative; flex: none; border: 2px solid var(--line); border-bottom: 0; border-radius: 22px 22px 0 0; }
 #cu-panel { background: var(--paper); border: 2px solid var(--line); border-radius: 0 0 22px 22px; padding: 15px 18px 14px; }

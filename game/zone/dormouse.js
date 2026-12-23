@@ -170,7 +170,7 @@ function dmIntro(i) {
   if (i < DM_INTRO.length - 1) { dmCard({face, line, btns: [{label: 'Next', on: () => dmIntro(i + 1)}], intro: true}); return; }
   const chips = DM_NAMES.map(n => `<button class="chip" data-name="${n}">${n}</button>`).join('');
   dmCard({face, line, intro: true,
-          extra: `<div class="namebox"><input id="dm-input" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="His name"><div class="chips">${chips}</div></div>`,
+          extra: `<div class="namebox"><input id="dm-input" maxlength="12" enterkeyhint="done" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="His name"><div class="chips">${chips}</div></div>`,
           btns: [{label: 'That\'s his name', on: dmNamed}]});
   $('#dm-extra').querySelectorAll('[data-name]').forEach(el => el.addEventListener('click', () => { $('#dm-input').value = el.dataset.name; }));
 }
