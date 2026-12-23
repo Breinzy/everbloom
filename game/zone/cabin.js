@@ -137,12 +137,12 @@ function settle(m, h) {
 }
 // down off the furniture or out of a bed, onto the floor just in front (z: what
 // it's on, so it's drawn over that on the way down)
-const hopDown = m => ({hop: nearestFree(m.x, m.y + 12) || [m.x, m.y + 12], z: m.base});
+const hopDown = m => { const [x, y] = m.habit && m.habit.floor || [m.x, m.y + 12]; return {hop: nearestFree(x, y) || [x, y], z: m.base}; };
 // off to the next habit: down off the furniture, across the floor, up onto the next
 function go(m, h) {
   const to = habitAt(m, h), plan = [];
   if (m.perch) plan.push(hopDown(m));
-  const floor = h.perch ? nearestFree(to[0], to[1] + 12) : nearestFree(to[0], to[1]);
+  const floor = h.floor ? nearestFree(...h.floor) : h.perch ? nearestFree(to[0], to[1] + 12) : nearestFree(to[0], to[1]);
   plan.push({walk: floor});
   if (h.perch) plan.push({hop: to, z: h.base});
   m.plan = plan; m.habit = h;                     // still on what it's on until the first step (mateTick)

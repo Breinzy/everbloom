@@ -107,11 +107,32 @@ function xmHouse() {
   const s = Z.spots.find(s => s.go && s.go.to === 'cabin');
   sprite('xm_wreath', (s ? s.at[0] : 297) - 6, p.y + 68);
 }
+// and along the barn's gable, one every few steps
+const XM_GABLE = [[17, 97], [33, 78], [66, 64], [99, 78], [115, 97]];
+const XM_BARN = (() => { const out = []; for (let i = 0; i < 4; i++) { const [a, b] = XM_GABLE[i], [c, d] = XM_GABLE[i + 1], n = Math.round(Math.hypot(c - a, d - b) / 6.2); for (let k = 0; k < n; k++) out.push([Math.round(a + (c - a) * k / n), Math.round(b + (d - b) * k / n) + 1]); } out.push(XM_GABLE[4]); return out; })();
+const xmBarnP = () => props.find(p => p.sprite === 'barn');
+const xmBarnBulbs = p => XM_BARN.map(([x, y], i) => [p.x + x, p.y + y, Math.sin(G.t * 1.5 + i * 2.3) > -.35, i]);
+function xmBarn() {
+  const p = xmBarnP();
+  if (!p) return;
+  ctx.globalAlpha = p.alpha;
+  for (const [x, y, on, i] of xmBarnBulbs(p)) {
+    const c = XM_BULB[i % 4];
+    ctx.fillStyle = '#4b4468'; ctx.fillRect(x, y - 1, 1, 1);
+    ctx.fillStyle = on ? c[0] : c[1]; ctx.fillRect(x - 1, y, 3, 2); ctx.fillRect(x, y + 2, 1, 1);
+    if (on) { ctx.fillStyle = '#fffbe8'; ctx.fillRect(x - 1, y, 1, 1); }
+  }
+  ctx.globalAlpha = 1;
+}
 // after dark they shine, over the night
 function xmNight(n) {
+  if (n > .2 && G.zone === 'home' && HX.j && xmTree() && !G.intro) { const b = xmBarnP(); if (b && inView(b.x + 66, b.y + 80, 90)) xmShine(xmBarnBulbs(b), n); }
   const p = n > .2 && G.zone === 'home' && HX.j && xmTree() && !G.intro && xmHouseP();
   if (!p || !inView(p.x + 76, p.y + 60, 90)) return;
-  for (const [x, y, on, i] of xmBulbs(p)) {
+  xmShine(xmBulbs(p), n);
+}
+function xmShine(list, n) {
+  for (const [x, y, on, i] of list) {
     if (!on) continue;
     const c = XM_BULB[i % 4];
     ctx.globalAlpha = Math.min(1, n * 1.2); ctx.fillStyle = c[0]; ctx.fillRect(x - 1, y, 3, 2); ctx.fillRect(x, y + 2, 1, 1); ctx.fillStyle = '#fffbe8'; ctx.fillRect(x - 1, y, 1, 1); ctx.globalAlpha = 1;
@@ -142,6 +163,8 @@ cabinItems = function (items, t) {
   if (G.zone === 'home') {
     const p = props.find(p => p.sprite === 'house' || p.sprite === 'house_glow'), T = Z.everbloom && Z.everbloom.stages[bloomOf().shown];
     if (p) items.push([p.base + .05, xmHouse]);
+    const barn = xmBarnP();
+    if (barn) items.push([barn.base + .05, xmBarn]);
     if (T) items.push([T.base + .2, xmStar]);
   }
   if (G.zone === 'cabin' && xmWait()) items.push([191.2, xmHers]);
