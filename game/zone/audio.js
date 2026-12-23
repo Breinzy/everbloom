@@ -213,7 +213,7 @@ const SND = (() => {
   stage.addEventListener('click', e => {
     if (button.contains(e.target)) return;
     unlock();
-    if (S.live && S.mode !== 'off' && e.target.closest('button, #clock, #purse, .pick')) {
+    if (S.live && S.mode !== 'off' && e.target.closest('button, #clock, #purse, .pick') && !e.target.closest('#keys')) {
       S.tone({f: S.midi(79), d: .14, peak: .05, send: .1});
       S.tone({f: S.midi(86), t: S.now() + .04, d: .11, peak: .02, send: .1});
     }

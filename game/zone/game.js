@@ -1391,7 +1391,7 @@ function loop(ms) {
   requestAnimationFrame(loop);                                            // (asked for first: one bad frame isn't the end of the game)
   frame(dt);
 }
-let TYPING = null;                                                        // the card she's typing a name in, if she is
+let TYPING = null;                                                        // the card with the phone's own keyboard up over it, if there is one (keep.js; names have keys of their own, keys.js)
 // The stage fills the screen. It's scaled so the phone it was drawn for (390×844 CSS
 // px) just fits, then grows to the screen's own shape: a wider or taller screen sees
 // more of the world, never stretched and never smaller. (Up to 1.6 times as wide as
@@ -1400,6 +1400,7 @@ function fit() {
   if (TYPING && innerWidth === fit.iw) return;                             // only the keyboard coming up: the picture stays as it is
   fit.iw = innerWidth;
   const iw = innerWidth || 390, ih = innerHeight || 844, s = Math.min(iw / 390, ih / 844);
+  document.body.style.height = ih + 'px';                                  // (held at this while a keyboard's up, or the picture would slide up with the middle of what's left)
   let w = 390, h = 844;
   if (!RECORD) {
     w = Math.max(390, Math.min(iw / s, ih / s * 1.6));
@@ -1423,30 +1424,6 @@ function fit() {
     ctx.imageSmoothingEnabled = false;
   }
 }
-// Giving somebody a name: a phone's keyboard comes up over the bottom half of the screen
-// and doesn't say so. So the card with the box in it goes up out of the way while she
-// types, and comes back down after. The keyboard's own Done is as good as the button.
-function typeOn(el) {
-  const card = el.closest('#dm, #cu-card');
-  if (!card || TYPING || !matchMedia('(pointer: coarse)').matches) return;
-  const s = stage.getBoundingClientRect(), y = (el.getBoundingClientRect().top - s.top) / s.height * VIEW.h;
-  let gone = 0;
-  TYPING = card;
-  card.style.translate = `0 ${Math.min(0, Math.round(VIEW.h * .17 - y))}px`;
-  const t = setInterval(() => {
-    if (card.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { gone = 0; return; }
-    if (++gone < 2) return;                                                // (a moment's grace: the tap that ended it has to land first)
-    clearInterval(t); TYPING = null; card.style.translate = '';
-    scrollTo(0, 0); fit();                                                 // iOS can leave the page nudged up
-  }, 200);
-}
-document.addEventListener('focusin', e => { if (e.target.tagName === 'INPUT') typeOn(e.target); });
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Enter' || e.isComposing || !e.target.closest || !e.target.closest('.namebox')) return;
-  e.preventDefault();
-  const b = e.target.closest('#dm') ? $('#dm-btns').lastElementChild : $('#ck-named');
-  if (b) b.click();
-});
 function toWorld(e) {
   const r = cv.getBoundingClientRect();
   return [(e.clientX - r.left) / r.width * VW + cam.x, (e.clientY - r.top) / r.height * VH + cam.y];

@@ -195,14 +195,14 @@ function nameBox(k, ph) {
   const r = famRng(hashStr(dayKey() + k + kinAll().length));
   const pick = [];
   while (pick.length < Math.min(5, ideas.length)) { const n = pickOf(ideas, r); if (!pick.includes(n)) pick.push(n); }
-  return `<div class="namebox"><input id="fam-input" maxlength="12" enterkeyhint="done" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${ph}">` +
+  return `<div class="namebox">${nameLine('fam-input', ph)}` +
     `<div class="chips">${pick.map(n => `<button class="chip" data-name="${n}">${n}</button>`).join('')}</div></div>`;
 }
 function bindNames(root = $('#fam-extra')) { root.querySelectorAll('[data-name]').forEach(el => el.addEventListener('click', () => { $('#fam-input').value = el.dataset.name; })); }
 function nameFrom() {
   const v = ($('#fam-input').value || '').trim().replace(/\s+/g, ' ').slice(0, 12);
-  if (!v) { $('#fam-input').focus(); $('#fam-input').placeholder = 'Tap a name, or type one'; return null; }
-  $('#fam-input').blur();
+  if (!v) { nameAsk($('#fam-input')); return null; }
+  $('#fam-input').blur(); keysClose();
   return v[0].toUpperCase() + v.slice(1);
 }
 
