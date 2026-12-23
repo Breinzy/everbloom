@@ -235,14 +235,6 @@ function wildEntered(id) {
     const s = Z.spots.find(s => s.id === 'paddock');
     if (s) s.text = "Pip, Nora's goat kid, skipping about the paddock. She bleats you a hello.";
   }
-  if (id === 'meadow' && !save.tut.meadow) {
-    save.tut.meadow = 1; persist();
-    setTimeoutGame(() => toast('Clover Meadow', 'Bees, berries, a windmill, and a swing under the big tree.', 'daisy'), 3);
-  }
-  if (id === 'ridge' && !save.tut.ridge) {
-    save.tut.ridge = 1; persist();
-    setTimeoutGame(() => toast('Mistpine Ridge', 'Cold air, tall pines, and a waterfall you can hear from here.', 'pinecone'), 3);
-  }
 }
 function wildHint() {
   if (Z.id === 'meadow') {

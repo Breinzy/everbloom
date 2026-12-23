@@ -542,7 +542,7 @@ wildEntered = function (id) {
     if (s && rescued('owl')) s.text = 'The Old Oak. There’s a soft little feather caught in the bark by the hollow. The owl lives at the ranch now.';
     if (owlHere() && !save.met.includes('owl') && !save.tut.owlCall) {
       save.tut.owlCall = 1; persist();
-      setTimeoutGame(() => toast('Whisperwood', 'A small, wobbly hoot from up by the Old Oak… Somebody needs you.', 'a_owl'), 3);
+      if (callNow() !== 'owl') setTimeoutGame(() => toast('Whisperwood', 'A small, wobbly hoot from up by the Old Oak… Somebody needs you.', 'a_owl'), 3);
     }
   }
 };

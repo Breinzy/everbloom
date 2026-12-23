@@ -652,7 +652,7 @@ function emptyBed() {
 }
 const brewable = () => false;                                       // treats are never needed for a rescue now, so no nudge
 const TIPS = [
-  {key: 'walk', text: 'Tap anywhere to walk', at: () => [witch.x, witch.y - 58], when: () => idleFor(1.5), done: () => G.walked, secs: 9},
+  {key: 'walk', text: 'Tap anywhere to walk', at: () => (witch.y - 58 - cam.y) * PXK() < 122 + VIEW.st ? [witch.x, witch.y + 14, 'below'] : [witch.x, witch.y - 58], when: () => idleFor(1.5), done: () => G.walked, secs: 9},
   {key: 'pick', text: 'Ripe! Tap it to pick', at: () => { const p = ripeBed(); return p && [p[0], p[1] - 16]; }, when: () => Z.farm, done: () => save.tut.picked, secs: 9},
   {key: 'plant', text: 'Tap an empty bed to plant', at: () => { const p = emptyBed(); return p && [p[0], p[1] - 8]; },
    when: () => Z.farm && save.tut.picked && G.t - (G.pickedAt || 0) > 2.4 && idleFor(.5), done: () => save.tut.water, secs: 8},

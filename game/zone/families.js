@@ -268,7 +268,7 @@ function famTick(dt) {
   strawBack(); eggTick();
   const S = famS(), quiet = !modal() && !MG && !G.busy && !G.fade && !uiOn('#toast') && !G.camFocus && G.t > (G.calm || 0) && bigReady();
   if (!quiet || !FAM_.coats || AW.since !== null) return;                 // (away.js says what she missed, first)
-  if (!S.told && treeGlows() && dmAwake() && G.zone === 'home') { S.told = 1; persist(); toast('The roots are glowing!', 'There’s a warm little hollow under the Everbloom. Go and see.', 'egg'); return; }
+  if (!S.told && treeGlows() && dmAwake() && G.zone === 'home' && howFar() > 2 && lull(8)) { S.told = 1; persist(); toast('The roots are glowing!', 'There’s a warm little hollow under the Everbloom. Go and see.', 'egg'); return; }
   if (eggReady() && !S.egg.told) { S.egg.told = 1; persist(); toast('Tap, tap, tap…', `Something wants to come out! The ${kinWord(S.egg.k)} egg under the Everbloom is wobbling.`, `egg_${S.egg.k}_${S.egg.coat}`); return; }
   if (G.zone === 'home' && G.t > FAM_.nap) { const K = littleOnes().find(K => !K.name); if (K) { hatchScene(K); return; } }        // a name still to give, from a game closed halfway through
   const K = littleOnes().find(K => K.name && stageOf(K) === 'grown');

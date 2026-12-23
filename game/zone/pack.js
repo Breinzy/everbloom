@@ -48,7 +48,7 @@ function pupBeside(x, y) {
     let best = null, bs = -9;
     for (let k = 0; k < 16; k++) {
       const a = k / 16 * Math.PI * 2, px = Math.round(x + Math.cos(a) * r), py = Math.round(y + Math.sin(a) * r * .7);
-      if (!free(px, py) || !free(px - 5, py) || !free(px + 5, py) || Math.hypot(px - witch.x, py - witch.y) < 12 || !lineFree([x, y], [px, py])) continue;
+      if (!free(px, py) || !free(px - 5, py) || !free(px + 5, py) || Math.hypot(px - witch.x, py - witch.y) < 12 || onHim(px, py) || !lineFree([x, y], [px, py])) continue;
       const sc = Math.cos(a) * bx + Math.sin(a) * by;
       if (sc > bs) { bs = sc; best = [px, py]; }
     }
@@ -75,7 +75,7 @@ function sitSpot(ax, ay) {
   const right = witch.dir === 'side' && !witch.flip ? 1 : witch.dir === 'side' ? -1 : (pup.x >= witch.x ? 1 : -1);
   for (const [ox, oy] of [[-21 * right, 3], [21 * right, 3], [-16 * right, 11], [16 * right, 11], [0, 14], [-34 * right, 6], [34 * right, 6], [0, 24]]) {
     const x = witch.x + ox, y = witch.y + oy;
-    if (free(x, y) && free(x - 5, y) && free(x + 5, y) && Math.hypot(x - ax, y - ay) >= 15 && lineFree([witch.x, witch.y], [x, y])) return [x, y];
+    if (free(x, y) && free(x - 5, y) && free(x + 5, y) && !onHim(x, y) && Math.hypot(x - ax, y - ay) >= 15 && lineFree([witch.x, witch.y], [x, y])) return [x, y];
   }
   // no room either side of her: just by Yuuki, then, or where she is if that'll do
   if (Math.hypot(tag.x - ax, tag.y - ay) >= 14 && Math.hypot(tag.x - witch.x, tag.y - witch.y) < 40) return [tag.x, tag.y];

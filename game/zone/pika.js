@@ -195,12 +195,7 @@ const _zoneEnteredPika = zoneEntered;
 zoneEntered = function (id) {
   _zoneEnteredPika(id);
   TRL.pts = []; TRL.key = ''; MK.on = false; MK.from = null;
-  if (!save || G.intro || !G.way || !G.way.goal) return;
-  setTimeoutGame(() => {
-    const w = G.way, o = w && w.goal && goalFor(w.who);
-    if (o && o.key === w.key && Z.id === id && !modal() && !uiOn('#toast')) goalCard(o, Z.id === w.zone ? 4 : 5);
-  }, uiOn('#title') ? 3.1 : .7);
-};
+};                                                                       // (the marker's up, with their picture on it: nothing needs saying again)
 
 // ------------------------------------------------------------------ the marker
 // where its middle goes on the screen, in the page's own pixels, and which way it points
@@ -235,8 +230,8 @@ drawWay = function (t) {
   const bob = m.off ? 0 : Math.round(Math.abs(Math.sin(t * 3.2)) * 5);
   el.style.transform = `translate(${MK.x.toFixed(1)}px, ${(MK.y - bob).toFixed(1)}px)`;
   $('#mark-ptr').style.transform = `rotate(${(MK.ang * 180 / Math.PI).toFixed(1)}deg)`;
-  // how far, in steps, along the way there; or which place it's in
-  const label = Z.id === w.zone ? (TRL.len > 60 ? `${Math.round(TRL.len / 12)} steps` : '') : nxPlace(w.zone);
+  // which place it's in, if it isn't this one
+  const label = Z.id === w.zone ? '' : nxPlace(w.zone);
   const lb = $('#mark-l');
   if (MK.label !== label) { MK.label = label; lb.textContent = label; lb.classList.toggle('gone', !label); MK.lw = lb.offsetWidth / 2 + 6; }
   if (label) { const sh = clamp(MK.x, MK.lw, VIEW.w - MK.lw) - MK.x, up = m.off ? Math.sin(m.ang) > .5 : a.dir === 'down'; lb.style.transform = `translate(calc(-50% + ${sh.toFixed(1)}px), ${up ? -50 : 29}px)`; }

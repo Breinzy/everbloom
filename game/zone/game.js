@@ -365,6 +365,8 @@ function trailPoint(lag) {
   }
   return prev;
 }
+// (never in front of the dormouse, when she's stopped to see him: dormouse.js)
+const onHim = (x, y) => typeof dm !== 'undefined' && !!Z.everbloom && !!save && Math.abs(x - dm.x) < 20 && y > dm.y - 8 && y < dm.y + 24;
 function pupGoal() {
   if (witch.still < .25) return trailPoint(LAG);
   // she's stopped: sit beside her, on whichever side has room
@@ -372,7 +374,7 @@ function pupGoal() {
   const right = witch.dir === 'side' && !witch.flip ? 1 : witch.dir === 'side' ? -1 : (pup.x >= witch.x ? 1 : -1);
   for (const [ox, oy] of [[21 * right, 3], [-21 * right, 3], [16 * right, 11], [-16 * right, 11], [0, 14]]) {
     const x = witch.x + ox, y = witch.y + oy;
-    if (free(x, y) && free(x - 5, y) && free(x + 5, y)) return [x, y];
+    if (free(x, y) && free(x - 5, y) && free(x + 5, y) && !onHim(x, y)) return [x, y];
   }
   return trailPoint(LAG);
 }
@@ -1280,7 +1282,7 @@ function clockTick() {
   const sky = weatherIcon();
   if (G.skyIcon !== sky) { G.skyIcon = sky; $('#sky').src = icoURL(sky); }
 }
-const seen = new Set();
+// (which part of the place she's in: on the clock's card, and only there)
 function areaTick() {
   const [sw, sh] = Z.screen;
   const r = clamp(Math.floor((witch.y - 20) / sh), 0, Z.areas.length - 1), c = clamp(Math.floor(witch.x / sw), 0, Z.areas[0].length - 1);
@@ -1289,10 +1291,6 @@ function areaTick() {
   if (name === G.area) return;
   G.area = name;
   $('#where').textContent = name;
-  if (!seen.has(name)) {
-    seen.add(name);
-    if (G.t > 3 && G.t - (G.enteredAt || 0) > 2.8 && !G.intro) { $('#area-zone').textContent = Z.name; $('#area-name').textContent = name; show('#area', true); G.areaAt = G.t; }
-  }
 }
 // ------------------------------------------------------------------ zones: walking off the edge of one into the next
 function enterZone(id, entry) {
@@ -1315,7 +1313,8 @@ function enterZone(id, entry) {
 function zoneTitle(id) {
   if (G.titled.includes(id)) return;
   G.titled.push(id);
-  $('#title').innerHTML = `<b>${Z.name}</b><span>${Z.title}</span>`;
+  if (!howFar() && id === 'cabin') return;                             // (the chapter's title has only just gone)
+  $('#title').innerHTML = `<b>${Z.name}</b><span>${howFar() > 1 ? Z.title : ''}</span>`;
   show('#title', true);
   setTimeoutGame(() => show('#title', false), 2.6);
 }
@@ -1363,7 +1362,6 @@ function update(dt) {
   mgTick(dt);
   introTick(dt);
   areaTick();
-  if (G.areaAt && G.t - G.areaAt > 2.4) { show('#area', false); G.areaAt = 0; }
   if (G.bubbleUntil && G.t > G.bubbleUntil) { show('#bubble', false); G.bubbleUntil = 0; }
   updateLeaves(dt, G.t);
   updatePetals(dt);
@@ -1371,7 +1369,7 @@ function update(dt) {
   if (G.toastAt && (!G.busy || MG) && G.t - G.toastAt > 7 && ui.get($('#toast'))?.on) show('#toast', false);   // a little game keeps her busy, but not the toast
   if (G.hintUntil && G.t > G.hintUntil) hideHint();
   if (G.touchAt && G.t - G.touchAt > .3) { $('#touch').classList.add('hide'); G.touchAt = 0; }
-  if (witch.moving) { G.walked = true; G.movedAt = G.t; }
+  if (witch.moving) { if (!G.intro) G.walked = true; G.movedAt = G.t; }
   flyTick();
   tipTick();
 }
@@ -1527,6 +1525,7 @@ function tipPoint(t) {
   const a = typeof t.at === 'function' ? t.at() : t.at;
   if (!a) return null;
   if (typeof a === 'string') {                 // a button: below it at the top of the screen, above it at the bottom
+    if (!$(a).offsetParent) return null;                            // not one of hers yet (calm.js)
     const r = $(a).getBoundingClientRect(), s = stage.getBoundingClientRect(), k = s.width / VIEW.w;
     const x = (r.left + r.width / 2 - s.left) / k, top = (r.top - s.top) / k, bottom = (r.bottom - s.top) / k;
     return top < VIEW.h / 2 ? {x, y: bottom + 6, up: true} : {x, y: top - 6, up: false};

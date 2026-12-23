@@ -32,8 +32,8 @@ const someRock = () => { const m = mm(); return m && nearestOf([...m.rocks.value
 const LESSONS = [
   {k: 'walk', pic: 'finger', t: 'Walk', say: 'Tap anywhere, and off you go.', from: 'walk', secs: 9},
   {k: 'hello', pic: 'finger', t: 'Say hello', say: 'Tap anybody, person or pet. Alec would love a hug!', from: 'alec'},
-  {k: 'door', pic: 'door', t: 'Outside', say: 'The door’s down here. The ranch is waiting.', at: () => [97, 356], when: () => Z.id === 'cabin' && G.t - G.enteredAt > 24 && idleFor(2) && !night(), done: () => !!Z && Z.id !== 'cabin'},
-  {k: 'leaf', pic: 'leaf', t: 'The leaf post', say: 'Whatever the dormouse tells you is kept in here, with a few little things to do nearby.', at: '#leaf', secs: 9, when: () => !!callNow() && !mm() && !Z.indoor && idleFor(1), done: () => !!save.tut.leafed},
+  {k: 'door', pic: 'door', t: 'Outside', say: 'The door’s down here. The ranch is waiting.', at: () => [97, 356], when: () => Z.id === 'cabin' && G.t - G.enteredAt > (howFar() ? 24 : 14) && idleFor(2) && !night(), done: () => !!Z && Z.id !== 'cabin'},
+  {k: 'leaf', pic: 'leaf', t: 'The leaf post', say: 'Not sure where you were off to? Whatever the dormouse tells you is kept in here.', at: '#leaf', secs: 9, when: () => !!callNow() && !mm() && !Z.indoor && idleFor(howFar() < 2 ? 15 : 4), done: () => !!save.tut.leafed},
   {k: 'pika', pic: 'blonde', t: 'Ask Pika', say: 'Lost the way? Tap the paw. Pika can see who needs you, and she’ll put the marker back up.', at: '#sniff', max: 2, secs: 11,
     when: () => !Z.indoor && !!callNow() && !G.way && !mm() && G.t - G.enteredAt > 3.5 && idleFor(.6), done: () => !!(save.pika && save.pika.asked)},
   {k: 'ball', pic: 'grey', t: 'Yuuki’s ball', say: 'She wants to play! Tap the ball to throw it.', from: 'ball', quick: true},
@@ -94,7 +94,7 @@ const HOWTO = [
     ['book', 'The notice board', 'A new wish every day, and a thank-you for whoever helps.', () => rescued('fox'), 'Once the fox kit clears the path south.'],
   ]],
   ['Out and about', [
-    ['leaf', 'Little things', 'Every place has three little things to do, new each day: they’re on your leaf. Each one’s ten coins, and all three is a present.', () => dmAwake(), 'The dormouse will tell you.'],
+    ['leaf', 'Little things', 'Every place has three little things to do, new each day: they’re on your leaf. Each one’s ten coins, and all three is a present.', () => howFar() > 2, 'Once two friends are home.'],
     ['berry', 'Little finds', 'If it glints, it’s yours. Fruit trees fill up again every day.'],
     ['rod', 'Fishing', 'Stand by water and tap it to cast. When the float dips, tap!', () => has('rod'), 'Bram, in Bramblebrook, has an old rod he never uses.'],
     ['pickaxe', 'Hazel’s mine', 'Tap rocks to break them, and find the ladder down. Every few floors there’s a lift, a bench and a lantern.', () => mineOpen(), 'Up on Mistpine Ridge, once three friends are home.'],
@@ -136,7 +136,7 @@ function lessonOff(said) {
   LS.now = null;
   show('#tip', false);
   document.querySelectorAll('.round.learn').forEach(e => e.classList.remove('learn'));
-  LS.gap = G.t + (said === 'done' ? 2.2 : said === 'cut' ? 1.2 : 8);
+  LS.gap = G.t + (said === 'cut' ? 3 : lessonGap());
 }
 function lessonTick() {
   if (RECORD || !save) return;
@@ -149,16 +149,16 @@ function lessonTick() {
     placeLesson(L, p);
     if (!L.quick && age > 2.5 && G.t > (LS.look || 0)) {                     // something that can't wait steps in front; this one gets another go
       LS.look = G.t + .3;
-      if (LESSONS.some(o => o.quick && (save.tut['l_' + o.k] || 0) < (o.max || 1) && lessonWhen(o) && !knows(o) && lessonAt(o))) { delete LS.at[L.k]; lessonOff('cut'); LS.look = 0; }
+      if (LESSONS.some(o => o.quick && lessonDue(o) && (save.tut['l_' + o.k] || 0) < (o.max || 1) && lessonWhen(o) && !knows(o) && lessonAt(o))) { delete LS.at[L.k]; lessonOff('cut'); LS.look = 0; }
     }
     return;
   }
   if (!learnOn() || G.t < (G.tipsFrom || 0) || modal() || MG || uiOn('#goal') || (typeof PV !== 'undefined' && PV.t0)) return;
-  if (LS.look && G.t < LS.look || !$('#title').classList.contains('hide') || !$('#area').classList.contains('hide')) return;
+  if (LS.look && G.t < LS.look || !$('#title').classList.contains('hide')) return;
   LS.look = G.t + .25;
   for (const L of LESSONS) {
     const key = 'l_' + L.k, n = save.tut[key] || 0;
-    if (n >= (L.max || 1) || (G.t < LS.gap && !L.quick) || (LS.at[L.k] && G.t - LS.at[L.k] < 150)) continue;
+    if (n >= (L.max || 1) || !lessonDue(L) || (!L.quick && (G.t < LS.gap || !lull(howFar() ? 5 : 2))) || (L.quick && !lull(1.5)) || (LS.at[L.k] && G.t - LS.at[L.k] < 150)) continue;
     if (!lessonWhen(L)) continue;
     if (knows(L)) { save.tut[key] = 9; persist(); continue; }                // she found out by herself
     const p = lessonAt(L);

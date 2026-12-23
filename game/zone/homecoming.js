@@ -340,7 +340,7 @@ function sceneEnd(quick) {
     G.nudgeUntil = G.t + 45;
     $('#scene').className = ''; $('#stage').classList.remove('scene');
     if (theirs) afterHome(k);
-    if (wood) setTimeoutGame(() => { if (!modal() && !uiOn('#toast')) toast('Good straight timber', `The woods left ${WOOD} bits of it behind. It’s in your bag.`, 'wood'); }, .5);
+    if (wood) setTimeoutGame(() => { if (!modal() && !uiOn('#toast') && howFar() > 2) toast('Good straight timber', `The woods left ${WOOD} bits of it behind. It’s in your bag.`, 'wood'); }, .5);
   };
   if (quick === true) back(); else setTimeoutGame(back, .42);
 }

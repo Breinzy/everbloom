@@ -141,9 +141,9 @@ function endStory() {
     delete save.introPending;
     enterZone('cabin', 'start');                     // and saves her there
     G.busy = true;
-    chapterCard('Chapter one', CHAPTERS[0], `${NUM[PATH.length]} friends to find`, () => {   // (evenings.js)
+    chapterCard('Chapter one', CHAPTERS[0], '', () => {   // (evenings.js)
       G.busy = false;
-      G.enteredAt = G.t; G.tipsFrom = G.t + 3.4;
+      G.enteredAt = G.t; G.tipsFrom = G.t + 1.8;
       veil(0, .9);
     });
   });

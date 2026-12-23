@@ -5,7 +5,7 @@ const type = async (p, s) => { for (const k of s) { await p.tap(`#keys [data-key
 const quiet = p => p.evaluate(() => { LEAF.due = 1e9; leafTick = () => {}; closeSheet(); });
 // all of the card that matters is on the screen, above the keys
 const inSight = p => p.evaluate(() => { const r = e => document.querySelector(e).getBoundingClientRect(), k = r('#keys').top, box = r('.namebox'), b = r(document.querySelector('#ck-named') ? '#ck-named' : '#dm-btns .btn:last-child'); return box.top >= 0 && b.bottom <= k && k < innerHeight && r('#keys').bottom <= innerHeight + 1 ? true : [box.top, b.bottom, k, innerHeight]; });
-const dormouse = async p => { await quiet(p); await p.evaluate(() => { save.dm.name = ''; dmIntro(2); }); await sleep(500); };
+const dormouse = async p => { await quiet(p); await p.evaluate(() => { save.dm.name = ''; dmIntro(DM_INTRO.length - 1); }); await sleep(500); };
 const list = {
   'the dormouse, typed: in sight, capitals, rub out, Done': async ({ctx, url, is}) => {
     await seed(ctx, url); const p = await open(ctx, url); await ready(p); await dormouse(p);

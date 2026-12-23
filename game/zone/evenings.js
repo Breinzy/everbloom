@@ -225,7 +225,6 @@ function eveStart(o = {}) {
   G.busy = true;
   veil(1, .7, () => {
     enterZone('home', 'start');
-    show('#area', false);
     const f = nearestFree(EVE_PIT[0] - 4, EVE_PIT[1] + 16) || [witch.x, witch.y];
     Object.assign(witch, {x: f[0], y: f[1], path: [], arrive: null, dir: 'up'});
     updateCamera(0, true);
@@ -618,9 +617,9 @@ function chapLine() {
 const _upNextHtmlEv = upNextHtml;
 upNextHtml = function () { return chapLine() + _upNextHtmlEv(); };
 const _callHtmlEv = callHtml;
-callHtml = function (k, place) {
+callHtml = function (k, place, brief) {
   const left = eveLeft();
-  return _callHtmlEv(k, place) + (left && left < 4 && PATH.includes(k) ? `<p class="till">${fitImg('campfire', 24, 22)}${left === 1 ? 'Home this one, and there’ll be a fire tonight!' : `${NUM[left]} more friends in the valley, and there’ll be a fire at the ranch.`}</p>` : '');
+  return _callHtmlEv(k, place, brief) + (howFar() > 2 && left && left < (brief ? 2 : 4) && PATH.includes(k) ? `<p class="till">${fitImg('campfire', 24, 22)}${left === 1 ? 'Home this one, and there’ll be a fire tonight!' : `${NUM[left]} more friends in the valley, and there’ll be a fire at the ranch.`}</p>` : '');
 };
 const _openJournalEv = openJournal;
 openJournal = function (tab = 'next', sel) {

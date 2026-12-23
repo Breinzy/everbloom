@@ -317,7 +317,7 @@ function bushTick() {
     if (G.t > b.next) { b.next = G.t + 1.5 + Math.random() * .7; shakeIt(b.p, 1.8, .55); dropLeaves(b.p, 3, null, true); lfFx('rustle', {x: bushMid(b.p), y: b.p.base, k: .5}); }
     return;
   }
-  if (G.t < WL.bushAt || modal() || CAST) return;
+  if (G.t < WL.bushAt || howFar() < 3 || modal() || CAST) return;
   WL.bushAt = G.t + 2.5;
   const p = bushPick();
   if (p) WL.bush = {p, till: G.t + 26, next: G.t, on: G.t};
@@ -619,7 +619,7 @@ function bugIn(hid) {
   const at = lfSpot({hid, clear: hid ? 0 : 50, apart: WL.bugs, gap: 60});
   if (at) lfBug(id, at[0], at[1]);
 }
-const bugRoom = () => Math.round(LIFE[G.zone].bugs * (lfHour() >= 19 || lfHour() < 6 ? wetOut() ? .8 : 1.5 : 1));
+const bugRoom = () => Math.round(lifeRoom(LIFE[G.zone].bugs) * (lfHour() >= 19 || lfHour() < 6 ? wetOut() ? .8 : 1.5 : 1));
 function bugTick(dt) {
   const quiet = quietMotion.matches ? .5 : 1;
   for (const b of WL.bugs) {
@@ -866,8 +866,8 @@ function lifeArrive() {
   if (!D) return;
   const wet = wetOut(), day = lfHour() >= 6 && lfHour() < 19;
   for (let i = 0; i < bugRoom(); i++) bugIn(false);
-  if (day) for (let i = 0; i < (wet && !lfSnowy() ? 1 : D.flocks); i++) lfFlock(false);
-  const n = D.sq || (G.zone === 'home' && lifeS().fed >= 3 ? 1 : 0);
+  if (day) for (let i = 0; i < (wet && !lfSnowy() ? 1 : lifeRoom(D.flocks)); i++) lfFlock(false);
+  const n = howFar() < 2 ? 0 : D.sq || (G.zone === 'home' && lifeS().fed >= 3 ? 1 : 0);
   if (day || G.zone === 'moonglade') for (let i = 0; i < n; i++) { const at = lfSpot({clear: 70, apart: WL.sqs, gap: 120}); if (at) lfSquirrel(at[0], at[1]); }
   for (let i = 0; i < (D.crabs || 0); i++) { const s = lfBank(false, WL.crabs, 60); if (s) lfCrab(s[0], s[1]); }
   frogsIn(false);
@@ -891,9 +891,9 @@ function lifeTick(dt) {
   if (G.t > WL.moreAt) {                                   // others come along, out of sight
     WL.moreAt = G.t + 9;
     const D = LIFE[G.zone], day = lfHour() >= 6 && lfHour() < 19;
-    if (day && new Set(WL.birds.map(b => b.f && b.f.id)).size < (wetOut() && !lfSnowy() ? 1 : D.flocks)) lfFlock(true);
+    if (day && new Set(WL.birds.map(b => b.f && b.f.id)).size < (wetOut() && !lfSnowy() ? 1 : lifeRoom(D.flocks))) lfFlock(true);
     if (!day) for (const s of WL.sqs) if (s.st === 'sit' && !inView(s.x, s.y, 20) && G.zone !== 'moonglade') s.gone = true;
-    if (day && WL.sqs.length < D.sq) { const at = lfSpot({hid: true, apart: WL.sqs, gap: 90}); if (at) lfSquirrel(at[0], at[1]); }
+    if (day && howFar() > 1 && WL.sqs.length < D.sq) { const at = lfSpot({hid: true, apart: WL.sqs, gap: 90}); if (at) lfSquirrel(at[0], at[1]); }
     frogsIn(true);
   }
 }

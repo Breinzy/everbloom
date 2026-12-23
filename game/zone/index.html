@@ -112,9 +112,6 @@ img { image-rendering: pixelated; }
 #bubble.named #bubble-who { display: block; }
 #bubble.named .heart { display: block; }
 #bubble-text { margin: 0; }
-#area { position: absolute; left: 0; right: 0; top: calc(150px + var(--st)); text-align: center; pointer-events: none; color: #fff6e8; text-shadow: 0 2px 0 var(--dark), 2px 0 0 var(--dark), -2px 0 0 var(--dark), 0 -2px 0 var(--dark); }
-#area small { display: block; font: 400 13px/16px 'Pixelify Sans', sans-serif; letter-spacing: .08em; opacity: .9; }
-#area b { display: block; font: 400 28px/32px 'Pixelify Sans', sans-serif; }
 #title { position: absolute; left: 0; right: 0; top: 300px; padding: 18px 0 20px; background: linear-gradient(rgba(36,18,40,0), rgba(36,18,40,.45) 30%, rgba(36,18,40,.45) 70%, rgba(36,18,40,0)); text-align: center; pointer-events: none; color: #fff6e8; text-shadow: 0 3px 0 var(--dark), 3px 0 0 var(--dark), -3px 0 0 var(--dark), 0 -3px 0 var(--dark); }
 #title b { display: block; font: 400 44px/48px 'Pixelify Sans', sans-serif; }
 #title span { display: block; margin-top: 8px; font: 400 16px/21px 'Pixelify Sans', sans-serif; }
@@ -373,7 +370,7 @@ body.unsaved #toast, body.unsaved #goal, body.unsaved #leafnote { top: calc(132p
 /* coming home: the picture between two soft dark bars, and a word under it */
 #scene { position: absolute; inset: 0; display: none; }
 #stage.scene #scene { display: block; }
-#stage.scene #hud, #stage.scene #sound, #stage.scene #bar, #stage.scene #hintbar, #stage.scene #toast, #stage.scene #bubble, #stage.scene #tip, #stage.scene #mark, #stage.scene #vision, #stage.scene #goal, #stage.scene #leafnote, #stage.scene #area, #stage.scene #title { opacity: 0 !important; pointer-events: none !important; }
+#stage.scene #hud, #stage.scene #sound, #stage.scene #bar, #stage.scene #hintbar, #stage.scene #toast, #stage.scene #bubble, #stage.scene #tip, #stage.scene #mark, #stage.scene #vision, #stage.scene #goal, #stage.scene #leafnote, #stage.scene #title { opacity: 0 !important; pointer-events: none !important; }
 #scene .sbar { position: absolute; left: 0; right: 0; background: #241726; transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
 #scene .top { top: 0; height: calc(84px + var(--st)); transform: translateY(-100%); }
 #scene .low { bottom: 0; height: calc(168px + var(--sb)); padding: 24px 26px 0; text-align: center; transform: translateY(100%); }
@@ -541,7 +538,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 #cu-x { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }   /* a way out, small, in the corner */
 #cu-x svg { display: block; margin: auto; width: 26px; height: 26px; }
 #closeup.hide #cu-x { pointer-events: none; }                        /* put away, it mustn't catch a tap meant for what's under it */
-#stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #mark, #stage.cu #vision, #stage.cu #goal, #stage.cu #leafnote, #stage.cu #area, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
+#stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #mark, #stage.cu #vision, #stage.cu #goal, #stage.cu #leafnote, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
 </style>
 </head>
 <body>
@@ -581,7 +578,6 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
     <button id="goal-go" class="btn sm">Go there</button><button id="goal-x" type="button" aria-label="Hide the marker">✕</button>
   </div>
   <button id="leafnote" type="button" class="panel hide" aria-live="polite"></button>
-  <div id="area" class="hide" aria-live="polite"><small id="area-zone">Whisperwood</small><b id="area-name"></b></div>
 
   <div id="gift" class="panel hide" role="dialog" aria-labelledby="gift-title">
     <div class="head">
@@ -785,6 +781,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 <script src="presents.js"></script>
 <script src="keep.js"></script>
 <script src="keys.js"></script>
+<script src="calm.js"></script>
 <script src="app.js"></script>
 <script src="dev.js"></script>
 </body>

@@ -399,7 +399,7 @@ wildEntered = function (id) {
     veilSync(); stonesText();
     if (veilOpen() && !rescued('stag') && !save.tut.veilSeen) {
       save.tut.veilSeen = 1; persist();
-      setTimeoutGame(() => toast('Whisperwood, by starlight', 'Up above the Old Oak, the silver mist between the star stones is parting…', 'a_stag'), 3);
+      if (callNow() !== 'stag') setTimeoutGame(() => toast('Whisperwood, by starlight', 'Up above the Old Oak, the silver mist between the star stones is parting…', 'a_stag'), 3);
     }
   }
   if (id === 'moonglade') {

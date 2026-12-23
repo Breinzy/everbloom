@@ -11,7 +11,7 @@
 // under it are three little things to do in that part of the valley while she's about
 // (fish, fruit, a find in the grass, the pups' treasure), new every day. The number on
 // the leaf counts the ones where she is, so that's the list it opens, by name, under
-// whoever needs her; only his first word about somebody looks ahead to theirs. They're never
+// whoever needs her; his first word about somebody is only about them. They're never
 // needed for anything, but every one's ten coins, and all three is a present, tied under
 // a leaf (presents.js): the card shows what's in it before she starts.
 //
@@ -26,7 +26,7 @@
 // when they were on the path, still sent down there, just gets the next one up here.
 // Loaded after lessons.js; shares the page's globals.
 
-const LEAF = {fall: null, due: 0, run: null, note: null, notes: [], acc: 0, badge: ''};
+const LEAF = {fall: null, due: 0, run: null, note: null, notes: [], acc: 0, badge: null};
 const leafS = () => save.leaf || (save.leaf = {now: null, got: {}, log: {day: '', z: {}}, lists: {}, paid: {}, said: {}, tree: dmAwake() && rescued('fox') ? 1 : 0});
 ['leaf_f0', 'leaf_f1', 'leaf_f2', 'parcel_s'].forEach(giftImg);
 ITEMS.leaf = {name: 'Leaf', plural: 'Leaves', kind: 'keep', icon: 'leaf', note: ''};
@@ -107,13 +107,13 @@ function openCall(k, how) {
   const fresh = !leafS().got[k];
   if (k === 'stag' && !stagS().legend) { stagLegend(how); return; }      // that one's a story (stag.js): it ends in callTake
   if (fresh || leafS().now !== k) giveCall(k);
-  const C = HEARD[k], o = rescueIdea(), p = o && goalPlace(o), go = p && !placeLock(p);
+  const C = HEARD[k], o = rescueIdea(), p = o && goalPlace(o), go = p && !placeLock(p) && howFar() > 1;     // (the first one she walks to)
   let line = C.say;
   if (o && o.key === 'rod') line += ' The trail’s all brambles, but Bram knows a way through. See him first!';
   if (o && o.sleep) line = `${o.sleep}’s fast asleep, so this one’ll have to wait for the morning. Bed’s a good idea. I’m for it myself.`;
   const ps = fresh && DOG_KEYS.find(d => dogStage(d) === 'found');
   if (ps) line += ` Oh, and ${DOGS[ps].name}’s home! ${FOLK[DOGS[ps].owner].name} would love to see you, when you’re passing.`;
-  dmCard({face: fresh ? 'talk' : 'open', job: how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf', line, extra: callHtml(k, how || fresh ? null : G.zone),
+  dmCard({face: fresh ? 'talk' : 'open', job: how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf', line, extra: callHtml(k, how || fresh ? null : G.zone, fresh),
     btns: [{label: fresh ? 'In a bit' : 'Close', ghost: true, on: dmClose},
            {label: o && o.sleep ? 'Off to bed' : go ? 'Take me there' : 'Show me the way', on: () => { dmClose(); callTake(k); }}]});
   if (sfxOn()) FX.jingle('leaf');
@@ -125,15 +125,16 @@ function callTake(k) {
   const o = callGoal();
   if (!o) return;
   const p = goalPlace(o);
-  if (p && !placeLock(p) && !G.fade) goPlace(p);
-  else goalCard(o, 6);
+  if (p && !placeLock(p) && !G.fade && howFar() > 1) goPlace(p);
+  else if (p && placeLock(p)) goalCard(o, 6);
 }
 // place: whose little things go under it: where she is (the ones the leaf counts), or if it's not said, where she'd be going
 const IN_PLACE = {home: 'at the ranch', town: 'in Bramblebrook', whisperwood: 'in Whisperwood', meadow: 'in Clover Meadow', lake: 'at Lakeside', cove: 'at Gull Cove', ridge: 'on Mistpine Ridge', moonglade: 'in the Moonlit Glade', mine: 'in the mine'};
 const hereHtml = z => LITTLE[z] ? littleHtml(z, `While you’re ${IN_PLACE[z]}`) : '';
-function callHtml(k, place) {
+// brief: his first word about somebody. That's all it is: the little things can wait till she opens the leaf
+function callHtml(k, place, brief) {
   const z = callZone(k), here = G.zone === z;
-  return `<div class="call"><span class="cring">${callArt(k, 46, 42)}</span><div><b>${HEARD[k].t}</b><small>${callPlace(k)}</small></div></div>` + (place && hereHtml(place) || littleHtml(z, here ? 'While you’re here' : 'While you’re there'));
+  return `<div class="call"><span class="cring">${callArt(k, 46, 42)}</span><div><b>${HEARD[k].t}</b><small>${callPlace(k)}</small></div></div>` + (brief ? '' : place && hereHtml(place) || littleHtml(z, here ? 'While you’re here' : 'While you’re there'));
 }
 // ------------------------------------------------------------------ the five down the mine, only if she fancies it
 // a row of them: who's home, and who's still down there, by the floor
@@ -171,9 +172,9 @@ function openAllHome(how) {
 // ------------------------------------------------------------------ word comes: he runs over, or a leaf drifts down
 const stillHidden = sel => $(sel).classList.contains('hide');
 const quiet = () => !modal() && !MG && !CU.on && !CAST && !VS.on && !HC.k && !HC.next && !G.dmCard && !G.dmScene && !LEAF.fall && !LEAF.run && !lootOpen() && !G.bloomFx && !G.camFocus &&
-  G.t > (G.calm || 0) && G.t - (G.enteredAt || 0) > 2 && !uiOn('#toast') && !uiOn('#bubble') && stillHidden('#title') && stillHidden('#area') && !(typeof PV !== 'undefined' && PV.t0);
+  G.t > (G.calm || 0) && G.t - (G.enteredAt || 0) > 2 && !uiOn('#toast') && !uiOn('#bubble') && stillHidden('#title') && !(typeof PV !== 'undefined' && PV.t0);
 const idleNow = () => !witch.path.length && !witch.moving && G.t - (LEAF.moved || 0) > 1;       // stood a moment, so it's not in the middle of something she's tapped
-afterHome = () => { LEAF.due = G.t + 1.6; };                            // (homecoming.js: back where she was)
+afterHome = () => { LEAF.due = G.t + (howFar() < 3 ? 6 : 3); };                            // (homecoming.js: back where she was)
 const leafCard = (k, how) => k === 'all' ? openAllHome(how) : k === 'cave' ? openCave(how) : openCall(k, how);
 function leafTick(dt) {
   if (witch.path.length || witch.moving) LEAF.moved = G.t;
@@ -288,7 +289,7 @@ const LITTLE = {
 };
 function littleList(z) {
   const D = LITTLE[z];
-  if (!D || !save || !dmAwake()) return [];
+  if (!D || !save || !dmAwake() || howFar() < 3) return [];             // (not till she knows her way about: calm.js)
   const L = leafS(), day = dayKey(), at = L.lists[z];
   const all = {f: D.fish && [D.fish[0], D.fish[1], 'fish']};
   D.pick.forEach((e, i) => { all['p' + i] = e; }); D.find.forEach((e, i) => { all['d' + i] = e; });
@@ -370,7 +371,7 @@ function noteTick() {
   if (!n) {
     // the first time she's somewhere each day: what else there is to do. Not till she's looked round.
     const z = G.zone, L = leafS();
-    if (!LITTLE[z] || L.said[z] === dayKey() || !littleLeft(z) || G.t - G.enteredAt < 7 || !callNow() && callNext()) return;
+    if (!LITTLE[z] || L.said[z] === dayKey() || !littleLeft(z) || G.t - G.enteredAt < 20 || !lull(8) || !idleFor(1.5) || !callNow() && callNext()) return;
     L.said[z] = dayKey(); persist();
     n = {list: z};
   }
@@ -396,7 +397,7 @@ $('#leaf').addEventListener('click', leafOpen);
 function leafBar() {
   if (LEAF.note && (G.t - LEAF.note.t > LEAF.note.secs || LEAF.note.z !== G.zone || modal() || MG || uiOn('#toast') || uiOn('#goal'))) noteOff();
   const on = dmAwake() && Object.keys(leafS().got).length > 0, list = on ? littleList(G.zone) : [], d = list.filter(e => e.c >= e.n).length;
-  const b = !on ? 'off' : !list.length ? '' : d === list.length ? '✓' : `${d}/${list.length}`;
+  const b = !on ? 'off' : !list.length || !d ? '' : d === list.length ? '✓' : `${d}/${list.length}`;     // (nothing till she's started: it isn't a list of chores)
   if (b === LEAF.badge) return;
   LEAF.badge = b;
   $('#leaf').classList.toggle('gone', !on);
