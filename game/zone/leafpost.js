@@ -10,18 +10,20 @@
 // Each card says who, where, and what he's heard, with a button that takes her there;
 // under it are three little things to do in that part of the valley while she's about
 // (fish, fruit, a find in the grass, the pups' treasure), new every day. They're never
-// needed for anything. All three done, and he sends a small thank-you.
+// needed for anything, but every one's ten coins, and all three is a present, tied under
+// a leaf (presents.js): the card shows what's in it before she starts.
 //
 // Pika (pika.js), the journal (upnext.js) and the marker all go by what he's asked. A
 // friend she comes across by herself first is still hers to rescue there and then.
 //
 // save.leaf: {now: who he's asked for, got: {who: day}, log: {day, z: {place: {what: n}}},
-//             lists: {place: {day, ids}}, paid: {place: day}, said: {place: day}, tree, all}
+//             lists: {place: {day, ids}}, paid: {place: day}, said: {place: day}, tree, all,
+//             box, keep, big: the presents (presents.js)}
 // Loaded after lessons.js; shares the page's globals.
 
 const LEAF = {fall: null, due: 0, run: null, note: null, notes: [], acc: 0, badge: ''};
 const leafS = () => save.leaf || (save.leaf = {now: null, got: {}, log: {day: '', z: {}}, lists: {}, paid: {}, said: {}, tree: dmAwake() && rescued('fox') ? 1 : 0});
-['leaf_f0', 'leaf_f1', 'leaf_f2'].forEach(giftImg);
+['leaf_f0', 'leaf_f1', 'leaf_f2', 'parcel_s'].forEach(giftImg);
 ITEMS.leaf = {name: 'Leaf', plural: 'Leaves', kind: 'keep', icon: 'leaf', note: ''};
 JINGLES.leaf = [[76, 0, 1.2, .5], [83, .13, 1.2, .55], [88, .28, 2, .65]];
 
@@ -157,6 +159,12 @@ function leafTick(dt) {
   LEAF.acc = .3;
   if (!dmAwake() || !quiet()) return;
   noteTick();
+  if (DC.j && prOwed() && !LEAF.notes.length && (!LEAF.note || LEAF.note.done && G.t - LEAF.note.t > 1.4) && idleNow()) {      // all three done: his present, before anything else
+    LEAF.fall = {t: G.t, x: witch.x, y: witch.y - 30, side: rand() < .5 ? -1 : 1, box: true, then: presOpen};
+    LEAF.due = Math.max(LEAF.due, G.t + 6);
+    if (sfxOn()) FX.jingle('leaf');
+    return;
+  }
   if (G.t < LEAF.due || callNow() || LEAF.note) return;
   const k = callNext() || (allHome() && !leafS().all ? 'all' : null);
   if (!k || !idleNow()) return;
@@ -188,7 +196,14 @@ function drawLeafFall() {
   const k = Math.min(1, (G.t - f.t) / LEAF_FALL), ty = witch.y - 34, top = Math.max(cam.y + 30, ty - 150);
   const a = k * Math.PI * 3.2, sway = (1 - k) * 26 + 2, x = witch.x + 7 + Math.sin(a) * sway * f.side + (1 - k) * 18 * f.side, y = top + (ty - top) * (k * k * .35 + k * .65);
   const v = Math.cos(a) * f.side, c = giftImg(k === 1 ? 'leaf_f0' : v > .35 ? 'leaf_f2' : v < -.35 ? 'leaf_f0' : 'leaf_f1');
-  if (c) ctx.drawImage(c, Math.round(x - c.width / 2), Math.round(y - c.height / 2 + (k === 1 ? Math.sin(G.t * 4) : 0)));
+  const by = Math.round(y - (c ? c.height : 0) / 2 + (k === 1 ? Math.sin(G.t * 4) : 0)), box = f.box && giftImg('parcel_s');
+  if (box) {                                                             // a present, on two threads, swinging a beat behind the leaf
+    const bx = Math.round(x - v * 5 - box.width / 2), top = by + (c ? c.height : 0) + 5;
+    ctx.fillStyle = '#a8705a';
+    for (let i = 0; i < 6; i++) { ctx.fillRect(Math.round(x - 4 + (bx + 3 - x + 4) * i / 5), top - 6 + i, 1, 1); ctx.fillRect(Math.round(x + 4 + (bx + box.width - 4 - x - 4) * i / 5), top - 6 + i, 1, 1); }
+    ctx.drawImage(box, bx, top - 1);
+  }
+  if (c) ctx.drawImage(c, Math.round(x - c.width / 2), by);
   if (Math.floor(G.t * 14) !== f.mote) {                                 // a few gold motes left behind it
     f.mote = Math.floor(G.t * 14);
     if (k < 1) glimmers.push({x: x + (rand() - .5) * 6, y: y + 2, t: 0, life: .7 + rand() * .4, vx: (rand() - .5) * 5, vy: 5, ph: rand() * 6, c: rand() < .5 ? '#fff6cf' : '#d9f2a0'});
@@ -266,27 +281,27 @@ function did(what, z = G.zone, n = 1) {
   if (!save || G.intro || !LITTLE[z] || !dmAwake()) return;
   const was = littleList(z), log = littleLog();
   (log[z] = log[z] || {})[what] = (log[z][what] || 0) + n;
-  littleList(z).forEach((e, i) => { if (e.c > was[i].c && (e.c === e.n || e.n < 5)) leafNote(e.icon, e.t, e.c < e.n ? `${e.c} of ${e.n}` : null, e.c === e.n); });
-  if (was.some(e => e.c < e.n) && !littleLeft(z) && leafS().paid[z] !== dayKey()) {
-    leafS().paid[z] = dayKey();
-    LEAF.notes.push({pay: hashStr(dayKey() + z) >>> 4});
+  const left = littleLeft(z);
+  littleList(z).forEach((e, i) => {
+    if (e.c <= was[i].c || (e.c < e.n && e.n >= 5)) return;
+    if (e.c < e.n) { leafNote(e.icon, e.t, `${e.c} of ${e.n}`); return; }
+    coins(LITTLE_COINS, witch.x - 8, witch.y - 44);
+    leafNote(e.icon, e.t, `${LITTLE_COINS} coins. ${left ? `${left === 1 ? 'One' : 'Two'} more, and there’s a present.` : 'That’s all three!'}`, true);
+  });
+  if (was.some(e => e.c < e.n) && !left && leafS().paid[z] !== dayKey()) {
+    const L = leafS();
+    L.paid[z] = dayKey(); L.box = (L.box || []).concat(z);                // his present: it's on its way (presents.js), and it'll keep
   }
   persist();
 }
-const LITTLE_SEEDS = ['radish', 'carrot', 'strawberry', 'lavender'];
-function littlePay(h) {
-  const s = LITTLE_SEEDS[h % LITTLE_SEEDS.length], it = CROPS[s] ? 'seed_' + s : 'seed_radish';
-  coins(30, witch.x, witch.y - 30); gain(it, 2, witch.x, witch.y - 30); persist();
-  for (let i = 0; i < 3; i++) hearts.push({x: witch.x - 6 + i * 6, y: witch.y - 58, t: G.t + i * .12});
-  return ['dm_joy', 'All three! How lovely.', `From ${dmName()}: 30 coins and 2 ${lc(ITEMS[it].plural)}.`, true];
-}
+const LITTLE_COINS = 10;
 function littleHtml(z, title) {
   const list = littleList(z);
   if (!list.length) return '';
   const paid = !littleLeft(z);
   return `<div class="lth">${title}<small>${paid ? 'all done for today!' : 'only if you fancy it'}</small></div><ul class="little">` +
     list.map(e => { const k = e.c >= e.n; return `<li class="${k ? 'done' : ''}"><span class="li">${fitImg(ITEMS[e.icon] ? ITEMS[e.icon].icon : e.icon, 26, 24)}</span><span class="lt2">${e.t}</span>` +
-      `<i>${k ? '✓' : e.n > 1 ? `${e.c}/${e.n}` : ''}</i></li>`; }).join('') + '</ul>';
+      `<i>${k ? '✓' : e.n > 1 ? `${e.c}/${e.n}` : ''}</i></li>`; }).join('') + '</ul>' + prizeHtml(z);
 }
 
 // the hooks: a fish, a find, a chat, a rock
@@ -327,9 +342,8 @@ function noteTick() {
     L.said[z] = dayKey(); persist();
     n = {list: z};
   }
-  if (n.pay !== undefined) { const [icon, t, s, done] = littlePay(n.pay); n = {icon, t, s, done, secs: 4.4}; }
   LEAF.note = {t: G.t, secs: n.secs || (n.list ? 6 : n.s ? 3 : 2.4), z: G.zone};
-  $('#leafnote').innerHTML = n.list ? `<span class="ln-i">${fitImg('leaf', 32, 30)}</span><div><b>While you’re here</b><span class="ln-l">${littleList(n.list).map(e => fitImg(ITEMS[e.icon] ? ITEMS[e.icon].icon : e.icon, 28, 24)).join('')}</span></div><i>›</i>`
+  $('#leafnote').innerHTML = n.list ? `<span class="ln-i">${fitImg('leaf', 32, 30)}</span><div><b>While you’re here</b><span class="ln-l">${littleList(n.list).map(e => fitImg(ITEMS[e.icon] ? ITEMS[e.icon].icon : e.icon, 28, 24)).join('')}<em>=</em>${fitImg('parcel_s', 30, 28)}</span></div><i>›</i>`
     : `<span class="ln-i">${fitImg(ITEMS[n.icon] ? ITEMS[n.icon].icon : n.icon, 34, 32)}</span><div><b>${n.t}</b>${n.s ? `<small>${n.s}</small>` : ''}</div>${n.done ? '<i>✓</i>' : ''}`;
   show('#leafnote', true);
   if (n.done && sfxOn()) FX.chime();

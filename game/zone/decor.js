@@ -23,7 +23,7 @@
 
 // ------------------------------------------------------------------ everything there is
 // k: stand, flat (under everything), wall, small (goes on tables). at: in, out or both.
-// n: how many pictures it moves through, p seconds each. foot: what's solid of it, as
+// n: how many pictures it moves through, p seconds each (seq: in what order). foot: what's solid of it, as
 // [from, to] either side of its middle, and d deep. g: its light after dark, from its top left corner.
 const DCP = {
   bench: {t: 'Bench', c: 120, at: 'out', k: 'stand', foot: [[-15, 15]], d: 7, say: ['The bench is warm from the sun. Room for two, or for one and a dog.', 'You sit for a minute. Nobody needs anything. It’s lovely.']},
@@ -193,7 +193,7 @@ function dcLay(zone) {
     if (DC.hold && DC.hold.p === p) return;
     const d = dcDef(p.i), [w, h] = dcSize(p.i), off = p.i === 'gnome' && !G.deco ? dcGnome(p) : [0, 0], x = Math.round(p.x - w / 2) + off[0], y = Math.round(p.y - h) + off[1], f = p.f || off[2] ? '_f' : '';
     const o = {sprite: dcName(p.i) + f, x, y, base: dcBase(p, i) + off[1], alpha: 1, dc: p, y0: y};
-    if (d.n) { o.anim = Array.from({length: d.n}, (_, k) => dcName(p.i, k) + f); o.period = d.p; }
+    if (d.n) { o.anim = (d.seq || Array.from({length: d.n}, (_, k) => k)).map(k => dcName(p.i, k) + f); o.period = d.p; }
     if (d.g) o.glow = d.g.map(([gx, gy, r, a]) => [x + (f ? w - gx : gx), y + gy, r, a]);
     const wall = d.k === 'wall' && dcWalls(zone).find(q => q.m === p.m);
     if (wall && wall.on) o.host = wall.on;

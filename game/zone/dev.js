@@ -92,6 +92,11 @@ function devDo(id, el) {
   if (id === 'morning') { devSkip(untilHour(7)); return done('Good morning!', 'It\'s 7 am in the valley.'); }
   if (id === 'night') { devSkip(untilHour(21)); return done('Good evening', 'It\'s 9 pm. Night friends are about.', 'moon'); }
   if (id === 'decor') { for (const k in DCP) dcGive(k); persist(); closeSheet(); toast('Decorating', 'One of everything, in the tray. Tap the paintbrush, at home or in the cabin.', 'heart'); return; }
+  if (id === 'present') {                                                    // the next place's present, as if she'd just done all three
+    closeSheet();
+    const z = LITTLE[G.zone] ? G.zone : Object.keys(PR_KEEP).reduce((a, b) => prKept(b) < prKept(a) ? b : a);
+    leafS().box = (leafS().box || []).concat(z); persist(); return;
+  }
   if (id === 'wlbush') { closeSheet(); WL.bush = null; WL.bushAt = 0; return; }
   if (id === 'wlacorn') { gain('acorn', 5); forageSave().ever.acorn = 1; return done('Five acorns', 'The squirrels will be pleased.', 'acorn'); }
   if (id === 'wlkinds') { const L = lifeS(); BUG_IDS.filter(k => !L.bugs[k]).slice(0, 5).forEach(k => { L.bugs[k] = 1; }); for (const n in BUG_GIFTS) if (bugKinds() >= n && !L.paid[n]) { L.paid[n] = 1; dcGive(BUG_GIFTS[n]); } persist(); return done(`${bugKinds()} kinds of bug`, 'See the journal’s Bugs page. Nora’s thank-yous are with the decorations.', 'net'); }

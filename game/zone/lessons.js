@@ -94,7 +94,7 @@ const HOWTO = [
     ['book', 'The notice board', 'A new wish every day, and a thank-you for whoever helps.', () => rescued('fox'), 'Once the fox kit clears the path south.'],
   ]],
   ['Out and about', [
-    ['leaf', 'Little things', 'Every place has three little things to do, new each day: they’re on your leaf. Do all three and there’s a present in it.', () => dmAwake(), 'The dormouse will tell you.'],
+    ['leaf', 'Little things', 'Every place has three little things to do, new each day: they’re on your leaf. Each one’s ten coins, and all three is a present.', () => dmAwake(), 'The dormouse will tell you.'],
     ['berry', 'Little finds', 'If it glints, it’s yours. Fruit trees fill up again every day.'],
     ['rod', 'Fishing', 'Stand by water and tap it to cast. When the float dips, tap!', () => has('rod'), 'Bram, in Bramblebrook, has an old rod he never uses.'],
     ['pickaxe', 'Hazel’s mine', 'Tap rocks to break them, and find the ladder down. Every few floors there’s a lift, a bench and a lantern.', () => mineOpen(), 'Up on Mistpine Ridge, once three friends are home.'],

@@ -149,7 +149,7 @@ img { image-rendering: pixelated; }
 .detail p { margin: 3px 0 0; font-size: 13px; line-height: 17px; font-weight: 400; color: var(--soft); }
 .detail .uses { color: var(--rose); }
 /* a pixel heart in the corner, as on a bubble with a name */
-#gift::after, #talk::after, #dm::after, #catch::after, #loot::after, #toast::after { content: ''; position: absolute; right: 15px; top: 14px; width: 13px; height: 10px; background: var(--beat) center / 100% no-repeat; pointer-events: none; }
+#gift::after, #talk::after, #dm::after, #catch::after, #loot::after, #pres::after, #toast::after { content: ''; position: absolute; right: 15px; top: 14px; width: 13px; height: 10px; background: var(--beat) center / 100% no-repeat; pointer-events: none; }
 #toast.hearty::after { display: none; }
 #gift .head, #talk .head, #dm .head, #catch .head, #loot .head, #toast b { padding-right: 20px; }
 /* the Everbloom's bundles (bundles.js) */
@@ -232,6 +232,57 @@ img { image-rendering: pixelated; }
 .little i { flex: none; min-width: 26px; height: 24px; padding: 0 5px; display: flex; align-items: center; justify-content: center; border: 2px solid var(--hair); border-radius: 8px; background: var(--well); font: 500 13px/1 Nunito, sans-serif; color: var(--muted); }
 .little .done { color: var(--muted); }
 .little .done i { background: #7cb84e; border-color: #4e8a3a; color: var(--well); }
+/* what they're for (presents.js): the prize under the list, and the card it comes in */
+.prize { display: flex; align-items: center; gap: 11px; margin-top: 8px; padding: 7px 11px 8px 9px; border-radius: 14px; background: var(--blush); border: 2px solid var(--blush-line); }
+.prize > img { flex: none; image-rendering: pixelated; }
+.prize b { display: block; font: 500 15px/19px Nunito, system-ui, sans-serif; color: var(--plum); }
+.prize small { display: block; margin-top: 1px; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--soft); }
+.prize.done { background: none; border-style: dashed; }
+.prize.done > img { opacity: .55; }
+#pres { position: absolute; left: calc(50% - 158px); width: 316px; top: max(66px, calc(50% - 286px)); padding: 14px 16px 16px; border-radius: 20px; box-shadow: var(--lift); text-align: center; cursor: pointer; }
+#pres .title { font-size: 21px; line-height: 27px; margin-top: 1px; }
+#pres-box { position: relative; height: 152px; margin: 8px 0 0; }
+#pres-box img { image-rendering: pixelated; }
+#pres-shut, #pres-low, #pres-lid { position: absolute; left: calc(50% - 66px); bottom: 4px; width: 132px; }
+#pres-low, #pres-lid { visibility: hidden; }
+#pres-lid { bottom: 67px; }
+#pres-shut { transform-origin: 50% 100%; animation: preswig 1.7s ease-in-out infinite; }
+@keyframes preswig { 0%, 52%, 100% { transform: none; } 58% { transform: rotate(-4deg) scale(1.03, .97); } 66% { transform: rotate(4deg); } 74% { transform: rotate(-3deg); } 82% { transform: rotate(2deg) scale(.98, 1.02); } }
+#pres.open #pres-shut { visibility: hidden; animation: none; }
+#pres.open #pres-low { visibility: visible; animation: preslow .8s .1s ease-in forwards; }
+#pres.open #pres-lid { visibility: visible; animation: preslid .75s cubic-bezier(.2, .7, .5, 1) forwards; }
+@keyframes preslow { 0%, 35% { transform: none; opacity: 1; } 100% { transform: translateY(26px) scale(.8); opacity: 0; } }
+@keyframes preslid { 60% { opacity: 1; } 100% { transform: translate(74px, -96px) rotate(50deg); opacity: 0; } }
+#pres-in { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; }
+#pres.open #pres-in { animation: presup .85s .12s cubic-bezier(.3, 1.5, .5, 1) forwards; }
+@keyframes presup { 0% { opacity: 0; transform: translateY(44px) scale(.3); } 25% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+#pres .rays { position: absolute; left: 50%; top: 50%; width: 230px; height: 230px; margin: -115px; border-radius: 50%; opacity: 0; background: repeating-conic-gradient(rgba(255, 214, 120, .5) 0 11.25deg, rgba(255, 214, 120, 0) 11.25deg 22.5deg);
+  -webkit-mask: radial-gradient(circle, #000 18%, transparent 68%); mask: radial-gradient(circle, #000 18%, transparent 68%); }
+#pres.open .rays { opacity: 1; transition: opacity .5s .3s; animation: presspin 26s linear infinite; }
+@keyframes presspin { to { transform: rotate(1turn); } }
+#pres-bits { position: absolute; left: 50%; top: 66%; }
+#pres-bits i { position: absolute; width: 8px; height: 6px; margin: -3px; opacity: 0; animation: presbit 1.25s cubic-bezier(.15, .75, .4, 1) forwards; }
+@keyframes presbit { 0% { opacity: 1; transform: none; } 55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.12), calc(var(--y) + 46px)) rotate(calc(var(--r) * 2)); } }
+#pres-text { margin-top: 8px; text-wrap: balance; }
+#pres-also { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 10px; }
+#pres-also:empty { display: none; }
+#pres-also p { width: 100%; margin: 3px 0 0; font-size: 13px; line-height: 17px; font-weight: 400; color: var(--muted); text-wrap: balance; }
+.pcell { display: flex; align-items: center; gap: 7px; padding: 5px 10px 5px 7px; text-align: left; border-radius: 12px; background: var(--well); border: 2px solid var(--hair); animation: prescell .3s .55s backwards; }
+@keyframes prescell { from { opacity: 0; transform: translateY(8px); } }
+.pcell b { display: block; font: 500 14px/18px Nunito, system-ui, sans-serif; }
+.pcell small { display: block; font-size: 12px; line-height: 15px; font-weight: 400; color: var(--rose); }
+#pres-ok { margin-top: 14px; min-width: 150px; }
+#leafnote .ln-l em { font: 500 17px/1 Nunito, sans-serif; color: var(--muted); }
+.mgift { width: 1.35em; height: 1.35em; margin: -.1em -.2em -.1em 0; image-rendering: pixelated; }
+.mleg { white-space: normal; }
+.mleg img { width: 17px; height: 17px; vertical-align: -4px; image-rendering: pixelated; }
+.prgrid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.prs { height: 44px; padding: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--well); border: 2px solid var(--hair); border-radius: 10px; cursor: pointer; }
+.prs img { max-width: 34px; max-height: 38px; object-fit: contain; image-rendering: pixelated; filter: brightness(0) opacity(.28); }
+.prs.on { background: var(--blush); border-color: var(--blush-line); }
+.prs.on img { filter: none; }
+.prs.sel { border-color: var(--line); }
+.prsay { margin: 8px 2px 0; min-height: 36px; font-size: 13px; line-height: 18px; font-weight: 400; color: var(--soft); }
 #leaf.gone { display: none; }
 #leafnote { position: absolute; top: 84px; left: 0; right: 0; width: fit-content; margin: 0 auto; display: flex; align-items: center; gap: 10px; max-width: calc(100% - 28px); padding: 7px 14px 8px 9px; color: inherit; text-align: left; font-family: inherit; cursor: pointer; }
 #leafnote b { display: block; font: 500 15.5px/20px Nunito, system-ui, sans-serif; }
@@ -537,6 +588,15 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
     <div class="row"><span id="loot-worth"></span><span style="display: flex; gap: 8px"><button id="loot-leave" class="btn ghost">Leave it</button><button id="loot-take" class="btn">Take it</button></span></div>
   </div>
 
+  <!-- the dormouse's present, for all three little things (presents.js) -->
+  <div id="pres" class="panel hide" role="dialog" aria-labelledby="pres-title">
+    <div class="kicker" id="pres-kick"></div><div id="pres-title" class="title"></div>
+    <div id="pres-box" aria-hidden="true"><span class="rays"></span><img id="pres-shut" alt=""><img id="pres-low" alt=""><img id="pres-lid" alt=""><span id="pres-in"></span><span id="pres-bits"></span></div>
+    <p id="pres-text" class="body"></p>
+    <div id="pres-also"></div>
+    <button id="pres-ok" type="button" class="btn">Open it</button>
+  </div>
+
   <div id="reel" class="panel hide" role="status"><b id="reel-name">Fish on!</b><small>Tap, tap, tap to reel it in!</small><div class="meter"><div id="reel-bar"></div></div></div>
 
   <div id="map" class="panel hide" role="dialog" aria-labelledby="map-title">
@@ -671,6 +731,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 <script src="evenings.js"></script>
 <script src="decor.js"></script>
 <script src="wildlife.js"></script>
+<script src="presents.js"></script>
 <script src="dev.js"></script>
 </body>
 </html>
