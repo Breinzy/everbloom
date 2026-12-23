@@ -50,8 +50,8 @@ const list = {
     await p.evaluate(() => { giveCall('hedgehog'); callGoal(); const [x, y] = nxAt(G.way); [witch.x, witch.y] = [x - 30, y + 60]; pup.x = tag.x = x - 40; pup.y = tag.y = y + 70; }); await sleep(1500);
     const over = () => p.evaluate(() => { const m = $('#mark'), a = m.getBoundingClientRect(), b = $('#bubble').getBoundingClientRect(); return {on: +getComputedStyle(m).opacity, hit: a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top, said: uiOn('#bubble')}; });
     is('it’s up', (await over()).on > .9, await over());
-    await p.evaluate(() => { const [x, y] = nxAt(G.way); bubble('A little hedgehog, curled up tight and shivering by the leaves. Poor thing.', x, y - 26, 4, ''); }); await sleep(900); const o = await over();
-    is('they’re in the same place', o.said && o.hit, o); is('so it’s stepped aside', o.on < .1, o); await sleep(4300); const e = await over(); is('and it’s back after', e.on > .9, e);
+    await p.evaluate(() => { const [x, y] = nxAt(G.way); bubble('A little hedgehog, curled up tight and shivering by the leaves. Poor thing.', x, y - 26, 7, ''); }); let o; for (let i = 0; i < 25; i++) { await sleep(200); o = await over(); if (o.hit && o.on < .1) break; }
+    is('they’re in the same place', o.said && o.hit, o); is('so it’s stepped aside', o.on < .1, o); await till(p, () => !uiOn('#bubble')); await sleep(900); const e = await over(); is('and it’s back after', e.on > .9, e);
   },
   'Bramblebrook, the first time: everybody’s little something, and a present for all three': async t => {
     const {is} = t, p = await start(t, ['fox'], 'town', {wel: 1}); await hush(p); await till(p, () => folk.length > 5);

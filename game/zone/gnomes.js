@@ -25,7 +25,7 @@ const GNO = {
     say: '“I’ve lost my lantern! I’ve been out all night with this one, looking for it.”', at_home: '“Lovely and bright here. I can’t think why I brought a lantern.”'},
   teasel: {n: 'Teasel', z: 'whisperwood', at: [540, 443], home: [452, 124], give: ['feather', 1], hint: 'Whisperwood, over on the east side. Look for boots.',
     say: '“Oh, hello! Why are you standing on your head?”', at_home: '“You get used to it. I can see right up the cherry tree.”'},
-  tansy: {n: 'Tansy', z: 'town', at: [474, 588], home: [386, 330], give: ['seed_sunflower', 2], hint: 'Bramblebrook, near June’s flower beds.',
+  tansy: {n: 'Tansy', z: 'town', at: [474, 588], home: [258, 404], give: ['seed_sunflower', 2], hint: 'Bramblebrook, near June’s flower beds.',
     say: '“Nine cans since breakfast, and it’s still only little. I think it’s shy.”', at_home: '“It’s grown! Look. No, look closer. Closer.”'},
   burdock: {n: 'Burdock', z: 'town', at: [205, 371], home: [238, 206], give: ['pinecone', 1], hint: 'Bramblebrook, round the back of Ada’s logs.',
     say: '“It says here it rained on Thursday. I could have told them that. I was in it.”', at_home: '“Best seat in the house. It’s a log, but it’s the best one.”'},
