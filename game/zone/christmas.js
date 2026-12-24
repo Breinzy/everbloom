@@ -220,7 +220,7 @@ function xmTick(dt) {
   if (G.t < XM.hold && !callNow()) LEAF.due = Math.max(LEAF.due, G.t + 1.5);           // the dormouse can wait a minute, for once
   if (modal() || MG || CU.on || sheetOpen() || uiOn('#bubble') || uiOn('#toast') || !stillHidden('#title') || G.dmCard) return;
   if (G.zone === 'cabin') { if (!XM.said && G.t - G.enteredAt > 1.2) xmHello(); }
-  else if (!XM.called && G.zone !== 'mine' && !HC.k && G.t - G.enteredAt > 2.5 && idleNow()) {      // she's out and about: word comes
+  else if (!XM.called && howFar() > 1 && G.zone !== 'mine' && !HC.k && lull(1.5) && idleNow()) {      // she's out and about: word comes (not while the dormouse has just sent her to the fox)
     XM.called = true;
     const o = xmIdea();
     goalSet(o); goalCard(o, 16, 'Merry Christmas!', 'There’s something under the tree at home, with your name on it.');

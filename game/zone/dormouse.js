@@ -1,7 +1,7 @@
 'use strict';
 // Hazel's dormouse, who lives in the Everbloom. On a new game he's curled up
 // asleep in the old stump's roots, as he has been for forty years. Her first
-// morning out on the ranch she finds him snoring there, he wakes, and she gives him a
+// morning out on the ranch he wakes and comes running, and she gives him a
 // name. He hears the whole valley down in the roots, so he's the one who tells
 // her who needs help, one friend after another (leafpost.js). He knows what the
 // tree needs to grow, too, and tucks her bundles into its roots (bundles.js). He
@@ -109,7 +109,7 @@ function dmTick(dt) {
   if (!save || !zones.home) return;
   if (G.zone !== 'home') { dm.mode = 'home'; dm.path = []; G.dmScene = null; return; }
   if (!Z.everbloom) return;
-  if (!dmAwake()) { dmMaybeWake(); return; }
+  if (!dmAwake() && !(G.dmScene && G.dmScene.run)) { dmMaybeWake(); return; }
   if (dm.mode === 'go' || dm.mode === 'back') {
     step(dm, dt, dm.speed || 88);
     if (dm.mode === 'go' && G.dmCam) G.camFocus = [dm.x, dm.y - 12];
@@ -118,6 +118,8 @@ function dmTick(dt) {
       if (dm.mode === 'back') { dm.mode = 'home'; return; }
       dm.mode = 'wait'; dm.until = G.t + 9; dm.bang = G.t + 2.4;
       G.dmJoy = G.t + .8;
+      const S = G.dmScene;
+      if (S && S.run) { G.dmCam = false; G.camFocus = null; faceToward(witch, dm.x - witch.x, dm.y - 8 - witch.y); setTimeoutGame(() => dmIntro(0), .5); return; }
       setTimeoutGame(() => { if (G.dmCam) { G.dmCam = false; G.camFocus = null; } }, 1.6);
     }
   } else if (dm.mode === 'wait' && G.t > dm.until && !G.dmCard && !G.dmScene) dmGoHome();
@@ -138,21 +140,25 @@ function dmGoHome() {
 }
 
 // ------------------------------------------------------------------ waking up, her first morning out on the ranch
-// He's snoring in the roots, and there's a marker over him (calm.js). She goes to see, in her
-// own time: when she's stood by him he wriggles, yawns and sits up. Nobody's run up to and
-// nothing's pulled about: he waits till she gets there.
+// She steps out of the house, and the view goes to the old stump: he's snoring in the roots.
+// He wriggles, yawns, sees her, and comes running. She never has to go looking for him, and
+// nothing else says a word till he's done (calm.js).
 function dmMaybeWake() {
-  if (G.dmScene || modal() || G.camFocus || G.bloomFx || G.fade || G.intro || G.busy || witch.moving || witch.path.length ||
-      G.t - (G.enteredAt || 0) < 1.6) return;
-  const H = dmHome();
-  if (Math.hypot(witch.x - H.x, witch.y - H.base) > 46) return;
-  const S = G.dmScene = {at: G.t};
+  if (G.dmScene || modal() || MG || G.camFocus || G.bloomFx || G.t - (G.enteredAt || 0) < 1) return;
+  const H = dmHome(), S = G.dmScene = {at: G.t};
   G.busy = true;
-  show('#bubble', false); hideToast();
+  witch.path = []; witch.arrive = null;
+  if (G.way) { G.way = null; show('#goal', false); }
+  show('#bubble', false); show('#title', false); hideToast();
   faceToward(witch, H.x - witch.x, H.base - 8 - witch.y);
-  setTimeoutGame(() => { S.yawn = G.t; }, 1.5);
-  setTimeoutGame(() => { S.awake = G.t; G.dmJoy = G.t + .8; hearts.push({x: H.x, y: H.base - 26, t: G.t}); }, 2.7);
-  setTimeoutGame(() => dmIntro(0), 3.5);
+  G.camFocus = [H.x - 14, H.base - 24];
+  setTimeoutGame(() => { S.yawn = G.t; }, 1.9);
+  setTimeoutGame(() => { S.awake = G.t; G.dmJoy = G.t + .8; hearts.push({x: H.x, y: H.base - 26, t: G.t}); }, 3.2);
+  setTimeoutGame(() => {
+    dm.x = H.x; dm.y = H.base;
+    if (dmRunTo()) { S.run = true; G.dmCam = true; }                       // (leafpost.js: up to her, on open ground)
+    else { G.camFocus = null; dmIntro(0); }
+  }, 4);
 }
 const DM_INTRO = [
   ['open', 'Oh! Hello! You’ve come to look after the ranch. I’m Hazel’s dormouse. I only shut my eyes for a minute… or was it forty years?'],
@@ -180,7 +186,7 @@ function dmNamed() {
   // and the one thing he's got to ask her: she'll walk there, by the paw prints
   const like = `${d.name}! I like that very much.`;
   if (rescued('fox')) { dmCard({face: 'joy', line: like, intro: true, btns: [{label: 'Hello, ' + d.name, on: dmWoken}]}); return; }
-  dmCard({face: 'joy', intro: true, line: `${like} Now, you can hear the whole valley from down here, and there’s a fox kit stuck in a hollow log, up in Whisperwood. Would you go and see?`,
+  dmCard({face: 'joy', intro: true, line: `${like} Now, I can hear the whole valley from down in those roots, and there’s a fox kit stuck in a hollow log, up in Whisperwood. Would you go and see?`,
           btns: [{label: 'I’ll go and see', on: () => { dmWoken(); giveCall('fox'); callGoal(); }}]});
 }
 function dmWoken() {

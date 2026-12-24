@@ -1,8 +1,8 @@
 'use strict';
 // Settling in. She's only just got here, so the valley doesn't all talk at once.
 //
-// One thing at a time, and a good bit of quiet in between. On her first morning there's
-// a marker, some paw prints, and one small somebody snoring at the end of them. He asks
+// One thing at a time, and a good bit of quiet in between. On her first morning she steps
+// outside, and one small somebody wakes up and comes running (dormouse.js). He asks
 // her one thing. She walks there. That's all, till the fox kit's home. Everything else
 // (the bag, the map, the paw, the journal, the little things to do, most of the wildlife)
 // turns up a piece at a time, once there's a use for it.
@@ -29,18 +29,8 @@ const lull = secs => G.t - Math.max(CALM.last, G.enteredAt || 0) >= secs;
 // how long it's left between one word of advice and the next
 const lessonGap = () => howFar() < 3 ? 16 : 10;
 
-// ------------------------------------------------------------------ the first thread: outside, and there's somebody snoring
-function firstThread() {
-  if (howFar() || G.zone !== 'home' || G.way || G.busy || G.fade || modal() || !lull(1.6)) return;
-  const o = rescueIdea();
-  if (o && o.key === 'wake') goalSet(o);
-}
-const _dmWokenCM = dmWoken;
-dmWoken = function () { if (G.way && G.way.key === 'wake') { G.way = null; } _dmWokenCM(); };
-LESSONS.splice(1, 0, {k: 'snore', pic: 'dm_curl', t: 'Is somebody snoring?', say: 'Follow the gold paw prints, and see.', at: herHead, secs: 8,
-  when: () => !dmAwake() && G.zone === 'home' && !!G.way && G.way.key === 'wake' && idleFor(.4), done: () => dmAwake()});
 // which lessons can wait till she's a bit further on (the rest wait till two friends are home)
-const EARLY = {walk: 0, door: 0, snore: 0, leaf: 1, help: 1, run: 2, map: 2, pika: 2, bag: 2, journal: 2, pick: 2, plant: 2, care: 2, ball: 2, mail: 2};
+const EARLY = {walk: 0, door: 0, leaf: 1, help: 1, run: 2, map: 2, pika: 2, bag: 2, journal: 2, pick: 2, plant: 2, care: 2, ball: 2, mail: 2};
 // and with a marker up, only if she's stopped to look about: she's on her way somewhere
 const lessonDue = L => howFar() >= (EARLY[L.k] ?? 3) && (L.k in EARLY || L.quick || !G.way || idleFor(4));
 
@@ -98,7 +88,7 @@ ranchTick = function (dt) {
   if ((CALM.acc -= dt) > 0) return;
   CALM.acc = .25;
   if (!save || G.intro) return;
-  firstThread(); hudTick();
+  hudTick();
 };
 
 // ------------------------------------------------------------------ the pups and everybody else, on their best behaviour
