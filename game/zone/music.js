@@ -15,7 +15,8 @@
 //     cove                                   cello in the middle, a frame drum)
 //   anywhere after dark,  Starlight         (a celesta with echoes over an electric piano, a
 //     the moonlit glade                      bowed glass, a bowed bass)
-//   the cabin             Hearth            (a music-box lullaby over a soft piano)
+//   the cabin             Hearth            (a soft ocarina over bowed glass and held chords, in an even four
+//                                            that never slows: calm, and no piano in it)
 //
 // Nothing is plucked. Every note is played live on made-up instruments. The struck
 // ones (a felt piano, an electric piano, a celesta, a glockenspiel, the music box,
@@ -296,6 +297,9 @@ const MUS_WIND = {
   clarinet: {peak: .05, att: .045, rel: .14, scoop: .006, glide: .02, vib: [5, 4.8], lp: f => Math.min(3200, f * 4.5), osc: (c, g) => musOscs(c, g, [[musWaves().reed, 1, 1]])},
   // an ocarina: round and hollow, nearly a sine, with more breath in it than the flute
   ocarina: {peak: .06, att: .05, rel: .14, scoop: .02, glide: .016, vib: [11, 5.5], breath: .016, lp: () => 2400, osc: (c, g) => musOscs(c, g, [['sine', 1, 1], ['sine', 2, .07], ['sine', 3, .025]])},
+  // the ocarina and the clarinet for indoors: no air in the one at all, and the other dark and round, no buzz to it
+  hollow: {peak: .06, att: .08, rel: .2, scoop: .006, glide: .022, vib: [8, 4.8], lp: () => 2000, osc: (c, g) => musOscs(c, g, [['sine', 1, 1], ['sine', 2, .08], ['sine', 3, .02]])},
+  mellow: {peak: .058, att: .08, rel: .2, scoop: .004, glide: .022, vib: [6, 4.6], lp: f => Math.min(1500, f * 1.8), osc: (c, g) => musOscs(c, g, [[musWaves().reed, 1, 1]])},
   // a bassoon: reedy and warm, its wood ringing around 500 Hz; it carries the bass even on a phone's speaker
   bassoon: {peak: .06, att: .03, rel: .12, scoop: .01, glide: .025, vib: [6, 5], lp: f => Math.min(2000, f * 10), peaks: [[500, 1.2, 5]], osc: (c, g) => musOscs(c, g, [[musWaves().dreed, 1, 1]])},
   // a bowed double bass: the bow's slow start, dark, a little vibrato late on long notes
@@ -351,8 +355,9 @@ for (const k of Object.keys(MUS_WIND)) MUS_INST[k] = (dest, n, t, len, v, e) => 
 // rate: steps a minute; bar: steps a bar; meter: how the bar is felt ('44', '34', '68').
 // A and B: one chord string per bar (two chords split it) and one tune string per bar
 // (NOTE:steps, or -:steps for a rest). intro and end: their chords. desc: the
-// descant's range. rub: how much the clock breathes with the phrases. form: [section,
-// bars, what plays], where what plays names an instrument for each part:
+// descant's range. rub: how much the clock breathes with the phrases; ease: how much
+// it slows through the ending. form: [section, bars, what plays], where what plays
+// names an instrument for each part:
 //   lead     the tune (orn: how often it gets a grace note or a turn)
 //   harm     a third or sixth under it     descant  long notes above it
 //   echo     the tune again, an octave up, a moment late
@@ -456,26 +461,30 @@ const MUS_PIECES = {
     ],
   },
   hearth: {
-    vol: 1, mix: {hold: .75, descant: .6, arp: .7, double: .75, answer: .85}, rate: 144, bar: 6, meter: '34', wet: 1.1, rub: 1, desc: [82, 93], intro: ['Bb', 'Eb6'], end: ['Bb', 'Bb'],
+    // nothing in a hurry and nothing holding it back: an even four, and nothing struck under a plain tune
+    vol: .95, mix: {arp: .8, hold: .85, double: .75}, rate: 176, bar: 8, meter: '44', wet: 1.1, rub: 0, ease: 0, desc: [79, 91], intro: ['Cadd9', 'Fmaj7'], end: ['C', 'C'],
     A: {
-      chords: ['Bb', 'F', 'Gm', 'Eb6', 'Bb', 'F', 'Eb F', 'Bb', 'Eb', 'Bb/D', 'Cm7', 'F7', 'Bb', 'Gm7', 'Eb F7', 'Bb'],
+      chords: ['Cadd9', 'Am7', 'Fmaj7', 'G', 'C/E', 'Am7', 'Dm7 G', 'C', 'Fmaj7', 'Em7', 'Dm7', 'G', 'Cadd9', 'Am7', 'Dm7 G', 'C'],
       tune: [
-        'D5:2 F5:2 Bb5:2', 'A5:4 F5:2', 'G5:2 Bb5:2 D6:2', 'C6:4 Bb5:2',
-        'Bb5:2 F5:2 D5:2', 'C5:2 F5:2 A5:2', 'G5:3 A5:3', 'Bb5:6',
-        'G5:2 Bb5:2 Eb6:2', 'D6:4 Bb5:2', 'C6:2 Eb6:2 G5:2', 'A5:4 F5:2',
-        'D6:3 C6:1 Bb5:2', 'G5:3 F5:1 D5:2', 'Eb5:3 C5:3', 'D5:6',
+        'E5:3 D5:1 E5:2 G5:2', 'E5:4 C5:4', 'A4:2 C5:2 E5:4', 'D5:6 -:2',
+        'E5:3 D5:1 E5:2 G5:2', 'A5:4 G5:2 E5:2', 'F5:3 E5:1 D5:2 B4:2', 'C5:6 -:2',
+        'F5:3 G5:1 A5:4', 'G5:4 E5:4', 'F5:3 E5:1 D5:2 A4:2', 'B4:3 C5:1 D5:4',
+        'E5:3 D5:1 E5:2 G5:2', 'A5:4 E5:4', 'F5:3 D5:1 B4:2 D5:2', 'C5:6 -:2',
       ],
     },
     B: {
-      chords: ['Gm', 'Eb', 'Bb', 'F', 'Gm', 'Cm7', 'F7sus', 'F7'],
-      tune: ['D5:2 G5:2 Bb5:2', 'G5:4 Eb5:2', 'F5:2 D5:2 Bb4:2', 'C5:6', 'D5:2 G5:2 Bb5:2', 'Eb6:4 D6:2', 'C6:2 Bb5:2 G5:2', 'A5:3 F5:1 Eb5:2'],
+      chords: ['Fmaj7', 'C/E', 'Dm7', 'C', 'Fmaj7', 'Em7', 'Dm7', 'G7sus'],
+      tune: [
+        'C5:4 A4:2 C5:2', 'G4:4 C5:4', 'D5:3 E5:1 F5:2 D5:2', 'E5:6 -:2',
+        'A5:3 G5:1 F5:2 E5:2', 'G5:4 E5:4', 'F5:3 E5:1 D5:2 C5:2', 'D5:6 -:2',
+      ],
     },
     form: [
-      ['intro', 2, {arp: 'glass', arpUp: 12, comp: 'piano'}],
-      ['A', 16, {lead: 'box', comp: 'piano', hold: 'pad'}],
-      ['B', 8, {lead: 'piano', orn: .2, descant: 'celesta', arp: 'clarinet', hold: 'strings', bass: 'arco'}],
-      ['A', 16, {lead: 'box', double: 'flute', dshift: -12, comp: 'piano', hold: 'strings', bass: 'arco', sparkle: 'celesta', answer: 'clarinet'}],
-      ['end', 2, {roll: 'piano', hold: 'strings', bell: 'box', bass: 'arco'}],
+      ['intro', 2, {arp: 'glass', hold: 'pad'}],
+      ['A', 16, {lead: 'hollow', arp: 'glass', hold: 'pad'}],
+      ['B', 8, {lead: 'mellow', arp: 'glass', hold: 'strings', bass: 'arco'}],
+      ['A', 16, {lead: 'hollow', double: 'celesta', arp: 'glass', hold: 'strings', bass: 'arco'}],
+      ['end', 2, {roll: 'strings', hold: 'pad', bell: 'celesta', bass: 'arco'}],
     ],
   },
 };
@@ -509,7 +518,7 @@ function musScore(name) {
     let k = -.018 * Math.sin(Math.PI * q);
     if (q > .88) k += .09 * ((q - .88) / .12) ** 2;
     if (bar?.last && bar.sec !== 'end' && s % B >= B - 2) k += .05;
-    at.push(at[s] + sd * (1 + k * rub) * (1 + .55 * x * x));
+    at.push(at[s] + sd * (1 + k * rub) * (1 + (P.ease ?? .55) * x * x));
   }
   const T = s => {
     const i = Math.floor(s), f = s - i;
