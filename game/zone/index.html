@@ -36,6 +36,7 @@ img { image-rendering: pixelated; }
 .round:active { transform: translate(1px, 2px); box-shadow: 1px 2px 0 #27262d; }
 .badge { position: absolute; right: -5px; top: -6px; min-width: 23px; height: 23px; padding: 0 5px; border-radius: 12px; background: #c74a69; color: #fff; border: 2px solid var(--line); font: 700 12.5px/19px Nunito, system-ui, sans-serif; }
 .hide { opacity: 0; pointer-events: none; }
+.hide *, #stage.cu #hud *, #stage.scene #hud *, #stage.cu #bar *, #stage.scene #bar *, #stage.cu #tip *, #stage.scene #tip *, #stage.intro #hud *, #stage.intro #bar * { pointer-events: none !important; }   /* what she can't see mustn't catch a tap meant for what's under it, whatever its own insides say (tests/touch.js) */
 #hud { position: absolute; top: calc(14px + var(--st)); left: 14px; right: 62px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
 #hud > * { pointer-events: auto; }
 #sound { position: absolute; right: 14px; top: calc(18px + var(--st)); width: 44px; height: 44px; color: var(--plum); }
@@ -535,7 +536,6 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 #cu-how { margin: 3px 0 0; min-height: 48px; font-size: 18px; line-height: 24px; font-weight: 400; color: var(--ink); text-wrap: pretty; }   /* two lines at least, so it seldom changes size */
 #cu-x { position: absolute; right: 8px; top: calc(8px + var(--st)); width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }   /* a way out, small, in the corner */
 #cu-x svg { display: block; margin: auto; width: 32px; height: 32px; }
-#closeup.hide #cu-x { pointer-events: none; }                        /* put away, it mustn't catch a tap meant for what's under it */
 #stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #mark, #stage.cu #vision, #stage.cu #goal, #stage.cu #leafnote, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
 </style>
 </head>

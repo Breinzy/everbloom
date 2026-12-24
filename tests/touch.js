@@ -1,0 +1,66 @@
+// Real taps, on what she can see: every button opens its thing, and nothing invisible is ever in the way.
+//   node tests/touch.js [part of a check's name]
+const {run, seed, open, ready, sleep, LATE, KEY} = require('./lib');
+const till = (p, f, a = null, secs = 12) => p.waitForFunction(f, a, {timeout: secs * 1000, polling: 100});
+const day = () => new Date().setHours(10, 0, 0, 0);
+// everything that would catch a tap somewhere on the screen though she can't see it: [what, how many places, one of them]
+const ghosts = p => p.evaluate(() => {
+  const out = {}, W = innerWidth, H = innerHeight;
+  for (let y = 5; y < H; y += 10) for (let x = 5; x < W; x += 10) {
+    const el = document.elementFromPoint(x, y);
+    let o = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) o *= +getComputedStyle(e).opacity;
+    if (!el || o > .04 || el.id === 'stage' || el.tagName === 'CANVAS' || el.closest('#scene')) continue;     // (a scene's on: all of it is one big thing to tap)
+    const h = el.closest('.hide, .off, .out') || el, k = `${el.id || el.className || el.tagName} in ${h.id || h.className || h.tagName}`;
+    (out[k] = out[k] || [0, x, y])[0]++;
+  }
+  return out;
+});
+const tap = async (p, sel) => { const r = await p.locator(sel).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2, at = await p.evaluate(([x, y, s]) => { const e = document.elementFromPoint(x, y), b = document.querySelector(s); return b.contains(e) || e.contains(b) && e.id !== 'stage' ? '' : e.id || e.className || e.tagName; }, [x, y, sel]); await p.touchscreen.tap(x, y); return at; };
+// a game that's a good way on, at the ranch in the morning, with nobody talking
+const late = async ({ctx, url}, zone = 'home') => { const s = JSON.parse(LATE[KEY]); Object.assign(s, {zone, clock: day()}); delete s.seen; await seed(ctx, url, JSON.stringify(s)); const p = await open(ctx, url); await ready(p);
+  await till(p, () => save && !modal() && !G.dmCard && !MG && !G.fade); await p.evaluate(() => { leafTick = () => {}; famTick = () => {}; LEAF.due = 1e9; }); await till(p, () => HC.k, null, 6).catch(() => {}); await till(p, () => !$('#stage').classList.contains('scene') && !HC.k && !HC.next && !modal() && !G.busy, null, 30);     // (the tortoise is only just settling in)
+  await sleep(500); return p; };
+const BUTTONS = {leaf: [() => !!G.dmCard, '#dm-btns button'], bag: [() => sheetOpen() || uiOn('#bag-sheet'), '#sheet-x'], mapbtn: [() => uiOn('#map'), '#map-x'], journal: [() => sheetOpen(), '#sheet-x'], sniff: [() => PAW.open || uiOn('#pawmenu') || VS.on, null]};
+const everyButton = async (p, is, when) => {
+  for (const [k, [open, shut]] of Object.entries(BUTTONS)) {
+    if (!await p.evaluate(k => { const e = document.getElementById(k), r = e.getBoundingClientRect(); return r.width > 0; }, k)) { is(`${when}: ${k} is there`, false); continue; }
+    const over = await tap(p, '#' + k); is(`${when}: nothing on top of ${k}`, !over, over);
+    is(`${when}: ${k} opens`, await till(p, open, null, 2).then(() => 1, () => 0)); await sleep(350);
+    const g = await ghosts(p); is(`${when}, ${k} open: nothing invisible in the way`, !Object.keys(g).length, g);
+    if (shut) await p.evaluate(s => { const b = document.querySelector(s); if (b) b.click(); if (sheetOpen()) closeSheet(); if (uiOn('#map')) mapClose(); if (G.dmCard) dmClose(); }, shut); else { await p.evaluate(() => { if (PAW.open) pawMenu(false); }); }
+    await sleep(500);
+  }
+};
+// open one of the close-ups, look, and leave by the little x
+const GAMES = {fox: ['whisperwood', 'foxGame()'], bunny: ['meadow', 'threadGame()'], hedgehog: ['meadow', 'hogGame()'], otter: ['town', 'otterGame()'], redpanda: ['ridge', 'pandaGame()'], biscuit: ['meadow', 'warrenGame()'], domino: ['cove', 'planksGame()']};
+const inAndOut = async (p, is, k, go) => {
+  await p.evaluate(go); await till(p, () => MG && CU.on); await sleep(700); let g = await ghosts(p); is(`${k}: nothing invisible in the way of the game`, !Object.keys(g).length, g);
+  is(`${k}: the way out works`, !await tap(p, '#cu-x') && await till(p, () => !MG, null, 3).then(() => 1, () => 0)); await sleep(700); g = await ghosts(p); is(`${k}: nor once it’s shut`, !Object.keys(g).length, g);
+};
+const list = {};
+for (const [w, h] of [[375, 667], [390, 844], [430, 932]]) list[`${w} by ${h}: all five buttons, on a game opened again, and after a puzzle`] = async t => {
+  const {is, b} = t, ctx = await b.newContext({viewport: {width: w, height: h}, hasTouch: true}), p = await late({...t, ctx});
+  const g = await ghosts(p); is('opened again: nothing invisible in the way', !Object.keys(g).length, g); await everyButton(p, is, 'opened again');
+  await p.evaluate(() => enterZone('whisperwood', 'start')); await till(p, () => G.zone === 'whisperwood' && !G.fade); await sleep(300); await inAndOut(p, is, 'the fox’s puzzle', 'foxGame()'); await everyButton(p, is, 'after a puzzle'); is('no errors', !p.errs.length, p.errs); await ctx.close();
+};
+list['every kind of close-up, opened and shut'] = async t => {
+  const {is} = t, p = await late(t);
+  for (const [k, [z, go]] of Object.entries(GAMES)) { await p.evaluate(z => { if (G.zone !== z) enterZone(z, 'start'); }, z); await till(p, z => G.zone === z && !G.fade, z); await sleep(300); await inAndOut(p, is, k, go); }
+  is('no errors', !p.errs.length, p.errs);
+};
+list['a tip, a talk, a card, a letter: once they’re gone, they’re gone'] = async t => {
+  const {is} = t, p = await late(t); let g;
+  const clear = async what => { await sleep(600); g = await ghosts(p); is(`${what}: nothing left in the way`, !Object.keys(g).length, g); };
+  await p.evaluate(() => { const L = LESSONS.find(l => l.k === 'door') || LESSONS[0]; $('#tip-text').innerHTML = '<div class="lt"><b>Outside</b>Tap the mat.</div>'; show('#tip', true); }); await sleep(300); await p.evaluate(() => show('#tip', false)); await clear('a tip');
+  await p.evaluate(() => { enterZone('town', 'start'); }); await till(p, () => G.zone === 'town' && !G.fade && folk.length); await p.evaluate(() => { G.busy = false; openTalk(npc('rosie') || folk[0]); }); await sleep(500); g = await ghosts(p); is('talking: nothing invisible in the way', !Object.keys(g).length, g); await p.evaluate(() => $('#talk-bye').click()); await clear('a talk');
+  await p.evaluate(() => toast('Hello', 'There.', 'leaf')); await sleep(300); await p.evaluate(() => hideToast()); await clear('a toast'); is('no errors', !p.errs.length, p.errs);
+};
+list['a brand-new game: nothing in the way of the story, the present, the way out or the first steps'] = async t => {
+  const {is, ctx, url} = t, p = await open(ctx, url); await ready(p); let g; const clear = async what => { g = await ghosts(p); is(`${what}: nothing invisible in the way`, !Object.keys(g).length, g); };
+  await sleep(500); await clear('the first screen'); await tap(p, '#ld-go'); await sleep(1500); await clear('the story'); is('Skip is there to tap', !await tap(p, '#story-skip'));
+  await till(p, () => !G.intro && !G.busy && !$('#chapter').classList.contains('on'), null, 15); await sleep(900); await clear('in the cabin');
+  await p.evaluate(() => { save.xm = {open: 2026, sock: 2026, y: 2026}; save.tut.ls_walk = save.tut.ls_door = 9; show('#tip', false); }); await sleep(400);
+  const at = await p.evaluate(() => { const [a, b, c, d] = Z.exits[0].box; return [((a + c) / 2 - cam.x) * PXK(), ((b + d) / 2 - cam.y) * PXK() - 6]; }); if (at[1] < 840) { await p.touchscreen.tap(...at); } else await p.evaluate(() => { const [a, b, c, d] = Z.exits[0].box; walkTo((a + c) / 2, (b + d) / 2); });
+  is('a tap on the mat takes her outside', await till(p, () => G.zone === 'home' && !G.fade, null, 12).then(() => 1, () => 0)); await clear('outside'); is('no errors', !p.errs.length, p.errs);
+};
+run(list, 3);
