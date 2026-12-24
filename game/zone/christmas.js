@@ -3,7 +3,7 @@
 //
 //   24 December to 6 January   a tree in the back room of the cabin, stockings on the mantel, a wreath on the
 //                              farmhouse door and lights along its eaves
-//   24 December to 1 January    snow on the ranch (snow.js), and a snowman nobody will own up to
+//   24 December to 1 January    snow over the whole valley (snow.js), and a snowman nobody will own up to
 //
 // And under the tree, the first Christmas she plays, a present from Alec. Tap it and she
 // kneels down to open it (the view goes right in, and the pups come to help): the bow,
@@ -38,7 +38,8 @@ const xmLive = () => !!save && !G.intro && !RECORD;
 const xmWait = () => { if (!xmLive() || xmS().open) return false; const {day} = xmCal(); return day >= -1 && day <= 37; };      // it's under the tree, still wrapped
 const xmTree = () => { if (!xmLive()) return false; const {day} = xmCal(); return (day >= -1 && day <= 12) || xmWait(); };
 const xmSnowy = () => { if (!xmLive()) return false; const {day} = xmCal(); return day >= -1 && day <= 7; };
-wxHere = () => xmSnowy() && (G.zone === 'home' || G.zone === 'cabin') ? 'snow' : null;                                          // (weather.js asks)
+// (weather.js asks) it never stops at the ranch; anywhere else it's whatever the sky was doing, but rain comes down as snow
+wxHere = w => !xmSnowy() ? w : G.zone === 'home' || G.zone === 'cabin' || (SNOW_OUT.has(G.zone) && (w === 'rain' || w === 'storm')) ? 'snow' : w;
 
 // ------------------------------------------------------------------ dressing the cabin and the farmhouse
 const XM_TREE = [8, 131], XM_GIFTS = [30, 169], XM_HERS = [51, 170], XM_BOX = [46, 173], XM_GLOBE = [149, 41], XM_SOCKS = [142, 55];
@@ -67,10 +68,10 @@ function xmDress() {
       if (x > 6 && x < 73 && y > 183 && y < 192) zc.solid[gy * zc.GW + gx] = 1;
     } else for (let i = 0; i < zc.solid.length; i++) if (!zc.free0[i]) zc.solid[i] = 0;
   }
-  snowOn(xmSnowy());
+  snowOn(xmSnowy()); snowPlace(xmSnowy());
 }
 const _useZoneXM = useZone;
-useZone = function (id) { if (id === 'home' || id === 'cabin') xmDress(); _useZoneXM(id); };
+useZone = function (id) { if (id === 'home' || id === 'cabin') xmDress(); _useZoneXM(id); snowPlace(xmSnowy()); };
 
 // the snowman (Mistpine Ridge's own, come down for the day), by the garden path
 const XM_MAN = [352, 268];

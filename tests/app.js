@@ -29,6 +29,20 @@ const list = {
     srv.log.length = 0; await p.goto(url); await ready(p); await p.waitForFunction(() => APP.files > 60, null, {timeout: 20000}).catch(() => {}); srv.down = true; await sleep(800); srv.down = false; await p.close(); await sleep(300);
     const q = await open(ctx, url); await ready(q); await kept(q); is('all there', await q.evaluate(async () => { const l = (await caches.keys()).filter(k => k.startsWith('everbloom-files-')); const c = await caches.open(l[0]); return l.length === 1 && (await c.keys()).length > 190; }));
   },
+  'Christmas morning, from her Home Screen: nothing on top of what Alec says, and the note about signal can wait': async ({ctx, url, is}) => {
+    const p = await open(ctx, url, () => {
+      const D = Date, off = new D('2026-12-25T09:00:00').getTime() - D.now(); window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } };
+      Object.defineProperty(navigator, 'standalone', {get: () => true});
+    });
+    await ready(p); await sleep(400); await p.evaluate(() => $('#ld-go').click()); await sleep(900); await p.evaluate(() => $('#story-skip').click());
+    await p.waitForFunction(() => !G.intro && !G.busy && !$('#chapter').classList.contains('on'), null, {timeout: 12000});
+    await p.evaluate(() => { window.TOLD_ = []; window.SPOKE_ = ''; setInterval(() => { if (uiOn('#toast')) TOLD_.push($('#toast').innerText); if (uiOn('#bubble')) SPOKE_ += $('#bubble').innerText; }, 100); });
+    await kept(p); await sleep(12000);
+    const r = await p.evaluate(() => ({home: appHome, said: SPOKE_.slice(0, 80), toasts: [...new Set(TOLD_)], offline: save.tut.offline})); is('it’s the app', r.home); is('Alec’s said it', /Merry Christmas/.test(r.said), r.said); is('and nothing over it', !r.toasts.length && !r.offline, r);
+    // later on, when she knows her way about and nobody's talking
+    await p.evaluate(() => { Object.assign(dmOf(), {awake: dayKey(), name: 'Bean'}); save.xm = {open: 2026, sock: 2026}; for (const k of ['fox', 'bunny', 'hedgehog']) { save.met.push(k); save.rescued.push(k); leafS().got[k] = dayKey(); } leafS().homes = 3; leafS().wel = 2; for (const L of LESSONS) save.tut['ls_' + L.k] = 9; LEAF.due = 1e9; enterZone('town', 'start'); });
+    is('then it tells her', await p.waitForFunction(() => TOLD_.some(t => /plays without signal/.test(t)), null, {timeout: 40000}).then(() => true, () => false), await p.evaluate(() => [howFar(), modal(), [...new Set(TOLD_)]])); is('once', await p.evaluate(() => save.tut.offline) === 1); is('nothing broke', !p.errs.length, p.errs);
+  },
 };
 const newer = async ({b, is}) => {                                            // needs a server folder of its own, that changes
   const dir = path.join(TMP, 'live'); build(dir); const srv = await serve(dir), url = srv.url, ctx = await phone(b);

@@ -139,12 +139,13 @@ function reachable() {
   return FG.reach;
 }
 function groundPixels() {
-  if (FG.groundOf === ground) return FG.pixels;
-  FG.groundOf = ground; FG.pixels = null;
+  const under = typeof groundPlain === 'function' ? groundPlain() : ground;     // (snow or no snow, things grow where the grass is: snow.js)
+  if (FG.groundOf === under) return FG.pixels;
+  FG.groundOf = under; FG.pixels = null;
   try {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d', {willReadFrequently: true});
-    g.drawImage(ground, 0, 0);
+    g.drawImage(under, 0, 0);
     FG.pixels = g.getImageData(0, 0, W, H).data;
   } catch (e) { /* no peeking: then anywhere open will do */ }
   return FG.pixels;

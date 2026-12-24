@@ -1,12 +1,13 @@
 'use strict';
-// Snow on the ranch, for Christmas (christmas.js says when). Nothing's drawn twice:
-// the ranch's own pictures are repainted as they stand, in the page. The grass goes to snow,
+// Snow over the whole valley, for Christmas (christmas.js says when). Nothing's drawn twice:
+// every place's own pictures are repainted as they stand, in the page. The grass goes to snow,
 // its light and dark still there as blue shadows; the paths stay trodden; trees keep
 // their colour underneath and wear white where the light falls; roofs, rails, signs
 // and lanterns get a cap of it. The animals, the garden and the pond are left alone
 // (the Everbloom keeps the beds warm, and the otter's doing loops in the pond).
 //
-// snowOn(zs, on) dresses the home zone, or puts it back as it was.
+// snowOn(on) dresses the ranch, or puts it back as it was; snowPlace(on) does the place she's in,
+// anywhere else out of doors (the sand at Gull Cove stays sand).
 // Loaded after field.js; shares the page's globals.
 
 const SNOW_RAMP = [[142, 160, 206], [178, 194, 230], [210, 222, 246], [234, 241, 254], [250, 252, 255], [255, 255, 255]];
@@ -54,12 +55,17 @@ function snowGround(d, w, h, x0 = 0, y0 = 0) {                            // d: 
 }
 
 // ------------------------------------------------------------------ one thing's picture: a tree, a roof, a rail
-function snowSprite(d, W0, [sx, sy, w, h], name) {
+// the roofs round the valley: which rows, and which pixels in them are roof. It lies thick at the top and
+// thins out towards the eaves, so every shop's still its own colour
+const red = (r, g, b) => r > g + 34, gold = (r, g, b) => r > b + 46 && g > b + 16;
+const SNOW_ROOFS = {clinic: [0, 64, (r, g, b) => g > r + 12 && b > r + 8], bakery: [8, 62, gold], store: [8, 57, (r, g, b) => b > r + 26], mill: [2, 50, red], house: [6, 48, red],
+  cottage: [2, 48, gold], boathouse: [0, 28, gold], windmill: [0, 35, red], toadhouse: [0, 14, red], hut: [0, 38, red], beachhut: [0, 14, red]};
+function snowSprite(d, W0, [sx, sy, w, h], name, roofs) {
   const at = (x, y) => ((sy + y) * W0 + sx + x) * 4, src = new Uint8ClampedArray(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = at(x, y), j = (y * w + x) * 4; src[j] = d[i]; src[j + 1] = d[i + 1]; src[j + 2] = d[i + 2]; src[j + 3] = d[i + 3]; }
   const op = (x, y) => x >= 0 && y >= 0 && x < w && y < h && src[(y * w + x) * 4 + 3] > 128;
   const put = (x, y, c, k = 1) => { const i = at(x, y); d[i] += (c[0] - d[i]) * k; d[i + 1] += (c[1] - d[i + 1]) * k; d[i + 2] += (c[2] - d[i + 2]) * k; };
-  const roof = {house: [54, (r, g, b) => b > r + 26 && b > 90], house_glow: [54, (r, g, b) => b > r + 26 && b > 90],
+  const top = roofs && roofs[name.replace(/_glow$/, '')], roof = roofs ? null : {house: [54, (r, g, b) => b > r + 26 && b > 90], house_glow: [54, (r, g, b) => b > r + 26 && b > 90],
                 barn: [104, (r, g, b, x, y) => Math.max(r, g, b) - Math.min(r, g, b) < 34 && y > 38 && snowLum(r, g, b) < 178]}[name];
   if (roof) {
     for (let y = 0; y < roof[0]; y++) for (let x = 0; x < w; x++) {
@@ -71,11 +77,21 @@ function snowSprite(d, W0, [sx, sy, w, h], name) {
       else if (name === 'barn' ? v > 44 : v > 60) put(x, y, snowTone(name === 'barn' ? .16 + (v - 50) / 105 : .2 + (v - 80) / 118));
     }
   }
+  if (top) {
+    const [y0, y1, is] = top, cells = [];
+    for (let y = y0; y < Math.min(h, y1); y++) for (let x = 0; x < w; x++) { const j = (y * w + x) * 4, v = snowLum(src[j], src[j + 1], src[j + 2]); if (src[j + 3] && v > 70 && is(src[j], src[j + 1], src[j + 2])) cells.push([x, y, v]); }
+    const vs = cells.map(c => c[2]).sort((a, b) => a - b), lo = vs[Math.floor(vs.length * .08)], hi = vs[Math.floor(vs.length * .92)];
+    for (const [x, y, v] of cells) {
+      const line = y0 + (y1 - y0) * (.56 + .06 * Math.sin(x * .11 + w)) + 5 * Math.sqrt(Math.abs(Math.sin(x * .21 + w)));      // soft scallops, never spikes
+      if (y < line) put(x, y, snowTone(.34 + .62 * (v - lo) / (hi - lo || 1)));
+      else if (y < line + 1.5) put(x, y, [150, 166, 210]);                    // where it stops, its own shadow
+    }
+  }
   let leaf = 0, all = 0;
   const lums = [];
   for (let j = 0; j < src.length; j += 4) if (src[j + 3]) { all++; const v = snowLum(src[j], src[j + 1], src[j + 2]); if (v > 62 && isLeafy(src[j], src[j + 1], src[j + 2])) { leaf++; lums.push(v); } }
   if (!all) return;
-  if (!roof && leaf / all > .34 && h > 7) {                                 // leaves: white where the light falls, the shade gone blue
+  if (!roof && !top && leaf / all > .34 && h > 7) {                                 // leaves: white where the light falls, the shade gone blue
     lums.sort((a, b) => a - b);
     const q = k => lums[Math.floor(k * (lums.length - 1))], a = q(.52), b = q(.7), c = q(.9);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -105,14 +121,14 @@ function snowSprite(d, W0, [sx, sy, w, h], name) {
 }
 // what's left as it is: anybody alive, what's planted, the lights
 const SNOW_NOT = /^(nf_|fox|bunny|hog|panda|dm_|goat|owl_|bed_|radish|carrot|strawberry|lavender|pumpkin|starlily|dewberry|honeymelon|moonbloom|sunflower|basket|petbed|cauldron|tracks|tag|cloud|patch|reeds|dm|swing|cu_|sg_|stag|bat|mole|axo|tort|leo|otter|dragon|fawn|xm_|ev_|bk|fd_)/;
-function snowSheet(img, sprites, overlays) {
+function snowSheet(img, sprites, overlays, roofs) {
   const [c, g] = snowCanvas(img), px = g.getImageData(0, 0, c.width, c.height), done = new Set();
   for (const [name, r] of Object.entries(sprites)) {
     if (SNOW_NOT.test(name) || (r[4] !== undefined && !overlays)) continue;
     const key = r.slice(0, 4).join();
     if (done.has(key)) continue;
     done.add(key);
-    snowSprite(px.data, c.width, r, name);
+    snowSprite(px.data, c.width, r, name, roofs);
   }
   g.putImageData(px, 0, 0);
   for (const [x, y, w, h] of overlays || []) {
@@ -145,6 +161,26 @@ function snowOn(on) {
   zs.atlas = as.atlas; zs.base.ground = as.ground;
   if (G.zone === 'home') atlas = as.atlas;
   refreshHome();
+}
+// the rest of the valley: each place's white pictures are painted the first time she's there, and kept
+const SNOW_OUT = new Set(['whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'moonglade', 'wanderfield']), SNOW_KEPT = new Map();
+const SNOW_LIVE = /^(hen|duck|cat\d|gull|treat_|tart|frog|blanket|picnic|yarn|snowman|wheel|sails|jflowers|planter|flowers|berry|pick)/;      // nobody and nothing that moves, or that she's come for
+function snowKeep(img, paint) {
+  if (!SNOW_KEPT.has(img)) SNOW_KEPT.set(img, paint(img));
+  return SNOW_KEPT.get(img);
+}
+// the ground as it is under the snow: what grows where goes by that (forage.js)
+const groundPlain = () => G.zone === 'home' && SNOW.on ? SNOW.plain.ground : SNOW_OUT.has(G.zone) ? zones[G.zone].ground : ground;
+const snowHere = () => ground !== groundPlain();
+function snowPlace(on) {
+  const zs = zones[G.zone];
+  if (!zs || !SNOW_OUT.has(G.zone)) return;
+  ground = !on ? zs.ground : snowKeep(zs.ground, src => {
+    const [c, g] = snowCanvas(src), px = g.getImageData(0, 0, c.width, c.height);
+    snowGround(px.data, c.width, c.height); g.putImageData(px, 0, 0);
+    return c;
+  });
+  atlas = !on ? zs.atlas : snowKeep(zs.atlas, src => snowSheet(src, Object.fromEntries(Object.entries(zs.Z.sprites).filter(([n]) => !SNOW_LIVE.test(n))), null, SNOW_ROOFS));
 }
 // a habitat's own ground and trees (the sunny grove and the frost pool have weather of their own)
 function snowLayer(L) {

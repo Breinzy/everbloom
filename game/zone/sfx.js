@@ -687,7 +687,7 @@ function groundUnder(x, y) {
   if (r > g && g > b && r >= 215 && s >= .12 && s < .4) return 'sand';
   if (b >= r - 4 && mx >= 190 && s < .2) return 'snow';
   if (s < .22) return 'stone';
-  if (g >= r && g > b + 15) return 'grass';
+  if (g >= r && g > b + 15) return snowHere() ? 'snow' : 'grass';
   if (r > g && g > b) return 'dirt';
   return 'grass';
 }

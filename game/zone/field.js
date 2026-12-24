@@ -566,7 +566,7 @@ ranchTick = function (dt) {
   if (here() && fieldArt(Z)) {
     if (fieldLayer()) {                                                   // its new flowers came in while she was standing there
       const zs = zones.wanderfield;
-      ground = zs.ground; props = zs.props; solid = zs.solid;
+      ground = zs.ground; props = zs.props; solid = zs.solid; snowPlace(xmSnowy());
       trees = props.filter(p => p.fade && !p.petals); blossoms = props.filter(p => p.petals);
       if (!free(witch.x, witch.y)) { const p = nearestFree(witch.x, witch.y); if (p) [witch.x, witch.y] = p; }
       FD.day = null;

@@ -10,18 +10,18 @@ async function start(ctx, url, then, at = '2026-06-10T10:00:00') {
   await p.waitForFunction(() => !G.intro && !G.busy && $('#chapter').classList.contains('on') === false, null, {timeout: 12000});
   if (then) await p.evaluate(then);
   await p.evaluate(() => {
-    const T0 = performance.now(), was = {}; window.SAID = []; window.MOST = 0; window.BARS = []; window.PLACES = [];
+    const T0 = performance.now(), was = {}; window.SAID = []; window.MOST = 0; window.BARS = []; window.WENT_ = [];
     const IDS = ['toast', 'title', 'bubble', 'tip', 'goal', 'leafnote', 'dm', 'gift', 'hintbar'];
     window.LOG_ = setInterval(() => {
       const t = (performance.now() - T0) / 1000, on = IDS.filter(k => uiOn('#' + k)); if (on.length > MOST) { window.MOST = on.length; window.BOTH = on.join(); }
       for (const k of IDS) { const v = on.includes(k) ? document.getElementById(k).innerText.replace(/\s+/g, ' ') : ''; if (v && v !== was[k]) SAID.push({t, k, v}); was[k] = v; }
       const bar = ['journal', 'bag', 'leaf', 'mapbtn', 'sniff'].filter(k => document.getElementById(k).offsetParent).join(' '); if (bar !== BARS[BARS.length - 1]) BARS.push(bar);
-      if (G.zone !== PLACES[PLACES.length - 1]) PLACES.push(G.zone);
+      if (G.zone !== WENT_[WENT_.length - 1]) WENT_.push(G.zone);
     }, 100);
   });
   return p;
 }
-const till = (p, f, secs = 25) => p.waitForFunction(f, null, {timeout: secs * 1000, polling: 100});
+const till = (p, f, secs = 25, a = null) => p.waitForFunction(f, a, {timeout: secs * 1000, polling: 100});
 const outside = async p => { await p.evaluate(() => { const [a, b, c, d] = Z.exits[0].box; walkTo((a + c) / 2, (b + d) / 2); }); await till(p, () => G.zone === 'home'); };
 // through his cards to the end, giving him a name: how many there were
 const named = async (p, said = []) => { let n = 0; for (; n < 9 && await p.evaluate(() => G.dmCard); n++) { said.push(await p.evaluate(() => $('#dm').innerText)); await p.evaluate(() => { const i = $('#dm-input'); if (i) i.value = 'Bean'; $('#dm-btns').lastElementChild.click(); }); await sleep(350); } return n; };
@@ -36,7 +36,7 @@ const list = {
     await till(p, () => G.dmCard, 12); is('he comes to her', await p.evaluate(() => Math.hypot(dm.x - witch.x, dm.y - witch.y) < 60)); is('she’s stayed put', await p.evaluate(([x, y]) => Math.hypot(witch.x - x, witch.y - y) < 3, at));
     const said = []; is('all he’s got to say', await named(p, said) === 6, said); is('who he is, why he’s there, and who needs her', /I’m a dormouse/.test(said[1]) && /to wait for somebody/.test(said[1]) && /hear the whole valley/.test(said[4]) && /fox kit/.test(said[5]), said); is('where she was', await p.evaluate(() => G.zone === 'home' && !G.fade && !G.camFocus)); is('the marker’s for the fox', await p.evaluate(() => G.way && G.way.who === 'fox'));
     await p.evaluate(() => { const [x, y] = wayOnScreen(wayAnchor()); arrowTap(x, y); }); await till(p, () => G.zone === 'whisperwood'); await sleep(9000);
-    const r = await p.evaluate(() => ({SAID, MOST, BARS, PLACES, bugs: WL.bugs.length + WL.sqs.length + new Set(WL.birds.map(b => b.f && b.f.id)).size, bush: !!WL.bush}));
+    const r = await p.evaluate(() => ({SAID, MOST, BARS, WENT_, bugs: WL.bugs.length + WL.sqs.length + new Set(WL.birds.map(b => b.f && b.f.id)).size, bush: !!WL.bush}));
     is('one at a time', r.MOST <= 1, r.MOST); is('nothing but where she is, once she’s there', !r.SAID.some(s => s.k !== 'title' && s.t > r.SAID.find(e => e.v === 'Whisperwood').t), r.SAID.slice(-3));
     is('no more than two lessons', kinds(r.SAID, 'tip').length <= 2, kinds(r.SAID, 'tip')); is('no notes or cards', !kinds(r.SAID, 'toast', 'goal', 'leafnote', 'hintbar').length, r.SAID); is('just the leaf', r.BARS.join('|') === '|leaf', r.BARS); is('hardly anybody about', r.bugs <= 2 && !r.bush, r.bugs);
   },
@@ -76,6 +76,17 @@ const list = {
     await sleep(34000); const r = await p.evaluate(() => ({SAID, MOST, BARS, at: performance.now()}));
     is('all five', r.BARS[r.BARS.length - 1] === 'journal bag leaf mapbtn sniff', r.BARS); is('one at a time', r.MOST <= 1, r.MOST);
     const n = r.SAID.find(s => s.k === 'leafnote'); is('the little things, once she’s had a look round', n && n.t > 19, r.SAID); const own = r.SAID.filter(s => s.k !== 'bubble'); is('with room between', own.every((s, i) => !i || s.t - own[i - 1].t > 4.5), own.map(s => [s.t.toFixed(1), s.k]));
+  },
+  'Christmas: snow over the whole valley, under her feet and out of the sky; and all of it gone on 2 January': async ({ctx, url, is}) => {
+    for (const [at, white] of [['2026-12-25T09:00:00', true], ['2027-01-02T09:00:00', false]]) {
+      const c = await ctx.browser().newContext({viewport: {width: 390, height: 844}}), p = await start(c, url, null, at);
+      for (const z of ['whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'moonglade', 'wanderfield', 'home']) {
+        await p.evaluate(z => enterZone(z, 'start'), z); await till(p, z => G.zone === z && !G.fade, 9, z); await sleep(200);
+        const r = await p.evaluate(() => { const n = {}; for (let y = 60; y < H - 20; y += 23) for (let x = 20; x < W - 20; x += 29) if (free(x, y)) { const g = groundUnder(x, y); n[g] = (n[g] || 0) + 1; } return {snow: n.snow || 0, grass: n.grass || 0, rain: wxHere('rain'), pick: groundPixels() !== null && snowHere(), finds: GROUND[G.zone] ? (FG.cache = {}, groundFinds().length) : 1}; });
+        is(z + (white ? ' is white' : ' is green'), white ? r.snow > r.grass * 10 && r.rain === 'snow' && r.pick : r.grass > r.snow * 2 && r.rain === 'rain' && !r.pick, r); is('things still grow in ' + z, r.finds > 0, r);
+      }
+      is('nothing broke', !p.errs.length, p.errs); await c.close();
+    }
   },
 };
 run(list, 4);

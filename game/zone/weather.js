@@ -52,8 +52,8 @@ function weatherOf(b, depth = 0) {
   }
   return rollWeather(b);
 }
-let wxHere = () => null;                                   // a place with weather of its own, for a day or two (christmas.js)
-const weatherNow = () => wxFixed || wxHere() || weatherOf(spellOf());
+let wxHere = w => w;                                       // a place with weather of its own, for a day or two (christmas.js)
+const weatherNow = () => wxFixed || wxHere(weatherOf(spellOf()));
 const raining = () => ['rain', 'storm'].includes(weatherNow());
 const wetOut = () => ['rain', 'storm', 'snow'].includes(weatherNow());
 function weatherName(w, nightTime) { return nightTime && WEATHERS[w].night ? WEATHERS[w].night : WEATHERS[w].name; }
@@ -62,7 +62,7 @@ function weatherIcon(w = weatherNow()) { return w === 'sunny' && night() ? WEATH
 // today's forecast, for the clock and for Bram
 function forecast() {
   const b0 = spellOf() - partOf();
-  return PARTS.map((p, i) => ({part: p, w: wxFixed || wxHere() || weatherOf(b0 + i)}));
+  return PARTS.map((p, i) => ({part: p, w: wxFixed || wxHere(weatherOf(b0 + i))}));
 }
 function forecastLine() {
   const now = partOf();

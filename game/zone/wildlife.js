@@ -182,7 +182,7 @@ function shakeIt(p, by = 2.6, secs = .7) {
   p.shakeAt = G.t; p.shakeBy = by; p.shakeFor = secs;
 }
 const NEEDLES = ['#4c8a62', '#3c7458', '#7aa86c'], LEAVES = ['#56a05c', '#86c26e', '#a8d67c', '#e2b45a'], FLAKES = ['#ffffff', '#e6f0ff', '#d4e2f8'];
-const lfSnowOn = p => /^spine/.test(p.sprite) || lfSnowy();
+const lfSnowOn = p => /^spine/.test(p.sprite) || snowHere();
 function dropLeaves(p, n, cols, low) {
   const [, , w, h] = Z.sprites[p.sprite], C_ = cols || (lfSnowOn(p) ? FLAKES : p.petals ? p.petals : /pine|spine/.test(p.sprite) ? NEEDLES : LEAVES);
   if (quietMotion.matches) n = Math.ceil(n / 3);

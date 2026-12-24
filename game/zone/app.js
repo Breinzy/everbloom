@@ -33,14 +33,15 @@ async function appStart() {
     APP.looked = Date.now();
     await sw.ready;
     APP.kept = true; appLine();
-    if (appHome && !save.tut.offline) { save.tut.offline = 1; persist(); appSay(); }
+    if (appHome && !save.tut.offline) appSay();
     if (!sw.controller) return;
   } catch (e) { console.warn('not kept on the phone:', e && e.message); }
 }
-// a word about it, once, when nothing else is going on
+// a word about it, once: not on her first morning, but when she knows her way about, and nobody else is talking
 function appSay() {
   if (Store.asleep) return;
-  if (modal() || G.t < 40) { setTimeout(appSay, 5000); return; }
+  if (howFar() < 3 || modal() || MG || CU.on || !lull(8)) { setTimeout(appSay, 1000); return; }
+  save.tut.offline = 1; persist();
   toast('Everbloom’s all here now', 'It plays without signal, wherever you are.', 'heart');
 }
 document.addEventListener('visibilitychange', async () => {
