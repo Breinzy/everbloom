@@ -190,7 +190,9 @@ const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 function cuBackdrop(sp, r) {
   const E = CU.edges[sp.bg], k = r.k;
   if (!E) { if (sp.bg && Z.sprites[sp.bg]) sprite(sp.bg, 0, 0); else { ctx.fillStyle = '#5a8a4a'; ctx.fillRect(0, 0, sp.w, sp.h); } return; }
-  const [sx, sy, w, h, ox, oy] = E.r, im = SHEETS[E.sheet];
+  let [sx, sy, w, h, ox, oy] = E.r, im = SHEETS[E.sheet];
+  const white = snowBack(sp.bg, im, E.r);
+  if (white) { im = white; sx = sy = 0; }
   const x0 = -Math.ceil(r.x / k), y0 = -Math.ceil(r.y / k), x1 = Math.ceil((cv.width - r.x) / k), y1 = Math.ceil((cv.height - r.y) / k);
   if (y0 < -oy) ctx.drawImage(im, sx, sy, w, 1, -ox, y0, w, -oy - y0);                                              // (a screen taller than any phone's)
   if (y1 > h - oy) ctx.drawImage(im, sx, sy + h - 1, w, 1, -ox, h - oy, w, y1 - h + oy);

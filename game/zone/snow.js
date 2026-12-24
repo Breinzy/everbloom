@@ -29,9 +29,9 @@ function snowCanvas(src) {
 }
 
 // ------------------------------------------------------------------ the ground
-function snowGround(d, w, h, x0 = 0, y0 = 0) {                            // d: a w x h block of pixels, in place
-  const src = new Uint8ClampedArray(d);
-  const grass = i => src[i + 3] && isGrass(src[i], src[i + 1], src[i + 2]);
+function snowGround(d, w, h, x0 = 0, y0 = 0, back = null) {               // d: a w x h block of pixels, in place
+  const src = new Uint8ClampedArray(d), is = back ? back.is : isGrass;
+  const grass = i => src[i + 3] && is(src[i], src[i + 1], src[i + 2]);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * 4;
     if (!src[i + 3]) continue;
@@ -43,11 +43,11 @@ function snowGround(d, w, h, x0 = 0, y0 = 0) {                            // d: 
       if (n >= 5) { on = true; v = s / n; }
     }
     if (on) {
-      const c = snowTone(v < 78 ? .0 : .1 + (v - 88) / 108);
+      const c = back ? back.tone(v) : snowTone(v < 78 ? .0 : .1 + (v - 88) / 108);
       const sp = v > 150 && snowHash(x + x0, y + y0) < .004;                // a glint here and there
       d[i] = sp ? 255 : c[0]; d[i + 1] = sp ? 255 : c[1]; d[i + 2] = 255 - (sp ? 0 : 255 - c[2]);
-      if (v < 78) { d[i] = Math.round(r * .55 + 40); d[i + 1] = Math.round(g * .55 + 46); d[i + 2] = Math.round(b * .55 + 84); }   // the dark under the woods
-    } else if (r > g && g > b && r - b > 34 && r > 120) {                  // a path: trodden, a dusting on it
+      if (v < 78 && !back) { d[i] = Math.round(r * .55 + 40); d[i + 1] = Math.round(g * .55 + 46); d[i + 2] = Math.round(b * .55 + 84); }   // the dark under the woods
+    } else if (!back && r > g && g > b && r - b > 34 && r > 120) {                  // a path: trodden, a dusting on it
       const k = .34 + (snowHash(x + x0, y + y0) < .12 ? .4 : 0);
       d[i] = r + (236 - r) * k; d[i + 1] = g + (236 - g) * k; d[i + 2] = b + (246 - b) * k;
     }
@@ -181,6 +181,23 @@ function snowPlace(on) {
     return c;
   });
   atlas = !on ? zs.atlas : snowKeep(zs.atlas, src => snowSheet(src, Object.fromEntries(Object.entries(zs.Z.sprites).filter(([n]) => !SNOW_LIVE.test(n))), null, SNOW_ROOFS));
+}
+// a rescue's own backdrop (closeup.js), if it's out of doors: painted lighter than the valley is, so it's
+// measured first, and the marks on the ground that a puzzle goes by come out as clear as they were
+const SNOW_BACKS = new Set(['cu_wood', 'cu_meadow', 'cu_hollow', 'cu_crag', 'cu_pine', 'cu_pond', 'cu_marsh_grass', 'cu_marsh_mud', 'cu_marsh_pool', 'cu_yard']);                       // (Clementine's under the trees, where it hasn't got to)
+const snowMix = t => { const x = Math.max(0, Math.min(.9999, t)) * (SNOW_RAMP.length - 1), i = Math.floor(x), k = x - i; return SNOW_RAMP[i].map((v, n) => Math.round(v + (SNOW_RAMP[i + 1][n] - v) * k)); };
+function snowBack(name, im, [sx, sy, w, h]) {
+  if (!SNOW_BACKS.has(name) || !xmSnowy()) return null;
+  if (!SNOW_KEPT.has(name)) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(im, sx, sy, w, h, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h), d = px.data, is = (r, g, b) => g > r + 7 && g > b + 26, vs = [];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] && is(d[i], d[i + 1], d[i + 2])) vs.push(snowLum(d[i], d[i + 1], d[i + 2]));
+    vs.sort((a, b) => a - b); const mid = vs[vs.length >> 1] || 150;
+    snowGround(d, w, h, 0, 0, {is: (r, g, b) => is(r, g, b) && snowLum(r, g, b) > mid - 52, tone: v => snowMix(Math.max(.27, .52 + (v - mid) / 62))});      // (the dark side of a hedge stays green)
+    g.putImageData(px, 0, 0); SNOW_KEPT.set(name, c);
+  }
+  return SNOW_KEPT.get(name);
 }
 // a habitat's own ground and trees (the sunny grove and the frost pool have weather of their own)
 function snowLayer(L) {

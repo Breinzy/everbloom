@@ -85,6 +85,7 @@ const list = {
         const r = await p.evaluate(() => { const n = {}; for (let y = 60; y < H - 20; y += 23) for (let x = 20; x < W - 20; x += 29) if (free(x, y)) { const g = groundUnder(x, y); n[g] = (n[g] || 0) + 1; } return {snow: n.snow || 0, grass: n.grass || 0, rain: wxHere('rain'), pick: groundPixels() !== null && snowHere(), finds: GROUND[G.zone] ? (FG.cache = {}, groundFinds().length) : 1}; });
         is(z + (white ? ' is white' : ' is green'), white ? r.snow > r.grass * 10 && r.rain === 'snow' && r.pick : r.grass > r.snow * 2 && r.rain === 'rain' && !r.pick, r); is('things still grow in ' + z, r.finds > 0, r);
       }
+      is('and in the rescues close up', await p.evaluate(() => CU.edges.cu_wood && !!snowBack('cu_wood', SHEETS[CU.edges.cu_wood.sheet], CU.edges.cu_wood.r)) === white);
       is('nothing broke', !p.errs.length, p.errs); await c.close();
     }
   },

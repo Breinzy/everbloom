@@ -21,7 +21,7 @@
 const FT_MAP = ['LLLSrB', 'tB...B', 'B.tt.t', 't..B.B', '.B.tt.', 'rrt.B.', 'GGB...'], FT_START = [3, 0], FT_DARE = 2;
 const FT_CU = {w: 96, h: 120, bg: 'cu_wood', place: 'The Hollow Log'}, FT_C = 15, FT_X = 3, FT_Y = 13;
 const FT_HOW = 'Lay a trail of crumbs to the blanket. It only dares two steps in the open, then it needs a bush!';
-const FT_FIRST = ['Tap the grass just below the fox.', 'It wants another! Tap a spot right beside it.', 'That’s as far as it dares in the open. Now it needs a bush.'];
+const FT_FIRST = ['Tap the spot just below the fox.', 'It wants another! Tap a spot right beside it.', 'That’s as far as it dares in the open. Now it needs a bush.'];
 const ftAt = (c, r) => (FT_MAP[r] && FT_MAP[r][c]) || 'r', ftXY = (c, r) => [FT_X + c * FT_C + 7, FT_Y + r * FT_C + 12];
 const ftCover = (c, r) => 'BSG'.includes(ftAt(c, r)), ftSame = (a, b) => a[0] === b[0] && a[1] === b[1];
 const FTS = () => W_.fox || (W_.fox = {at: FT_START.slice(), bush: FT_START.slice(), open: 0, hop: null, crumb: null, eat: -9, scare: null, lit: null, teach: false, joyT: -9, snap: {}, ending: null});
@@ -81,7 +81,7 @@ function ftTap(x, y) {
   if (ftBusy(st)) return;                                                 // (it's on the move: not her mistake)
   let c = Math.floor((x - FT_X) / FT_C), r = Math.floor((y - FT_Y) / FT_C);
   const [ac, ar] = st.at;
-  if (r < 0 || c < 0 || c > 5 || r > 6) { ftNo(st, 'Tap the grass, right beside the fox.'); return; }
+  if (r < 0 || c < 0 || c > 5 || r > 6) { ftNo(st, 'Tap a spot right beside the fox.'); return; }
   if (c === ac && r === ar) { st.joyT = G.t; rxSound('squeak', {k: .5}); return; }            // hello, you
   if (ftAt(c, r) === 'G' && ac === 2 && ar === 6) c = 1;                                       // anywhere on the blanket will do
   if (ftAt(c, r) === 'L') { ftNo(st, 'It’s come this far. On to the blanket!'); return; }
