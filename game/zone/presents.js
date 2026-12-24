@@ -108,7 +108,7 @@ function presOpen() {
   $('#pres-title').textContent = 'A present!';
   $('#pres-lid').src = icoURL('parcel_lid'); $('#pres-low').src = icoURL('parcel_open'); $('#pres-shut').src = icoURL('parcel');
   $('#pres-in').innerHTML = ''; $('#pres-bits').innerHTML = '';
-  $('#pres-text').textContent = z === 'gnomes' ? GNO_SAY[Math.min(2, prKept(z))] : PR_SAY[(hashStr(dayKey() + z) >>> 3) % PR_SAY.length];
+  $('#pres-text').textContent = z === 'gnomes' ? GNO_SAY[Math.min(2, prKept(z))] : z === 'town' && leafS().wel === 2 && !prKept(z) ? '“They’re all talking about you down there! In a nice way. I wrapped it myself. Well. Mostly.”' : PR_SAY[(hashStr(dayKey() + z) >>> 3) % PR_SAY.length];
   $('#pres-also').innerHTML = '';
   $('#pres-ok').textContent = 'Open it';
   show('#pres', true);
@@ -150,7 +150,7 @@ function prizeHtml(z) {
   const left = littleLeft(z), owed = (leafS().box || []).includes(z), id = prNext(z);
   if (!left && !owed) return `<div class="prize done">${fitImg('parcel_s', 30, 30)}<div><b>Today’s present is open</b><small>New little things tomorrow.</small></div></div>`;
   if (!left) return `<div class="prize">${fitImg('parcel_s', 30, 30)}<div><b>Your present’s on its way!</b></div></div>`;
-  return `<div class="prize">${id ? dcPic(id, 38) : fitImg('parcel_s', 34, 34)}<div><b>All three, and there’s a present</b><small>${id ? `${DCP[id].t}, only from ${prPlace(z)}` : 'Something nice for you, and something for the Everbloom.'}</small></div></div>`;
+  return `<div class="prize">${id ? dcPic(id, 38) : fitImg('parcel_s', 34, 34)}<div><b>All ${NUM[littleList(z).length].toLowerCase()}, and there’s a present</b><small>${id ? `${DCP[id].t}, only from ${prPlace(z)}` : 'Something nice for you, and something for the Everbloom.'}</small></div></div>`;
 }
 
 // ------------------------------------------------------------------ the journal: all fourteen

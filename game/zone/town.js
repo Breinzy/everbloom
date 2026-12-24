@@ -140,7 +140,7 @@ const FOLK = {
   },
   pearl: {
     name: 'Pearl', job: "Theo's gran", home: 'house',
-    sched: [[7, 10, 'hens'], [10, 12, 'rocker'], [12, 13, 'oak'], [13, 16, 'cafe_seat'], [16, 20, 'rocker']],
+    sched: [[7, 10, 'hens'], [10, 12, 'rocker'], [12, 13, 'oak'], [13, 16, 'cafe_seat'], [16, 21, 'rocker']],
     loves: ['lavender', 'plum', 'honey'], likes: ['mint', 'apple', 'daisy', 'strawberry'],
     lines: [
       ["So you're the one keeping Hazel's ranch. I'm Pearl, Theo's gran. Sit down, dear, you look like you need a scarf.",

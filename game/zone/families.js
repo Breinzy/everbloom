@@ -211,7 +211,9 @@ const EGG_SECS = 20 * 3600, EGG_FIRST = 600, KIT_DAYS = 3;
 const eggReady = () => { const e = eggOf(); return !!(e && e.coat && e.g >= e.need); };
 const eggLeft = () => { const e = eggOf(); return e ? Math.max(0, e.need - e.g) : 0; };
 // who could share a treat under the tree: a friend with 3 hearts; for the very first egg, whoever's home
-const canTreat = k => FAM_KINDS.includes(k) && rescued(k) && (!famS().eggs || heartsOfTrust(trustOf(k).pts) >= 3);
+// (and none of it till somebody's told her what the tree does: Pearl, in Bramblebrook, treetale.js)
+const taleHeard = () => { const S = famS(); return !!S.tale || S.eggs > 0 || !!S.egg || Object.keys(S.kin).length > 0; };
+const canTreat = k => taleHeard() && FAM_KINDS.includes(k) && rescued(k) && (!famS().eggs || heartsOfTrust(trustOf(k).pts) >= 3);
 const treatFriends = () => FAM_KINDS.filter(canTreat).sort((a, b) => coatsLeft(b) - coatsLeft(a));
 const coatsLeft = k => coatsOf(k).filter(c => !coatFound(k, c.id)).length;
 const treeGlows = () => !!save && !!FAM_.coats && !eggOf() && treatFriends().length > 0;
@@ -268,7 +270,7 @@ function famTick(dt) {
   strawBack(); eggTick();
   const S = famS(), quiet = !modal() && !MG && !G.busy && !G.fade && !uiOn('#toast') && !G.camFocus && G.t > (G.calm || 0) && nearReady();
   if (!quiet || !FAM_.coats || AW.since !== null) return;                 // (away.js says what she missed, first)
-  if (!S.told && treeGlows() && dmAwake() && G.zone === 'home' && howFar() > 2 && lull(8)) { S.told = 1; persist(); toast('The roots are glowing!', 'There’s a warm little hollow under the Everbloom. Go and see.', 'egg'); return; }
+  if (!S.told && treeGlows() && dmAwake() && G.zone === 'home' && lull(4)) { S.told = 1; persist(); toast('The roots are glowing!', 'Pearl was right! There’s a warm little hollow under the Everbloom.', 'egg'); return; }
   if (eggReady() && !S.egg.told) { S.egg.told = 1; persist(); toast('Tap, tap, tap…', `Something wants to come out! The ${kinWord(S.egg.k)} egg under the Everbloom is wobbling.`, `egg_${S.egg.k}_${S.egg.coat}`); return; }
   if (G.zone === 'home' && G.t > FAM_.nap) { const K = littleOnes().find(K => !K.name); if (K) { hatchScene(K); return; } }        // a name still to give, from a game closed halfway through
   const K = littleOnes().find(K => K.name && stageOf(K) === 'grown');
@@ -321,7 +323,7 @@ function kinPos(K, t = G.t) {
 function famItems(items, t) {
   if (Z.id !== 'home' || !famArt(Z)) return;
   const e = hidden('egg') ? null : eggOf(), dark = night(), [x, y] = EGG_AT;
-  if (save.rescued.length && FAM_KINDS.some(rescued)) {
+  if (taleHeard() && FAM_KINDS.some(rescued)) {
     const ready = eggReady(), r = (t % (ready ? 2.2 : 6)) , wob = e && r < .7 ? Math.round(Math.sin(r * 24) * (ready ? 1.5 : 1)) : 0;
     items.push([y, () => {
       if (treeGlows() || ready || (e && dark)) cuGlow(x, y - 9, ready ? 26 : 22, (ready ? .5 : .34) + .1 * Math.sin(t * 2.4), '255,196,130');
@@ -366,7 +368,7 @@ function famTap(x, y) {
     walkTo(...famBeside(p), () => { faceToward(witch, p[0] - witch.x, 0); setTimeoutGame(() => { FAM_.nap = 0; if (K.name && !modal()) sitWith(K.id); }, .2); });       // no name yet: famTick asks again
     return true;
   }
-  if (FAM_KINDS.some(rescued) && near([EGG_AT[0], EGG_AT[1] - 3], 15)) {
+  if (taleHeard() && FAM_KINDS.some(rescued) && near([EGG_AT[0], EGG_AT[1] - 3], 15)) {
     walkTo(EGG_AT[0] - 1, EGG_AT[1] + 15, () => { witch.dir = 'up'; setTimeoutGame(nestTap, .2); });
     return true;
   }
@@ -467,7 +469,7 @@ readyIdeas = function () {
 // ------------------------------------------------------------------ the newsletter
 MAIL.family = {from: 'Nora', icon: 'egg', after: () => famS().eggs > 0,
   text: 'Nora here. So it’s true! There’s an egg under the Everbloom!\n\n' +
-        'I thought Hazel was pulling my leg. She used to say the tree gives back whatever you share under it. Share a treat with a friend who feels at home, and there it’d be, ' +
+        'I thought Hazel and Pearl were pulling my leg. They always said the tree gives back whatever you share under it. Share a treat with a friend who feels at home, and there it’d be, ' +
         'tucked in the roots. Foxes, bunnies, owls. Yes, eggs. I’m a vet, and I’ve stopped asking.\n\n' +
         'Hazel kept a book of every coat she ever saw. The shell’s a clue. Start a book of your own.',
   ps: 'P.S. After the first one, a favourite treat hatches them sooner. She swore by something home cooked for the rare coats.',

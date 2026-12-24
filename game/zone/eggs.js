@@ -10,7 +10,9 @@
 //               shell and count what comes back
 //   hatching    she brushes the petals off, helps it with a tap or two, and out it
 //               comes with a bit of shell on its head. Then she names it
-// Nothing here can fail, and leaving halfway keeps whatever's already happened.
+// Nothing here can fail. Until the egg's there the treat hasn't happened: leave it halfway, or
+// close the game, and the food's still in her bag and the hollow's still glowing. She only
+// gets an egg by seeing it arrive.
 // families.js keeps who's who; cuddle.js draws the animals. Loaded after cuddle.js.
 
 // ------------------------------------------------------------------ a name, in the panel under the animal
@@ -58,14 +60,20 @@ function treatChoose() {
 function treatServe() {
   const S = TS;
   if (!S || S.s !== 'choose' || !S.food) return;
-  const i = S.food;
-  if (i !== 'biscuit') {
-    take(i, 1);
-    if (loves(S.k, i)) { const T = trustOf(S.k); (T.fav = T.fav || {})[FOOD_FISH.includes(i) && favOf(S.k).includes('anyfish') ? 'anyfish' : i] = 1; }
-  }
-  S.first = !famS().eggs; S.egg = layEgg(S.k, i);                          // it's settled now, whatever happens next
   S.s = 'eat'; S.eat = G.t + .3; S.bites = 0;
   ckPanel({}); cuHow('A bite for you, a bite for me…');
+}
+// every lantern's lit, so it's settled: the treat's gone from her bag, and there's an egg, all saved at once
+function treatLay(S) {
+  const i = S.food;
+  S.first = !famS().eggs;
+  together(() => {
+    if (i !== 'biscuit') {
+      take(i, 1);
+      if (loves(S.k, i)) { const T = trustOf(S.k); (T.fav = T.fav || {})[FOOD_FISH.includes(i) && favOf(S.k).includes('anyfish') ? 'anyfish' : i] = 1; }
+    }
+    S.egg = layEgg(S.k, i);
+  });
 }
 function supRound() {
   const S = TS;
@@ -122,6 +130,7 @@ function supFinale() {
   rxSound('shimmer', {k: .7});
   setTimeoutGame(() => {
     if (TS !== S) return;
+    treatLay(S);
     S.s = 'egg'; S.eggT = G.t;
     ckJingle('done'); feel(S.A, 'wow', 1.4); S.A.lookTill = 0; jump(S.A, 2);
     glints(HOLLOW[0], HOLLOW[1] - 5, 14, 13); heartsAt(HOLLOW[0], HOLLOW[1] - 16, 5);
@@ -136,7 +145,9 @@ function supFinale() {
 function treatLeave() {
   const S = TS;
   TS = null; PART.length = GLINTS.length = 0;
-  if (S && S.s !== 'choose' && S.s !== 'egg') setTimeoutGame(() => toast('An egg!', `It’s tucked in the roots of the Everbloom. Ready in about ${aboutH(eggLeft())}.`, `egg_${S.k}_${S.egg.coat}`), .5);
+  if (!S || S.s === 'egg' || S.lit < SUP_LIGHTS) return;                   // she's seen the egg already; or it wasn't finished, so it never happened
+  treatLay(S);
+  setTimeoutGame(() => toast('An egg!', `It’s tucked in the roots of the Everbloom. Ready in about ${aboutH(eggLeft())}.`, `egg_${S.k}_${S.egg.coat}`), .5);
 }
 function treatTick(dt) {
   const S = TS;

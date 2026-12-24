@@ -78,7 +78,7 @@ const HOWTO = [
     ['paw', 'Rescues', 'Find somebody who’s stuck, and tap them. No rush, and you can’t get it wrong.'],
     ['heart', 'Sit with a friend', 'Tap anyone at the ranch: a rub, a snack, a brush, a game. At 2 hearts it brings you presents. At 3 it helps out.'],
     ['cat', 'Your own three', 'Tap Yuuki, Pika or Queso, then tap again to sit down with them.'],
-    ['egg', 'Eggs', 'Tap the nest under the Everbloom, and share a treat with a friend who has 3 hearts. There’ll be an egg! It hatches by itself, in real time.', () => FAM_KINDS.some(rescued), 'Once the fox kit is home.'],
+    ['egg', 'Eggs', 'Tap the nest under the Everbloom, and share a treat with a friend who has 3 hearts. There’ll be an egg! It hatches by itself, in real time.', () => taleHeard() && FAM_KINDS.some(rescued), 'Pearl, in Bramblebrook, has a story about your tree.'],
     ['wood', 'More room', 'When somebody needs a home, the woods round the ranch make room for it by themselves. Nothing to pay, and nothing to do.', () => save.rescued.length > 0, 'Once there’s a friend at the ranch.'],
     ['bundle', 'The Everbloom', 'Bring it what it’s hoping for, and it grows. The dormouse who lives there swaps things, too.', () => treeOpen(), 'Once the fox kit is home.'],
   ]],

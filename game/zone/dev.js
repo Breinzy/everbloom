@@ -130,7 +130,7 @@ function devDo(id, el) {
   if (id === 'famready') {
     const ks = FAM_KINDS.filter(rescued);
     for (const k of ks) trustOf(k).pts = Math.max(trustOf(k).pts, TRUST[4]);
-    persist();
+    famS().tale = 1; persist();
     return done(ks.length ? 'Ready for eggs' : 'No friends yet', ks.length ? 'Five hearts each. Tap the nest under the tree.' : 'Rescue someone first.', 'egg');
   }
   if (id === 'fambirth') {
