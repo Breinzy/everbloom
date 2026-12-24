@@ -24,17 +24,17 @@ async function start(ctx, url, then, at = '2026-06-10T10:00:00') {
 const till = (p, f, secs = 25) => p.waitForFunction(f, null, {timeout: secs * 1000, polling: 100});
 const outside = async p => { await p.evaluate(() => { const [a, b, c, d] = Z.exits[0].box; walkTo((a + c) / 2, (b + d) / 2); }); await till(p, () => G.zone === 'home'); };
 // through his cards to the end, giving him a name: how many there were
-const named = async p => { let n = 0; for (; n < 9 && await p.evaluate(() => G.dmCard); n++) { await p.evaluate(() => { const i = $('#dm-input'); if (i) i.value = 'Bean'; $('#dm-btns').lastElementChild.click(); }); await sleep(350); } return n; };
+const named = async (p, said = []) => { let n = 0; for (; n < 9 && await p.evaluate(() => G.dmCard); n++) { said.push(await p.evaluate(() => $('#dm').innerText)); await p.evaluate(() => { const i = $('#dm-input'); if (i) i.value = 'Bean'; $('#dm-btns').lastElementChild.click(); }); await sleep(350); } return n; };
 const kinds = (said, ...k) => said.filter(s => k.includes(s.k)).map(s => s.v);
 const list = {
-  'she steps outside, the dormouse wakes and comes running, he asks one thing, and she walks there': async ({ctx, url, is}) => {
+  'she steps outside, the dormouse wakes and comes running, he tells her who he is and who needs her, and she walks there': async ({ctx, url, is}) => {
     const p = await start(ctx, url);
     is('no buttons yet', await p.evaluate(() => BARS.join()) === '', await p.evaluate(() => BARS));
     await outside(p); const t = Date.now(); await till(p, () => G.dmScene, 6); is('straight away', Date.now() - t < 4000, Date.now() - t);
     const at = await p.evaluate(() => [witch.x, witch.y]); is('he’s in the picture', await till(p, () => G.dmScene.yawn && inView(dm.x, dm.y, -20), 6).then(() => true, () => false), await p.evaluate(() => [dm.x, dm.y, cam]));
     await p.mouse.move(195, 420); await p.mouse.down(); await p.mouse.move(120, 420, {steps: 4}); await sleep(600); await p.mouse.up();
     await till(p, () => G.dmCard, 12); is('he comes to her', await p.evaluate(() => Math.hypot(dm.x - witch.x, dm.y - witch.y) < 60)); is('she’s stayed put', await p.evaluate(([x, y]) => Math.hypot(witch.x - x, witch.y - y) < 3, at));
-    is('three cards', await named(p) === 3); is('where she was', await p.evaluate(() => G.zone === 'home' && !G.fade && !G.camFocus)); is('the marker’s for the fox', await p.evaluate(() => G.way && G.way.who === 'fox'));
+    const said = []; is('all he’s got to say', await named(p, said) === 6, said); is('who he is, why he’s there, and who needs her', /I’m a dormouse/.test(said[1]) && /to wait for somebody/.test(said[1]) && /hear the whole valley/.test(said[4]) && /fox kit/.test(said[5]), said); is('where she was', await p.evaluate(() => G.zone === 'home' && !G.fade && !G.camFocus)); is('the marker’s for the fox', await p.evaluate(() => G.way && G.way.who === 'fox'));
     await p.evaluate(() => { const [x, y] = wayOnScreen(wayAnchor()); arrowTap(x, y); }); await till(p, () => G.zone === 'whisperwood'); await sleep(9000);
     const r = await p.evaluate(() => ({SAID, MOST, BARS, PLACES, bugs: WL.bugs.length + WL.sqs.length + new Set(WL.birds.map(b => b.f && b.f.id)).size, bush: !!WL.bush}));
     is('one at a time', r.MOST <= 1, r.MOST); is('nothing but where she is, once she’s there', !r.SAID.some(s => s.k !== 'title' && s.t > r.SAID.find(e => e.v === 'Whisperwood').t), r.SAID.slice(-3));
@@ -43,7 +43,7 @@ const list = {
   'closed halfway through: he does it again next time, and only ever once after that': async ({ctx, url, is}) => {
     let p = await start(ctx, url); await outside(p); await till(p, () => G.dmScene && G.dmScene.run); await p.evaluate(() => { persist(); }); await p.close();
     p = await open(ctx, url, clock, '2026-06-10T10:20:00'); await ready(p); await till(p, () => $('#ld-go') === null || !$('#loading') || $('#ld-go').offsetParent); await p.evaluate(() => { const g = $('#ld-go'); if (g) g.click(); });
-    await till(p, () => !G.intro && G.zone); if (await p.evaluate(() => G.zone === 'cabin')) await outside(p); await till(p, () => G.dmCard, 20); is('three cards', await named(p) === 3); is('awake', await p.evaluate(() => dmAwake() && dmName() === 'Bean'));
+    await till(p, () => !G.intro && G.zone); if (await p.evaluate(() => G.zone === 'cabin')) await outside(p); await till(p, () => G.dmCard, 20); is('all he’s got to say', await named(p) === 6); is('awake', await p.evaluate(() => dmAwake() && dmName() === 'Bean'));
     await p.evaluate(() => enterZone('cabin', 'start')); await till(p, () => G.zone === 'cabin' && !G.fade); await sleep(500); await outside(p); await sleep(4000); is('not again', await p.evaluate(() => !G.dmScene && !G.dmCard));
   },
   'left alone in the cabin: how to walk, then where the door is, and that’s all': async ({ctx, url, is}) => {
@@ -57,7 +57,7 @@ const list = {
     is('no buttons, not even the paintbrush', r.BARS.join() === '' && await p.evaluate(() => !document.querySelector('#deco').offsetParent), r.BARS);
   },
   'Christmas morning, straight past the present: the dormouse, the fox, and no card about the tree on top': async ({ctx, url, is}) => {
-    const p = await start(ctx, url, null, '2026-12-25T09:00:00'); await outside(p); await till(p, () => G.dmCard, 15); is('three cards', await named(p) === 3); await sleep(9000);
+    const p = await start(ctx, url, null, '2026-12-25T09:00:00'); await outside(p); await till(p, () => G.dmCard, 15); is('all he’s got to say', await named(p) === 6); await sleep(9000);
     const r = await p.evaluate(() => ({SAID, MOST, who: G.way && G.way.who, snow: SNOW.on})); is('it’s snowed', r.snow); is('the marker’s for the fox, and stays', r.who === 'fox', r.who); is('one at a time', r.MOST <= 1, r.MOST); is('no cards', !kinds(r.SAID, 'toast', 'goal', 'leafnote').length, r.SAID);
     await p.evaluate(() => { SAID.length = 0; window.MOST = 0; G.way = null; save.met.push('fox'); save.rescued.push('fox'); leafS().got.fox = dayKey(); leafS().homes = 0; enterZone('home', 'door'); }); await till(p, () => SAID.some(s => s.k === 'goal'), 25);
     const q = await p.evaluate(() => ({SAID, MOST, key: G.way && G.way.key})); is('with the fox home, word of the present', /tree/.test(kinds(q.SAID, 'goal')[0]) && q.key === 'xmas', q); is('still one at a time', q.MOST <= 1, [q.MOST, await p.evaluate(() => BOTH), q.SAID]);

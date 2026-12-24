@@ -2,8 +2,8 @@
 // Settling in. She's only just got here, so the valley doesn't all talk at once.
 //
 // One thing at a time, and a good bit of quiet in between. On her first morning she steps
-// outside, and one small somebody wakes up and comes running (dormouse.js). He asks
-// her one thing. She walks there. That's all, till the fox kit's home. Everything else
+// outside, and one small somebody wakes up and comes running (dormouse.js). He tells
+// her who he is, and who needs her. She walks there. That's all, till the fox kit's home. Everything else
 // (the bag, the map, the paw, the journal, the little things to do, most of the wildlife)
 // turns up a piece at a time, once there's a use for it.
 //

@@ -22,8 +22,8 @@ PHONES = [(375, 667, 2), (414, 736, 3), (375, 812, 3), (414, 896, 2), (414, 896,
 
 def head(version):
     out = ['<link rel="manifest" href="manifest.webmanifest">',
-           '<link rel="icon" href="app/icon-192.png" sizes="192x192" type="image/png">',
-           '<link rel="apple-touch-icon" href="app/icon-180.png">',
+           '<link rel="icon" href="app/home-192.png" sizes="192x192" type="image/png">',
+           '<link rel="apple-touch-icon" href="app/home-180.png">',
            '<meta name="mobile-web-app-capable" content="yes">',
            '<meta name="apple-mobile-web-app-title" content="Everbloom">',
            '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">']
@@ -72,7 +72,7 @@ def build(out, page=False):
         return
     # what's kept on the phone: everything the game asks for (the launch pictures and the
     # big icons are only for the phone itself, when it's put on the Home Screen)
-    mine = sorted((r, p) for r, p in everything() if not re.match(r"(app/(launch|shot|icon-(512|1024|maskable))|manifest)", r))
+    mine = sorted((r, p) for r, p in everything() if not re.match(r"(app/(launch|shot|home-(512|1024|maskable))|manifest)", r))
     prints = {r: hashlib.sha256(open(p, "rb").read()).hexdigest()[:16] for r, p in mine}
     version = hashlib.sha256(json.dumps(prints, sort_keys=True).encode()).hexdigest()[:10]
     p = os.path.join(out, "index.html")

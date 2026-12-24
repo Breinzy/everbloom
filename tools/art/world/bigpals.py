@@ -1,6 +1,6 @@
 """The animals, big: the colours of every coat, and a large drawing of each friend. The game's
 close-ups use its own sprites (cuddle.js, near.py); from here come the coats' colours for the
-eggs (eggs.py), and the rig the app icon is drawn with (bigrig.py).
+eggs (eggs.py).
 
 An animal is a function of (baby) giving {"layers": {name: Layer}, "face": {...}};
 its colours come from its coat. Layer names, back to front: tail, body, earl,

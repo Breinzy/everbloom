@@ -70,7 +70,7 @@ function openInstall(first) {
       li(has ? 'Open Everbloom from there, tap <b>I already have a game</b>, and paste.' : 'Open Everbloom from there.')
     : li('Open your browser’s menu.') + li('Choose <b>Install</b> or <b>Add to Home Screen</b>.');
   kpShow('install', first ? 'Everbloom on your Home Screen' : 'Put it on your Home Screen',
-    `<div class="appcard"><img src="app/icon-180.png" width="84" height="84" alt=""><p class="body">It opens like any other game, fills the whole screen and plays without signal.${first ? ' Best done before you start.' : ''}</p></div>` +
+    `<div class="appcard"><img src="app/home-180.png" width="84" height="84" alt=""><p class="body">It opens like any other game, fills the whole screen and plays without signal.${first ? ' Best done before you start.' : ''}</p></div>` +
     (has && appApple ? `<p class="body">An iPhone keeps the two apart, so take your game with you: copy it first.</p><button type="button" class="btn wide" data-kp="copy">Copy my game</button><p class="keepsay" id="keep-say" role="status"></p>` : '') +
     (steps ? `<ol class="steps">${steps}</ol>` : '') +
     `<div class="row">${first ? '<button type="button" class="btn ghost" data-kp="here">Play here for now</button>' : '<button type="button" class="btn ghost" data-kp="back">Back</button>'}${APP.ask ? '<button type="button" class="btn" data-kp="add">Add it</button>' : ''}</div>`);

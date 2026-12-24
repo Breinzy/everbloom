@@ -161,8 +161,9 @@ function dmMaybeWake() {
   }, 4);
 }
 const DM_INTRO = [
-  ['open', 'Oh! Hello! You’ve come to look after the ranch. I’m Hazel’s dormouse. I only shut my eyes for a minute… or was it forty years?'],
-  ['joy', 'I’ve slept so long I’ve forgotten my own name. Would you give me a new one?'],
+  ['yawn', 'Yaaawn… Oh! Hello! Is it spring already?'],
+  ['open', 'I’m a dormouse. Hazel’s dormouse, really. When the animals went away I curled up in the roots of that old stump, to wait for somebody.'],
+  ['joy', 'And it’s you, isn’t it! Hazel had a name for me, but I’ve slept so long I’ve forgotten it. Would you give me a new one?'],
 ];
 function dmIntro(i) {
   const [face, line] = DM_INTRO[i];
@@ -183,11 +184,10 @@ function dmNamed() {
   G.dmJoy = G.t + 1.4;
   hearts.push({x: dm.x - 4, y: dm.y - 26, t: G.t}); hearts.push({x: dm.x + 4, y: dm.y - 30, t: G.t + .2});
   $('#dm-name').textContent = d.name;
-  // and the one thing he's got to ask her: she'll walk there, by the paw prints
-  const like = `${d.name}! I like that very much.`;
-  if (rescued('fox')) { dmCard({face: 'joy', line: like, intro: true, btns: [{label: 'Hello, ' + d.name, on: dmWoken}]}); return; }
-  dmCard({face: 'joy', intro: true, line: `${like} Now, I can hear the whole valley from down in those roots, and there’s a fox kit stuck in a hollow log, up in Whisperwood. Would you go and see?`,
-          btns: [{label: 'I’ll go and see', on: () => { dmWoken(); giveCall('fox'); callGoal(); }}]});
+  const next = (face, line, label, on) => dmCard({face, line, intro: true, btns: [{label, on}]});
+  const done = () => { dmWoken(); const k = callNext(); if (k) leafCard(k, 'him'); };             // who it is, and she walks there by the paw prints (leafpost.js)
+  next('joy', `${d.name}! Oh, I like that very much.`, 'Next', () =>
+    next('talk', 'Now, listen. I’ve got ears like you wouldn’t believe. Down in the roots I can hear the whole valley, and there’s somebody out there who needs you.', 'Who?', done));
 }
 function dmWoken() {
   const d = dmOf();

@@ -12,10 +12,10 @@
   "theme_color": "#1a1733",
   "categories": ["games"],
   "icons": [
-    {"src": "app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
-    {"src": "app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-    {"src": "app/icon-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"},
-    {"src": "app/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+    {"src": "app/home-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "app/home-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "app/home-1024.png", "sizes": "1024x1024", "type": "image/png", "purpose": "any"},
+    {"src": "app/home-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
   ],
   "screenshots": [
     {"src": "app/shot-1.png", "sizes": "780x1688", "type": "image/png", "form_factor": "narrow", "label": "Bramblebrook in the morning"},
