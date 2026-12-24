@@ -38,17 +38,17 @@ const here = () => !!Z && Z.id === 'wanderfield';
 
 // ------------------------------------------------------------------ the gate at the ranch
 gateReady = (need => k => k === 'field' ? fieldOpen() : need(k))(gateReady);
-const GATE_AT = [586, 80];                                         // (FIELD_GATE, families.js, is just the other side of it)
+const GATE_AT = [639, 80];                                         // (FIELD_GATE, families.js, is just the other side of it)
 const GATE_LINE = 'An old gate, all grown over with ivy. There’s a warm wind coming through it, and it smells of grass.';
 // the first of them to grow up goes up to it, and it opens
 function gateScene(K) {
   FD.scene = {k: K.id, t: G.t};
   G.busy = true; G.camFocus = [GATE_AT[0], GATE_AT[1] + 14];
   witch.path = []; witch.arrive = null;
-  if (Math.abs(witch.x - GATE_AT[0]) < 34 && witch.y < GATE_AT[1] + 40) walkTo(GATE_AT[0] + 34, GATE_AT[1] + 34, () => faceToward(witch, GATE_AT[0] - witch.x, GATE_AT[1] - 12 - witch.y));
+  if (Math.abs(witch.x - GATE_AT[0]) < 34 && witch.y < GATE_AT[1] + 40) walkTo(GATE_AT[0] - 40, GATE_AT[1] + 26, () => faceToward(witch, GATE_AT[0] - witch.x, GATE_AT[1] - 12 - witch.y));
   const [gx, gy] = GATE_AT, up = [gx, gy + 12];
   const go = (a, b, d, o) => { const len = Math.hypot(b[0] - a[0], b[1] - a[1]); FAM_.walk[K.id] = Object.assign({pts: [a, b], at: [0, len], len, t0: G.t, d}, o); };
-  go([gx - 40, gy + 50], up, 1.5, {t0: G.t + .7});
+  go([gx - 18, gy + 46], up, 1.5, {t0: G.t + .7});
   setTimeoutGame(() => { go(up, up, 1.95, {wait: true}); rxSound('knock', {k: .7}); }, 2.2);
   setTimeoutGame(() => { rxSound('rustle'); rxSound('chime'); }, 3);
   setTimeoutGame(() => {
@@ -331,7 +331,13 @@ function gateTap(x, y) {
   return true;
 }
 const _wildTapField = wildTap;
-wildTap = function (x, y) { return fieldTap(x, y) || gateTap(x, y) || _wildTapField(x, y); };
+// and next door, the two oaks over the road: a tap anywhere on them walks her into Whisperwood
+function oaksTap(x, y) {
+  if (G.zone !== 'home' || Math.abs(x - 495) > 52 || y > 84) return false;
+  walkTo(495, 34);
+  return true;
+}
+wildTap = function (x, y) { return fieldTap(x, y) || gateTap(x, y) || oaksTap(x, y) || _wildTapField(x, y); };
 // here it comes, as fast as it can go
 function fCome(K, then) {
   let A = fIn(K);

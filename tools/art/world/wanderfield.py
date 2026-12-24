@@ -55,6 +55,7 @@ POPPY, CORN, BUTTER, DAISY = MD.POPPY, MD.CORNFLOWER, MD.BUTTERCUP, MD.DAISY
 LUPIN = ((198, 156, 240), (150, 106, 206))
 PINKS = ((255, 176, 208), (232, 120, 168))
 FONT = dict(R.FONT, **{
+    "P": ["xx.", "x.x", "xx.", "x..", "x.."],
     "W": ["x...x", "x...x", "x.x.x", "xx.xx", "x...x"], "D": ["xx.", "x.x", "x.x", "x.x", "xx."],
     "F": ["xxx", "x..", "xx.", "x..", "x.."], "I": ["x", "x", "x", "x", "x"],
 })

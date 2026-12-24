@@ -89,6 +89,19 @@ def blockers_of(p):
     return out
 
 
+def barn_back(b):
+    """The barn stops her as far up as its roof does, and no further: there's
+    grass behind it, and Wanderfield's gate is just off its left shoulder."""
+    _, x0, _, x1, y1 = b
+    line = [(641, 125), (660, 101), (695, 88), (731, 101), (749, 125)]
+    out = []
+    for x in range(int(x0), int(x1) + 1, 6):
+        m = min(max(x + 3, line[0][0]), line[-1][0])
+        top = next(ya + (yb - ya) * (m - xa) / (xb - xa) for (xa, ya), (xb, yb) in zip(line, line[1:]) if xa <= m <= xb)
+        out.append(("rect", x, top + 4, min(x + 5, x1), y1))
+    return out
+
+
 def sway(p):
     """Trees, palms and pines sway and fade when she's behind them."""
     if p.get("block") or p.get("src") == "ranch":
@@ -126,7 +139,7 @@ def solid_fn(cleared, water):
     def solid(x, y):
         if x < 22 or x > W - 22:
             return True
-        if y < max(60, CL.field_edge(x) + 5 if abs(x - CL.FIELD[0]) < 106 else 0) and not ((road_n[0] <= x <= road_n[1] and y > 22) or (field[0] <= x <= field[1] and y > 22)):
+        if y < max(60, CL.field_edge(x) + 5 if CL.WOOD[0] - 94 < x < CL.FIELD[0] + 106 else 0) and not ((road_n[0] <= x <= road_n[1] and y > 22) or (field[0] <= x <= field[1] and y > 22)):
             return True
         if y > CL.EDGE - 8 and not (lane[0] <= x <= lane[1]):
             return True
@@ -211,7 +224,7 @@ def build(habitats):
     ground, props, old, water, placed = CL.layers(habitats, CL.GREEN_HOMES)
     for p in props:
         sway(p)
-    blockers = list(old)
+    blockers = [q for b in old for q in (barn_back(b) if b[:1] == ("rect",) and b[1] == HS.BARN[0] + 14 + OX else [b])]
     gate = {"brambles_s": [], "field": []}
     for p in props:
         if p.get("src") == "ranch":
@@ -420,8 +433,6 @@ def spots(placed, gate_open_text):
          "text": "Everbloom Ranch. Home."},
         {"id": "pond", "at": o(HS.POND[:2]), "r": 40, "stand": [HS.POND[0] - 24 + OX, HS.POND[1] + 38], "face": "up",
          "text": "Lily pads and tiny fish. Very peaceful."},
-        {"id": "sign_n", "at": [HS.SIGN_N[0] + OX, HS.SIGN_N[1] - 8], "r": 11, "stand": [HS.SIGN_N[0] - 18 + OX, HS.SIGN_N[1] + 4],
-         "face": "right", "text": "North: Whisperwood."},
         {"id": "sign_s", "at": [CL.SIGN_S[0], CL.SIGN_S[1] - 8], "r": 11, "stand": [CL.SIGN_S[0] - 22, CL.SIGN_S[1] - 6],
          "face": "right", "text": "South: Bramblebrook. Brambles block the way, for now.", "open": gate_open_text},
         {"id": "brambles_s", "at": [X, CL.BRAMBLE_Y + 12], "r": 24, "stand": [X, CL.BRAMBLE_Y - 10], "face": "up",
@@ -589,7 +600,7 @@ def export(out, write, pack, glints, water_grid, butterflies, layers=True):
         "gates": [{"id": "brambles_s", "needs": "fox", "props": ["bramble_s0", "bramble_s1"], "spot": "sign_s",
                    "cells": b["gate_cells"]["brambles_s"]},
                   {"id": "field_gate", "needs": "field", "props": ["fieldshut"], "cells": b["gate_cells"]["field"]}],
-        "entries": {"north": {"witch": [300 + OX, 76], "pup": [286 + OX, 72], "dir": "down"},
+        "entries": {"north": {"witch": [CL.WOOD[0], CL.WOOD[1] + 16], "pup": [CL.WOOD[0] - 14, CL.WOOD[1] + 12], "dir": "down"},
                     "field": {"witch": [CL.FIELD[0], CL.FIELD[1] + 16], "pup": [CL.FIELD[0] - 14, CL.FIELD[1] + 12], "dir": "down"},
                     "south": {"witch": [X, H - 20], "pup": [X + 8, H - 26], "dir": "up"},
                     "start": {"witch": START, "pup": [HS.DOOR_X + 22 + OX, HS.DOOR_STAND[1] + 2], "dir": "down"},

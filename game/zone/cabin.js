@@ -268,15 +268,17 @@ function cabinTick(dt) {
 }
 function cabinItems(items) {
   for (const m of mates) items.push([m.base || (m.hop && m.hop.z) || m.y, hidden(m.key) ? cuFade(() => drawMate(m)) : () => drawMate(m)]);   // a hop: over what it's hopping on or off
-  if (G.zone === 'home' && carImg && !G.noCar) items.push([CAR.base, () => drawCar('car_parked', CAR.x, CAR.base - 50)]);
+  if (G.zone === 'home' && carImg && G.intro) items.push([CAR.base, () => drawCar('car_parked', CAR.x, CAR.base - 50)]);
 }
 
-// ------------------------------------------------------------------ her car, parked on the path by the farmhouse
-// Solid over its whole body, not just its wheels. The ranch rebuilds its walk grid
-// each time it's laid out (homeLayers, ranch.js), so the car (and the mailbox,
-// mail.js) are stamped back on after every rebuild.
+// ------------------------------------------------------------------ her car, on the path by the farmhouse the day she gets here
+// Only while the story's bringing her: once she's in, it's put away, and the garden
+// has the view back. Solid over its whole body, not just its wheels. The ranch rebuilds
+// its walk grid each time it's laid out (homeLayers, ranch.js), so the car (and the
+// mailbox, mail.js) are stamped back on after every rebuild.
 const CAR = {x: 398, base: 238};
 function parkCar(zs) {
+  if (!G.intro) return;
   for (let gy = 0; gy < zs.GH; gy++) for (let gx = 0; gx < zs.GW; gx++) {
     const x = (gx + .5) * zs.C, y = (gy + .5) * zs.C;
     if (x >= CAR.x + 2 && x <= CAR.x + 60 && y >= CAR.base - 16 && y <= CAR.base + 1) zs.solid[gy * zs.GW + gx] = 1;

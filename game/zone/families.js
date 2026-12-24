@@ -278,7 +278,7 @@ const _ranchTickFam = ranchTick;
 ranchTick = function (dt) { _ranchTickFam(dt); famTick(dt); };
 
 // ------------------------------------------------------------------ drawing them at the ranch
-const FIELD_GATE = [586, 24];                                      // the gate to Wanderfield (field.js)
+const FIELD_GATE = [639, 24];                                      // the gate to Wanderfield (field.js)
 // off across the ranch by the paths, round whatever's in the way. o: {home, delay, speed}
 function famWalk(K, from, to, o = {}) {
   const a = nearestFree(from[0], from[1]) || from, b = nearestFree(to[0], to[1]) || to, pts = [from, a].concat(findPath(a, b) || [b], [to]);

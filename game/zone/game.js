@@ -907,8 +907,14 @@ function drawPup() {
   drawActor(pup, petFrame(pup.key, pup.anim, pup.fi % A.frames.length));
   drawPupBall(q(pup.x), q(pup.y) - Math.round(pup.hy || 0));
 }
+// how far down the barn's roof starts at x: beside its shoulders (at Wanderfield's gate) isn't behind it
+function barnRoof(p, x) {
+  const d = Math.abs(x - p.x - 66);
+  return p.y + 46 + d * .37 + Math.max(0, d - 35) * .9;
+}
 function behind(p, a, headroom) {
   const [, , w] = Z.sprites[p.sprite];
+  if (p.sprite === 'barn' && a.y < barnRoof(p, a.x) + 5) return false;
   return a.y < p.base - 1 && a.y > p.y + 8 && a.x > p.x + 3 && a.x < p.x + w - 3 && a.y - headroom < p.base - 14;
 }
 // critically damped follow (no lurch when she starts, no bounce when she stops)

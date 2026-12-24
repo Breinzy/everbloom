@@ -56,7 +56,7 @@ const BEATS = [
 ];
 const SCENE_COUNT = BEATS.filter(b => b.scene).length;
 
-// the drive's layers and her car (parked at the ranch ever after)
+// the drive's layers and her car (at the ranch only till she's in the door, cabin.js)
 artSheet('drive', ['intro/intro.json', 'intro/car.png', ...['sky', 'far', 'mid', 'road', 'fore'].map(n => `intro/${n}.png`)],
   (j, c, ...all) => { ['sky', 'far', 'mid', 'road', 'fore'].forEach((n, i) => { introImgs[n] = all[i]; }); INTRO = j; carImg = c; });
 function drawCar(name, x, y) {

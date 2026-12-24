@@ -31,6 +31,7 @@ const list = {
     const p = await start(ctx, url);
     is('no buttons yet', await p.evaluate(() => BARS.join()) === '', await p.evaluate(() => BARS));
     await outside(p); const t = Date.now(); await till(p, () => G.dmScene, 6); is('straight away', Date.now() - t < 4000, Date.now() - t);
+    is('the car’s been put away', await p.evaluate(() => { for (let x = 402; x < 463; x += 6) if (!free(x, 230)) return false; return true; }));
     const at = await p.evaluate(() => [witch.x, witch.y]); is('he’s in the picture', await till(p, () => G.dmScene.yawn && inView(dm.x, dm.y, -20), 6).then(() => true, () => false), await p.evaluate(() => [dm.x, dm.y, cam]));
     await p.mouse.move(195, 420); await p.mouse.down(); await p.mouse.move(120, 420, {steps: 4}); await sleep(600); await p.mouse.up();
     await till(p, () => G.dmCard, 12); is('he comes to her', await p.evaluate(() => Math.hypot(dm.x - witch.x, dm.y - witch.y) < 60)); is('she’s stayed put', await p.evaluate(([x, y]) => Math.hypot(witch.x - x, witch.y - y) < 3, at));

@@ -22,8 +22,8 @@ import random
 from PIL import Image
 
 from pixel import render
-from world import forest as F, ranch as R, homestead as HS, habitats as HB, everbloom as EB
-from world.paint import rgba, shade, mix
+from world import forest as F, ranch as R, homestead as HS, habitats as HB, everbloom as EB, town as T
+from world.paint import rgba, shade, mix, puffs
 
 W, H = 975, 880
 OX = 195                                   # the old ranch map's left edge, in this map
@@ -46,7 +46,8 @@ LOOP = (ROAD_X, 452, 128, 60)              # centre x, centre y, rx, ry: the roa
 GREEN_TREE = (ROAD_X, 470)                 # a big blossom tree in the middle of the green
 SANCT_SIGN = (ROAD_X + 14, 290)          # north of the green, clear of the Everbloom when it's grown
 ARCH = (ROAD_X - 46, 548)
-FIELD = (586, 82)                          # the woven gate to Wanderfield, up at the top: its middle, its foot
+FIELD = (639, 82)                          # the woven gate to Wanderfield, up at the top: its middle, its foot
+WOOD = (495, 84)                           # and the two oaks over the road into Whisperwood
 BRAMBLE_Y = 806
 SIGN_S = (ROAD_X + 42, 800)
 
@@ -268,6 +269,10 @@ def layers(habitats=None, homes=None, stakes=True, decor=()):
     for p in core_props:
         im = sprites[p["sprite"]]
         x = p["x"] + OX + im.width // 2
+        if p["sprite"] == "sign_n":                 # the little arrow sign's place is a lantern's now: the oaks have the name on them
+            lp = F.lantern_post(1)
+            props.append(prop(lp, WOOD[0] + 20, 112 - lp.height + 1, 112, name="lantern", src="ranch"))
+            continue
         if (p["sprite"] in drop or p["x"] + OX > 800 or p["y"] > 600 or
                 (300 < x < 640 and 376 < p["base"] < 610 and not p["sprite"].startswith(("reeds", "bench", "willow", "fence", "gatepost")))):
             gone.append(p)                          # the old map's trees and bits where the sanctuary green is now
@@ -305,11 +310,11 @@ def layers(habitats=None, homes=None, stakes=True, decor=()):
     gx, gy = FIELD                           # (props the game takes by number: these go on the end)
     for x in (gx - 28, gx + 28):
         shade(ground, (x - 8, gy - 3, x + 8, gy + 3))
-    late = [prop(WF.woven_gate(), gx - 38, gy - 63, gy + 1, name="fieldgate", block="posts"), prop(WF.gate_leaf(), gx - 22, gy - 20, gy + 1, name="fieldshut", gate="field")]
-    for i, (dx, by, s) in enumerate(((-62, 66, 1), (66, 65, 1), (95, 56, .9))):         # the woods, close on both sides
+    late = wood_gate(ground) + [prop(WF.woven_gate(), gx - 38, gy - 63, gy + 1, name="fieldgate", block="posts"), prop(WF.gate_leaf(), gx - 22, gy - 20, gy + 1, name="fieldshut", gate="field")]
+    for i, (dx, by, s) in enumerate(((-60, 63, .95), (63, 64, 1), (92, 56, .9))):         # the woods, close on both sides
         tr = F.tree(970 + i, s, ramp=F.DEEP[:1] + F.LEAF[1:], out=F.LEAF_OUT)
         late.append(prop(tr, gx + dx - tr.width // 2, by - tr.height, by, name=f"fieldtree{i}"))
-    for i, (dx, by) in enumerate(((-49, 80), (50, 79), (-67, 77), (72, 76))):
+    for i, (dx, by) in enumerate(((-51, 78), (50, 79))):
         bs = F.bush(980 + i, bloom=None)
         late.append(prop(bs, gx + dx - bs.width // 2, by - bs.height, by, name=f"fieldbush{i}"))
 
@@ -393,10 +398,141 @@ def build(habitats=None, homes=None, stakes=True, decor=()):
 
 
 def field_edge(x):
-    """How far down the woods come at x: they curl round either side of the old gate."""
-    d = abs(x - FIELD[0])
-    k = max(0.0, min(1.0, (104 - d) / 44))
-    return 47 + (FIELD[1] - 8 - 47) * k * k * (3 - 2 * k) + 1.6 * math.sin(x * .31) + 1.1 * math.sin(x * .83 + 2)
+    """How far down the woods come at x: they curl round either side of the old
+    gate, and of the two oaks over the road."""
+    def curl(at, foot, far):
+        k = max(0.0, min(1.0, (far - abs(x - at)) / 44))
+        return (foot - 47) * k * k * (3 - 2 * k)
+    return 47 + max(curl(FIELD[0], FIELD[1] - 8, 88), curl(WOOD[0], WOOD[1] - 12, 88)) + 1.6 * math.sin(x * .31) + 1.1 * math.sin(x * .83 + 2)
+
+
+def wood_way(ground, was):
+    """The road on into Whisperwood: a gap in the trees, and the way through it
+    going down into the shade. was: that strip as it was before the woods."""
+    gx = WOOD[0]
+    for y in range(0, WOOD[1]):
+        t = min(1, y / 70)
+        dark = .4 + .6 * t * t * (3 - 2 * t)
+        for x in range(gx - 32, gx + 33):
+            k = abs(x + .5 - gx) - 13.5 - 2 * math.sin(y * .33 + 1) - 1.3 * math.sin(y * .87) - max(0, y - 58) * .5
+            if k > 2 or (k > 0 and (x + y) % 2):
+                continue
+            r, g, b, _ = was.getpixel((x, y))
+            deep = F.DEEP[2] if y < 26 else F.DEEP[1]
+            f = 1 - dark if (x + y) % 2 or y % 3 else min(1, (1 - dark) * 1.25)
+            ground.putpixel((x, y), rgba(mix((r, g, b), deep, max(0, min(1, f)))))
+
+
+def oak_gate(sign="WHISPERWOOD"):
+    """Two old oaks either side of the road, grown together overhead: mossy
+    bark, a roof of leaves, a lantern in each, and the wood's name on a board
+    hung between them. Its foot is its bottom row but one."""
+    WW, HH = 112, 92
+    img = Image.new("RGBA", (WW, HH), (0, 0, 0, 0))
+    cx, foot = WW // 2, HH - 2
+    pix = {}
+    for s in (-1, 1):
+        for i in range(420):
+            f = i / 419
+            a = f * math.pi / 2
+            x = cx + s * 35 * max(0, math.cos(a)) ** .5 + math.sin(f * 9 + s) * .9
+            y = foot - (foot - 27) * math.sin(a) ** .82
+            w = 11.5 * (1 - .5 * f) + 5 * max(0, 1 - f * 7) ** 2       # it flares at the foot
+            for d in range(-9, 10):
+                if abs(d) <= w / 2:
+                    q = (d + w / 2) / w
+                    c = F.BARK[0] if q < .24 else F.BARK[1] if q < .62 else F.BARK[2] if q < .88 else F.BARK[3]
+                    if f < .55:
+                        pix[(int(round(x + d)), int(round(y)))] = c
+                    else:
+                        pix[(int(round(x + d * .6)), int(round(y + d * .7)))] = c
+    for (x, y) in list(pix):                                            # grooves in the bark
+        if y > 36 and (x * 5 + (y // 5) * 3) % 7 == 0 and y % 5 < 3 and all((x + d, y) in pix for d in (-2, 2)):
+            pix[(x, y)] = F.BARK[2] if pix[(x, y)] != F.BARK[2] else F.BARK[3]
+    for (x, y) in pix:
+        for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            if (x + a, y + b) not in pix and 0 <= x + a < WW and 0 <= y + b < HH:
+                img.putpixel((x + a, y + b), rgba(F.BARK_OUT))
+    for (x, y), c in pix.items():
+        if 0 <= x < WW and 0 <= y < HH:
+            img.putpixel((x, y), rgba(c))
+    rnd = random.Random(17)
+    for s in (-1, 1):                                                   # roots, and moss creeping up from them
+        for k in range(7):
+            h = (5, 4, 4, 3, 2, 2, 1)[k]
+            x = cx + s * (43 + k)
+            for j in range(h):
+                EB.put(img, x, foot - j, F.BARK[1] if s < 0 else F.BARK[2])
+            EB.put(img, x, foot - h, F.BARK_OUT); EB.put(img, x, foot + 1, F.BARK_OUT)
+        col = sorted((x, y) for x, y in pix if (x - cx) * s > 20 and y > 40)
+        for x, y in col:
+            side = (x - cx) * s - 35                                     # the moss likes the outsides
+            v = math.sin(y * .23 + s) + .7 * math.sin(y * .61 + 2) + side * .22 + (y - 74) * .05
+            if v > .75:
+                EB.put(img, x, y, F.MOSS[0] if v > 1.9 and (x + y) % 3 else F.MOSS[1] if v > 1.1 else F.MOSS[2])
+    # the leaves: a shady row behind, then the crowns, thickest over each trunk
+    back = [(cx + dx, 22 + dy, r) for dx, dy, r in ((-40, 6, 12), (-24, 3, 13), (-8, 1, 13), (8, 1, 13), (24, 3, 13), (40, 6, 12))]
+    b, (ox, oy) = puffs(back, F.DEEP, F.LEAF_OUT, seed=41)
+    front = [(cx + dx, 16 + dy, r) for dx, dy, r in ((-43, 12, 12), (43, 13, 12), (-31, 2, 14), (-2, -5, 15), (31, 3, 13), (15, -2, 14), (-17, 0, 13),
+                                                    (-47, 20, 8), (-36, 14, 12), (39, 17, 11), (26, 13, 9), (-21, 11, 10), (7, 7, 11), (-7, 10, 8))]
+    t, (tx, ty) = puffs(front, [mix(F.LEAF[0], F.LEAF[1], .5)] + F.LEAF[1:], F.LEAF_OUT, seed=42, ticks=.08)
+    for im, x, y in ((b, ox, oy), (t, tx, ty)):
+        im = im.crop((max(0, -x), max(0, -y), im.width, im.height))
+        img.alpha_composite(im.crop((0, 0, min(im.width, WW - max(0, x)), min(im.height, HH - max(0, y)))), (max(0, x), max(0, y)))
+    for i, (dx, y0, n) in enumerate(((-26, 38, 9), (-22, 37, 5), (25, 38, 6), (21, 36, 10), (-49, 39, 7), (50, 40, 6))):     # ivy trailing out of the leaves
+        for k in range(n):
+            x = cx + dx + int(round(math.sin(k * .7 + i)))
+            EB.put(img, x, y0 + k, F.LEAF[2] if k % 3 else F.LEAF[1])
+            if k % 3 == 1:
+                EB.put(img, x + (1 if (k + i) % 2 else -1), y0 + k, F.LEAF[1])
+    # the board, on two ropes
+    tw = R.text_width(sign)
+    bx0, by0, by1 = cx - tw // 2 - 4, 46, 56
+    bx1 = bx0 + tw + 7
+    for x in (bx0 + 6, bx1 - 6):
+        for y in range(34, by0):
+            EB.put(img, x, y, (226, 200, 150) if y % 2 else (180, 148, 104))
+    for y in range(by0, by1 + 1):
+        for x in range(bx0, bx1 + 1):
+            if x in (bx0, bx1) and y in (by0, by1):
+                continue
+            edge = x in (bx0, bx1) or y in (by0, by1)
+            EB.put(img, x, y, T.PLANK_OUT if edge else T.PLANK[0] if y == by0 + 1 else T.PLANK[2] if y == by1 - 1 else T.PLANK[1])
+    x = bx0 + 4
+    for ch in sign:
+        g = R.FONT[ch]
+        for j, row in enumerate(g):
+            for i, v in enumerate(row):
+                if v == "x":
+                    EB.put(img, x + i, by0 + 3 + j, (96, 54, 46))
+        x += len(g[0]) + 1
+    return img
+
+
+def wood_gate(ground):
+    """The oaks, the trees and bushes close in round them, a lantern by the road,
+    and what grows at their feet."""
+    from world import wanderfield                                       # (its letters: the W, the I and the D)
+    gx, gy = WOOD
+    im = oak_gate()
+    for x in (gx - 36, gx + 36):
+        shade(ground, (x - 12, gy - 3, x + 12, gy + 3))
+    out = [prop(im, gx - im.width // 2, gy - im.height + 2, gy + 1, name="woodgate", block="posts")]
+    for i, (dx, by, s) in enumerate(((-58, 65, 1), (-86, 57, .92), (58, 65, 1))):
+        tr = F.tree(976 + i, s, ramp=F.DEEP[:1] + F.LEAF[1:], out=F.LEAF_OUT)
+        out.append(prop(tr, gx + dx - tr.width // 2, by - tr.height, by, name=f"woodtree{i}"))
+    for i, (dx, by) in enumerate(((-52, 80), (-72, 75), (53, 80))):
+        bs = F.bush(986 + i, bloom=None)
+        out.append(prop(bs, gx + dx - bs.width // 2, by - bs.height, by, name=f"woodbush{i}"))
+    lp = F.lantern_post(1)
+    shade(ground, (gx - 28, 111, gx - 21, 114)); shade(ground, (gx + 20, 111, gx + 27, 114))
+    out.append(prop(lp, gx - 28, 112 - lp.height + 1, 112, name="lantern"))
+    for i, (kind, dx, by) in enumerate((("pink", -36, 114), ("blue", 47, 92))):
+        m = F.mushroom_cluster(i, kind)
+        out.append(prop(m, gx + dx - 8, by - m.height + 1, by, name=f"woodshroom{i}"))
+    fe = F.big_fern(20)
+    out.append(prop(fe, gx - 49 - fe.width // 2, 89 - fe.height + 1, 89, name="woodfern"))
+    return out
 
 
 def field_way(ground):
@@ -414,17 +550,18 @@ def field_way(ground):
                 ground.putpixel((x, y), rgba(c))
             elif k < 3 and (x + y) % 2:
                 ground.putpixel((x, y), rgba(F.GRASS[3]))
-    way = [(494, 124), (522, 122), (550, 115), (573, 101), (585, 82), (587, 40), (586, -6)]
+    way = [(494, 124), (524, 121), (560, 114), (598, 111), (626, 101), (gx - 1, 82), (gx + 1, 40), (gx, -6)]
     F.path(ground, rnd, way, 8, box=F.path_box(way, 8))
 
 
 def edges(ground, props):
     """The deep forest round the outside: along the top (open where the road
     goes north), down both sides, and along the bottom (open for the road)."""
+    was = ground.copy()
     for y in range(0, 48):
         for x in range(W):
             ground.putpixel((x, y), rgba(F.DEEP[3] if y < 30 else F.DEEP[2]))
-    for x in range(FIELD[0] - 106, FIELD[0] + 107):
+    for x in range(WOOD[0] - 94, FIELD[0] + 107):
         for y in range(48, int(field_edge(x)) + 1):
             if y < field_edge(x) - 2 or (x + y) % 2:
                 ground.putpixel((x, y), rgba(F.DEEP[2]))
@@ -438,6 +575,7 @@ def edges(ground, props):
             continue
         t = F.tree(930 + i, ramp=F.DEEP[:1] + F.LEAF[1:], out=F.LEAF_OUT)
         ground.alpha_composite(t, (x - t.width // 2, -14 + (i % 3) * 4))
+    wood_way(ground, was)
     field_way(ground)
     for y in range(H):
         for x in list(range(0, 18)) + list(range(W - 18, W)):
