@@ -154,7 +154,7 @@ function openEveCall(how) {
   const card = () => dmCard({face: 'joy', job, line: n < 5 ? EVES[n].ask.replace(/^(Three|Six|Nine|Eleven|Thirteen)\b/, NUM[eveGuests()]) : EVES[n].ask,   // (an old game can have more)
    
     extra: `<div class="call"><span class="cring">${fitImg('campfire', 46, 42)}</span><div><b>A fire at the ranch tonight</b><small>${NUM[eveGuests()]} friends, and you two</small></div></div>` + (how ? '' : hereHtml(G.zone)),
-    btns: [{label: 'In a bit', ghost: true, on: dmClose}, {label: 'Home to the fire', on: () => { dmClose(); eveStart(); }}]});
+    btns: [...laterBtn('In a bit'), {label: 'Home to the fire', way: 1, on: () => { dmClose(); eveStart(); }}]});
   if (leafS().now !== 'eve') { leafS().now = 'eve'; leafS().got.eve = dayKey(); persist(); }
   goalSet(eveIdea());
   if (sfxOn()) FX.jingle('leaf');

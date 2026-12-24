@@ -32,7 +32,7 @@ const someRock = () => { const m = mm(); return m && nearestOf([...m.rocks.value
 const LESSONS = [
   {k: 'walk', pic: 'finger', t: 'Walk', say: 'Tap anywhere, and off you go.', from: 'walk', secs: 9},
   {k: 'hello', pic: 'finger', t: 'Say hello', say: 'Tap anybody, person or pet. Alec would love a hug!', from: 'alec'},
-  {k: 'door', pic: 'door', t: 'Outside', say: 'The door’s down here. The ranch is waiting.', at: () => [97, 356], when: () => Z.id === 'cabin' && G.t - G.enteredAt > (howFar() ? 24 : 14) && idleFor(2) && !night(), done: () => !!Z && Z.id !== 'cabin'},
+  {k: 'door', pic: 'door', t: 'Outside', say: 'The door’s down here. The ranch is waiting.', max: 4, again: 26, at: () => [97, 356], when: () => Z.id === 'cabin' && G.t - G.enteredAt > (howFar() ? 24 : 14) && idleFor(2) && !night(), done: () => !!Z && Z.id !== 'cabin'},
   {k: 'leaf', pic: 'leaf', t: 'The leaf post', say: 'Not sure where you were off to? Whatever the dormouse tells you is kept in here.', at: '#leaf', secs: 9, when: () => !!callNow() && !mm() && !Z.indoor && idleFor(howFar() < 2 ? 15 : 4), done: () => !!save.tut.leafed},
   {k: 'pika', pic: 'blonde', t: 'Ask Pika', say: 'Lost the way? Tap the paw. Pika can see who needs you, and she’ll put the marker back up.', at: '#sniff', max: 2, secs: 11,
     when: () => !Z.indoor && !!callNow() && !G.way && !mm() && G.t - G.enteredAt > 3.5 && idleFor(.6), done: () => !!(save.pika && save.pika.asked)},
@@ -158,7 +158,7 @@ function lessonTick() {
   LS.look = G.t + .25;
   for (const L of LESSONS) {
     const key = 'l_' + L.k, n = save.tut[key] || 0;
-    if (n >= (L.max || 1) || !lessonDue(L) || (!L.quick && (G.t < LS.gap || !lull(howFar() ? 5 : 2))) || (L.quick && !lull(1.5)) || (LS.at[L.k] && G.t - LS.at[L.k] < 150)) continue;
+    if (n >= (L.max || 1) || !lessonDue(L) || (!L.quick && (G.t < LS.gap || !lull(howFar() ? 5 : 2))) || (L.quick && !lull(1.5)) || (LS.at[L.k] && G.t - LS.at[L.k] < (L.again || 150))) continue;
     if (!lessonWhen(L)) continue;
     if (knows(L)) { save.tut[key] = 9; persist(); continue; }                // she found out by herself
     const p = lessonAt(L);

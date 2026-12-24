@@ -29,6 +29,14 @@ const lull = secs => G.t - Math.max(CALM.last, G.enteredAt || 0) >= secs;
 // how long it's left between one word of advice and the next
 const lessonGap = () => howFar() < 3 ? 16 : 10;
 
+// Still finding her feet: till her third friend's home and they've all sat round the first fire.
+// Up to then there's always one clear thing to do. A card only has the way there on it (no "In a
+// bit" to tap by mistake), and a marker put away, or swapped for another, comes back by itself.
+// After that she's seen how it all works, and she can leave anything for later: it's in the
+// journal, and on her leaf, for whenever she'd like it.
+const learning = () => !!save && eveS().n < 1;
+const laterBtn = (label, on = dmClose) => learning() ? [] : [{label, ghost: true, on}];
+
 // which lessons can wait till she's a bit further on (the rest wait till two friends are home)
 const EARLY = {walk: 0, door: 0, leaf: 1, help: 1, run: 2, map: 2, pika: 2, bag: 2, journal: 2, pick: 2, plant: 2, care: 2, ball: 2, mail: 2};
 // and with a marker up, only if she's stopped to look about: she's on her way somewhere

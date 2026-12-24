@@ -209,7 +209,7 @@ function dmCard({face = 'open', line, extra = '', btns, intro, job}) {
   row.querySelectorAll('button').forEach(el => el.addEventListener('click', () => btns[+el.dataset.i].on()));
   G.dmFace = face === 'talk' ? 'open' : face;
   G.dmTalk = G.t + Math.min(2.2, .5 + line.length * .02);
-  G.dmIntro = !!intro;
+  G.dmIntro = !!intro; G.dmMust = learning() && btns.length === 1 && !!btns[0].way;
   G.dmCard = true; G.busy = true;
   show('#toast', false); show('#bubble', false);
   show('#dm', true);
@@ -222,7 +222,7 @@ function dmClose() {
 }
 const _tapWorldDm = tapWorld;
 tapWorld = function (x, y) {
-  if (G.dmCard) { if (!G.dmIntro) dmClose(); return; }
+  if (G.dmCard) { if (!G.dmIntro && !G.dmMust) dmClose(); return; }          // (a tap beside it puts it away, unless there's only the one way on: calm.js)
   _tapWorldDm(x, y);
 };
 const DM_HI = {

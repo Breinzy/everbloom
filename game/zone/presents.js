@@ -160,7 +160,7 @@ upNextHtml = function () {
   const html = _upNextHtmlPR(), at = html.indexOf('<button class="need tap how"'), cut = at < 0 ? html.length : at;             // above the two rows about how things work (asks.js)
   return html.slice(0, cut) + `<h4>Presents from the valley <small>${prCount()} of ${PR_ALL.length}</small></h4><div class="prgrid">` +
     PR_ALL.map(id => { const on = prHas(id); return `<button type="button" class="prs${on ? ' on' : ''}" data-prs="${id}" aria-label="${DCP[id].t}, from ${prPlace(DCP[id].won)}">${dcPic(id, 30)}</button>`; }).join('') +
-    `</div><p class="prsay" id="prsay">Do all three little things in a place, and there’s a present from it.</p>` + html.slice(cut);
+    `</div><p class="prsay" id="prsay">Do all the little things in a place, and there’s a present from it.</p>` + html.slice(cut);
 };
 const _bindUpNextPR = bindUpNext;
 bindUpNext = function () {
@@ -183,7 +183,7 @@ mapHtml = function () {
 const _mapNotePR = mapNote;
 mapNote = function (text) {
   _mapNotePR(text);
-  if (/^You’re |^Tap a place/.test(text) && MAP_PLACES.some(p => prWaits(p.zone) && !placeLock(p))) $('#map-note').insertAdjacentHTML('beforeend', ` <span class="mleg"><img src="${icoURL('parcel_s')}" alt="A parcel"> means three little things to do there, and a present.</span>`);
+  if (/^You’re |^Tap a place/.test(text) && MAP_PLACES.some(p => prWaits(p.zone) && !placeLock(p))) $('#map-note').insertAdjacentHTML('beforeend', ` <span class="mleg"><img src="${icoURL('parcel_s')}" alt="A parcel"> means a present, for doing the little things there.</span>`);
 };
 
 // ------------------------------------------------------------------ what they do, once they're out

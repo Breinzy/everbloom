@@ -7,16 +7,21 @@
 // a "!" over Pearl till she's told it. Tap her, tap "The old tree?", and it's five short pages
 // over a picture that tells it too: Hazel's first fox, half a jam tart, the whole tree lit up,
 // and an egg in the roots. The last one is the tree as it is now, with the hollow glowing, so
-// she knows where to tap when she gets home. The marker takes her there once she's done in town.
+// she knows where to tap when she gets home: "Show me the tree", and the marker's up. (Heard it
+// later on, once she knows her way about? Then there's "Stay in town" too, and it goes up once
+// she's done there.)
 //
 // Till then there's no nest under the tree, no "Egg" on anybody's screen, nothing glowing and
 // nothing in the journal: they all ask taleHeard() (families.js). Closing the story before the
 // last page is the same as not having heard it. A game that's had an egg already knows.
 //
 // save.fam.tale: 1 once she's heard it
+// save.fam.trip: her first trip home to the tree, kept so it's still on next time she opens the
+//                game: 1 she's on her way (till she's there, or goes somewhere else instead), 2 once
+//                she's finished in town. save.fam.back: who the marker was up for before that
 // Loaded after roam.js; shares the page's globals.
 
-const TT = {on: null, sheet: -1, home: false};
+const TT = {on: null, sheet: -1, acc: 0};
 const taleDue = () => !!save && !G.intro && !taleHeard() && FAM_KINDS.some(rescued) && nxReach('town');
 const taleOpen = () => taleDue() && (!!leafS().wel || metFolk('mari'));                        // (she's been told there's a town)
 
@@ -57,16 +62,17 @@ function talePage(i) {
   S.page = i; S.at = G.t; S.said = 0;
   $('#cu-place').textContent = last ? 'Under your tree' : 'A long time ago';
   ckPanel({form: `<div class="evs"><img src="${facePic('pearl')}" alt=""><p>“${typeof line === 'function' ? line() : line}”</p></div>` +
-    `<button type="button" class="btn" id="tt-next">${last ? 'Thank you, Pearl' : 'Go on'}</button>`});
+    (last && !learning() ? `<div class="ttb"><button type="button" class="btn ghost" id="tt-stay">${G.zone === 'town' ? 'Stay in town' : 'In a bit'}</button><button type="button" class="btn" id="tt-next">Show me the tree</button></div>` : `<button type="button" class="btn" id="tt-next">${last ? 'Show me the tree' : 'Go on'}</button>`)});
   $('#cu-card').classList.add('evst');
-  $('#tt-next').addEventListener('click', () => { if (TT.on !== S || S.page !== i || G.t - S.at < .35) return; if (last) taleDone(); else talePage(i + 1); });
+  $('#tt-next').addEventListener('click', () => { if (TT.on !== S || S.page !== i || G.t - S.at < .35) return; if (last) taleDone(true); else talePage(i + 1); });
+  if ($('#tt-stay')) $('#tt-stay').addEventListener('click', () => { if (TT.on === S && G.t - S.at >= .35) taleDone(); });
   rxSound('page', {k: .5});
-  if (last && !taleHeard()) { famS().tale = 1; famS().told = 0; persist(); }        // she's heard it now (and the tree can say so itself, when she's home)
+  if (last && !taleHeard()) { Object.assign(famS(), {tale: 1, told: 0, trip: learning() ? 1 : welOn() ? 2 : 0}); if (learning()) { delete leafS().led; if (G.way && !G.way.who) G.way = null; } persist(); }        // she's heard it now (and the tree can say so itself, when she's home)
 }
-function taleDone() {
+function taleDone(go) {
   mgEnd(); taleOver();
+  if (go) treeGo();
   hearts.push({x: npc('pearl') ? npc('pearl').x : witch.x, y: (npc('pearl') || witch).y - 52, t: G.t + .3});
-  TT.home = true;                                                          // the marker, once she's finished in town
 }
 
 const FACE_PIC = {};
@@ -178,7 +184,7 @@ function taleTap(x, y) {
 }
 
 // ------------------------------------------------------------------ on Pearl's card, and over her head
-document.head.insertAdjacentHTML('beforeend', '<style>#talk-tale.gone, #talk-gift.gone { display: none; }</style>');
+document.head.insertAdjacentHTML('beforeend', '<style>#talk-tale.gone, #talk-gift.gone { display: none; } .ttb { display: flex; gap: 10px; } .ttb .btn { flex: 1; padding-left: 8px; padding-right: 8px; white-space: nowrap; }</style>');
 $('#talk-gift').insertAdjacentHTML('beforebegin', '<button id="talk-tale" class="btn gone">The old tree?</button>');
 $('#talk-tale').addEventListener('click', () => { if (!G.talk) return; closeTalk(); taleStart(); });
 const _openTalkTT = openTalk;
@@ -205,11 +211,38 @@ const _pikaSeesTT = pikaSees;
 pikaSees = function (o) {
   return o.key === 'tale' ? 'Two little girls and a fox, a long time ago. One of them’s got a rocking chair now.' : o.key === 'fam:treat' && !famS().eggs ? 'Something warm, down in the roots. It’s waiting for you.' : _pikaSeesTT(o);
 };
+// her very first treat under the tree, if it's there for the having
+const treeIdea = () => save && save.fam && save.fam.tale && !save.fam.eggs && !save.fam.egg ? nxAll().find(o => o.key === 'fam:treat') || null : null;
+function treeGo() {
+  const F = famS(), o = treeIdea();
+  if (!o) { F.trip = 0; persist(); return; }
+  if (save.pika && save.pika.on && save.pika.who) F.back = save.pika.who;     // somebody's marker was up: it'll be back after
+  F.trip = 1; delete leafS().led;
+  goalSet(o); goalCard(o, 9, 'Under your tree', 'Something warm, down in the roots.');
+}
+const byTree = () => G.zone === 'home' && Math.hypot(witch.x - EGG_AT[0], witch.y - EGG_AT[1]) < 60;
 const _ranchTickTT = ranchTick;
 ranchTick = function (dt) {
   _ranchTickTT(dt);
-  if (!TT.home || !save || modal() || MG || welOn() || prOwed() || G.way) return;
-  TT.home = false;
-  const o = !famS().eggs && nxAll().find(o => o.key === 'fam:treat');
-  if (o) goalSet(o);
+  if (!save || G.intro || (TT.acc -= dt) > 0) return;
+  TT.acc = .4;
+  const F = save.fam;
+  if (!F || !(F.trip || F.back) || modal() || MG || G.fade) return;
+  if (F.trip === 2 && !welOn() && !prOwed()) { F.trip = 1; persist(); }
+  if (F.trip === 1 && (byTree() || !treeIdea() && (F.eggs || F.egg))) { F.trip = 0; persist(); }      // there she is
+  if (G.way || save.pika && save.pika.on) return;                          // (never instead of somebody who's waiting for her)
+  if (F.trip === 1) { const o = treeIdea(); if (o) goalSet(o); return; }
+  if (F.back && !F.trip) { const who = F.back; delete F.back; persist(); if (who === callNow()) callGoal(); }
 };
+// off somewhere else instead: then that's that, and it's on her leaf if she'd like it after all
+function treeNot(key) {
+  const F = save && save.fam;
+  if (key === 'fam:treat') { if (F && F.tale && !F.eggs && !F.egg && F.trip !== 1) { F.trip = 1; persist(); } return; }       // (off her leaf, or the journal)
+  if (!F || F.trip !== 1 || key === 'xmas' || learning()) return;             // (while it's all new, it comes back after)
+  F.trip = 0; delete F.back; persist();
+}
+const _followTT = follow;
+follow = function (s) { _followTT(s); treeNot(s.key); };
+const _pointToTT = pointTo;
+pointTo = function (p) { _pointToTT(p); treeNot('map'); };
+$('#goal-x').addEventListener('click', () => { if (G.goalNow && G.goalNow.key === 'fam:treat') treeNot('x'); });

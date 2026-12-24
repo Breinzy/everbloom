@@ -197,7 +197,7 @@ function cuBackdrop(sp, r) {
   if (y0 < -oy) ctx.drawImage(im, sx, sy, w, 1, -ox, y0, w, -oy - y0);                                              // (a screen taller than any phone's)
   if (y1 > h - oy) ctx.drawImage(im, sx, sy + h - 1, w, 1, -ox, h - oy, w, y1 - h + oy);
   ctx.drawImage(im, sx, sy, w, h, -ox, -oy, w, h);
-  for (const s of [-1, 1]) {                                          // and wider: more of the same, the other way round, in shadow
+  for (const s of [-1, 1]) {                                          // and wider: more of the same, the other way round, falling away into shadow
     const n = s < 0 ? -ox - x0 : x1 - (w - ox);
     for (let i = 0; i * w < n; i++) {
       const X = s < 0 ? -ox - (i + 1) * w : w - ox + i * w, flip = i % 2 === 0;
@@ -205,7 +205,11 @@ function cuBackdrop(sp, r) {
       if (flip) { ctx.translate(2 * X + w, 0); ctx.scale(-1, 1); }
       ctx.drawImage(im, sx, sy, w, h, X, -oy, w, h);
       ctx.restore();
-      ctx.fillStyle = 'rgba(32,20,30,.42)'; ctx.fillRect(X, y0, w, y1 - y0);
+    }
+    if (n > 24) {                                                     // (not for the sliver at each side of a small phone)
+      const e = s < 0 ? -ox : w - ox, g = ctx.createLinearGradient(e + s * 12, 0, e + s * 90, 0);
+      g.addColorStop(0, 'rgba(32,20,30,0)'); g.addColorStop(1, 'rgba(32,20,30,.5)');
+      ctx.fillStyle = g; ctx.fillRect(s < 0 ? x0 : e, y0, n, y1 - y0);
     }
   }
 }

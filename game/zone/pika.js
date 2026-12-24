@@ -189,7 +189,7 @@ $('#goal-go').addEventListener('click', () => {
   show('#goal', false);
   if (p && !G.busy && !G.fade) goHome(p);
 });
-$('#goal-x').addEventListener('click', goalOff);
+$('#goal-x').addEventListener('click', () => { if (learning()) show('#goal', false); else goalOff(); });      // (while it's all new, the card goes and the marker stays)
 const _toastPika = toast;
 toast = function (a, b, c) { if (uiOn('#goal')) show('#goal', false); _toastPika(a, b, c); };
 const _zoneEnteredPika = zoneEntered;

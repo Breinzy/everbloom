@@ -1,11 +1,12 @@
 // The joystick: it's set down where the finger is, and it stays there. Only the knob moves.
 //   node tests/stick.js [part of a check's name]        with real touches
-const {run, open, ready, seed, sleep} = require('./lib');
+const {run, open, ready, seed, sleep, LATE, KEY} = require('./lib');
 // a finger, as the phone sends it
 const finger = async (ctx, p) => { const c = await ctx.newCDPSession(p), t = (type, x, y) => c.send('Input.dispatchTouchEvent', {type, touchPoints: type === 'touchEnd' ? [] : [{x, y, id: 1}]});
   return {down: (x, y) => t('touchStart', x, y), up: () => t('touchEnd'), async to(x0, y0, x, y, n = 14) { for (let i = 1; i <= n; i++) { await t('touchMove', x0 + (x - x0) * i / n, y0 + (y - y0) * i / n); await sleep(16); } }}; };
 // out on the grass with nobody talking
-const field = async ({ctx, url}, away) => { await seed(ctx, url); const p = await open(ctx, url); await ready(p);
+const morning = () => JSON.stringify({...JSON.parse(LATE[KEY]), clock: new Date().setHours(10, 0, 0, 0)});     // (ten o'clock wherever this is run: at three in the morning she'd be put to bed)
+const field = async ({ctx, url}, away) => { await seed(ctx, url, morning()); const p = await open(ctx, url); await ready(p);
   await p.evaluate(away => { if (!away) AW.since = null; LEAF.due = 1e9; leafTick = () => {}; closeSheet(); $('#dm').classList.add('hide'); G.dmCard = null; enterZone('meadow', 'start'); }, !!away); await p.waitForFunction(() => G.zone === 'meadow' && !G.fade && roamFree(), null, {timeout: 9000}); await sleep(300);
   // the roomiest spot, so there's a way to go in every direction
   await p.evaluate(() => { let best = [0]; for (let x = 60; x < GW * C - 60; x += 12) for (let y = 90; y < GH * C - 60; y += 12) { [witch.x, witch.y] = [x, y]; if (!cellFree(Math.floor(x / C), Math.floor(y / C))) continue; const r = Math.min(...[[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { const t = clearAhead(a, b, 120); return t ? Math.hypot(t[0] - x, t[1] - y) : 0; })); if (r > best[0]) best = [r, x, y]; } [, witch.x, witch.y] = best; witch.path = []; }); await sleep(500);
@@ -30,6 +31,15 @@ const list = {
     await f.to(300, 560, 150, 560, 10); await sleep(150); a = (await look(p)).her; await sleep(500); s = await look(p); is('back to the left', s.her[0] - a[0] < -12, [a, s.her]); a = s.her;
     await f.to(150, 560, 195, 560, 4); await sleep(700); a = (await look(p)).her; await sleep(400); s = await look(p); is('stops with the thumb in the middle', near(s.her, a), [a, s.her]); await f.up();
     await sleep(300); await f.down(100, 600); await sleep(300); s = await look(p); is('next time, wherever she touches next', near(s.ring, [100, 600]) && near(s.off, [0, 0]), s); await f.up();
+  },
+  'started right down by the buttons, or in between two of them, it still steers': async t => {
+    const {ctx, is} = t, p = await field(t), f = await finger(ctx, p), B = await p.evaluate(() => [...document.querySelectorAll('#bar .round')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]).sort((a, b) => a[0] - b[0]));
+    const top = Math.min(...B.map(b => b[1])), gaps = B.slice(1).map((b, i) => [(B[i][2] + b[0]) / 2, b[0] - B[i][2]]).filter(g => g[1] > 8); is('there are buttons', B.length >= 4, B);
+    for (const [x, y] of [[195, top - 24], [40, top - 24], [350, top - 24],      // (any nearer, and the phone takes it for the button)
+      ...(gaps.length ? [[gaps[0][0], top + 20]] : [])]) {
+      const a = (await look(p)).her, up = await p.evaluate(() => !!clearAhead(0, -1, 40)); await f.down(x, y); await f.to(x, y, x, y - 90, 6); await sleep(450); const s = await look(p); await f.up(); await sleep(350);
+      is(`from ${Math.round(x)},${Math.round(y)}`, s.on && s.live && (!up || a[1] - s.her[1] > 8), [a, s]); is('no button pressed', await p.evaluate(() => !sheetOpen() && !uiOn('#map') && !G.dmCard && !uiOn('#pawmenu')));
+    }
   },
   'nothing opens over her while she’s steering: it waits till she lets go': async t => {
     const {ctx, is} = t, p = await field(t, true), f = await finger(ctx, p); await f.down(195, 560); await sleep(300); await p.evaluate(() => { AW.since = realNow() - 9e7; AW.day = 'x'; awAcc = 0; });

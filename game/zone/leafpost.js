@@ -115,9 +115,9 @@ function openCall(k, how) {
   if (o && o.sleep) line = `${o.sleep}’s fast asleep, so this one’ll have to wait for the morning. Bed’s a good idea. I’m for it myself.`;
   const ps = fresh && DOG_KEYS.find(d => dogStage(d) === 'found');
   if (ps) line += ` Oh, and ${DOGS[ps].name}’s home! ${FOLK[DOGS[ps].owner].name} would love to see you, when you’re passing.`;
-  dmCard({face: fresh ? 'talk' : 'open', job: how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf', line, extra: callHtml(k, how || fresh ? null : G.zone, fresh),
-    btns: [{label: fresh ? 'In a bit' : 'Close', ghost: true, on: dmClose},
-           {label: o && o.sleep ? 'Off to bed' : 'Show me the way', on: () => { dmClose(); callTake(k); }}]});
+  dmCard({face: fresh ? 'talk' : 'open', job: how === 'leaf' ? `A leaf from ${dmName()}` : how === 'him' ? undefined : 'On your leaf', line, extra: callHtml(k, how || fresh ? null : G.zone, fresh) + (!how && !fresh && treeIdea() ? ideaRow(treeIdea()) : ''),
+    btns: [...laterBtn(fresh ? 'In a bit' : 'Close'),
+           {label: o && o.sleep ? 'Off to bed' : 'Show me the way', way: 1, on: () => { dmClose(); callTake(k); }}]});
   if (sfxOn()) FX.jingle('leaf');
 }
 // off she goes: the marker's up, and it's a walk, with things to find on the way
@@ -128,6 +128,7 @@ function callTake(k) {
   if (!o) return;
   const p = goalPlace(o);
   if (p && (o.sleep || placeLock(p))) goalCard(o, 6);
+  else if (k === 'fox' && !save.tut.marked) { save.tut.marked = 1; persist(); goalCard(o, 9, 'Follow the marker', 'Tap the fox’s picture, and you’ll walk there.'); }      // the first one she's ever had
 }
 // place: whose little things go under it: where she is (the ones the leaf counts), or if it's not said, where she'd be going
 const IN_PLACE = {home: 'at the ranch', town: 'in Bramblebrook', whisperwood: 'in Whisperwood', meadow: 'in Clover Meadow', lake: 'at Lakeside', cove: 'at Gull Cove', ridge: 'on Mistpine Ridge', moonglade: 'in the Moonlit Glade', mine: 'in the mine'};
@@ -196,7 +197,7 @@ function leafTick(dt) {
     if (sfxOn()) FX.jingle('leaf');
     return;
   }
-  if (G.t < LEAF.due || callNow() || LEAF.note) return;
+  if (G.t < LEAF.due || callNow() || LEAF.note || LEAF.notes.length || DC.j && prOwed()) return;      // (what she's just done comes first, and what it's earned her)
   const k = resting() ? restWord() : callNext() || (!allHome() ? null : !leafS().all ? 'all' : !leafS().cave && caveNext() ? 'cave' : null);
   if (!k || !idleNow()) return;
   LEAF.due = G.t + 6;
@@ -395,6 +396,8 @@ function leafOpen() {
 }
 $('#leaf').addEventListener('click', leafOpen);
 function leafBar() {
+  const R = resting() && save.leaf.rest;
+  $('#leaf').classList.toggle('cue', !!R && !!R.cue && R.seen === undefined);              // it glints till she's had a look (roam.js)
   if (LEAF.note && (G.t - LEAF.note.t > LEAF.note.secs || LEAF.note.z !== G.zone || modal() || MG || uiOn('#toast') || uiOn('#goal'))) noteOff();
   const on = dmAwake() && Object.keys(leafS().got).length > 0, list = on ? littleList(G.zone) : [], d = list.filter(e => e.c >= e.n).length;
   const b = !on ? 'off' : !list.length || !d ? '' : d === list.length ? '✓' : `${d}/${list.length}`;     // (nothing till she's started: it isn't a list of chores)
@@ -422,7 +425,7 @@ dmTradeHtml = function () {
   const k = callNow(), on = k ? null : callNext();
   return (on ? `<button type="button" class="need tap callrow" data-next="1"><span class="cring sm">${fitImg('leaf', 32, 30)}</span><div style="flex: 1">Is anybody calling?<small>If you’d like somebody to help</small></div><span class="go">›</span></button>` : '') + (k ? `<button type="button" class="need tap callrow" data-call="1"><span class="cring sm">${callArt(k, 32, 30)}</span><div style="flex: 1">${HEARD[k].t}<small>${callPlace(k)}</small></div><span class="go">›</span></button>` : '') + _dmTradeHtmlLeaf();
 };
-$('#dm-extra').addEventListener('click', e => { if (e.target.closest('[data-next]') && callNext()) openCall(callNext(), 'him'); else if (e.target.closest('[data-call]') && callNow()) openCall(callNow(), 'him'); });
+$('#dm-extra').addEventListener('click', e => { if (e.target.closest('[data-next]') && callNext()) openCall(askNext(), 'him'); else if (e.target.closest('[data-call]') && callNow()) openCall(callNow(), 'him'); });
 dmRescueTip = () => null;                                               // (it's at the top of his card now)
 
 // ------------------------------------------------------------------ the journal: his leaf comes first

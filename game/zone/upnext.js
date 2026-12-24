@@ -384,7 +384,7 @@ function upNextHtml() {
       `<div><span class="nxk">${NX_KICK[s.key] || NX_CAT[s.cat]}</span><b>${s.text}</b><small>${nxPlace(s.zone)}${on ? ' · the arrow is showing the way' : ''}</small>` +
       (open ? `<p class="nxplain">${s.plain}</p>` : '') + '</div></button>';
   }).join('');
-  const stop = w ? `<div class="need">${img('arrow', .6)}<div style="flex: 1">Following the arrow<small>${w.text}</small></div><button class="btn sm" data-nxstop="1">Stop</button></div>` : '';
+  const stop = w && !learning() ? `<div class="need">${img('arrow', .6)}<div style="flex: 1">Following the arrow<small>${w.text}</small></div><button class="btn sm" data-nxstop="1">Stop</button></div>` : '';
   return `<p class="lede">A few ideas for what to do next. Tap one and a little arrow shows the way. Tap it again another time for a hint.</p>` +
     (rows ? `<div class="picks">${rows}</div>` : '<p class="lede">Nothing needs doing just now. Maybe sit with the animals a while?</p>') + stop;
 }

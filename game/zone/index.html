@@ -357,7 +357,7 @@ body.unsaved #toast, body.unsaved #goal, body.unsaved #leafnote { top: calc(132p
 #pawmenu b { display: block; font: 500 16.5px/20px Nunito, system-ui, sans-serif; }
 #pawmenu small { display: block; font-size: 13px; line-height: 16px; font-weight: 400; color: var(--rose); }
 #sniff.on { background: var(--blush); }
-#sniff.nudge::after { content: ''; position: absolute; inset: -6px; border: 3px solid #ffd257; border-radius: 50%; animation: nudge 1.8s ease-out infinite; pointer-events: none; }
+#sniff.nudge::after, #leaf.cue::after { content: ''; position: absolute; inset: -6px; border: 3px solid #ffd257; border-radius: 50%; animation: nudge 1.8s ease-out infinite; pointer-events: none; }
 @keyframes nudge { 0% { transform: scale(.86); opacity: 0 } 25% { opacity: 1 } 100% { transform: scale(1.28); opacity: 0 } }
 /* what Pika sees: a gold ring with the night in it, and whoever it is coming clear */
 #vision { position: absolute; left: 0; top: 0; pointer-events: none; }

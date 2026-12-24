@@ -36,10 +36,11 @@ const list = {
     await p.mouse.move(195, 420); await p.mouse.down(); await p.mouse.move(120, 420, {steps: 4}); await sleep(600); await p.mouse.up();
     await till(p, () => G.dmCard, 12); is('he comes to her', await p.evaluate(() => Math.hypot(dm.x - witch.x, dm.y - witch.y) < 60)); is('she’s stayed put', await p.evaluate(([x, y]) => Math.hypot(witch.x - x, witch.y - y) < 3, at));
     const said = []; is('all he’s got to say', await named(p, said) === 6, said); is('who he is, why he’s there, and who needs her', /I’m a dormouse/.test(said[1]) && /to wait for somebody/.test(said[1]) && /hear the whole valley/.test(said[4]) && /fox kit/.test(said[5]), said); is('where she was', await p.evaluate(() => G.zone === 'home' && !G.fade && !G.camFocus)); is('the marker’s for the fox', await p.evaluate(() => G.way && G.way.who === 'fox'));
-    await p.evaluate(() => { const [x, y] = wayOnScreen(wayAnchor()); arrowTap(x, y); }); await till(p, () => G.zone === 'whisperwood'); await sleep(9000);
+    await till(p, () => uiOn('#goal'), 4); is('one line on how it works', /Tap the fox’s picture/.test(await p.evaluate(() => $('#goal').innerText)), await p.evaluate(() => $('#goal').innerText)); await sleep(500); await p.locator('#goal-x').tap(); await sleep(400); is('put away, and the marker stays', await p.evaluate(() => !uiOn('#goal') && G.way && G.way.who === 'fox'));
+    const m = await p.locator('#mark-ic').boundingBox(); await p.touchscreen.tap(m.x + m.width / 2, m.y + m.height / 2); await till(p, () => G.zone === 'whisperwood'); await sleep(9000);
     const r = await p.evaluate(() => ({SAID, MOST, BARS, WENT_, bugs: WL.bugs.length + WL.sqs.length + new Set(WL.birds.map(b => b.f && b.f.id)).size, bush: !!WL.bush}));
     is('one at a time', r.MOST <= 1, r.MOST); is('nothing but where she is, once she’s there', !r.SAID.some(s => s.k !== 'title' && s.t > r.SAID.find(e => e.v === 'Whisperwood').t), r.SAID.slice(-3));
-    is('no more than two lessons', kinds(r.SAID, 'tip').length <= 2, kinds(r.SAID, 'tip')); is('no notes or cards', !kinds(r.SAID, 'toast', 'goal', 'leafnote', 'hintbar').length, r.SAID); is('just the leaf', r.BARS.join('|') === '|leaf', r.BARS); is('hardly anybody about', r.bugs <= 2 && !r.bush, r.bugs);
+    is('no more than two lessons', kinds(r.SAID, 'tip').length <= 2, kinds(r.SAID, 'tip')); is('no notes, and only the one card', !kinds(r.SAID, 'toast', 'leafnote', 'hintbar').length && kinds(r.SAID, 'goal').length === 1, r.SAID); is('just the leaf', r.BARS.join('|') === '|leaf', r.BARS); is('hardly anybody about', r.bugs <= 2 && !r.bush, r.bugs);
   },
   'closed halfway through: he does it again next time, and only ever once after that': async ({ctx, url, is}) => {
     let p = await start(ctx, url); await outside(p); await till(p, () => G.dmScene && G.dmScene.run); await p.evaluate(() => { persist(); }); await p.close();
@@ -59,7 +60,7 @@ const list = {
   },
   'Christmas morning, straight past the present: the dormouse, the fox, and no card about the tree on top': async ({ctx, url, is}) => {
     const p = await start(ctx, url, null, '2026-12-25T09:00:00'); await outside(p); await till(p, () => G.dmCard, 15); is('all he’s got to say', await named(p) === 6); await sleep(9000);
-    const r = await p.evaluate(() => ({SAID, MOST, who: G.way && G.way.who, snow: SNOW.on})); is('it’s snowed', r.snow); is('the marker’s for the fox, and stays', r.who === 'fox', r.who); is('one at a time', r.MOST <= 1, r.MOST); is('no cards', !kinds(r.SAID, 'toast', 'goal', 'leafnote').length, r.SAID);
+    const r = await p.evaluate(() => ({SAID, MOST, who: G.way && G.way.who, snow: SNOW.on})); is('it’s snowed', r.snow); is('the marker’s for the fox, and stays', r.who === 'fox', r.who); is('one at a time', r.MOST <= 1, r.MOST); is('no cards but how the marker works', !kinds(r.SAID, 'toast', 'leafnote').length && kinds(r.SAID, 'goal').every(s => /Follow the marker/i.test(s)), r.SAID);
     await p.evaluate(() => { SAID.length = 0; window.MOST = 0; G.way = null; save.met.push('fox'); save.rescued.push('fox'); leafS().got.fox = dayKey(); leafS().homes = 0; enterZone('home', 'door'); }); await till(p, () => SAID.some(s => s.k === 'goal'), 25);
     const q = await p.evaluate(() => ({SAID, MOST, key: G.way && G.way.key})); is('with the fox home, word of the present', /tree/.test(kinds(q.SAID, 'goal')[0]) && q.key === 'xmas', q); is('still one at a time', q.MOST <= 1, [q.MOST, await p.evaluate(() => BOTH), q.SAID]);
   },
