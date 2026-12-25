@@ -58,6 +58,13 @@ const list = {
     is('Alec says so', /Merry Christmas/.test(kinds(r.SAID, 'bubble')[0] || ''), r.SAID); is('one at a time', r.MOST <= 1, r.MOST); is('and there’s a marker on it', r.way); is('no lessons on top', !kinds(r.SAID, 'tip', 'toast', 'leafnote').length, r.SAID);
     is('no buttons, not even the paintbrush', r.BARS.join() === '' && await p.evaluate(() => !document.querySelector('#deco').offsetParent), r.BARS);
   },
+  'the 24th or the 25th, it’s Christmas Day: nobody says it’s the Eve': async ({ctx, url, is}) => {
+    for (const at of ['2026-12-24T00:10:00', '2026-12-24T21:00:00', '2026-12-25T00:10:00', '2026-12-25T21:00:00']) {
+      const p = await start(ctx, url, null, at); await till(p, () => SAID.some(s => s.k === 'bubble'), 20); const said = kinds(await p.evaluate(() => SAID), 'bubble')[0]; is(`${at}: Alec’s merry Christmas`, /^Alec “Merry Christmas, you\./.test(said), said);
+      await p.evaluate(() => xmOpen()); await till(p, () => CU.on && $('#cu-place').innerText, 12); const t = await p.evaluate(() => $('#cu-place').innerText); is(`${at}: over the present`, t === 'Christmas Day', t);
+      is(`${at}: nowhere at all`, !/christmas eve|not till morning/i.test(await p.evaluate(() => document.body.textContent + JSON.stringify(SAID)))); if (at.endsWith('24T21:00:00') && process.env.SHOTS) { await sleep(900); await p.screenshot({path: process.env.SHOTS + '/xday.png'}); } is('no errors', !p.errs.length, p.errs); await p.close();
+    }
+  },
   'Christmas morning, straight past the present: the dormouse, the fox, and no card about the tree on top': async ({ctx, url, is}) => {
     const p = await start(ctx, url, null, '2026-12-25T09:00:00'); await outside(p); await till(p, () => G.dmCard, 15); is('all he’s got to say', await named(p) === 6); await sleep(9000);
     const r = await p.evaluate(() => ({SAID, MOST, who: G.way && G.way.who, snow: SNOW.on})); is('it’s snowed', r.snow); is('the marker’s for the fox, and stays', r.who === 'fox', r.who); is('one at a time', r.MOST <= 1, r.MOST); is('no cards but how the marker works', !kinds(r.SAID, 'toast', 'leafnote').length && kinds(r.SAID, 'goal').every(s => /Follow the marker/i.test(s)), r.SAID);

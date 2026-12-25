@@ -28,16 +28,17 @@ function hxArt(zone) {
 
 // ------------------------------------------------------------------ what day it is
 const xmS = () => save.xm || (save.xm = {});
-// days from the nearest Christmas Day (-1: Christmas Eve), and which year's it is
+// days from Christmas Day, and which year's it is (the 24th is Christmas Day here too: nobody says it's the Eve)
 function xmCal() {
   const d = new Date(realNow()), y = d.getMonth() < 6 ? d.getFullYear() - 1 : d.getFullYear();
   if (save && save.xm && save.xm.peek) return {day: 0, y};
-  return {day: Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(y, 11, 25)) / 864e5), y};
+  const day = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(y, 11, 25)) / 864e5);
+  return {day: day === -1 ? 0 : day, y};
 }
 const xmLive = () => !!save && !G.intro && !RECORD;
-const xmWait = () => { if (!xmLive() || xmS().open) return false; const {day} = xmCal(); return day >= -1 && day <= 37; };      // it's under the tree, still wrapped
-const xmTree = () => { if (!xmLive()) return false; const {day} = xmCal(); return (day >= -1 && day <= 12) || xmWait(); };
-const xmSnowy = () => { if (!xmLive()) return false; const {day} = xmCal(); return day >= -1 && day <= 7; };
+const xmWait = () => { if (!xmLive() || xmS().open) return false; const {day} = xmCal(); return day >= 0 && day <= 37; };      // it's under the tree, still wrapped
+const xmTree = () => { if (!xmLive()) return false; const {day} = xmCal(); return (day >= 0 && day <= 12) || xmWait(); };
+const xmSnowy = () => { if (!xmLive()) return false; const {day} = xmCal(); return day >= 0 && day <= 7; };
 // (weather.js asks) it never stops at the ranch; anywhere else it's whatever the sky was doing, but rain comes down as snow
 wxHere = w => !xmSnowy() ? w : G.zone === 'home' || G.zone === 'cabin' || (SNOW_OUT.has(G.zone) && (w === 'rain' || w === 'storm')) ? 'snow' : w;
 
@@ -202,11 +203,11 @@ const _pikaSeesXM = pikaSees;
 pikaSees = function (o) { return o.key === 'xmas' ? 'Something with a very big bow on it. It’s for you.' : _pikaSeesXM(o); };
 
 function xmHello() {
-  const {day} = xmCal(), new1 = save.rescued.length === 0;
+  const new1 = save.rescued.length === 0;
   XM.said = 1; show('#goal', false);
   alec.look = G.t + 5; alec.grin = G.t + 4; alec.dir = 'down';
   faceToward(witch, alec.x - witch.x, alec.y - witch.y);
-  bubble(day < 0 ? '“Merry Christmas Eve! You get to open one tonight. It’s tradition. As of now.”' : new1 ? '“Merry Christmas, you. I put the tree up while you were asleep. There’s one under it with your name on.”' :
+  bubble(new1 ? '“Merry Christmas, you. I put the tree up while you were asleep. There’s one under it with your name on.”' :
     '“Merry Christmas, you. There’s one under the tree with your name on.”', alec.x, alec.y - 58, 6, 'Alec');
   goalSet(xmIdea());
 }
@@ -254,9 +255,8 @@ cabinTap = function (x, y) {
 };
 // her stocking: once each Christmas
 function xmSock() {
-  const {y, day} = xmCal();
+  const {y} = xmCal();
   if (xmS().sock === y) return say('Five stockings, all in a row. Somebody’s given Queso’s a good chew.', 3);
-  if (day < 0) return say('Not till morning! Alec’s watching.', 2.6);
   const n = save.eve && save.eve.n ? 60 : 40;
   together(() => { xmS().sock = y; coins(n, 165, 70); gain('peach', 1, 165, 70); gain('seed_strawberry', 2, 165, 70); });
   toast('In your stocking', `A peach right down in the toe, 2 packets of strawberry seeds, and ${n} coins. The chocolate ones have been eaten already.`, 'xm_gift');
@@ -296,7 +296,7 @@ function xmOpen(again) {
   for (let i = 0; i < 66; i++) { const a = Math.random() * 6.28, r = Math.sqrt(Math.random()) * 31; U.flakes.push({x: Math.cos(a) * r, y: Math.sin(a) * r, vx: 0, vy: 0, s: .6 + Math.random() * .8, rest: true, big: i % 5 === 0}); }
   if (!again) { XM.box = 'hush'; xmDress(); }
   mgStart({k: 'xmas', how: again ? 'It’s always snowing in there. Give it a shake!' : XM_HOWS[0], tap: xmTap, drag: xmDrag, drop: () => { XM.U.last = null; }, tick: xmUTick, items: xmItems, fx: xmFx, abort: xmAbort,
-    cu: {live: XM_LIVE, hide: ['grey', 'blonde', 'cat', 'alec'], place: again ? 'On the mantel' : xmCal().day < 0 ? 'Christmas Eve' : 'Christmas morning', panel: 190}});
+    cu: {live: XM_LIVE, hide: ['grey', 'blonde', 'cat', 'alec'], place: again ? 'On the mantel' : 'Christmas Day', panel: 190}});
   if (again) { XM.box = 'play'; MUS.rest = 0; xmPanel(); }
 }
 const xmGlobe = () => xmOpen(true);
