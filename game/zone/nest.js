@@ -8,16 +8,17 @@
 // all eight and the leaves fold in, and it uncurls, warm. At home a tiny leaf
 // rides about on its back.
 // Help, quietly: after three slips the gap the leaf in hand belongs to gleams, and
-// it turns the right way round by itself. save.rx.hedgehog: {in: the gaps filled}.
+// it turns the right way round by itself, and stays that way round till it's in. save.rx.hedgehog: {in: the gaps filled}.
 // Loaded after rescues.js; shares the page's globals.
 
 const NS_CU = {w: 96, h: 118, bg: 'cu_hollow', place: 'Clover Meadow', at: [48, 47]};
 // the gaps, round from the top: the leaf that goes there, and how it lies (quarter turns)
 const NS_GAPS = [['maple', 48, 14, 0], ['willow', 71, 21, 1], ['ginkgo', 80, 40, 3], ['oak', 71, 59, 2],
                  ['heart', 48, 66, 2], ['fern', 25, 59, 3], ['birch', 16, 40, 1], ['clover', 25, 21, 0]].map(([k, x, y, r]) => ({k, x, y, r}));
-// and where each lies to begin with, and how it's turned
-const NS_PILE = [[5, 1], [2, 0], [7, 2], [3, 3], [0, 3], [4, 0], [6, 2], [1, 0]].map(([g, r], i) => ({g, r, x: 14 + (i % 4) * 22.7 | 0, y: i < 4 ? 89 : 107}));
+// and where each lies to begin with, and how it's turned: three the right way round already, and the rest one turn off
+const NS_PILE = [[5, 3], [2, 2], [7, 0], [3, 1], [0, 3], [4, 2], [6, 0], [1, 0]].map(([g, r], i) => ({g, r, x: 14 + (i % 4) * 22.7 | 0, y: i < 4 ? 89 : 107}));
 const NS_HOW = 'It’s freezing! Fit the leaves in round it. Tap a leaf to pick it up, and again to turn it.';
+const NS_SHOW = 'That’s the way round! Tap the glowing space.';
 const NSS = () => W_.hedgehog || (W_.hedgehog = {phase: 'game', in: new Set(), rot: [], turned: [], sel: -1, drag: null, back: null, popAt: {}, shake: -9, show: false, ending: null});
 const nsFits = (g, r) => NS_GAPS[g].k === 'willow' ? r % 2 === NS_GAPS[g].r % 2 : r === NS_GAPS[g].r;   // (a willow leaf's the same either way up)
 
@@ -44,8 +45,8 @@ function nsTap(x, y) {
   st.drag = null;
   const l = nsLeafAt(x, y);
   if (l >= 0) {
-    if (l === st.sel) { st.press = {l, t: G.t}; nsTurn(l); return; }
-    st.sel = l; st.press = {l, t: G.t, fresh: true};
+    if (l === st.sel) { st.press = {l, t: G.t, turned: !st.show}; if (st.show) nsShowWay(); else nsTurn(l); return; }      // (shown the way, it's the right way round already)
+    st.sel = l; st.press = {l, t: G.t};
     rxSound('tick', {k: .8});
     if (st.show) nsShowWay();
     return;
@@ -57,14 +58,18 @@ function nsTap(x, y) {
   nsPut(g);
 }
 function nsTurn(l) { const st = NSS(); st.rot[l] = (st.rot[l] + 1) % 4; st.turned[l] = G.t; rxSound('rustle', {k: .35}); }
-function nsShowWay() { const st = NSS(), g = NS_PILE[st.sel].g; st.rot[st.sel] = NS_GAPS[g].r; st.turned[st.sel] = G.t; }
+function nsShowWay() {
+  const st = NSS(), g = NS_PILE[st.sel].g;
+  if (!nsFits(g, st.rot[st.sel])) { st.rot[st.sel] = NS_GAPS[g].r; st.turned[st.sel] = G.t; }
+  cuHint(NS_SHOW, 60);                                              // it stays up till it's in
+}
 // a finger that carries it: the leaf goes along, and into the gap under it when it lifts
 function nsDrag(x, y) {
   const st = NSS();
   if (st.ending || st.sel < 0) return;
   if (!st.drag) {
     if (!st.press || G.t - st.press.t > 3 || st.press.l !== st.sel) return;
-    if (!st.press.fresh) st.rot[st.sel] = (st.rot[st.sel] + 3) % 4;                      // it was the start of a drag, not a turn
+    if (st.press.turned) st.rot[st.sel] = (st.rot[st.sel] + 3) % 4;                      // it was the start of a drag, not a turn
   }
   st.drag = [x, y];
 }
@@ -79,11 +84,12 @@ function nsPut(g, from) {
   if (P.g !== g || !nsFits(g, st.rot[l])) {                        // not that one, or not that way round: it drifts back
     st.back = {l, from: [G2.x, G2.y], t: G.t + .12}; st.shake = G.t;
     rxSound('rustle', {k: .5});
-    if (P.g === g) cuHint('Right leaf, wrong way round! Tap it to turn it.', 3);
-    else cuHint('That’s not its shape. Look at the edges, and which way the stem points.', 3);
     if (mgMiss() >= 3) { st.show = true; nsShowWay(); }
+    else if (P.g === g) cuHint('Right leaf, wrong way round! Tap it to turn it.', 3);
+    else cuHint('That’s not its shape. Look at the edges, and which way the stem points.', 3);
     return;
   }
+  if (st.show && CU.hintUntil) CU.hintUntil = G.t - .01;
   st.in.add(g); st.sel = -1; st.back = null; st.popAt[g] = G.t; st.show = false; MG.misses = 0;
   rxKeep('hedgehog', {in: [...st.in]});                            // kept the moment it's in
   const n = st.in.size;

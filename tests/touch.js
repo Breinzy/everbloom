@@ -43,6 +43,24 @@ for (const [w, h] of [[375, 667], [390, 844], [430, 932]]) list[`${w} by ${h}: a
   const g = await ghosts(p); is('opened again: nothing invisible in the way', !Object.keys(g).length, g); await everyButton(p, is, 'opened again');
   await p.evaluate(() => enterZone('whisperwood', 'start')); await till(p, () => G.zone === 'whisperwood' && !G.fade); await sleep(300); await inAndOut(p, is, 'the fox’s puzzle', 'foxGame()'); await everyButton(p, is, 'after a puzzle'); is('no errors', !p.errs.length, p.errs); await ctx.close();
 };
+// the marker, at the edge of the screen by the paintbrush: any bit of it that's tapped is a tap on it
+for (const [w, h] of [[375, 667], [390, 844], [430, 932]]) list[`${w} by ${h}: the marker keeps clear of the paintbrush`] = async t => {
+  const {is, b} = t, ctx = await b.newContext({viewport: {width: w, height: h}, hasTouch: true}), p = await late({...t, ctx});
+  await p.evaluate(() => { save.rescued = save.rescued.filter(k => k !== 'hedgehog'); pikaS().on = false; ranchTick = () => {}; wildTick = () => {}; $('#deco').classList.remove('gone', 'off'); });
+  const stand = (x, y) => p.evaluate(([x, y]) => { STICK.p = null; stopWay(); if (G.dmCard) dmClose(); [witch.x, witch.y] = nearestFree(x, y); witch.path = []; witch.arrive = null; witch.moving = false; follow({key: 'meet:hedgehog', icon: 'hedgehog', text: 'x', zone: 'meadow', at: [200, 200], who: 'hedgehog'}); G.way.goal = true; updateCamera(0, true); MK.on = false; }, [x, y]);
+  const look = () => p.evaluate(() => { const R = e => { const r = $(e).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); }, m = markAt(wayAnchor()), st = stage.getBoundingClientRect(), k = st.width / VIEW.w || 1; return {m: R('#mark-ic'), l: $('#mark-l').classList.contains('gone') ? null : R('#mark-l'), d: R('#deco'), at: [m.x * k + st.left, m.y * k + st.top], k, shy: $('#mark').classList.contains('shy')}; });
+  const hit = (a, b) => a && a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+  await stand(150, 202); await sleep(700); const r = await look(); is('not on it', !hit(r.m, r.d) && !hit(r.l, r.d), r); is('it’s in that corner', r.at[0] > w - 110 && r.at[1] > h - 240, r);
+  if (process.env.SHOTS) await p.screenshot({path: `${process.env.SHOTS}/mark${w}.png`});
+  for (const [what, dy] of [['the middle', 0], ['the bottom rim', 23]]) {
+    await stand(150, 202); await sleep(500); const {at} = await look(); await p.touchscreen.tap(at[0], at[1] + dy * w / 390); await sleep(350); const g = await p.evaluate(() => ({deco: !!G.deco, off: witch.path.length > 0 || G.fade, run: witch.run})); is(`${what}: off she goes`, !g.deco && g.off, g);
+  }
+  // and from everywhere on the ranch, for whatever it's pointing at
+  const bad = await p.evaluate(() => { const D = $('#deco'), out = []; let n = 0; G.way.zone = 'home';
+    for (let x = 30; x < W - 20; x += 60) for (let y = 60; y < H - 20; y += 60) { const f = nearestFree(x, y); if (!f) continue; [witch.x, witch.y] = f; updateCamera(0, true); for (let ax = 20; ax < W; ax += 90) for (let ay = 40; ay < H; ay += 90) { const m = markAt({x: ax, y: ay, dir: 'down'}), dx = Math.max(D.offsetLeft - m.x, 0, m.x - D.offsetLeft - 46), dy = Math.max(D.offsetTop - m.y, 0, m.y - D.offsetTop - 46); n++; if (Math.max(dx, dy) < 38) out.push([f, ax, ay, m.x, m.y]); } }
+    return {n, bad: out.length, one: out[0]}; });
+  is('from anywhere, pointing anywhere', bad.n > 1000 && !bad.bad, bad); is('no errors', !p.errs.length, p.errs); await ctx.close();
+};
 list['every kind of close-up, opened and shut'] = async t => {
   const {is} = t, p = await late(t);
   for (const [k, [z, go]] of Object.entries(GAMES)) { await p.evaluate(z => { if (G.zone !== z) enterZone(z, 'start'); }, z); await till(p, z => G.zone === z && !G.fade, z); await sleep(300); await inAndOut(p, is, k, go); }

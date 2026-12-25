@@ -2,6 +2,11 @@
 const {seed, open, ready, main, seen, run, sleep, KEY, LATE} = require('./lib');
 const WAS = JSON.parse(LATE[KEY]);
 const mark = (p, n) => p.evaluate(n => { save.bag.apple = n; persist(); }, n);
+// two tabs, and which of them has the game: said along with anything that's gone wrong
+const tabs = (...l) => Promise.all(l.map(p => p.evaluate(k => { let d = {}; try { d = JSON.parse(localStorage.getItem(k)); } catch (e) {} return {me: Store.me, owner: localStorage.getItem('everbloom.open'), asleep: Store.asleep, rev: save && save.rev, apples: save && save.bag.apple, wrote: window.WROTE || [], disk: {rev: d.rev, apples: d.bag && d.bag.apple}}; }, KEY).catch(e => String(e).split('\n')[0])));
+const told = () => { const f = setInterval(() => { if (typeof Store !== 'undefined' && Store.write && !Store.write.told) { clearInterval(f); const w = Store.write; window.WROTE = []; Store.write = s => { const r = w(s); WROTE.push(r + '@' + s.rev); if (WROTE.length > 12) WROTE.shift(); return r; }; Store.write.told = 1; } }, 1); };
+// up, and settled: a tab can read the game a second time, if the other one's last few seconds turned up late
+const settled = async p => { for (let n = 0; n < 40; n++) { try { await ready(p); await p.waitForFunction(() => Store.asleep !== 'again', null, {timeout: 9000}); await sleep(200); if (await p.evaluate(() => EB.ready && Store.asleep !== 'again')) return; } catch (e) { if (!/context|navigat/i.test(e.message)) throw e; } } };
 const same = s => s && s.bag && s.rescued && s.rescued.length === WAS.rescued.length;
 // what the phone does, from the very start of the page: window.PHONE says what's refused
 const flaky = o => {
@@ -20,45 +25,62 @@ async function played(ctx, url, apples = 40) {
 run({
   'two tabs: the older one stops writing, and picks up the newest': async ({ctx, url, is}) => {
     await seed(ctx, url);
-    const a = await open(ctx, url); await ready(a); await mark(a, 11);
-    const b = await open(ctx, url); await ready(b); await sleep(200);
+    const a = await open(ctx, url, told); await ready(a); await mark(a, 11);
+    const b = await open(ctx, url, told); await settled(b);
     is('the newer tab has what the older one did', await b.evaluate(() => save.bag.apple) === 11);
     is('the older tab says so', await seen(a, '#asleep')); is('the newer one doesn’t', !await seen(b, '#asleep'));
     await mark(b, 22);
     await mark(a, 5); await sleep(300);                                   // something still running in the old tab
     const s = await main(b);
-    is('the newest progress is still there', s.bag.apple === 22, s.bag.apple);
+    is('the newest progress is still there', s.bag.apple === 22, s.bag.apple === 22 || await tabs(a, b));
     await Promise.all([a.waitForNavigation(), a.click('#asleep-go')]); await ready(a); await sleep(300);
     is('played here instead: it’s the newest', await a.evaluate(() => save.bag.apple) === 22);
     is('and now the other one sleeps', await seen(b, '#asleep')); is('not this one', !await seen(a, '#asleep'));
     await mark(a, 33); await mark(b, 6);
-    is('it writes', (await main(a)).bag.apple === 33);
+    is('it writes', (await main(a)).bag.apple === 33, await tabs(a, b));
     is('no errors', !a.errs.length && !b.errs.length, [a.errs, b.errs]);
   },
   'two tabs: without any word between them (older phones), it still won’t write over': async ({ctx, url, is}) => {
     await seed(ctx, url);
-    const mute = () => { delete window.BroadcastChannel; window.addEventListener('storage', e => e.stopImmediatePropagation(), true); };
+    const mute = `(${told})(); (${() => { delete window.BroadcastChannel; window.addEventListener('storage', e => e.stopImmediatePropagation(), true); }})();`;
     const a = await open(ctx, url, mute); await ready(a); await mark(a, 11);
-    const b = await open(ctx, url, mute); await ready(b); await mark(b, 22);
+    const b = await open(ctx, url, mute); await settled(b); await mark(b, 22);
     await mark(a, 5);
-    is('the newest progress is still there', (await main(b)).bag.apple === 22);
+    is('the newest progress is still there', (await main(b)).bag.apple === 22, await tabs(a, b));
     is('and the old tab has stopped', await seen(a, '#asleep'));
   },
   'two tabs: three quick ones at once end with one that plays': async ({ctx, url, is}) => {
     await seed(ctx, url);
-    const l = await Promise.all([open(ctx, url), open(ctx, url), open(ctx, url)]);
-    await Promise.all(l.map(ready)); await sleep(600);
+    const l = await Promise.all([open(ctx, url, told), open(ctx, url, told), open(ctx, url, told)]);
+    await Promise.all(l.map(settled)); await sleep(600); await Promise.all(l.map(settled));
     const on = await Promise.all(l.map(p => seen(p, '#asleep')));
-    is('two asleep, one awake', on.filter(x => x).length === 2, on);
+    is('two asleep, one awake', on.filter(x => x).length === 2, on.filter(x => x).length === 2 || await tabs(...l));
     for (const [i, p] of l.entries()) await mark(p, 50 + i);
     is('only the awake one wrote', (await main(l[0])).bag.apple === 50 + on.indexOf(false));
   },
+  // An older tab that's been busy: its last bit goes in the moment after this one's read the game (the read that S.open
+  // does, not the peek before it), and before this one's saved anything. times: how many openings running it happens in.
+  'two tabs: the older one saves its last bit just after the newer one’s read the game: nothing’s lost, and nobody’s asked': async ({ctx, url, is}) => {
+    await seed(ctx, url);
+    const late = times => `(${told})(); (${times => { const g = Storage.prototype.getItem, w = Storage.prototype.setItem; let n = 0; IDBFactory.prototype.open = () => { throw new Error('refused'); };
+      Storage.prototype.getItem = function (k) { const v = g.call(this, k); if (k !== 'everbloom.save.v1' || !/look/.test(new Error().stack) || n++) return v; const been = +g.call(sessionStorage, 'been') || 0; w.call(sessionStorage, 'been', been + 1);
+        if (been < times) { const d = JSON.parse(v); d.gid = d.gid || 'g'; d.rev = (d.rev || 0) + 1; d.bag.apple = 12 + been; w.call(localStorage, k, JSON.stringify(d)); } return v; }; }})(${times});`;
+    const a = await open(ctx, url, told); await settled(a); await mark(a, 11); await a.close();
+    const b = await open(ctx, url, late(1)); await settled(b); await sleep(300); await settled(b);
+    is('it happened, and it looked again', await b.evaluate(() => sessionStorage.getItem('been')) === '2', await b.evaluate(() => sessionStorage.getItem('been')));
+    is('she’s playing', await b.evaluate(() => !Store.asleep) && !await seen(b, '#asleep'), await tabs(b)); is('with that in it', await b.evaluate(() => save.bag.apple) === 12, await tabs(b));
+    await mark(b, 22); is('and it saves', (await main(b)).bag.apple === 22, await tabs(b)); is('no errors', !b.errs.length, b.errs); await b.close();
+    // over and over: it doesn't go round for ever, and what's there is never written over
+    const c = await open(ctx, url, late(99)); await settled(c); await sleep(300); await settled(c);
+    is('three more looks, and then she’s asked', await c.evaluate(() => [sessionStorage.getItem('been'), Store.asleep].join()) === '4,newer' && await seen(c, '#asleep'), [await c.evaluate(() => sessionStorage.getItem('been')), await tabs(c)]);
+    await mark(c, 5); is('nothing’s written over', (await main(c)).bag.apple === 15, await tabs(c));
+  },
   'a hidden tab that’s come back to reads the newest by itself': async ({ctx, url, is}) => {
     await seed(ctx, url);
-    const a = await open(ctx, url); await ready(a);
-    const b = await open(ctx, url); await ready(b); await mark(b, 22);
+    const a = await open(ctx, url, told); await ready(a);
+    const b = await open(ctx, url, told); await settled(b); await mark(b, 22); is('it wrote', (await main(b)).bag.apple === 22, await tabs(a, b));
     await Promise.all([a.waitForNavigation(), a.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))]); await ready(a);
-    is('it has it', await a.evaluate(() => save.bag.apple) === 22); is('and plays', !await seen(a, '#asleep'));
+    is('it has it', await a.evaluate(() => save.bag.apple) === 22, await tabs(a, b)); is('and plays', !await seen(a, '#asleep'));
   },
   'startup: a moment’s refusal isn’t a new game': async ({ctx, url, is}) => {
     await seed(ctx, url);
@@ -147,7 +169,7 @@ run({
     await seed(ctx, url);
     const p = await open(ctx, url, flaky, {db: true}); await ready(p); await p.evaluate(() => { PHONE.write = true; }); await mark(p, 49); await sleep(400);
     is('the note’s up', await seen(p, '#unsaved'));
-    await p.evaluate(() => { PHONE.write = false; }); await p.click('#unsaved-try'); await sleep(500);
+    await p.evaluate(() => { PHONE.write = false; document.querySelector('#unsaved-try').click(); }); await sleep(500);      // (both at once: left a second, it saves by itself, and there's no button to press)
     is('it’s in', (await main(p)).bag.apple === 49); is('and the note’s gone', !await seen(p, '#unsaved'));
   },
   'nobody’s played here: a new game, straight away': async ({ctx, url, is}) => {

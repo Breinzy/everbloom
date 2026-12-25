@@ -397,7 +397,7 @@ function leafOpen() {
 $('#leaf').addEventListener('click', leafOpen);
 function leafBar() {
   const R = resting() && save.leaf.rest;
-  $('#leaf').classList.toggle('cue', !!R && !!R.cue && R.seen === undefined);              // it glints till she's had a look (roam.js)
+  $('#leaf').classList.toggle('cue', !!R && !!R.cue && (R.seen ?? -1) < R.cue);              // it glints till she's had a look (roam.js)
   if (LEAF.note && (G.t - LEAF.note.t > LEAF.note.secs || LEAF.note.z !== G.zone || modal() || MG || uiOn('#toast') || uiOn('#goal'))) noteOff();
   const on = dmAwake() && Object.keys(leafS().got).length > 0, list = on ? littleList(G.zone) : [], d = list.filter(e => e.c >= e.n).length;
   const b = !on ? 'off' : !list.length || !d ? '' : d === list.length ? '✓' : `${d}/${list.length}`;     // (nothing till she's started: it isn't a list of chores)

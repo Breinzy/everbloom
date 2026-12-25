@@ -344,6 +344,8 @@ function eveEnd() {                                                         // t
     if (leafS().now === 'eve') leafS().now = null;
     if (E.n === 5) leafS().all = 1;
     if (G.way && G.way.key === 'eve') G.way = null;
+    delete leafS().rest;                                                   // however she came to it, that's the breather over: whoever's next calls in the morning
+    if (save.pika && save.pika.who === 'eve') { save.pika.on = false; save.pika.who = null; }      // and its marker doesn't go on to them by itself
     persist();
   }
   evePanel('yawn', E.n === 5 ? 'And that’s all of them. That’s every story I’ve got. You’ll have to start making them now.' : 'Yaaawn. That’s all of that one. Off to bed, the lot of you. There’s somebody new to find in the morning.', [['stay', 'Stay a bit', true], ['bed', 'Goodnight']]);

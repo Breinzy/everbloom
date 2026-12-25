@@ -12,12 +12,13 @@
 // her photos goes into IndexedDB a moment later. The format is in SAVE_FORMAT.md.
 const SAVE_KEY = 'everbloom.save.v1', SOUND_KEY = 'everbloom.sound', PHOTO_KEY = 'everbloom.photo.';
 const Store = (() => {
-  const OPEN_KEY = 'everbloom.open', HURT_KEY = 'everbloom.save.damaged', TRIAL_KEY = 'everbloom.trial';
+  const OPEN_KEY = 'everbloom.open', HURT_KEY = 'everbloom.save.damaged', TRIAL_KEY = 'everbloom.trial', AGAIN_KEY = 'everbloom.again';
   const id = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const me = id(), wait = ms => new Promise(ok => setTimeout(ok, ms));
   const S = {asleep: false, state: 'new', found: null, copyBad: false};
   let last = null;                                                         // the save on the phone, word for word, as this tab last read it or wrote it
   let base = 0;                                                            // how far on it was when this tab opened it
+  let wrote = false;                                                       // has this tab saved anything yet?
 
   // ---------------------------------------------------------------- reading it
   // What a save's text is: 'none', 'ok', 'damaged' (cut short, or not a save), or from a
@@ -219,6 +220,22 @@ const Store = (() => {
     copyPhotos();
   };
 
+  // The other tab was busy when this one opened, and its last few seconds got here just after
+  // this one had read the game (or its name did: an old save's given one the first time it's
+  // written). Nothing's been done here yet, so it's read again, and she never has to know.
+  // (Three times at the most, there and then: after that she's asked.)
+  function readAgain() {
+    if (wrote || S.state === 'guest' || !mine()) return false;
+    try {
+      const l = (sessionStorage.getItem(AGAIN_KEY) || '').split(' ').map(Number).filter(t => t && Date.now() - t < 30000);
+      if (l.length > 2) return false;
+      sessionStorage.setItem(AGAIN_KEY, l.concat(Date.now()).join(' '));
+    } catch (e) { return false; }
+    S.asleep = 'again';
+    location.reload();
+    return true;
+  }
+
   // ---------------------------------------------------------------- writing it
   const stamp = s => { s.gid = s.gid || id(); s.rev = (s.rev || 0) + 1; s.at = Date.now(); };
   // 'ok', 'asleep' (this tab's not the one that writes), or 'late' (the phone wouldn't take
@@ -234,8 +251,8 @@ const Store = (() => {
       if (c.state === 'newer') { sleep('newer'); return 'asleep'; }
       if (c.state === 'ok') {
         const same = c.game.gid ? c.game.gid === s.gid : last !== null;
-        if (!same) { sleep('other'); return 'asleep'; }
-        if ((c.game.rev || 0) > (last === null ? base : s.rev || 0)) { sleep('newer'); return 'asleep'; }
+        if (!same) { if (!readAgain()) sleep('other'); return 'asleep'; }
+        if ((c.game.rev || 0) > (last === null ? base : s.rev || 0)) { if (!readAgain()) sleep('newer'); return 'asleep'; }
       } else try { localStorage.setItem(HURT_KEY, cur); } catch (e) {}
     }
     if (S.state === 'guest') S.state = 'none';                             // the phone's answering after all, and there was nothing there
@@ -243,11 +260,11 @@ const Store = (() => {
     const text = JSON.stringify(s);
     try { localStorage.setItem(SAVE_KEY, text); }
     catch (e) { s.rev--; return late(s); }
-    last = text;
+    last = text; wrote = true;
     copySoon({gid: s.gid, rev: s.rev, text});
     return 'ok';
   };
-  function late(s) { stamp(s); pending = {gid: s.gid, rev: s.rev, text: JSON.stringify(s)}; return 'late'; }
+  function late(s) { wrote = true; stamp(s); pending = {gid: s.gid, rev: s.rev, text: JSON.stringify(s)}; return 'late'; }
   S.flush = copyNow;
 
   // ---------------------------------------------------------------- her photos (evenings.js)

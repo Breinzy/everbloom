@@ -200,15 +200,17 @@ zoneEntered = function (id) {
 
 // ------------------------------------------------------------------ the marker
 // where its middle goes on the screen, in the page's own pixels, and which way it points
-const MARK = 25, TIP = 37;                                          // its radius, and how far out the pointer's tip is
+const MARK = 25, TIP = 37, ROUND = 44;                              // its radius, how far out the pointer's tip is, and what it keeps clear of buttons (its tap's a bit bigger than it is)
 function markAt(a) {
   const px = (a.x - cam.x) * PXK(), py = (a.y - cam.y) * PXK(), [sx, sy] = STEP[a.dir];
   const x = px - sx * TIP, y = py - sy * TIP;
   let top = document.body.classList.contains('hearts-on') ? 146 + VIEW.st : 122 + VIEW.st;
   for (const k of ['#toast', '#goal']) if (uiOn(k) && !$(k).classList.contains('low')) top = Math.max(top, $(k).offsetTop + $(k).offsetHeight + 42);   // under a note, never on its words
-  const cx = clamp(x, 34, VIEW.w - 34), cy = clamp(y, top, VIEW.h - VIEW.sb - (uiOn('#goal') && $('#goal').classList.contains('low') ? 112 + $('#goal').offsetHeight + 40 : 150));
+  const cx = clamp(x, 34, VIEW.w - 34), brush = $('#deco'), by = !brush.classList.contains('gone') && cx > brush.offsetLeft - ROUND;      // (that corner's the paintbrush's: the marker sits above it)
+  const low = VIEW.h - VIEW.sb - (uiOn('#goal') && $('#goal').classList.contains('low') ? 112 + $('#goal').offsetHeight + 40 : 150);
+  const cy = clamp(y, top, by ? Math.min(low, brush.offsetTop - ROUND) : low);
   const off = Math.abs(cx - x) > 3 || Math.abs(cy - y) > 3;
-  return {x: cx, y: cy, off, ang: off ? Math.atan2(py - cy, px - cx) : Math.atan2(sy, sx)};
+  return {x: cx, y: cy, off, by: by && cy > low - 60, ang: off ? Math.atan2(py - cy, px - cx) : Math.atan2(sy, sx)};
 }
 // is it on top of something she's reading?
 const WORDS = ['#bubble', '#tip', '#leafnote', '#toast', '#goal', '#title', '#hintbar', '#unsaved'];
@@ -247,7 +249,7 @@ drawWay = function (t) {
   const label = Z.id === w.zone ? '' : nxPlace(w.zone);
   const lb = $('#mark-l');
   if (MK.label !== label) { MK.label = label; lb.textContent = label; lb.classList.toggle('gone', !label); MK.lw = lb.offsetWidth / 2 + 6; }
-  if (label) { const sh = clamp(MK.x, MK.lw, VIEW.w - MK.lw) - MK.x, up = m.off ? Math.sin(m.ang) > .5 : a.dir === 'down'; lb.style.transform = `translate(calc(-50% + ${sh.toFixed(1)}px), ${up ? -50 : 29}px)`; }
+  if (label) { const sh = clamp(MK.x, MK.lw, VIEW.w - MK.lw) - MK.x, up = m.off ? Math.sin(m.ang) > (m.by ? -.5 : .5) : a.dir === 'down'; lb.style.transform = `translate(calc(-50% + ${sh.toFixed(1)}px), ${up ? -50 : 29}px)`; }
 };
 
 // ------------------------------------------------------------------ gold paw prints along the way

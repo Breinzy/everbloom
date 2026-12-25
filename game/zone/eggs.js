@@ -166,7 +166,7 @@ function treatTick(dt) {
     }
     if (k > 4.6) {
       S.s = 'hearts'; feel(S.A, 'love', 1.6); jump(S.A, 2); S.a.voice();
-      cuHow('Its heart and the tree’s, in halves! Drag each half to the one that matches.');
+      cuHow('Its heart and the tree’s, in halves! Tap two that match, or drag them together.');
       supRound();
     }
   }

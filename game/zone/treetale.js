@@ -220,14 +220,27 @@ function treeGo() {
   F.trip = 1; delete leafS().led;
   goalSet(o); goalCard(o, 9, 'Under your tree', 'Something warm, down in the roots.');
 }
-const byTree = () => G.zone === 'home' && Math.hypot(witch.x - EGG_AT[0], witch.y - EGG_AT[1]) < 60;
+const treeFar = () => G.zone === 'home' ? Math.hypot(witch.x - EGG_AT[0], witch.y - EGG_AT[1]) : 1e9;
+const byTree = () => treeFar() < 60 && !witch.moving && !witch.path.length;      // stood there (not just on her way past)
+// she's been, and had a look: that's what the marker was for. The egg'll keep, and it's on her leaf
+function treeSeen() {
+  TT.there = false;
+  if (save.fam && save.fam.trip === 1) save.fam.trip = 0;
+  if (G.way && G.way.key === 'fam:treat') goalOff(); else persist();
+}
+const _treatLeaveTT = treatLeave;
+treatLeave = function () { _treatLeaveTT(); treeSeen(); };
 const _ranchTickTT = ranchTick;
 ranchTick = function (dt) {
   _ranchTickTT(dt);
   if (!save || G.intro || (TT.acc -= dt) > 0) return;
   TT.acc = .4;
   const F = save.fam;
-  if (!F || !(F.trip || F.back) || modal() || MG || G.fade) return;
+  if (modal() || MG || G.fade) return;
+  if (!G.way || G.way.key !== 'fam:treat') TT.there = false;
+  else if (byTree()) TT.there = true;
+  else if (TT.there && treeFar() > 110) treeSeen();                        // off again
+  if (!F || !(F.trip || F.back)) return;
   if (F.trip === 2 && !welOn() && !prOwed()) { F.trip = 1; persist(); }
   if (F.trip === 1 && (byTree() || !treeIdea() && (F.eggs || F.egg))) { F.trip = 0; persist(); }      // there she is
   if (G.way || save.pika && save.pika.on) return;                          // (never instead of somebody who's waiting for her)

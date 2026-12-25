@@ -37,9 +37,17 @@ const list = {
     const top = Math.min(...B.map(b => b[1])), gaps = B.slice(1).map((b, i) => [(B[i][2] + b[0]) / 2, b[0] - B[i][2]]).filter(g => g[1] > 8); is('there are buttons', B.length >= 4, B);
     for (const [x, y] of [[195, top - 24], [40, top - 24], [350, top - 24],      // (any nearer, and the phone takes it for the button)
       ...(gaps.length ? [[gaps[0][0], top + 20]] : [])]) {
-      const a = (await look(p)).her, up = await p.evaluate(() => !!clearAhead(0, -1, 40)); await f.down(x, y); await f.to(x, y, x, y - 90, 6); await sleep(450); const s = await look(p); await f.up(); await sleep(350);
+      const a = (await look(p)).her, up = await p.evaluate(() => { const c = clearAhead(0, -1, 40); return !!c && witch.y - c[1] > 14; });      // (there's room to go up: she may have walked up to a fence by now)
+      await f.down(x, y); await f.to(x, y, x, y - 90, 6); await sleep(450); const s = await look(p); await f.up(); await sleep(350);
       is(`from ${Math.round(x)},${Math.round(y)}`, s.on && s.live && (!up || a[1] - s.her[1] > 8), [a, s]); is('no button pressed', await p.evaluate(() => !sheetOpen() && !uiOn('#map') && !G.dmCard && !uiOn('#pawmenu')));
     }
+  },
+  'a bird’s first feather comes down while she’s steering: she keeps steering, and the card comes when she lets go': async t => {
+    const {ctx, is} = t, p = await field(t), f = await finger(ctx, p), had = await p.evaluate(() => { WL.falls = []; WL.birds = []; delete forageSave().ever.feather; return save.bag.feather || 0; });
+    await f.down(195, 560); await f.to(195, 560, 215, 560, 4); await p.evaluate(() => { WL.falls = []; lfFall('feather', witch.x, witch.y - 12, witch.y); }); is('it’s hers already', await p.evaluate(() => save.bag.feather) === had + 1);
+    for (let n = 0; n < 5; n++) { await f.to(n % 2 ? 175 : 215, 560, n % 2 ? 215 : 175, 560, 6); await sleep(500); } const s = await look(p); is('still steering, and it’s down', s.on && s.live && await p.evaluate(() => !uiOn('#loot') && WL.falls.some(f => f.down)), s);
+    await f.up(); await p.waitForFunction(() => uiOn('#loot'), null, {timeout: 5000}); is('and then the card', /Feather/.test(await p.evaluate(() => $('#loot').innerText)));
+    await p.evaluate(() => closeLoot(true)); await sleep(300); is('just the one', await p.evaluate(() => save.bag.feather) === had + 1);
   },
   'nothing opens over her while she’s steering: it waits till she lets go': async t => {
     const {ctx, is} = t, p = await field(t, true), f = await finger(ctx, p); await f.down(195, 560); await sleep(300); await p.evaluate(() => { AW.since = realNow() - 9e7; AW.day = 'x'; awAcc = 0; });

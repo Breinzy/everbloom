@@ -17,6 +17,8 @@ async function start({ctx, url}, homes, zone, more = {}) {
   return p;
 }
 const till = (p, f, a = null, secs = 25) => p.waitForFunction(f, a, {timeout: secs * 1000, polling: 100});
+// the game run on, faster than it plays: till something's so, or for so many of its own seconds (how many it took, or -1)
+const skip = (p, f, secs = 60) => p.evaluate(([f, secs]) => { const g = eval(f), t = G.t; while (G.t - t < secs) { if (g()) return +(G.t - t).toFixed(1); EB.step(33); } return -1; }, [`(${f})`, secs]);
 const hush = p => p.evaluate(() => { LEAF.due = 1e9; });
 // Pearl’s story about the tree, all the way through (treetale.js)
 const story = async (p, go = false) => {
@@ -135,12 +137,48 @@ const list = {
     const k = await p.evaluate(() => { const k = callNext(); openCall(k, 'leaf'); return k; }); await sleep(400); is('and after it, a choice', await btns() === 'In a bit,Show me the way', [k, await btns()]); await tap('#dm-btns .ghost'); await sleep(5000); is('no marker, if she’d rather not', await p.evaluate(() => !G.way && !G.dmCard));
     await till(p, () => !HC.k && !G.scene && !G.camFocus && !$('#stage').classList.contains('scene') && !$('#journal').classList.contains('yet'), null, 40); await tap('#journal'); is('it’s in the journal', await p.evaluate(k => $('#sheet-body [data-call]').innerText.includes(HEARD[k].t), k)); await tap('#sheet-body [data-call]'); await till(p, () => G.dmCard); await sleep(300); await tap('#dm-btns button:last-child'); is('and there’s the way', await p.evaluate(k => !!G.way && G.way.who === k, k)); is('no errors', !p.errs.length, p.errs);
   },
+  'the first fire, whichever way she comes to it: the next friend calls in the morning, and there’s only a marker if she wants one': async t => {
+    const {is, b, url} = t, main = p => p.evaluate(k => JSON.parse(localStorage.getItem(k)), KEY), btn = (p, l) => p.evaluate(l => { const b = [...$('#dm-btns').children].find(b => b.textContent === l); if (b) b.click(); return !!b; }, l);
+    // [how she comes to it, what she says to the next one]
+    const go = async (how, then) => {
+      const ctx = await b.newContext({viewport: {width: 390, height: 844}, hasTouch: true}); let p = await start({...t, ctx}, ['fox', 'bunny', 'hedgehog'], 'home', {wel: 2, rest: {s: how === 'asked' ? 22 : 49, n: 1}});
+      if (how === 'asked') { await hush(p); await p.evaluate(() => leafOpen()); is('she asks', await btn(p, 'Who’s next?')); }
+      await till(p, () => G.dmCard && callNow() === 'eve', null, 30); is(`${how}: the fire`, await btn(p, 'Home to the fire')); await till(p, () => EV.on && MG, null, 20); await sleep(1200);
+      // shut before the story's over: it's still to come
+      if (then === 'In a bit') { await p.evaluate(() => mgAbort()); await sleep(500); is(`${how}: closed early, he’s still asking`, await p.evaluate(() => callNow() === 'eve' && !eveS().n)); await till(p, () => G.way && G.way.key === 'eve'); await p.evaluate(() => { leafOpen(); }); is('and it’s on the leaf', await btn(p, 'Home to the fire')); await till(p, () => EV.on && MG, null, 20); await sleep(1200); }
+      await p.evaluate(() => { const E = EV.on; E.lit = G.t - 3; eveSnap(); }); await sleep(400); await p.evaluate(() => { evePage(0, EVES[0].tale.length - 1); document.querySelector('[data-ev="next"]').click(); });
+      let r = await p.evaluate(() => ({n: eveS().n, now: callNow(), rest: leafS().rest || null, pika: save.pika, way: G.way && G.way.key})); is(`${how}: told, and nothing’s left over from before`, r.n === 1 && !r.now && !r.rest && !r.pika.on && !r.way, r);
+      await p.evaluate(() => { LEAF.due = 0; document.querySelector('[data-ev="bed"]').click(); }); await till(p, () => G.dmCard && callNow() === 'otter', null, 45); is(`${how}: in the cabin, in the morning`, await p.evaluate(() => G.zone === 'cabin' && new Date(clockNow()).getHours() === 7), await p.evaluate(() => [G.zone, new Date(clockNow()).getHours()]));
+      is(then, await btn(p, then)); await sleep(1700); const want = then === 'Show me the way', way = p => p.evaluate(() => ({way: !!G.way, on: !!save.pika.on, now: callNow()})); r = await way(p); is(`${how}, ${then}: the marker`, r.way === want && r.on === want && r.now === 'otter', r);
+      await p.evaluate(() => persist()); await p.close(); p = await open(ctx, url, clock, '2026-06-11T10:20:00'); await ready(p); await till(p, () => save && !G.fade && FAM_.coats && folk); await sleep(2600); r = await way(p); is(`${how}, ${then}: and next time`, r.way === want && r.now === 'otter', r); is('with the photo', !!await p.evaluate(() => evePhotoOf(0)) && (await main(p)).eve.n === 1); is('no errors', !p.errs.length, p.errs); await ctx.close();
+    };
+    await go('asked', 'In a bit'); await go('sent for', 'Show me the way'); await go('sent for', 'In a bit');
+  },
+  'looking at the leaf, over and over, never makes anybody wait': async t => {
+    const {is} = t, p = await start(t, ['fox', 'bunny'], 'home', {rest: {s: 0, n: 0}}); await p.evaluate(() => { LEAF.due = 0; });
+    const look = () => p.evaluate(() => { leafOpen(); const b = [...$('#dm-btns').children].map(b => b.textContent).join(); [...$('#dm-btns').children].find(b => b.textContent === 'Lovely').click(); return b; }), R = () => p.evaluate(() => ({...save.leaf.rest, cue_: $('#leaf').classList.contains('cue')}));
+    is('half a minute', await skip(p, () => save.leaf.rest.s > 33) > 0); is('Who’s next? is on it', /Who’s next/.test(await look()));
+    is('and a while later it glints', await skip(p, () => save.leaf.rest.cue, 100) > 0, await R()); let r = await R(); is('not straight after she’s looked', r.cue >= 78 && r.cue < 140, r); await skip(p, () => 0, 1); is('there', (await R()).cue_); await look(); await skip(p, () => 0, 1); is('a look, and it stops', !(await R()).cue_);
+    is('and again', await skip(p, () => save.leaf.rest.s > 142, 90) >= 0); await look(); is('nobody yet', await p.evaluate(() => resting() && !restOver(save.leaf.rest))); await skip(p, () => save.leaf.rest.s > 149, 20); await look();
+    const n = await skip(p, () => callNow() === 'hedgehog' && G.dmCard, 60); is('and he calls when he would have', n >= 0 && n < 40, n); is('no errors', !p.errs.length, p.errs);
+  },
+  'the tree: she’s been, and left it for now. No marker, nothing spent, and somebody still calls': async t => {
+    const {is} = t, p = await start(t, ['fox'], 'home', {wel: 2, rest: {s: 20, n: 0, tick: 0}}); await hush(p); await p.evaluate(() => { Object.assign(famS(), {tale: 1, told: 0, trip: 0}); gain('berries', 2); treeGo(); });
+    const now = () => p.evaluate(() => ({way: G.way && G.way.key, trip: famS().trip, bag: {...save.bag}, eggs: famS().eggs || 0, there: TT.there})); let r = await now(); const bag = JSON.stringify(r.bag); is('the marker’s up', r.way === 'fam:treat' && r.trip === 1, r);
+    await p.evaluate(() => { save.leaf.rest.s = 200; }); is('nobody interrupts her on the way', !await p.evaluate(() => restOver(save.leaf.rest))); await p.evaluate(() => { [witch.x, witch.y] = nearestFree(EGG_AT[0] + 130, EGG_AT[1] + 60); }); await sleep(900); r = await now(); is('still up on the way', r.way === 'fam:treat' && !r.there, r);
+    // a tap on the marker, and on the nest: then the little x
+    await p.evaluate(() => tapWorld(EGG_AT[0], EGG_AT[1] - 4)); await till(p, () => MG && TS, null, 25); await sleep(500); await p.locator('#cu-x').tap(); await till(p, () => !MG); await sleep(700); r = await now(); is('closed: the marker’s done its job', !r.way && !r.trip && !r.eggs, r); is('nothing’s been eaten', JSON.stringify(r.bag) === bag, [bag, r.bag]);
+    await skip(p, () => !save.leaf.rest, 5); is('somebody can call', await p.evaluate(() => callNext()) === 'bunny'); is('it’s on her leaf', await p.evaluate(() => { save.leaf.rest = {s: 20, n: 0}; leafOpen(); const e = !!document.querySelector('[data-roam="fam:treat"]'); return e; })); await p.evaluate(() => document.querySelector('[data-roam="fam:treat"]').click()); await till(p, () => G.way && G.way.key === 'fam:treat');
+    // stood there, and then off again without a look inside
+    await till(p, () => TT.there); is('stood there: nobody’s held up', await p.evaluate(() => { const R = {s: 200, n: 0}, a = restOver(R); TT.there = false; const b = restOver(R); TT.there = true; return a && !b; })); await p.evaluate(() => { [witch.x, witch.y] = nearestFree(EGG_AT[0] - 40, EGG_AT[1] + 130); }); await till(p, () => !G.way); r = await now(); is('off again: no marker', !r.way && !r.trip, r);
+    await p.evaluate(() => { LEAF.due = 0; }); is('and he calls', await skip(p, () => callNow() === 'bunny' && G.dmCard, 190) >= 0, await p.evaluate(() => save.leaf)); await p.evaluate(() => { dmClose(); LEAF.due = 1e9; callTake('bunny'); }); is('hers is up', await p.evaluate(() => /bunny/.test(G.way.key))); is('the tree’s still on her leaf', await p.evaluate(() => { leafOpen(); return !!document.querySelector('[data-roam="fam:treat"]'); })); is('no errors', !p.errs.length, p.errs);
+  },
   'how long it’s left: a glint first, then he calls': async t => {
     const {is} = t, p = await start(t, ['fox', 'bunny'], 'home', {knows: 1, rest: {s: 5, n: 0}}); await hush(p);
     const at = (L, R) => p.evaluate(([L, R]) => { const l = leafS(), keep = {...l}, got = save.rescued.slice(); if (L.one) save.rescued = ['fox']; eveS().n = L.one || L.fresh ? 0 : 1; delete l.asked; Object.assign(l, L); const o = {}; for (let s = 0; s <= 1000 && !(o.call && (o.cue || s > 600)); s++) { const r = {n: 0, ...R, s}; if (!o.cue && cueDue(r)) o.cue = s; if (!o.call && restOver(r)) o.call = s; } save.rescued = got; eveS().n = 1; for (const k in l) if (!(k in keep)) delete l[k]; Object.assign(l, keep); return o; }, [L, R]);
     const eq = (what, r, cue, call) => is(what, r.cue === cue && r.call === call, r);
     eq('her first look round the town', await at({one: 1, wel: 1}, {}), 181, 421); eq('ticking things off', await at({one: 1, wel: 1}, {tick: 400}), 461, 551); eq('she asked who’s next instead', await at({one: 1, wel: 1, asked: 1}, {}), 76, 151); eq('two home, and still learning', await at({fresh: 1, wel: 1}, {n: 1}), 76, 151); eq('town not done, two home', await at({wel: 1}, {n: 5}), 91, 201);
-    eq('the town just done', await at({wel: 2}, {wel: 100}), 176, 251); eq('five things found', await at({wel: 2}, {n: 5}), 91, 201); eq('not much found', await at({wel: 2}, {n: 1}), 181, 301); eq('she’s just looked, and said not yet', await at({wel: 2}, {n: 5, seen: 190}), undefined, 311); is('no errors', !p.errs.length, p.errs);
+    eq('the town just done', await at({wel: 2}, {wel: 100}), 176, 251); eq('five things found', await at({wel: 2}, {n: 5}), 91, 201); eq('not much found', await at({wel: 2}, {n: 1}), 181, 301); eq('a look at the leaf doesn’t put it off', await at({wel: 2}, {n: 5, seen: 30}), 91, 201); is('no errors', !p.errs.length, p.errs);
   },
   'the leaf’s card and its badge are about the same place, and the town’s one tap away': async t => {
     const {is} = t, p = await start(t, ['fox'], 'whisperwood', {wel: 1, rest: {s: 5, n: 0}}); await hush(p);

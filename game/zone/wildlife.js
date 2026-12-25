@@ -283,7 +283,7 @@ function fallTick(dt) {
       if (f.bonk && !f.hit) { f.hit = true; f.v = -70; f.vx = witch.flip ? -22 : 22; bubble(oneOf(['Ow! ...Thank you.', 'Ow!', 'Right on the head.']), witch.x, witch.y - 60, 2.2, ''); witch.patAt = G.t; lfFx('bounce', {x: f.x, y: f.y, k: .7}); continue; }
       if (!soft && f.v > 60) { f.v *= -.34; if (!f.n) lfFx('pop', {x: f.x, y: f.y, k: .5}); f.n = 1; continue; }
       f.down = G.t;
-    } else if (G.t - f.down > .55 && !modal() && !LOOT) {
+    } else if (G.t - f.down > .55 && !modal() && !LOOT && !(f.first && STICK.p)) {      // (her first one has a card to it: that waits till she's let go of the joystick)
       f.got = true;
       if (f.first) openLoot({item: f.item, n: 1, had: true, first: true, at: [f.x, f.y - 3], text: FIND_LINE[f.item] && f.item !== 'acorn' ? FIND_LINE[f.item] : 'Straight out of the tree! Hang on to a few. Somebody round here loves them.'});
       else { lfLand(f.item, 1, f.x, f.y - 3); lfFx('sparkle', {k: .7}); }

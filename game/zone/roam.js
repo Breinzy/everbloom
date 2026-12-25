@@ -16,7 +16,7 @@
 //   she's found five things           90                 200
 //   she hasn't                       180                 300
 //   a fire at the ranch                -                  50
-// Neither, while there's a marker up. She's asked "Who's next?", or a second friend's home: then the town's no reason to hold anybody
+// Neither, while there's a marker up (till she's got there). Having a look at the leaf never puts anybody off. She's asked "Who's next?", or a second friend's home: then the town's no reason to hold anybody
 // up any more, and its little list just waits till she's passing.
 //
 // The first time, after the fox kit, there's somewhere to go: Bramblebrook. The dormouse says
@@ -29,8 +29,8 @@
 //
 // save.leaf.homes: how many were home the last time she'd had a rest
 // save.leaf.rest: {s: seconds out and about since, n: things she's found, done or seen, wel: s when
-//                  the town was done, tick: s when she last ticked something off there, cue: the leaf's
-//                  glinted, seen: s when she last opened it}, only while nobody's calling
+//                  the town was done, tick: s when she last ticked something off there, cue: s when the
+//                  leaf glinted, seen: s when she last opened it (so it stops)}, only while nobody's calling
 // save.leaf.asked: she knows about "Who's next?", and would sooner get on
 // save.leaf.led: she's asked the way round the town, so the marker goes on to whoever's next
 // save.leaf.wel: her first look round the town: 1 he's told her about it, 2 done
@@ -59,16 +59,18 @@ function restOver(R) {
   const who = callNext();
   if (!who) return allHome() ? R.s > 20 : false;                         // (nobody's left who can be got to: he'll think of something)
   if (who === 'eve') return R.s > 50;                                    // a fire at the ranch: that isn't a rescue, it's supper
-  if (G.way && R.s < 900) return false;                                  // (she's on her way somewhere)
+  if (offTo() && R.s < 900) return false;                                // (she's on her way somewhere)
   const at = touring() ? Math.max(420, (R.tick || 0) + 150) : (R.wel ?? R.tick) !== undefined ? (R.wel ?? R.tick) + 150 : learning() ? 150 : R.n > 4 ? 200 : 300;
-  return R.s > Math.max(at, R.seen === undefined ? 0 : R.seen + 120);    // (she's just been asked, and said not yet)
+  return R.s > at;
 }
+// on her way somewhere, with a marker up? (Not once she's stood at the tree, looking at it: treetale.js)
+const offTo = () => !!G.way && !(G.way.key === 'fam:treat' && TT.there);
 // her first look round the town: as far as Pearl's story, or till she's asked for somebody else instead
 const touring = () => (leafS().wel === 1 || !!restWord()) && !leafS().asked && homesUp() < 2 && !taleHeard();
 // time the leaf said what it's for? (Never while she's in the middle of something, or on her way somewhere)
 function cueDue(R) {
   const who = callNext();
-  if (R.cue || R.seen !== undefined || !who || who === 'eve' || G.way && R.s < 900) return false;
+  if (R.cue || R.seen !== undefined && R.s - R.seen < 45 || !who || who === 'eve' || offTo() && R.s < 900) return false;      // (she's only just had a look)
   return R.s > (touring() ? Math.max(180, (R.tick || 0) + 60) : (R.wel ?? R.tick) !== undefined ? (R.wel ?? R.tick) + 75 : learning() ? 75 : R.n > 4 ? 90 : 180);
 }
 const leafSay = (t, s, secs) => LEAF.notes.push({icon: 'leaf', t, s, at: G.t, secs});
@@ -101,7 +103,7 @@ ranchTick = function (dt) {
     RM.quiet = 0;
     if (R && !eveDue()) leafSay('All quiet', 'Have a wander, or tap your leaf and ask who’s next.', 5);
   }
-  if (resting() && cueDue(R) && lull(6) && idleFor(G.way ? 5 : 1.2) && quiet()) { R.cue = 1; persist(); leafSay('Whenever you’re ready', 'Tap your leaf, and ask who’s next.', 6); }
+  if (resting() && cueDue(R) && lull(6) && idleFor(G.way ? 5 : 1.2) && quiet()) { R.cue = Math.max(1, R.s); persist(); leafSay('Whenever you’re ready', 'Tap your leaf, and ask who’s next.', 6); }
   if (R && G.t - RM.kept > 20) { RM.kept = G.t; persist(); }
   if (resting() && restOver(R)) { delete save.leaf.rest; LEAF.due = Math.max(LEAF.due, G.t + 1); persist(); }
   welTick(); learnTick();
@@ -247,6 +249,7 @@ function openRest() {
   const on = welOn(), here = G.zone, w = on && (here === 'town' || !littleList(here).some(e => e.c >= e.n));       // (she's begun on the list where she is: that's the one the leaf's counting)
   const tree = treeIdea(), ideas = (tree ? [tree] : []).concat(roamIdeas().filter(o => o.key !== 'fam:treat' && !(on && ['hello:mari', 'rod', 'tale', 'meetfolk'].includes(o.key))).slice(0, w ? 0 : 2 - !!tree - on));            // (two at the most)
   if (save.leaf.rest) { save.leaf.rest.seen = save.leaf.rest.s; persist(); }
+  LEAF.due = Math.max(LEAF.due, G.t + 5);                                // (not in the very same breath)
   dmCard({face: 'joy', job: 'On your leaf', line: w ? 'Nobody’s calling just now, so there’s all the time in the world. Have a look round Bramblebrook! They’ve all got a little something for you.' : REST_SAY[Math.floor(G.t / 40) % REST_SAY.length],
     extra: (w ? littleHtml('town', 'In Bramblebrook') : hereHtml(here)) + (ideas.length || on && !w ? `<div class="lth">Somewhere to look<small>tap one, and the marker goes up</small></div>` : '') +
       (on && !w ? `<button type="button" class="need tap callrow" data-town="1"><span class="cring sm">${fitImg(faceIcon('mari'), 30, 28)}</span><div style="flex: 1">Your look round Bramblebrook<small>${welList().filter(e => e.c >= e.n).length} of ${WEL.length} done, and there’s a present</small></div><span class="go">›</span></button>` : '') + ideas.map(ideaRow).join(''),
