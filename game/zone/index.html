@@ -214,6 +214,7 @@ img { image-rendering: pixelated; }
 #dm-line { margin-top: 12px; font-size: 16px; line-height: 22px; }
 #dm-line::before { content: '“'; } #dm-line::after { content: '”'; }
 #dm-btns .btn { flex: 1 1 auto; padding: 10px 12px; }
+#dm-keep { display: block; min-height: 44px; margin: 4px auto -10px; padding: 6px 14px; border: 0; background: none; color: var(--rose); font: 500 14.5px/20px Nunito, system-ui, sans-serif; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } #dm-keep.hide { display: none; }
 /* the leaf post (leafpost.js): who needs her, and the little things to do nearby */
 .call { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 8px 11px 8px 8px; border-radius: 16px; background: #fbf0cf; border: 2px solid #e6cb86; }
 .call b { display: block; font: 500 17.5px/22px Nunito, system-ui, sans-serif; text-wrap: balance; }
@@ -607,6 +608,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
     <p id="dm-line" class="body"></p>
     <div id="dm-extra"></div>
     <div id="dm-btns" class="row"></div>
+    <button id="dm-keep" class="hide" type="button">Take this game to another phone</button>
   </div>
 
   <div id="catch" class="panel hide" role="dialog" aria-labelledby="catch-title">

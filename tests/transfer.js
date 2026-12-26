@@ -23,6 +23,19 @@ run({
     await p.evaluate(() => { save.bag.apple = 62; persist(); }); is('and it carries on', (await main(p)).bag.apple === 62);
     await c2.close();
   },
+  'one rescue in, on somebody else’s phone: under the leaf, copied, and pasted on her own': async ({ctx, url, is, b}) => {
+    await ctx.grantPermissions(['clipboard-read', 'clipboard-write']);
+    const p = await open(ctx, url); await ready(p); await sleep(500); p.setDefaultTimeout(8000); await p.evaluate(() => $('#ld-go').click()); await sleep(900); await p.evaluate(() => $('#story-skip').click()); await p.waitForFunction(() => !G.intro && !G.busy);
+    await p.evaluate(() => { Object.assign(dmOf(), {awake: dayKey(), name: 'Bean'}); save.met.push('fox'); save.rescued.push('fox'); leafS().got.fox = dayKey(); leafS().homes = 0; leafS().rest = null; gain('apple', 9, 0, 0); G.calm = 1e9; persist(); enterZone('home', 'door'); });
+    await p.waitForFunction(() => G.zone === 'home' && !G.fade && document.querySelector('#leaf').offsetParent); is('no journal yet', await p.evaluate(() => !$('#journal').offsetParent));
+    is('nothing about it till she looks', !await seen(p, '#dm-keep')); if (!await p.evaluate(() => G.dmCard)) await p.tap('#leaf'); else { await p.evaluate(() => dmClose()); await sleep(300); await p.tap('#leaf'); }
+    await sleep(400); is('it’s under his leaf', await seen(p, '#dm-keep')); if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + '/leafkeep.png'});
+    await p.tap('#dm-keep'); await sleep(400); is('her game', await seen(p, '#keep') && !await p.evaluate(() => G.dmCard)); if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + '/keep1.png'});
+    await p.tap('[data-kp=copy]'); await sleep(400); const code = await p.evaluate(() => navigator.clipboard.readText()); is('copied', /^EVERBLOOM1z\./.test(code), code.slice(0, 40));
+    await p.tap('#keep-x'); await sleep(300); is('and she carries on', await p.evaluate(() => !modal())); await p.evaluate(() => callGoal()); await p.evaluate(() => { hudGive('journal'); }); await sleep(300); await p.tap('#leaf'); await sleep(300); is('once she has the journal, it’s in there', await p.evaluate(() => G.dmCard) && !await seen(p, '#dm-keep'));
+    const c2 = await phone(b), q = await open(c2, url); await ready(q); await q.waitForSelector('#loading.ready.or'); await q.tap('#ld-or'); await sleep(200); await bring(q, code); await q.waitForSelector('[data-kp=go]'); is('says what it is', /1 friend home/.test(await q.textContent('#keep-b')), await q.textContent('#keep-b')); await took(q);
+    is('the same game, on hers', await q.evaluate(() => save.bag.apple === 9 && save.rescued.join() === 'fox' && dmName() === 'Bean' && !G.intro)); is('no errors', !p.errs.length && !q.errs.length, [p.errs, q.errs]); await c2.close();
+  },
   'by text, over a game that’s already there, and back again': async ({ctx, url, is, b}) => {
     const a = await owner(ctx, url, 63), code = await a.evaluate(() => keepCode());
     is('short enough to paste', code.length < 12000, code.length);

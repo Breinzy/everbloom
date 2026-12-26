@@ -198,6 +198,11 @@ const _upNextHtmlKP = upNextHtml;
 upNextHtml = () => _upNextHtmlKP() + `<button type="button" class="need tap" data-keep="1">${img('heart', .75)}<div style="flex: 1; text-align: left">Your game<small>Keep a copy, or take it to another phone.</small></div><span class="go">›</span></button>`;
 const _bindUpNextKP = bindUpNext;
 bindUpNext = function () { _bindUpNextKP(); $('#sheet-body [data-keep]')?.addEventListener('click', () => { closeSheet(); openKeep(); }); };
+// Before the journal's come (calm.js), it's under his leaf: whatever she's played so far can go to her own phone.
+const _dmCardKP = dmCard;
+dmCard = function (o) { $('#dm-keep').classList.add('hide'); _dmCardKP(o); };
+$('#dm-keep').addEventListener('click', () => { dmClose(); openKeep(); });
+$('#leaf').addEventListener('click', () => { if (G.dmCard && !hudOf().includes('journal')) $('#dm-keep').classList.remove('hide'); });
 // on the title screen of a new game: she may have one already
 function keepOffer() {
   const l = $('#loading'), b = $('#ld-or');
