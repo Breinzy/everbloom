@@ -437,6 +437,7 @@ function headOf(k, anim = 'down_idle') {
   const d = g.getImageData(0, 0, cw, ch).data;
   let top = 0;
   while (top < ch - 1 && ![...Array(cw).keys()].some(x => d[(top * cw + x) * 4 + 3])) top++;
+  if (top >= ch - 1) top = 11;                   // (nothing to read? then about where most of them have it)
   return (HEADS[id] = PE.feet[1] - top);
 }
 let mk = null, folkMark = () => null;            // quests.js: a "!" over someone with a favour to ask

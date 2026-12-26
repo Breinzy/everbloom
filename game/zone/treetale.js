@@ -61,7 +61,7 @@ function talePage(i) {
   const S = TT.on, [, line] = TALE[i], last = i === TALE.length - 1;
   S.page = i; S.at = G.t; S.said = 0;
   $('#cu-place').textContent = last ? 'Under your tree' : 'A long time ago';
-  ckPanel({form: `<div class="evs"><img src="${facePic('pearl')}" alt=""><p>“${typeof line === 'function' ? line() : line}”</p></div>` +
+  ckPanel({form: `<div class="evs"><img src="${icoURL('folk_pearl')}" alt=""><p>“${typeof line === 'function' ? line() : line}”</p></div>` +
     (last && !learning() ? `<div class="ttb"><button type="button" class="btn ghost" id="tt-stay">${G.zone === 'town' ? 'Stay in town' : 'In a bit'}</button><button type="button" class="btn" id="tt-next">Show me the tree</button></div>` : `<button type="button" class="btn" id="tt-next">${last ? 'Show me the tree' : 'Go on'}</button>`)});
   $('#cu-card').classList.add('evst');
   $('#tt-next').addEventListener('click', () => { if (TT.on !== S || S.page !== i || G.t - S.at < .35) return; if (last) taleDone(true); else talePage(i + 1); });
@@ -73,14 +73,6 @@ function taleDone(go) {
   mgEnd(); taleOver();
   if (go) treeGo();
   hearts.push({x: npc('pearl') ? npc('pearl').x : witch.x, y: (npc('pearl') || witch).y - 52, t: G.t + .3});
-}
-
-const FACE_PIC = {};
-function facePic(k) {                                                      // the whole of somebody's portrait (roam.js's faceIcon is only their face)
-  if (FACE_PIC[k]) return FACE_PIC[k];
-  const [x, y, w, h] = PE.folk[k].portrait.joy, c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = w * 2; c.height = h * 2; g.imageSmoothingEnabled = false; g.drawImage(peopleImg, x, y, w, h, 0, 0, w * 2, h * 2);
-  return FACE_PIC[k] = c.toDataURL();
 }
 
 // ------------------------------------------------------------------ the picture

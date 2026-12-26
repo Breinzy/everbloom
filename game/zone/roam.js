@@ -126,17 +126,7 @@ const WEL = [
   {id: 'hello', icon: () => 'heart', t: n => `Say hello to ${lc(NUM[Math.max(1, n)])} more neighbour${n === 1 ? '' : 's'}`, n: WEL_MORE, c: () => Math.min(WEL_MORE, FOLK_KEYS.filter(k => k !== 'mari' && k !== 'bram' && metFolk(k)).length)},
 ];
 const welList = () => WEL.map(w => { const c = w.c(), n = w.n || 1; return {id: w.id, icon: w.icon(), t: typeof w.t === 'function' ? w.t(c < n ? n - c : n) : w.t, n, c}; });      // (how many are left, so there's nothing to work out)
-// a neighbour's face, as an icon like any other (once their picture's in)
-function faceIcon(k) {
-  const n = 'face_' + k;
-  if (ICO_URL[n]) return n;
-  if (!peopleImg || !PE) return 'heart';
-  const [x0, y0, w0, h0] = PE.folk[k].portrait.open, w = Math.round(w0 * .62), h = Math.round(h0 * .66), x = x0 + Math.round((w0 - w) / 2), y = y0 + (k === 'pearl' || k === 'rosie' ? 5 : 1), c = document.createElement('canvas'), g = c.getContext('2d');
-  c.width = w * 2; c.height = h * 2; g.imageSmoothingEnabled = false;
-  g.drawImage(peopleImg, x, y, w, h, 0, 0, w * 2, h * 2);
-  ICO_URL[n] = c.toDataURL(); ICON_SIZES[n] = [w * 4, h * 4];
-  return n;
-}
+const faceIcon = k => 'face_' + k;                                         // a neighbour's face, an icon like any other
 function welTick() {
   if (!welOn()) return;
   const L = leafS(), S = L.wels || (L.wels = {}), list = welList();

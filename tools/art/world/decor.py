@@ -1345,6 +1345,11 @@ def main():
         print(S.size)
         return
     S, rects = pack(sprites())
+    both = new(S.width, S.height * 2)                       # and under them, all of them again, turned round (each where its twin is)
+    both.paste(S, (0, 0))
+    for x, y, w, h in rects.values():
+        both.paste(S.crop((x, y, x + w, y + h)).transpose(Image.FLIP_LEFT_RIGHT), (x, y + S.height))
+    S = both
     S.save(os.path.join(ZONE, "wild", "decor.png"), optimize=True)
     with open(os.path.join(ZONE, "wild", "decor.json"), "w") as f:
         json.dump(rects, f, separators=(",", ":"))

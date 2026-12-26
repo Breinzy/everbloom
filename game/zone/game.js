@@ -20,20 +20,11 @@ const cv = $('#view'), ctx = cv.getContext('2d', {alpha: false});
 const stage = $('#stage');
 let Z, D, P, ground, atlas, W, H;
 let PE, peopleImg;                         // the townsfolk: their frames and portraits (people/)
-// Every small picture is on one sheet (icons/sheet.png, from tools/art/world/iconsheet.py); icoURL cuts one out the first time it's wanted.
-let ICO = null, ICO_AT = {};
-const ICO_URL = {};
-function icoURL(name) {
-  if (ICO_URL[name]) return ICO_URL[name];
-  const r = ICO && ICO_AT[name];
-  if (!r) return `icons/${name}.png`;
-  const c = document.createElement('canvas'), [x, y, w, h, k] = r;
-  c.width = w * k; c.height = h * k;
-  const g = c.getContext('2d');
-  g.imageSmoothingEnabled = false;
-  g.drawImage(ICO, x, y, w, h, 0, 0, w * k, h * k);
-  return ICO_URL[name] = c.toDataURL();
-}
+// Every small picture for the cards and the bag comes ready to show, all in one file (icons/pics.json, from
+// tools/art/world/iconsheet.py). Nothing the page shows is painted here and then turned into a picture: an
+// iPhone can hand those back empty, and then there's a hole where the daisies should be.
+let ICO = {};
+const icoURL = name => ICO[name] ? 'data:image/png;base64,' + ICO[name] : `icons/${name}.png`;
 let ICON_SIZES = {};                       // icon art sizes at 4x (icons/sizes.json), so the UI can show them at a clean 3x. Here, not in farm.js: on a slow
                                            // connection the sizes can arrive before the later scripts do
 const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade', 'wanderfield'];
@@ -1624,21 +1615,9 @@ function tipTick() {
 const loadImage = (src, keep) => new Promise((ok, no) => {
   const i = new Image();
   if (keep) keep.push(i);
-  i.onload = () => { if (i.decode) i.decode().catch(() => {}); ok(i); };      // (unpacked now, not the first time it's drawn)
+  i.onload = () => ok(i);                      // (and no i.decode() here: what's cut out of a picture after that can come out empty on an iPhone)
   i.onerror = () => no(new Error('no picture: ' + src)); i.src = src;
 });
-// Something painted here, in the page (snow.js), made into a plain image as well. It's a moment
-// before it's ready: put(image) is called then, and never if it can't be done.
-function asPicture(c, put) {
-  try {
-    c.toBlob(b => {
-      if (!b) return;
-      const i = new Image();
-      i.onload = () => { const go = () => put(i); i.decode ? i.decode().then(go, go) : go(); };
-      i.src = URL.createObjectURL(b);
-    });
-  } catch (e) { console.warn(e); }
-}
 const getJson = src => fetch(src).then(r => { if (!r.ok) throw new Error(`${r.status}: ${src}`); return r.json(); });
 const getArt = (src, keep) => src.endsWith('.json') ? getJson(src) : loadImage(src, keep);
 // the phone may lose its signal for a moment: a file that doesn't come is asked for again, a little later each time
@@ -1678,7 +1657,7 @@ function artTry(name) {
 function artAgain(names = Object.keys(ART), afresh) { for (const n of names) if (ART[n].state === 'failed' && (afresh || !ART[n].slow)) { ART[n].tries = 0; artTry(n); } }
 addEventListener('online', () => artAgain());
 document.addEventListener('visibilitychange', () => { if (!document.hidden) artAgain(); });
-const icoReady = Promise.all([getAgain('icons/sheet.png'), getAgain('icons/sheet.json')]).then(([i, j]) => { ICO = i; ICO_AT = j; });
+const icoReady = getAgain('icons/pics.json').then(j => { ICO = j; });
 Promise.all([
   getAgain('../creator/witch.json'),
   getAgain('../creator/pets.json'),

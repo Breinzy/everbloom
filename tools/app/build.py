@@ -41,7 +41,7 @@ def build(out, page=False):
             sys.exit(f"{out} has something else in it, so it's been left alone")
         shutil.rmtree(out)
     shutil.copytree(zone, out, ignore=shutil.ignore_patterns("__pycache__", ".*"))
-    keep = set(re.findall(r"icons/(\w+)\.png", index)) | {"sheet", "fish"}                # the rest are on the sheet
+    keep = set(re.findall(r"icons/(\w+)\.png", index)) | {"fish"}                         # the rest are all in icons/pics.json
     for f in os.listdir(os.path.join(out, "icons")):
         if f.endswith(".png") and f[:-4] not in keep:
             os.remove(os.path.join(out, "icons", f))

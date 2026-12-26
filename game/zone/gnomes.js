@@ -45,7 +45,7 @@ const GNO = {
 const GNO_IDS = Object.keys(GNO), GNO_PAY = 15, GNO_EACH = 4;
 const GNO_MID = {moss: 9, burdock: 8, thistle: 8}, GNO_TWO = {nettle: 1.4, bramble: .5, thistle: 2.2};
 const GN = {img: null, j: null, off: null, near: null, giggle: 0, twinkle: null, acc: 0};
-artSheet('gnomes', ['wild/gnomes.png', 'wild/gnomes.json'], (i, j) => { GN.img = i; GN.j = j; gnomeIcons(); });
+artSheet('gnomes', ['wild/gnomes.png', 'wild/gnomes.json'], (i, j) => { GN.img = i; GN.j = j; });
 Object.assign(DCP, {
   gnometea: {t: 'Tea for gnomes', c: 0, won: 'gnomes', at: 'out', k: 'stand', foot: [[-19, 19]], d: 8, about: 'Laid for two. They take turns.', say: ['The tea’s still warm. Nobody’s about, and everybody’s hat is showing.', 'There’s a bite out of the tablecloth.']},
   gnomeline: {t: 'Hat washing line', c: 0, won: 'gnomes', at: 'out', k: 'stand', n: 2, p: .7, foot: [[-28, -24], [24, 28]], d: 3, about: 'Hats, out to dry. Points down, or they go curly.', say: ['Four hats on the line. So there are four gnomes about with cold heads.', 'They smell of soap, and a bit of mushroom.']},
@@ -57,9 +57,6 @@ PR_BASKET.gnomes = ['mushroom', 2];
 const gnomesFound = () => (save && save.gnomes) || [];
 const gnomesOut = () => !!save && !G.intro && howFar() >= 2;
 const gnomeIs = id => gnomesFound().includes(id);
-function gnomeIcons() {
-  for (const id of GNO_IDS) { const r = GN.j['g_' + id]; if (r) lifeIcon('gn_' + id, r[2], r[3], g => g.drawImage(GN.img, r[0], r[1], r[2], r[3], 0, 0, r[2] * 4, r[3] * 4)); }
-}
 // everybody who's about where she is: [id, x, y, facing the other way, at home]
 function gnomesHere() {
   if (!GN.img || !gnomesOut()) return [];
@@ -189,4 +186,3 @@ bindUpNext = function () {
   }));
 };
 HOWTO.find(e => e[0] === 'Out and about')[1].splice(2, 0, ['gnome', 'Hazel’s gnomes', 'Twelve of them, all over the valley, half behind things. Tap one and he’ll hop off home. There’s a present for every four.']);
-lifeIcon('gnome', 14, 24, g => { const p = () => { const r = GN.j && GN.j.g_nettle; if (r) { g.drawImage(GN.img, r[0], r[1], 14, 24, 0, 0, 56, 96); ICO_URL.gnome = g.canvas.toDataURL(); } }; p(); const t = setInterval(() => { if (GN.j) { p(); clearInterval(t); } }, 400); });

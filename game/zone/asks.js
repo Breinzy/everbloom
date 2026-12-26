@@ -40,6 +40,7 @@ function pupFace(key) {
   const g0 = f.getContext('2d'), d = g0.getImageData(0, 0, f.width, f.height).data;
   let x0 = f.width, y0 = f.height, x1 = 0, y1 = 0;
   for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) if (d[(y * f.width + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  if (x1 < x0) { x0 = y0 = 0; x1 = f.width - 1; y1 = f.height - 1; }      // (nothing to be seen? then all of it)
   const w = x1 - x0 + 1, h = y1 - y0 + 1;
   c.width = w; c.height = h;
   c.getContext('2d').drawImage(f, x0, y0, w, h, 0, 0, w, h);

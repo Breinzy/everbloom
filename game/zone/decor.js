@@ -94,12 +94,10 @@ const DC_XMAS = [
   ['nut', 'home', 463, 629], ['nut', 'home', 515, 629], ['candy', 'home', 466, 662], ['candy', 'home', 512, 662], ['candy', 'home', 466, 722], ['candy', 'home', 512, 722], ['candy', 'home', 466, 746], ['candy', 'home', 512, 746],
 ];
 
-// ------------------------------------------------------------------ the art (tools/art/world/decor.py)
+// ------------------------------------------------------------------ the art (tools/art/world/decor.py: the sheet has everything on it twice, the lower half facing the other way)
 const DC = {j: null, img: null, at: {}, sig: null, tab: 'mine', hold: null, sel: null, pick: null, pan: null, tile: null, cx: 0, cy: 0, tray: 100, acc: 0, wake: 0, notes: [], thumbs: {}, bird: null, ph: null};
-const dcFlipped = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.translate(img.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); return c; };
-const dcOther = img => { const c = dcFlipped(img), n = SHEETS.push(c) - 1; asPicture(c, i => { SHEETS[n] = i; }); return n; };      // the same facing the other way: which sheet it is
 artSheet('decor', ['wild/decor.png', 'wild/decor.json'], (i, j) => {
-  DC.at.plain = [SHEETS.push(i) - 1, dcOther(i)];
+  DC.at.plain = SHEETS.push(i) - 1;
   // the photographs: six frames, filled in as the pictures load
   const c = document.createElement('canvas'), [fx, fy, w, h] = j.d_photo;
   c.width = 6 * w; c.height = h;
@@ -108,10 +106,13 @@ artSheet('decor', ['wild/decor.png', 'wild/decor.json'], (i, j) => {
   DC.img = i; DC.j = j;
 });
 function dcArt(zs) {                                                       // the pieces' pictures, in a zone's list: with snow on them, if it's snowed
-  const white = zs === zones.home && SNOW.on, [S, F] = white ? DC.at.white || (DC.at.white = (() => { const c = snowSheet(DC.img, Object.fromEntries(Object.entries(DC.j).filter(([n]) => { const d = DCP[n.slice(2).replace(/\d$/, '')]; return d && !d.x && d.k === 'stand' && d.at === 'out'; })), () => {}, []); return [SHEETS.push(c) - 1, dcOther(c)]; })()) : DC.at.plain;
+  const white = zs === zones.home && SNOW.on, half = DC.img.height / 2;
+  const both = Object.entries(DC.j).flatMap(([n, [x, y, w, h]]) => [[n, [x, y, w, h]], [n + '_f', [x, y + half, w, h]]]);
+  if (white && !DC.at.white) DC.at.white = SHEETS.push(snowSheet(DC.img, Object.fromEntries(both.filter(([n]) => { const d = DCP[n.slice(2).replace(/_f$/, '').replace(/\d$/, '')]; return d && !d.x && d.k === 'stand' && d.at === 'out'; })), [])) - 1;
+  const S = white ? DC.at.white : DC.at.plain;
   if (zs.dcSheet === S) return;
   zs.dcSheet = S;
-  for (const [n, [x, y, w, h]] of Object.entries(DC.j)) { zs.Z.sprites[n] = [x, y, w, h, S]; zs.Z.sprites[n + '_f'] = [DC.img.width - x - w, y, w, h, F]; }
+  for (const [n, r] of both) zs.Z.sprites[n] = [...r, S];
   for (let n = 0; n < 6; n++) zs.Z.sprites['d_photo' + n] = zs.Z.sprites['d_photo' + n + '_f'] = [n * DC.ph.w, 0, DC.ph.w, DC.ph.h, DC.ph.sheet];
 }
 function dcPhotos() {                                                      // each evening's photograph, made small enough for its frame
@@ -135,12 +136,13 @@ function dcPhotos() {                                                      // ea
 }
 const dcName = (id, frame) => { const d = dcDef(id); return 'd_' + id + (d.n ? frame || 0 : ''); };
 const dcSize = id => { const r = /^photo/.test(id) ? DC.j.d_photo : DC.j[dcName(id)]; return [r[2], r[3]]; };
-function dcThumb(id) {
+function dcThumb(id) {                                                     // for the cards: a photograph's own is made here, once it's in its frame
+  if (!/^photo/.test(id)) return icoURL('dc_' + dcName(id).slice(2));
+  if (!DC.ph.got[id[5]]) return icoURL('dc_photo');
   if (DC.thumbs[id]) return DC.thumbs[id];
   const c = document.createElement('canvas'), [w, h] = dcSize(id);
   c.width = w; c.height = h;
-  if (/^photo/.test(id)) c.getContext('2d').drawImage(DC.ph.c, +id[5] * DC.ph.w, 0, w, h, 0, 0, w, h);
-  else { const [x, y] = DC.j[dcName(id)]; c.getContext('2d').drawImage(DC.img, x, y, w, h, 0, 0, w, h); }
+  c.getContext('2d').drawImage(DC.ph.c, +id[5] * DC.ph.w, 0, w, h, 0, 0, w, h);
   return (DC.thumbs[id] = c.toDataURL());
 }
 const dcPic = (id, box = 64) => { const [w, h] = dcSize(id), k = w * 2 <= box + 10 && h * 2 <= box + 10 ? 2 : 1; return `<img src="${dcThumb(id)}" alt="" width="${w * k}" height="${h * k}">`; };

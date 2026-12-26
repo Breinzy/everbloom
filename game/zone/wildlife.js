@@ -70,7 +70,7 @@ const LIFE = {
   town: {bugs: 6, flocks: 2, who: ['sparrow', 'robin'], sq: 1, frogs: 0, tree: ['acorn', 'feather']},
 };
 const WL = {img: null, j: null, bugs: [], birds: [], sqs: [], frogs: [], crabs: [], falls: [], flakes: [], gulls: [], water: null, bush: null, bushAt: 0, net: null, chase: null, card: null, deck: [], bdeck: [], bill: 0};
-artSheet('life', ['wild/life.png', 'wild/life.json'], (i, j) => { WL.img = i; WL.j = j; lifeIcons(); });
+artSheet('life', ['wild/life.png', 'wild/life.json'], (i, j) => { WL.img = i; WL.j = j; });
 
 function lifeS() {
   const L = save.life || (save.life = {});
@@ -100,22 +100,6 @@ function lifeSprite(name, x, y, flip, alpha = 1) {          // stood at (x, y): 
   else ctx.drawImage(WL.img, r[0], r[1], r[2], r[3], left, top, r[2], r[3]);
   ctx.globalAlpha = 1;
 }
-// some of them for the cards, the journal and the notes too, at four times the size like every other icon
-const NET_ART = ['..........hhhh....', '........hhwwwwhh..', '.......hwwbwwbwwh.', '.......hwbwwbwwbh.', '......hwwwbwwbwwwh', '......hwbwwbwwbwwh', '......hhwwbwwbwwh.', '.......hhhwwwbwwh.', '......rr.hhhhwhh..', '.....rrr....hh....', '....ssr...........', '...sss............', '..sss.............', '.sss..............', 'sss...............', 'ss................'];
-const NET_PAL = {h: '#b9563f', w: 'rgba(255,255,252,.92)', b: '#cfe0ea', r: '#e0a23c', s: '#a8744a'};
-function lifeIcon(name, w, h, paint) {
-  const c = document.createElement('canvas'); c.width = w * 4; c.height = h * 4;
-  const g = c.getContext('2d'); g.imageSmoothingEnabled = false; paint(g);
-  ICO_URL[name] = c.toDataURL(); ICON_SIZES[name] = [w * 4, h * 4];
-}
-function lifeIcons() {
-  const cut = (name, from) => { const r = WL.j[from]; if (r) lifeIcon(name, r[2], r[3], g => g.drawImage(WL.img, r[0], r[1], r[2], r[3], 0, 0, r[2] * 4, r[3] * 4)); };
-  for (const id of BUG_IDS) cut('bug_' + id, 'b_' + id);
-  cut('squirrel', 'sq_sit0'); cut('crab', 'crab0'); cut('robin', 'robin_stand');
-  lifeIcon('net', NET_ART[0].length, NET_ART.length, g => NET_ART.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = NET_PAL[ch]; g.fillRect(x * 4, y * 4, 4, 4); } })));
-}
-const _loadSizesLF = () => { if (WL.j && !ICON_SIZES.net) lifeIcons(); };    // the sizes file can land after we do, and replaces them all
-
 // ------------------------------------------------------------------ somewhere to be
 function lfSpot(o = {}) {
   const reach = reachable(), R0 = o.r;
@@ -879,7 +863,6 @@ function frogsIn(hid) {
   if (raining() && D.frogs && Math.random() < .3) { const at = lfSpot({hid: true, near: [witch.x, witch.y], r: 230}); if (at) WL.frogs.push({x: at[0], y: at[1], st: 'land', hops: 14, dir: at[0] < witch.x ? 1 : -1, t: 0, at: G.t}); }
 }
 function lifeTick(dt) {
-  _loadSizesLF();
   if (!lfOut()) { WL.chase = null; WL.zone = null; return; }
   if (WL.zone !== G.zone || WL.of !== solid) { if (G.fade && WL.zone !== null && G.fade.a > .98) return; lifeArrive(); }
   if (lfQuiet()) { WL.chase = null; return; }

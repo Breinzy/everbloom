@@ -30,7 +30,7 @@ const list = {
     await f.to(217, 560, 300, 560, 6); await sleep(400); s = await look(p); is('running', s.run && s.her[0] > a[0], [a, s]);
     await f.to(300, 560, 150, 560, 10); await sleep(150); a = (await look(p)).her; await sleep(500); s = await look(p); is('back to the left', s.her[0] - a[0] < -12, [a, s.her]); a = s.her;
     await f.to(150, 560, 195, 560, 4); await sleep(700); a = (await look(p)).her; await sleep(400); s = await look(p); is('stops with the thumb in the middle', near(s.her, a), [a, s.her]); await f.up();
-    await sleep(300); await f.down(100, 600); await sleep(300); s = await look(p); is('next time, wherever she touches next', near(s.ring, [100, 600]) && near(s.off, [0, 0]), s); await f.up();
+    await sleep(300); await f.down(100, 600); await p.waitForFunction(() => STICK.p && STICK.p.live, null, {timeout: 2000}).catch(() => {}); s = await look(p); is('next time, wherever she touches next', near(s.ring, [100, 600]) && near(s.off, [0, 0]), s); await f.up();
   },
   'started right down by the buttons, or in between two of them, it still steers': async t => {
     const {ctx, is} = t, p = await field(t), f = await finger(ctx, p), B = await p.evaluate(() => [...document.querySelectorAll('#bar .round')].map(e => e.getBoundingClientRect()).filter(r => r.width).map(r => [r.left, r.top, r.right, r.bottom]).sort((a, b) => a[0] - b[0]));

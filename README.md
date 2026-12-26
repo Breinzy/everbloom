@@ -16,6 +16,7 @@ A cosy pixel-art game for a phone: tend a garden, rescue shy animals, and give e
     node tests/transfer.js              # her game from one phone to another
     node tests/puzzles.js               # the fox and the hedgehog: no way to get stuck, and the help says the right thing
     node tests/speed.js                 # it's painted small, from plain pictures, and rests when it can
+    node tests/pictures.js              # every small picture is there, on a phone that hands back empty ones too
     node tests/app.js                   # installs, plays without signal, updates between visits
 
 The checks need Playwright. `python3 -m world.appicon` (from `tools/art/`) draws the icon again, and
