@@ -27,6 +27,23 @@ function snowCanvas(src) {
   g.drawImage(src, 0, 0);
   return [c, g];
 }
+// A canvas that's been painted like that is no good for drawing from: a phone has to hand the
+// whole of it over again every time. So it goes over to an ordinary one straight away, and
+// that's swapped for a plain image, the quickest of all, once there is one (put: where it's kept).
+function snowDone(c, put) {
+  const out = document.createElement('canvas');
+  out.width = c.width; out.height = c.height;
+  out.getContext('2d').drawImage(c, 0, 0);
+  c.width = c.height = 0;
+  asPicture(out, i => {
+    put(i);
+    SHEETS.forEach((s, n) => { if (s === out) SHEETS[n] = i; });
+    for (const id in zones) if (zones[id].atlas === out) zones[id].atlas = i;
+    if (atlas === out) atlas = i;
+    if (ground === out) ground = i;
+  });
+  return out;
+}
 
 // ------------------------------------------------------------------ the ground
 function snowGround(d, w, h, x0 = 0, y0 = 0, back = null) {               // d: a w x h block of pixels, in place
@@ -121,7 +138,7 @@ function snowSprite(d, W0, [sx, sy, w, h], name, roofs) {
 }
 // what's left as it is: anybody alive, what's planted, the lights
 const SNOW_NOT = /^(nf_|fox|bunny|hog|panda|dm_|goat|owl_|bed_|radish|carrot|strawberry|lavender|pumpkin|starlily|dewberry|honeymelon|moonbloom|sunflower|basket|petbed|cauldron|tracks|tag|cloud|patch|reeds|dm|swing|cu_|sg_|stag|bat|mole|axo|tort|leo|otter|dragon|fawn|xm_|ev_|bk|fd_)/;
-function snowSheet(img, sprites, overlays, roofs) {
+function snowSheet(img, sprites, put, overlays, roofs) {
   const [c, g] = snowCanvas(img), px = g.getImageData(0, 0, c.width, c.height), done = new Set();
   for (const [name, r] of Object.entries(sprites)) {
     if (SNOW_NOT.test(name) || (r[4] !== undefined && !overlays)) continue;
@@ -136,7 +153,7 @@ function snowSheet(img, sprites, overlays, roofs) {
     snowGround(b.data, w, h);
     g.putImageData(b, x, y);
   }
-  return c;
+  return snowDone(c, put);
 }
 
 // ------------------------------------------------------------------ dressing the ranch, and undressing it
@@ -154,7 +171,7 @@ function snowOn(on) {
     snowGround(px.data, gc.width, gc.height);
     px.data.set(edge); snowSprite(px.data, gc.width, [0, 0, gc.width, 48], 'edge');      // the row of trees along the top
     gg.putImageData(px, 0, 0);
-    SNOW.white = {atlas: snowSheet(SNOW.plain.atlas, zs.Z.sprites), ground: gc};
+    SNOW.white = {atlas: snowSheet(SNOW.plain.atlas, zs.Z.sprites, i => { SNOW.white.atlas = i; }), ground: gc};      // (its ground's only ever laid under the habitats': ranch.js)
   }
   SNOW.on = on;
   const as = on ? SNOW.white : SNOW.plain;
@@ -166,7 +183,7 @@ function snowOn(on) {
 const SNOW_OUT = new Set(['whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'moonglade', 'wanderfield']), SNOW_KEPT = new Map();
 const SNOW_LIVE = /^(hen|duck|cat\d|gull|treat_|tart|frog|blanket|picnic|yarn|snowman|wheel|sails|jflowers|planter|flowers|berry|pick)/;      // nobody and nothing that moves, or that she's come for
 function snowKeep(img, paint) {
-  if (!SNOW_KEPT.has(img)) SNOW_KEPT.set(img, paint(img));
+  if (!SNOW_KEPT.has(img)) SNOW_KEPT.set(img, paint(img, i => SNOW_KEPT.set(img, i)));
   return SNOW_KEPT.get(img);
 }
 // the ground as it is under the snow: what grows where goes by that (forage.js)
@@ -175,12 +192,12 @@ const snowHere = () => ground !== groundPlain();
 function snowPlace(on) {
   const zs = zones[G.zone];
   if (!zs || !SNOW_OUT.has(G.zone)) return;
-  ground = !on ? zs.ground : snowKeep(zs.ground, src => {
+  ground = !on ? zs.ground : snowKeep(zs.ground, (src, put) => {
     const [c, g] = snowCanvas(src), px = g.getImageData(0, 0, c.width, c.height);
     snowGround(px.data, c.width, c.height); g.putImageData(px, 0, 0);
-    return c;
+    return snowDone(c, put);
   });
-  atlas = !on ? zs.atlas : snowKeep(zs.atlas, src => snowSheet(src, Object.fromEntries(Object.entries(zs.Z.sprites).filter(([n]) => !SNOW_LIVE.test(n))), null, SNOW_ROOFS));
+  atlas = !on ? zs.atlas : snowKeep(zs.atlas, (src, put) => snowSheet(src, Object.fromEntries(Object.entries(zs.Z.sprites).filter(([n]) => !SNOW_LIVE.test(n))), put, null, SNOW_ROOFS));
 }
 // a rescue's own backdrop (closeup.js), if it's out of doors: painted lighter than the valley is, so it's
 // measured first, and the marks on the ground that a puzzle goes by come out as clear as they were
@@ -195,7 +212,7 @@ function snowBack(name, im, [sx, sy, w, h]) {
     for (let i = 0; i < d.length; i += 4) if (d[i + 3] && is(d[i], d[i + 1], d[i + 2])) vs.push(snowLum(d[i], d[i + 1], d[i + 2]));
     vs.sort((a, b) => a - b); const mid = vs[vs.length >> 1] || 150;
     snowGround(d, w, h, 0, 0, {is: (r, g, b) => is(r, g, b) && snowLum(r, g, b) > mid - 52, tone: v => snowMix(Math.max(.27, .52 + (v - mid) / 62))});      // (the dark side of a hedge stays green)
-    g.putImageData(px, 0, 0); SNOW_KEPT.set(name, c);
+    g.putImageData(px, 0, 0); SNOW_KEPT.set(name, snowDone(c, i => SNOW_KEPT.set(name, i)));
   }
   return SNOW_KEPT.get(name);
 }
@@ -204,7 +221,7 @@ function snowLayer(L) {
   if (!L || !L.data) return;
   L.plain = L.plain || L.img;
   const want = SNOW.on && L.data.kind !== 'sunny' && L.data.kind !== 'frost';
-  if (want && !L.white) L.white = snowSheet(L.plain, L.data.sprites, Object.values(L.data.patches).map(P => P.overlay));
+  if (want && !L.white) L.white = snowSheet(L.plain, L.data.sprites, i => { if (L.img === L.white) L.img = i; L.white = i; }, Object.values(L.data.patches).map(P => P.overlay));
   L.img = SHEETS[L.sheet] = want ? L.white : L.plain;
 }
 const _homeLayersSnow = homeLayers;

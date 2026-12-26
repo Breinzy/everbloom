@@ -97,8 +97,9 @@ const DC_XMAS = [
 // ------------------------------------------------------------------ the art (tools/art/world/decor.py)
 const DC = {j: null, img: null, at: {}, sig: null, tab: 'mine', hold: null, sel: null, pick: null, pan: null, tile: null, cx: 0, cy: 0, tray: 100, acc: 0, wake: 0, notes: [], thumbs: {}, bird: null, ph: null};
 const dcFlipped = img => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.translate(img.width, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); return c; };
+const dcOther = img => { const c = dcFlipped(img), n = SHEETS.push(c) - 1; asPicture(c, i => { SHEETS[n] = i; }); return n; };      // the same facing the other way: which sheet it is
 artSheet('decor', ['wild/decor.png', 'wild/decor.json'], (i, j) => {
-  DC.at.plain = [SHEETS.push(i) - 1, SHEETS.push(dcFlipped(i)) - 1];
+  DC.at.plain = [SHEETS.push(i) - 1, dcOther(i)];
   // the photographs: six frames, filled in as the pictures load
   const c = document.createElement('canvas'), [fx, fy, w, h] = j.d_photo;
   c.width = 6 * w; c.height = h;
@@ -107,7 +108,7 @@ artSheet('decor', ['wild/decor.png', 'wild/decor.json'], (i, j) => {
   DC.img = i; DC.j = j;
 });
 function dcArt(zs) {                                                       // the pieces' pictures, in a zone's list: with snow on them, if it's snowed
-  const white = zs === zones.home && SNOW.on, [S, F] = white ? DC.at.white || (DC.at.white = (() => { const c = snowSheet(DC.img, Object.fromEntries(Object.entries(DC.j).filter(([n]) => { const d = DCP[n.slice(2).replace(/\d$/, '')]; return d && !d.x && d.k === 'stand' && d.at === 'out'; })), []); return [SHEETS.push(c) - 1, SHEETS.push(dcFlipped(c)) - 1]; })()) : DC.at.plain;
+  const white = zs === zones.home && SNOW.on, [S, F] = white ? DC.at.white || (DC.at.white = (() => { const c = snowSheet(DC.img, Object.fromEntries(Object.entries(DC.j).filter(([n]) => { const d = DCP[n.slice(2).replace(/\d$/, '')]; return d && !d.x && d.k === 'stand' && d.at === 'out'; })), () => {}, []); return [SHEETS.push(c) - 1, dcOther(c)]; })()) : DC.at.plain;
   if (zs.dcSheet === S) return;
   zs.dcSheet = S;
   for (const [n, [x, y, w, h]] of Object.entries(DC.j)) { zs.Z.sprites[n] = [x, y, w, h, S]; zs.Z.sprites[n + '_f'] = [DC.img.width - x - w, y, w, h, F]; }
@@ -350,6 +351,7 @@ cabinItems = function (items, t) {
     const d = dcDef(p.dc.i), [w] = dcSize(p.dc.i);
     if (p.host) { const o = props.find(q => q.sprite === p.host || q.sprite === p.host + '_glow'); if (o) p.alpha = o.alpha; }
     if (p.hop) { const k = (G.t - p.hop) / .34; p.y = k >= 1 ? p.y0 : p.y0 - Math.round(Math.sin(Math.min(1, k * 1.25) * Math.PI) * (k < .8 ? 9 : 2)); if (k >= 1) p.hop = 0; }
+    if (!inView(p.x + w / 2, p.base, w / 2 + 20)) continue;
     if (dcOnFloor(p.dc)) items.push([p.base - .02, () => { for (const [a, b] of d.foot || [[-w / 2 + 1, w / 2 - 1]]) footShadow(p.x + w / 2 + (a + b) / 2, p.base + .5, (b - a) / 2 + 2, 2.4, 0, .22); }]);
     if (DC.sel === p.dc) items.push([p.base + .02, () => dcCorners(p)]);
     if (p.dc.i === 'birdbath' && !night()) items.push([p.base + .1, () => dcBird(p, t)]);

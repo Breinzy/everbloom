@@ -574,7 +574,7 @@ function unpack(b) {
 function indoorSky() {
   const {n, warm} = skyNow(), w = G.paneWx || weatherNow(), dull = ['rain', 'storm', 'fog', 'cloudy', 'snow'].includes(w);
   const mixc = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
-  let c = mixc([255, 255, 255], [128, 108, 156], n * .62);
+  let c = mixc([255, 255, 255], [128, 108, 159], n * .62);
   c = mixc(c, [255, 212, 190], warm * .22);
   if (dull) c = mixc(c, [222, 222, 234], .6 * (1 - n));
   ctx.globalCompositeOperation = 'multiply';

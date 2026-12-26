@@ -84,16 +84,26 @@ function cuOpen(spec) {
   if (uiOn('#bubble')) show('#bubble', false);
   stage.classList.add('cu');
   $('#cu-place').textContent = spec.place || '';
+  cuFine(spec);
   cuLayout();
   show('#closeup', true);
 }
 function cuClose() {
   if (!CU.on) return;
   if (CU.spec.live) CU.out = G.t; else cuShot();
+  cuFine(null);
   CU.on = false; CU.spec = null;
   if (CU.keep) { hearts = CU.keep.hearts; rings = CU.keep.rings; fx.puffs = CU.keep.puffs; CU.keep = null; }
   stage.classList.remove('cu');
   show('#closeup', false);
+}
+// A scene of its own is as big as fits, at a whole number of the phone's pixels to one of the
+// art's; how much bigger than the world that comes out (its share) is what it's painted at,
+// two pixels to one of the art's (fit, game.js).
+const cuFit = (cw, ch, per, sp) => Math.max(1, Math.floor(Math.min(cw / (sp.w - 2 * (sp.trim ?? 1)), (ch - (VIEW.sb + 22 + (sp.panel || 128)) * per - (VIEW.st + 8) * per) / sp.h)));
+function cuFine(sp) {
+  const share = sp && !sp.live && !RECORD ? cuFit(VIEW.w / 2 * VIEW.dev, VIEW.h / 2 * VIEW.dev, VIEW.dev / 2, sp) / VIEW.dev : 0;
+  if ((VIEW.fine || 0) !== share) { VIEW.fine = share; fit(); }
 }
 // what's on the screen this moment, to fade away over whatever comes next
 function cuShot() {
@@ -106,9 +116,9 @@ function cuShot() {
 function cuLayout() {
   const sp = CU.spec;
   if (!sp) return;
-  const per = VIEW.s / 2, trim = sp.trim ?? 1;                       // canvas pixels to a stage pixel
+  const per = VIEW.s / 2;                                            // canvas pixels to a stage pixel
   const top = (VIEW.st + 8) * per, bot = cv.height - (VIEW.sb + 22 + (sp.panel || 128)) * per;
-  const k = CU.k = Math.max(1, Math.floor(Math.min(cv.width / (sp.w - 2 * trim), (bot - top) / sp.h)));
+  const k = CU.k = VIEW.fine ? 2 : cuFit(cv.width, cv.height, per, sp);
   let x = (cv.width - sp.w * k) / 2, y = top + (bot - top - sp.h * k) / 2;
   if (sp.live) {                                                     // a place near the edge of the map: no more of the dark than there has to be
     x = (sp.x - camSpan(sp.x - x / k, W, cv.width / k)) * k;
@@ -117,7 +127,7 @@ function cuLayout() {
   }
   CU.x = Math.round(x); CU.y = Math.round(y);
 }
-addEventListener('resize', () => { if (CU.on) setTimeout(cuLayout, 0); });
+addEventListener('resize', () => { if (CU.on) setTimeout(() => { cuFine(CU.spec); cuLayout(); }, 0); });
 
 // ------------------------------------------------------------------ the panel: what to do, and nothing else
 function cuHow(how) {
@@ -181,11 +191,13 @@ draw = function (t) {
   else if (CU.on) cuScene(t);
   else if (CU.out !== null && (G.t - CU.out) < .3 && CU.view) cuZoom(t, 1 - smooth((G.t - CU.out) / .3));      // and back out again
   else { CU.out = null; _drawCU(t); }
+};
+function cuFadeOut() {
   if (!CU.snapT) return;
   const a = 1 - (G.t - CU.snapT) / .28;
   if (a > 0 && a <= 1) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = a; ctx.drawImage(CU.snap, 0, 0, cv.width, cv.height); ctx.globalAlpha = 1; }
   else { CU.snapT = 0; CU.snap.width = CU.snap.height = 1; }
-};
+}
 const smooth = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
 function cuBackdrop(sp, r) {
   const E = CU.edges[sp.bg], k = r.k;

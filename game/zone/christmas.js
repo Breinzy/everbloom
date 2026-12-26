@@ -3,7 +3,7 @@
 //
 //   24 December to 6 January   a tree in the back room of the cabin, stockings on the mantel, a wreath on the
 //                              farmhouse door and lights along its eaves
-//   24 December to 1 January    snow over the whole valley (snow.js), and a snowman nobody will own up to
+//   (xmSnowy)                   snow over the whole valley (snow.js), and a snowman nobody will own up to: put away for now
 //
 // And under the tree, the first Christmas she plays, a present from Alec. Tap it and she
 // kneels down to open it (the view goes right in, and the pups come to help): the bow,
@@ -38,7 +38,7 @@ function xmCal() {
 const xmLive = () => !!save && !G.intro && !RECORD;
 const xmWait = () => { if (!xmLive() || xmS().open) return false; const {day} = xmCal(); return day >= 0 && day <= 37; };      // it's under the tree, still wrapped
 const xmTree = () => { if (!xmLive()) return false; const {day} = xmCal(); return (day >= 0 && day <= 12) || xmWait(); };
-const xmSnowy = () => { if (!xmLive()) return false; const {day} = xmCal(); return day >= 0 && day <= 7; };
+const xmSnowy = () => false;                             // the whole valley under snow (snow.js): put away for now, Christmas is everything else
 // (weather.js asks) it never stops at the ranch; anywhere else it's whatever the sky was doing, but rain comes down as snow
 wxHere = w => !xmSnowy() ? w : G.zone === 'home' || G.zone === 'cabin' || (SNOW_OUT.has(G.zone) && (w === 'rain' || w === 'storm')) ? 'snow' : w;
 
@@ -95,13 +95,22 @@ function xmPeek() { const was = xmS(), on = !was.peek; save.xm = on ? {peek: 1, 
 const XM_BULB = [['#ff8d9c', '#c94a68'], ['#ffe08a', '#d99a3c'], ['#9fd8ff', '#5a8cd0'], ['#b6eba0', '#5c9e62']];
 const xmHouseP = () => props.find(p => p.sprite === 'house' || p.sprite === 'house_glow');
 const xmBulbs = p => Array.from({length: 23}, (_, i) => [p.x + 11 + i * 6, p.y + 58 + Math.round(1.6 * Math.abs(Math.sin(i * Math.PI / 5.5))), Math.sin(G.t * 1.7 + i * 2.1) > -.35, i]);
+// the wire they hang on, level pieces of it at a time: [across, down, how long]
+const XM_WIRE = (() => {
+  const out = [];
+  for (let i = 1; i < 23; i++) for (let k = 1; k < 7; k++) {
+    const x = 5 + i * 6 + k, y = 57 + Math.round(1.6 * Math.abs(Math.sin((i - 1 + k / 6) * Math.PI / 5.5))), l = out[out.length - 1];
+    if (l && l[1] === y && l[0] + l[2] === x) l[2]++; else out.push([x, y, 1]);
+  }
+  return out;
+})();
 function xmHouse() {
   const p = xmHouseP();
-  if (!p) return;
+  if (!p || !inView(p.x + 77, p.y + 60, 90)) return;
+  ctx.fillStyle = '#4b4468'; for (const [x, y, w] of XM_WIRE) ctx.fillRect(p.x + x, p.y + y, w, 1);
   for (const [x, y, on, i] of xmBulbs(p)) {
     const c = XM_BULB[i % 4];
-    if (i) for (let k = 1; k < 6; k++) { const y0 = p.y + 57 + Math.round(1.6 * Math.abs(Math.sin((i - 1 + k / 6) * Math.PI / 5.5))); ctx.fillStyle = '#4b4468'; ctx.fillRect(x - 6 + k, y0, 1, 1); }
-    ctx.fillStyle = '#4b4468'; ctx.fillRect(x, y - 1, 1, 1);
+    if (!i) { ctx.fillStyle = '#4b4468'; ctx.fillRect(x, y - 1, 1, 1); }
     ctx.fillStyle = on ? c[0] : c[1]; ctx.fillRect(x - 1, y, 3, 2); ctx.fillRect(x, y + 2, 1, 1);
     if (on) { ctx.fillStyle = '#fffbe8'; ctx.fillRect(x - 1, y, 1, 1); }
   }
@@ -115,7 +124,7 @@ const xmBarnP = () => props.find(p => p.sprite === 'barn');
 const xmBarnBulbs = p => XM_BARN.map(([x, y], i) => [p.x + x, p.y + y, Math.sin(G.t * 1.5 + i * 2.3) > -.35, i]);
 function xmBarn() {
   const p = xmBarnP();
-  if (!p) return;
+  if (!p || !inView(p.x + 66, p.y + 80, 90)) return;
   ctx.globalAlpha = p.alpha;
   for (const [x, y, on, i] of xmBarnBulbs(p)) {
     const c = XM_BULB[i % 4];
@@ -184,7 +193,7 @@ const _alecPlaceNowXM = alecPlaceNow;
 alecPlaceNow = function () { return xmWait() || XM.U && !XM.U.again || G.t < XM.stay ? 'tree' : _alecPlaceNowXM(); };       // (and a while after)
 const XM_ALEC = ['“It’s not going to open itself, you know.”', '“I’ve been awake since five. I’m completely calm about it.”', '“Yuuki’s already tried to open it for you. Twice.”'];
 const XM_ALEC2 = ['“Merry Christmas, you.”', '“Best Christmas. No contest.”', '“Queso’s had that box for ages now. I don’t think we’re getting it back.”',
-                  '“There’s cocoa on the stove. Extra marshmallows. I had to test some.”', '“I’d like it noted that I didn’t build that snowman.”'];
+                  '“There’s cocoa on the stove. Extra marshmallows. I had to test some.”'];
 const _alecLineXM = alecLine;
 alecLine = function (dozing) {
   if (!dozing && xmWait()) return oneOf(XM_ALEC);
@@ -474,7 +483,7 @@ const XM_HELLO = {
   felix: '“A very merry Christmas to you! Everything’s half price! …It isn’t. But merry Christmas!”',
   pearl: '“Merry Christmas, dear. I’ve knitted everybody a hat. Nobody’s been spared.”',
   ada: '“Merry Christmas! Theo was up at four. I was up at four and one minute.”',
-  basil: '“Merry Christmas! I’ve painted the snow eleven times. It keeps coming out white.”',
+  basil: '“Merry Christmas! I’ve painted the tree eleven times. It keeps coming out green.”',
 };
 const _lineForXM = lineFor;
 lineFor = function (k, f) {

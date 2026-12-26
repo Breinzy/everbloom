@@ -24,7 +24,7 @@ const AWAY_NEWS = [
   () => {
     const g = giftsWaiting();
     if (!g.length) return null;
-    return {key: 'gift:' + g[0], icon: friendIcon(g[0]), text: g.length > 3 ? `${g.length} friends left you presents` : `The ${listAnd(g.map(k => lc(friendName(k))))} left you ${g.length > 1 ? 'presents' : 'a present'}`, small: 'By their homes at the ranch'};
+    return {key: 'gift:' + g[0], icon: friendIcon(g[0]), text: g.length > 3 ? `${g.length} friends left you presents` : `${cap(listAnd(g.map(theName)))} left you ${g.length > 1 ? 'presents' : 'a present'}`, small: 'By their homes at the ranch'};
   },
   () => mailWaiting() ? {key: 'mail', icon: 'mail', text: 'There’s a letter for you', small: 'In the mailbox', zone: 'home', at: [MB.x + 9, MB.base]} : null,
   () => {                                                               // whoever grew up in the meantime

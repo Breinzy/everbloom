@@ -191,7 +191,7 @@ function ranchSave() {
 }
 const _loadSave = loadSave;
 loadSave = function () { _loadSave(); ranchSave(); };
-let friendName = k => (ANIMALS[k] || NC[k]).name;
+let friendName = k => (ANIMALS[k] || NC[k]).name, theName = k => 'the ' + friendName(k).toLowerCase();       // (and what she calls it, names.js)
 const friendIcon = k => ANIMALS[k] ? ANIMALS[k].icon : 'a_' + k;
 const ncHome = w => save.nc[w] && save.nc[w].stage === 'home';
 // who lives at the ranch: the woodland friends rescued, and newcomers won over
@@ -502,7 +502,7 @@ friendsHtml = function () {
     `<div><b>${friendName(w)}</b>${line}</div></div>`;
   const here = save.ncOrder.map(w => {
     const n = save.nc[w], hab = HAB[NC[w].kind].name.toLowerCase();
-    if (n.stage === 'home') return row(w, ` <span class="tag">Home</span><div class="hearts">${trustRow(trustOf(w).pts)}</div><small>Lives in your ${hab}.</small>`);
+    if (n.stage === 'home') return row(w, ` <span class="tag">Home</span><div class="hearts">${trustRow(trustOf(w).pts)}</div><small>${givenName(w) ? kindName(w) + '. ' : ''}Lives in your ${hab}.</small>`);
     if (n.stage === 'shy') return row(w, `<small>Shy, in your ${hab}. Go and say hello!</small>`);
     return `<div class="friend locked"><div class="tile sm">${img('paw', .75)}</div><div><b>Tracks!</b><small>Someone has been visiting your ${hab} at night…</small></div></div>`;
   }).join('');

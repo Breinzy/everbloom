@@ -43,4 +43,40 @@ list['the hedgehog: carried there with a finger, as before'] = async t => {
   is('one that fits', await drag(0)); await p.leaf(1); const a = await p.at(1); await p.leaf(1); const b = await p.at(1); is('one turn does it', !a.fits && b.fits, [a, b]);
   is('picked up again to carry: not turned by it', await drag(1)); is('no errors', !p.errs.length, p.errs);
 };
+// ------------------------------------------------------------------ the fox
+const fox = async ({ctx, url}) => {
+  const s = JSON.parse(LATE[KEY]); s.zone = 'whisperwood'; s.rescued = []; delete s.seen; if (s.rx) delete s.rx.fox;
+  await seed(ctx, url, JSON.stringify(s)); const p = await open(ctx, url); await ready(p); await till(p, () => save && !G.fade, null, 20);
+  await p.evaluate(() => { leafTick = () => {}; famTick = () => {}; LEAF.due = 1e9; if (G.dmCard) dmClose(); }); await sleep(600);
+  await p.evaluate(() => foxGame()); await till(p, () => mgOn('fox') && CU.on, null, 20); await sleep(800);
+  p.crumb = async (c, r) => { await tap(p, ...await p.evaluate(([c, r]) => { const [x, y] = ftXY(c, r); return [x, y - 4]; }, [c, r])); await sleep(100); await till(p, () => !ftBusy(FTS()) || FTS().ending); };
+  p.st = () => p.evaluate(() => ({at: FTS().at, open: FTS().open, bush: FTS().bush, lit: FTS().lit, miss: MG.misses}));
+  return p;
+};
+list['the fox: from every bush there’s a way on, without going back through the log'] = async t => {
+  const {is} = t, p = await fox(t);
+  const r = await p.evaluate(() => {
+    const nb = ([[c, r], o], log) => [[0, 1], [-1, 0], [1, 0], [0, -1]].map(([x, y]) => [c + x, r + y]).filter(n => !'Lrt'.includes(ftAt(...n)) && (log || ftAt(...n) !== 'S')).map(n => [n, ftCover(...n) ? 0 : o + 1]).filter(n => n[1] <= FT_DARE);
+    const far = (from, log) => { const q = [[from, 0]], seen = new Set([from + '']); while (q.length) { const [s, d] = q.shift(); if (ftAt(...s[0]) === 'G') return d; for (const n of nb(s, log)) if (!seen.has(n + '')) { seen.add(n + ''); q.push([n, d + 1]); } } return null; };
+    const all = [[FT_START, 0]], seen = new Set([all[0] + '']); for (const s of all) for (const n of nb(s, true)) if (!seen.has(n + '') && ftAt(...n[0]) !== 'G') { seen.add(n + ''); all.push(n); }
+    return {from: far(all[0], true), bushes: all.filter(s => ftAt(...s[0]) === 'B').map(s => [s[0].join(), far(s, false)])};
+  });
+  is('every one of them', r.bushes.length > 6 && r.bushes.every(b => b[1] !== null), r.bushes); is('and it’s still a walk', r.from >= 12, r.from);
+};
+list['the fox: she goes right first, and it’s home'] = async t => {
+  const {is} = t, p = await fox(t);
+  for (const c of [[3, 1], [4, 1], [5, 1]]) await p.crumb(...c); is('in the bush on the right', '' + (await p.st()).bush === '5,1', await p.st());
+  await p.crumb(4, 1); await p.crumb(3, 1); await p.crumb(4, 1); is('one step too many: back to its bush', '' + (await p.st()).at === '5,1', await p.st());
+  for (const c of [[4, 1], [4, 2]]) await p.crumb(...c); await p.crumb(4, 3); is('down to the next one', '' + (await p.st()).bush === '4,3', await p.st());
+  await p.crumb(4, 2); await p.crumb(4, 1); await p.crumb(5, 1);
+  for (const c of [[4, 1], [4, 2], [4, 3], [5, 3], [5, 4], [5, 5], [4, 5], [4, 6], [3, 6], [2, 6]]) await p.crumb(...c); await p.crumb(1, 6);
+  await till(p, () => rescued('fox')); is('home', true); is('no errors', !p.errs.length, p.errs);
+};
+list['the fox: too far from a bush, and the words and the light say how to get back'] = async t => {
+  const {is} = t, p = await fox(t);
+  await p.crumb(3, 1); await p.crumb(4, 1); await p.crumb(5, 1); await p.crumb(4, 1); await p.crumb(4, 2); await p.crumb(4, 3); await p.crumb(3, 3); await p.crumb(2, 3); let s = await p.st();
+  await p.crumb(1, 3); s = await p.st(); if (s.open === 2 && !(await p.evaluate(() => ftNext(FTS().at, FTS().open)))) { is('its bush gleams', '' + s.lit === '' + s.bush, s); is('and it says so', /Tap its last one/.test(await words(p)), await words(p)); }
+  const b = await p.evaluate(() => { const st = FTS(); st.at = [5, 6]; st.open = 2; st.bush = [4, 5]; ftLight(st); return [st.lit, CU.how]; }); is('with no bush in reach, it gleams', '' + b[0] === '4,5' && /last one/.test(b[1]), b);
+  await p.crumb(4, 5); s = await p.st(); is('one tap, and it’s back', '' + s.at === '4,5' && s.open === 0 && s.miss === 0, s); is('and the words go back', !/last one/.test(await words(p)), await words(p)); is('no errors', !p.errs.length, p.errs);
+};
 run(list, 3);

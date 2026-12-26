@@ -156,7 +156,7 @@ function rescueIdea() {
 function readyIdeas() {
   const out = [], today = dayKey(), add = o => { if (o && nxReach(o.zone)) out.push(o); };
   if (!zones.home || !save.rescued) return out;
-  for (const k of giftsWaiting()) add({key: 'gift:' + k, icon: friendIcon(k), text: `A gift from the ${lc(friendName(k))}`, zone: 'home', at: GIFT_AT[k],
+  for (const k of giftsWaiting()) add({key: 'gift:' + k, icon: friendIcon(k), text: `A gift from ${theName(k)}`, zone: 'home', at: GIFT_AT[k],
     plain: 'It left something by its home this morning. Tap it to pick it up.'});
   const d = digSpot(true);
   if (d) add({key: 'dig', icon: 'dig', text: 'The fox kit dug something up', zone: 'home', at: d, plain: 'Look for a little hole on the green, with paw prints. Tap it!'});
@@ -174,11 +174,11 @@ function readyIdeas() {
       plain: `It's in your ${lc(HAB[N.kind].name)}. Tap it and say hello, gently.`});
   }
   const lonely = ranchFriends().find(k => trustOf(k).pet !== today);
-  if (lonely) add({key: 'pet:' + lonely, icon: friendIcon(lonely), text: `Give the ${lc(friendName(lonely))} a cuddle`, ...nxVisit(lonely),
+  if (lonely) add({key: 'pet:' + lonely, icon: friendIcon(lonely), text: `Give ${theName(lonely)} a cuddle`, ...nxVisit(lonely),
     plain: 'Tap it at home, then Pet. A cuddle a day grows its trust.'});
   const food = Object.keys(save.bag).some(i => save.bag[i] > 0 && isFood(i));
   const hungry = food && ranchFriends().find(k => trustOf(k).fed !== today);
-  if (hungry) add({key: 'feed:' + hungry, icon: friendIcon(hungry), text: `A snack for the ${lc(friendName(hungry))}`, ...nxVisit(hungry),
+  if (hungry) add({key: 'feed:' + hungry, icon: friendIcon(hungry), text: `A snack for ${theName(hungry)}`, ...nxVisit(hungry),
     plain: 'Tap it at home and pick something from your bag. Favourites grow its trust faster.'});
   if (Z.id === 'home') { const v = visitorToday(); if (v && !v.leaving) add({key: 'visitor', icon: 'paw', text: 'Someone\'s peeking out of the woods', zone: 'home', at: [v.x, v.y], plain: 'Go and look, quietly. It might come and live here one day.'}); }
   if (dmAwake() && !dmBed()) {

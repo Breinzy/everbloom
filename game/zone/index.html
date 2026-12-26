@@ -24,9 +24,7 @@ html, body { margin: 0; height: 100%; background: #142119; overflow: hidden; tou
 #edges { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }   /* how much of the screen the phone's own bits take, to be measured (fit, in game.js) */
 body { display: flex; align-items: center; justify-content: center; font-variant-ligatures: none; font-family: Nunito, system-ui, sans-serif; color: var(--ink); }
 #stage { position: relative; width: 390px; height: 844px; flex: none; transform-origin: center; overflow: hidden; background: #1f3a2c; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-#view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges;
-        filter: contrast(1.13) saturate(1.12) brightness(.97); }   /* a little more pop; ?pop=0 shows it without */
-#view.flat { filter: none; }
+#view { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; image-rendering: crisp-edges; }   /* (no filters: the whole screen, every frame, is a lot to ask of a phone. Its pop is in the art, and grade() in game.js) */
 img { image-rendering: pixelated; }
 .panel { background: var(--paper); border: 2px solid var(--line); border-radius: 16px; box-shadow: var(--lift); }
 .px { font-family: 'Pixelify Sans', sans-serif; }
@@ -786,6 +784,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 <script src="roam.js"></script>
 <script src="treetale.js"></script>
 <script src="gnomes.js"></script>
+<script src="names.js"></script>
 <script src="app.js"></script>
 <script src="dev.js"></script>
 </body>

@@ -359,6 +359,7 @@ function axoUnder(items, a, look, t, alpha = .9) {
 }
 // its head up out of the water: a ripple round it, and the waterline across its chin
 function axoUp(items, x, y, look, t) {
+  if (!inView(x, y, 30)) return;
   items.push([y + .5, () => {
     const u = (t * .9) % 1;
     ctx.fillStyle = '#e2fdff';
@@ -906,8 +907,8 @@ const _friendsHtmlMF = friendsHtml;
 friendsHtml = function () {
   const rows = Object.keys(MF).filter(k => save.met.includes(k) || rescued(k)).map(k => {
     const A = ANIMALS[k], done = rescued(k);
-    const line = done ? (mfSlot(k) ? MF[k].home : MF[k].wait) : MF[k].todo();
-    return `<div class="friend"><div class="tile sm">${img(A.icon, .75)}</div><div><b>${A.name}</b>${done ? ` <span class="tag">Home</span><div class="hearts">${trustRow(trustOf(k).pts)}</div>` : ''}<small>${line}</small></div></div>`;
+    const line = done ? (givenName(k) ? kindName(k) + '. ' : '') + (mfSlot(k) ? MF[k].home : MF[k].wait) : MF[k].todo();
+    return `<div class="friend"><div class="tile sm">${img(A.icon, .75)}</div><div><b>${done ? friendName(k) : A.name}</b>${done ? ` <span class="tag">Home</span><div class="hearts">${trustRow(trustOf(k).pts)}</div>` : ''}<small>${line}</small></div></div>`;
   }).join('');
   return _friendsHtmlMF() + (rows ? `<h4>From the mine</h4>${rows}` : '');
 };

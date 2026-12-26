@@ -16,8 +16,7 @@
 const $ = s => document.querySelector(s);
 const PARAMS = new URLSearchParams(location.search);
 const RECORD = PARAMS.has('record');
-const cv = $('#view'), ctx = cv.getContext('2d');
-if (PARAMS.get('pop') === '0') cv.classList.add('flat');      // the art without the contrast grade, to compare
+const cv = $('#view'), ctx = cv.getContext('2d', {alpha: false});
 const stage = $('#stage');
 let Z, D, P, ground, atlas, W, H;
 let PE, peopleImg;                         // the townsfolk: their frames and portraits (people/)
@@ -97,10 +96,10 @@ function ramp(group, hex) {
 }
 const colours = (group, value) => value && value[0] === '#' ? ramp(group, value) : D.presets[group][value] || D.presets[group][D.default[group]];
 function buildPalette() {
-  for (const [k, c] of Object.entries(D.fixed)) pal[k.charCodeAt(0)] = c;
+  for (const [k, c] of Object.entries(D.fixed)) pal[k.charCodeAt(0)] = vivid(c);
   for (const [g, keys] of Object.entries(D.groups)) {
     const cs = colours(g, look[g]);
-    [...keys].forEach((k, i) => pal[k.charCodeAt(0)] = cs[i]);
+    [...keys].forEach((k, i) => pal[k.charCodeAt(0)] = cs[i] && vivid(cs[i]));
   }
 }
 function decode(s, n) {
@@ -141,6 +140,15 @@ function witchFrame(anim, i) {
   cache.set(key, c);
   return c;
 }
+// The colours a little fuller, as they are in the pictures (tools/art/ink.py does the sheets and
+// the grounds; this is for what's coloured in here). plainly() is the other way about, for
+// whoever reads the ground to see what it's made of (forage.js).
+const vivid = ([r, g, b], s = 1.12, k = 1.0316) => { const l = (.213 * r + .715 * g + .072 * b) * (1 - s); return [r, g, b].map(v => Math.max(0, Math.min(248, Math.round((v * s + l) * k)))); };
+function plainly(d) {
+  const s = 1 / 1.12, k = 1 / 1.0316;
+  for (let i = 0; i < d.length; i += 4) { const l = (.213 * d[i] + .715 * d[i + 1] + .072 * d[i + 2]) * (1 - s); d[i] = (d[i] * s + l) * k; d[i + 1] = (d[i + 1] * s + l) * k; d[i + 2] = (d[i + 2] * s + l) * k; }
+  return d;
+}
 function petFrame(key, anim, i) {
   const id = key + anim + i;
   if (cache.has(id)) return cache.get(id);
@@ -150,7 +158,7 @@ function petFrame(key, anim, i) {
   let at = 0, n = '';
   for (const ch of pet.anims[anim].frames[i]) {
     if (ch >= '0' && ch <= '9') { n += ch; continue; }
-    const cnt = n ? +n : 1, col = pet.palette[ch];
+    const cnt = n ? +n : 1, col = pet.palette[ch] && vivid(pet.palette[ch]);
     if (col) for (let k = at; k < at + cnt; k++) img.data.set([col[0], col[1], col[2], 255], k * 4);
     at += cnt; n = '';
   }
@@ -514,11 +522,14 @@ function windy(p, name, t, alpha) {
   const a = amp * G.wind * gust * Math.sin(t * 6.2832 / period + p.x * .071 + p.y * .043);
   const band = bend > 24 ? 3 : bend > 10 ? 2 : 1;
   if (alpha < 1) ctx.globalAlpha = alpha;
+  let from = 0, off = null;                                                 // (rows that have moved the same are drawn in one go)
   for (let r = 0; r < bend; r += band) {
-    const n = Math.min(band, bend - r), k = 1 - (r + n / 2) / bend;
-    ctx.drawImage(src, sx, sy + r, w, n, p.x + q(a * k * k), p.y + r, w, n);
+    const n = Math.min(band, bend - r), k = 1 - (r + n / 2) / bend, o = q(a * k * k);
+    if (off !== null && o !== off) { ctx.drawImage(src, sx, sy + from, w, r - from, p.x + off, p.y + from, w, r - from); from = r; }
+    off = o;
   }
-  if (h > bend) ctx.drawImage(src, sx, sy + bend, w, h - bend, p.x, p.y + bend, w, h - bend);
+  if (off) { ctx.drawImage(src, sx, sy + from, w, bend - from, p.x + off, p.y + from, w, bend - from); from = bend; }
+  if (h > from) ctx.drawImage(src, sx, sy + from, w, h - from, p.x, p.y + from, w, h - from);
   ctx.globalAlpha = 1;
 }
 const dot = (x, y, c) => { ctx.fillStyle = c; ctx.fillRect(q(x), q(y), 1, 1); };
@@ -531,9 +542,18 @@ function drawWater(t) {
     if (inView(cam.x + VW / 2, top[0], VH)) {
     for (const r of ripples) {
       const x0 = (r.x + t * r.v) % SL;
-      for (let i = 0; i < r.n; i++) {
-        const x = (x0 + i) % SL, c = Math.floor(x);
-        if (top[c] + 3 < r.y && r.y < bot[c] - 1) dot(x, r.y, i === 0 || i === r.n - 1 ? WATER[1] : WATER[0]);
+      if (x0 > cam.x + VW || x0 + r.n < cam.x && x0 + r.n < SL) continue;
+      let from = -1;                               // (as far as the water goes, a piece at a time; its ends are paler)
+      for (let i = 0; i <= r.n; i++) {
+        const c = Math.floor((x0 + i) % SL), wet = i < r.n && c && top[c] + 3 < r.y && r.y < bot[c] - 1;
+        if (wet && from < 0) from = i;
+        if (!wet && from >= 0) {
+          const x = q((x0 + from) % SL);
+          ctx.fillStyle = WATER[0]; ctx.fillRect(x, q(r.y), i - from, 1);
+          if (!from) dot(x, r.y, WATER[1]); if (i === r.n) dot(x + i - from - 1, r.y, WATER[1]);
+          from = -1;
+        }
+        if (!c && i < r.n && top[0] + 3 < r.y && r.y < bot[0] - 1) from = i;
       }
     }
     const tick = Math.floor(t / .35);
@@ -802,7 +822,7 @@ function drawSky() {
   ctx.restore();
   if (n <= 0 && warm <= 0 && wt[0] === 255) return;
   const mixc = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
-  let c = mixc([255, 255, 255], [92, 88, 163], n * .84);
+  let c = mixc([255, 255, 255], [92, 88, 174], n * .84);
   c = mixc(c, [255, 176, 160], warm * .32 * (1 - n * .5) * (wt[0] / 255));
   c = c.map((v, i) => Math.round(v * wt[i] / 255));
   ctx.globalCompositeOperation = 'multiply';
@@ -1382,18 +1402,39 @@ function update(dt) {
 }
 function frame(dt) {
   zoomTick(dt);
-  let left = dt;
-  while (left > 1e-6) { const d = Math.min(left, 1 / 60); update(d); left -= d; }
+  const n = Math.max(1, Math.ceil(dt * 60 - .2));                           // a sixtieth at a time, or as near as the screen goes: one step a frame, not one and a crumb
+  for (let i = 0; i < n; i++) update(dt / n);
+  G.dt = dt;                                                              // (what's eased as it's drawn goes by the whole frame)
   draw(G.t);
+  grade();
   placeBubble();
   uiTick();
   clockTick();
 }
+// The picture's contrast, over everything (the rest of its pop is in the art: tools/art/ink.py)
+function grade() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'color-burn'; ctx.fillStyle = '#f0f0f0'; ctx.fillRect(0, 0, cv.width, cv.height);
+  ctx.globalCompositeOperation = 'source-over';
+  cuFadeOut();                                                            // (what was there before, fading: it's had its contrast)
+}
+// How often it's painted. Sixty times a second while there's something moving to keep smooth:
+// she's walking, a finger's down, the view's on the move. The rest of the time, leaves and tails
+// and lamps, thirty looks the same and lets the phone rest; behind a card, twenty.
+const PACE = {x: 0, y: 0, at: 0, down: false};
+for (const e of ['pointerdown', 'pointermove', 'pointerup', 'pointercancel']) addEventListener(e, () => { PACE.at = performance.now(); if (e !== 'pointermove') PACE.down = e === 'pointerdown'; }, {capture: true, passive: true});
+function paceNow(ms) {
+  if (RECORD) return 60;
+  const x = Math.round(cam.x * S), y = Math.round(cam.y * S);
+  if (Math.abs(x - PACE.x) + Math.abs(y - PACE.y) > 1 || VIEW.z !== VIEW.to || witch.moving || G.fade || G.drive || CU.snapT || CU.out !== null || (CU.on && G.t - CU.t0 < .6)) { PACE.x = x; PACE.y = y; PACE.at = ms; }
+  return PACE.down || ms - PACE.at < 700 ? 60 : sheetOpen() || uiOn('#map') ? 20 : 30;
+}
 let last = 0;
 function loop(ms) {
-  const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms;
   if (Store.asleep) return;                                               // it's being played in another tab (store.js)
   requestAnimationFrame(loop);                                            // (asked for first: one bad frame isn't the end of the game)
+  if (ms - last < 1000 / paceNow(ms) - 5) return;
+  const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms;
   frame(dt);
 }
 let TYPING = null;                                                        // the card with the phone's own keyboard up over it, if there is one (keep.js; names have keys of their own, keys.js)
@@ -1420,12 +1461,16 @@ function fit() {
   stage.style.setProperty('--st', VIEW.st + 'px'); stage.style.setProperty('--sb', VIEW.sb + 'px');
   stage.style.transform = `scale(${s})`;
   VIEWK = (w / 2) * (h / 2) / (195 * 422);
-  let want = RECORD ? 4 : clamp(Math.round(2 * s * (window.devicePixelRatio || 1)), 2, 8);
-  while (want > 2 && (w / 2) * (h / 2) * want * want > 8e6) want--;      // a huge screen: a little less sharp, still quick
+  // It's pixel art, so it's painted small, two pixels to each of the art's (the second is for
+  // moving by halves), and the phone's screen blows it up for nothing. (A phone's own pixels
+  // are six to one of the art's: nine times the painting, for the same picture.) A scene of
+  // its own is painted at two to one as well, at whatever size fits the screen: closeup.js.
+  VIEW.dev = clamp(Math.round(2 * s * (window.devicePixelRatio || 1)), 2, 8);
+  const want = RECORD ? 4 : VIEW.fine ? 2 / VIEW.fine : 2, cw = Math.round(w / 2 * want), ch = Math.round(h / 2 * want);
   VIEW.w = w; VIEW.h = h; VIEW.s = want;
   applyView();
-  if (cv.width !== w / 2 * want || cv.height !== h / 2 * want) {
-    cv.width = w / 2 * want; cv.height = h / 2 * want;
+  if (cv.width !== cw || cv.height !== ch) {
+    cv.width = cw; cv.height = ch;
     ctx.imageSmoothingEnabled = false;
   }
 }
@@ -1572,43 +1617,28 @@ function tipTick() {
   }
 }
 
-// The packed sheets come from several independent art generators. Apply
-// matching inks once on decode, never by reading back the viewport.
-function storySheet(img, habitat) {
-  const c = document.createElement('canvas');
-  c.width = img.width; c.height = img.height;
-  const g = c.getContext('2d');
-  g.drawImage(img, 0, 0);
-  const pixels = g.getImageData(0, 0, c.width, c.height), d = pixels.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (!d[i + 3]) continue;
-    const r = d[i], green = d[i + 1], b = d[i + 2];
-    if (!(r || green || b)) {
-      d[i] = 68; d[i + 1] = 40; d[i + 2] = 61;
-      continue;
-    }
-    if (habitat) continue;  // habitats include ground overlays used by forage.js
-    if (green > r + 22 && green > b + 20) {
-      d[i] += Math.round((green - r) * .19);
-      d[i + 2] += 4;
-    } else if (Math.min(r, green, b) >= 244) {
-      d[i] += 5; d[i + 1] -= 3; d[i + 2] -= 14;
-    }
-  }
-  g.putImageData(pixels, 0, 0);
-  return c;
-}
+// Every picture the game draws from is a plain image. (Safari keeps those ready for the
+// screen; a canvas, it has to look at afresh each time it's drawn from, hundreds of times
+// a frame, and that's most of what made it slow on an iPhone.) The sheets have their inks
+// already: tools/art/ink.py.
 const loadImage = (src, keep) => new Promise((ok, no) => {
   const i = new Image();
   if (keep) keep.push(i);
-  i.onload = () => {
-    const habitat = src.includes('/hab_');
-    if (!habitat && !src.endsWith('/atlas.png') && !src.startsWith('wild/')) return ok(i);
-    try { ok(storySheet(i, habitat)); }
-    catch { ok(i); }  // the original art still works if pixel reads are unavailable
-  };
+  i.onload = () => { if (i.decode) i.decode().catch(() => {}); ok(i); };      // (unpacked now, not the first time it's drawn)
   i.onerror = () => no(new Error('no picture: ' + src)); i.src = src;
 });
+// Something painted here, in the page (snow.js), made into a plain image as well. It's a moment
+// before it's ready: put(image) is called then, and never if it can't be done.
+function asPicture(c, put) {
+  try {
+    c.toBlob(b => {
+      if (!b) return;
+      const i = new Image();
+      i.onload = () => { const go = () => put(i); i.decode ? i.decode().then(go, go) : go(); };
+      i.src = URL.createObjectURL(b);
+    });
+  } catch (e) { console.warn(e); }
+}
 const getJson = src => fetch(src).then(r => { if (!r.ok) throw new Error(`${r.status}: ${src}`); return r.json(); });
 const getArt = (src, keep) => src.endsWith('.json') ? getJson(src) : loadImage(src, keep);
 // the phone may lose its signal for a moment: a file that doesn't come is asked for again, a little later each time

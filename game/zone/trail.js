@@ -12,16 +12,18 @@
 // below it, then a spot beside it, then that it needs a bush (ftTeach).
 // Help, quietly: after three slips the next step of the way gleams; after three taps
 // that go nowhere, or a long pause, one spot does. Out in the open with no bush in
-// reach, a tap on its last bush brings it back, and that isn't a slip.
+// reach, that bush gleams, and a tap on it brings it back: that isn't a slip. From every bush
+// there's a way on that doesn't go back through the log (tests/puzzles.js), whichever way she starts.
 // save.rx.fox: {bush: [across, down]}, the last bush it got to. Loaded after
 // rescues.js; shares the page's globals.
 
 // the map (tools/art/world/closeups.py draws the ground for it): L the log, S its
 // mouth, B a bush, t twigs, r in the way, G the blanket
-const FT_MAP = ['LLLSrB', 'tB...B', 'B.tt.t', 't..B.B', '.B.tt.', 'rrt.B.', 'GGB...'], FT_START = [3, 0], FT_DARE = 2;
+const FT_MAP = ['LLLSrB', 'tB...B', 'B.tt.t', 't..BBB', '.B.tt.', 'rrt.B.', 'GGB...'], FT_START = [3, 0], FT_DARE = 2;
 const FT_CU = {w: 96, h: 120, bg: 'cu_wood', place: 'The Hollow Log'}, FT_C = 15, FT_X = 3, FT_Y = 13;
 const FT_HOW = 'Lay a trail of crumbs to the blanket. It only dares two steps in the open, then it needs a bush!';
 const FT_FIRST = ['Tap the spot just below the fox.', 'It wants another! Tap a spot right beside it.', 'That’s as far as it dares in the open. Now it needs a bush.'];
+const FT_BACK = 'No bush in reach! Tap its last one, and it’ll hop back.';
 const ftAt = (c, r) => (FT_MAP[r] && FT_MAP[r][c]) || 'r', ftXY = (c, r) => [FT_X + c * FT_C + 7, FT_Y + r * FT_C + 12];
 const ftCover = (c, r) => 'BSG'.includes(ftAt(c, r)), ftSame = (a, b) => a[0] === b[0] && a[1] === b[1];
 const FTS = () => W_.fox || (W_.fox = {at: FT_START.slice(), bush: FT_START.slice(), open: 0, hop: null, crumb: null, eat: -9, scare: null, lit: null, teach: false, joyT: -9, snap: {}, ending: null});
@@ -32,8 +34,9 @@ function ftTeach(st) {
 }
 // the spot that gleams, if one should
 function ftLight(st) {
-  const more = st.teach || MG && MG.misses >= 3 || cuStuck(st);
-  st.lit = more ? ftNext(st.at, st.open) || (st.open ? st.bush : null) : null;
+  const more = st.teach || MG && MG.misses >= 3 || cuStuck(st), out = st.open >= FT_DARE && !ftNext(st.at, st.open);
+  st.lit = out ? st.bush : more ? ftNext(st.at, st.open) || (st.open ? st.bush : null) : null;
+  if (out) cuHow(FT_BACK);
 }
 
 // the shortest way to the blanket from here: the next spot to go to, or null (it has to go back first)
@@ -90,7 +93,7 @@ function ftTap(x, y) {
     st.scare = {t0: G.t, wait: 0, from: st.at.slice(), calm: true}; cuFound(st); st.lit = null;
     rxSound('rustle', {k: .4}); return;
   }
-  if (!beside) { ftNo(st, st.open >= FT_DARE && !ftNext(st.at, st.open) ? 'No bush in reach! Tap its last one, and it’ll hop back.' : 'One crumb at a time, on a spot right beside it.'); return; }
+  if (!beside) { ftNo(st, st.open >= FT_DARE && !ftNext(st.at, st.open) ? FT_BACK : 'One crumb at a time, on a spot right beside it.'); return; }
   if (ftAt(c, r) === 'r') { rxSound('knock', {k: .4}); ftNo(st, 'It can’t squeeze through there.'); return; }
   cuFound(st); st.lit = null;
   st.crumb = {t0: G.t, to: [c, r]};

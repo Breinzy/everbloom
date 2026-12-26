@@ -341,7 +341,7 @@ def tray():
 # ------------------------------------------------------------------ Whisperwood, for the fox's trail
 # Six patches across and seven down (game/zone/trail.js, which has the same map):
 # S the log's mouth, B a bush to hide in, t dry twigs, r something in the way, G the blanket
-TRAIL = ["LLLSrB", "tB...B", "B.tt.t", "t..B.B", ".B.tt.", "rrt.B.", "GGB..."]
+TRAIL = ["LLLSrB", "tB...B", "B.tt.t", "t..BBB", ".B.tt.", "rrt.B.", "GGB..."]
 TW, TH, TX, TY = 15, 15, 3, 13                                     # a patch's size, and where the first one starts
 
 

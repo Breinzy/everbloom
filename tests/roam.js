@@ -11,6 +11,7 @@ async function start({ctx, url}, homes, zone, more = {}) {
     Object.assign(dmOf(), {awake: dayKey(), name: 'Bean'}); const L = leafS();
     for (const k of homes) { save.met.push(k); save.rescued.push(k); L.got[k] = dayKey(); }
     Object.assign(L, {homes: homes.length, wel: homes.length > 1 ? 2 : 0}, more); if (L.knows) eveS().n = 1; delete L.knows; for (const L of LESSONS) save.tut['ls_' + L.k] = 9;
+    save.names = Object.fromEntries(Object.keys(NC).map(k => [k, 'Dot']));                    // (whoever moves in by themselves has a name already)
     enterZone(zone, 'start');
   }, [homes, zone, more]);
   await p.waitForFunction(z => G.zone === z && !G.fade, zone, {timeout: 9000}); await sleep(600);
@@ -26,12 +27,18 @@ const story = async (p, go = false) => {
   for (let i = 0; i < 5; i++) { await sleep(450); await p.evaluate(s => $(s).click(), i < 4 || go || await p.evaluate(() => learning()) ? '#tt-next' : '#tt-stay'); }
   await till(p, () => !MG);
 };
+// home, and what will she call it? (or not yet)
+const named = async (p, name) => {
+  await till(p, () => CK && CK.naming, null, 40); await sleep(500);
+  if (name) { await p.evaluate(n => { $('#fam-input').value = n; $('#ck-named').click(); }, name); } else await p.evaluate(() => $('#ck-later').click());
+  await till(p, () => !CK && !MG && !G.busy); await sleep(1500);
+};
 const list = {
   'somebody’s come home: she stays there, and nobody else calls': async t => {
     const {is} = t, p = await start(t, ['fox', 'bunny'], 'meadow'); await hush(p);
     await p.evaluate(() => { giveCall('hedgehog'); together(() => { save.met.push('hedgehog'); rescue('hedgehog'); }); });
-    await till(p, () => uiOn('#gift')); is('it says so', await p.evaluate(() => $('#gift-ok').textContent) === 'Home we go!', await p.evaluate(() => $('#gift-ok').textContent)); await p.evaluate(() => $('#gift-ok').click());
-    await till(p, () => HC.k); await till(p, () => !HC.k && !G.fade && !G.busy); await sleep(1500);
+    await till(p, () => uiOn('#gift')); await sleep(300); is('it says so', await p.evaluate(() => $('#gift-ok').textContent) === 'Home we go!', await p.evaluate(() => $('#gift-ok').textContent)); await p.evaluate(() => $('#gift-ok').click());
+    await till(p, () => HC.k); await named(p, 'Conker');
     const r = await p.evaluate(() => ({z: G.zone, h: HOMING.hedgehog && 1, d: Math.round(Math.min(...Object.values(GIFT_AT).slice(0, 4).map(([x, y]) => Math.hypot(x - witch.x, y - witch.y)))), rest: resting(), call: callNow(), next: callNext()}));
     is('at the ranch', r.z === 'home', r); is('by the new home', r.d < 120, r); is('nobody calling', r.rest && !r.call && !!r.next, r);
     await p.evaluate(() => { LEAF.due = 0; }); await sleep(9000); is('nor in a bit', await p.evaluate(() => !G.dmCard && resting() && G.zone === 'home'), await p.evaluate(() => $('#dm-line').innerText));
@@ -108,7 +115,7 @@ const list = {
     await p.evaluate(() => $('#dm-btns').firstElementChild.click()); await sleep(600);
     const tapLeaf = async () => { const b = await p.locator('#leaf').boundingBox(); await p.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await till(p, () => G.dmCard, null, 4); };
     await tapLeaf(); await sleep(400); await p.evaluate(() => $('#dm-btns').firstElementChild.click()); await till(p, () => G.dmCard && callNow() === 'bunny'); await p.evaluate(() => $('#dm-btns').lastElementChild.click()); is('Who’s next: the bunny', true);
-    await p.evaluate(() => { together(() => { save.met.push('bunny'); rescue('bunny'); }); }); await till(p, () => uiOn('#gift')); await sleep(900); await p.locator('#gift-ok').tap(); await till(p, () => HC.k); await till(p, () => !HC.k && !G.fade && !G.busy, null, 40); await till(p, () => resting());
+    await p.evaluate(() => { together(() => { save.met.push('bunny'); rescue('bunny'); }); }); await till(p, () => uiOn('#gift')); await sleep(900); await p.locator('#gift-ok').tap(); await till(p, () => HC.k); await named(p); await till(p, () => resting());
     await till(p, () => uiOn('#leafnote') && /ask who’s next/.test($('#leafnote').innerText), null, 15); is('told again, once the bunny’s home', true); await till(p, () => !uiOn('#leafnote'), null, 12);
     is('no glint yet', await p.evaluate(() => !$('#leaf').classList.contains('cue'))); await p.evaluate(() => { save.leaf.rest.s = 76; CALM.last = -99; }); await till(p, () => $('#leaf').classList.contains('cue'), null, 40); await till(p, () => uiOn('#leafnote') && /Whenever you’re ready/.test($('#leafnote').innerText)); is('a minute and a bit on, the leaf glints', true);
     await sleep(500); await tapLeaf(); is('seen', await p.evaluate(() => save.leaf.rest.seen !== undefined)); await sleep(500); is('and it stops', await p.evaluate(() => !$('#leaf').classList.contains('cue'))); await p.evaluate(() => $('#dm-btns').firstElementChild.click()); await till(p, () => G.dmCard && callNow() === 'hedgehog'); is('the hedgehog, without doing the town', await p.evaluate(() => save.leaf.wel === 1)); is('no errors', !p.errs.length, p.errs);

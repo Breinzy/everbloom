@@ -17,7 +17,7 @@ const ghosts = p => p.evaluate(() => {
 });
 const tap = async (p, sel) => { const r = await p.locator(sel).boundingBox(), x = r.x + r.width / 2, y = r.y + r.height / 2, at = await p.evaluate(([x, y, s]) => { const e = document.elementFromPoint(x, y), b = document.querySelector(s); return b.contains(e) || e.contains(b) && e.id !== 'stage' ? '' : e.id || e.className || e.tagName; }, [x, y, sel]); await p.touchscreen.tap(x, y); return at; };
 // a game that's a good way on, at the ranch in the morning, with nobody talking
-const late = async ({ctx, url}, zone = 'home') => { const s = JSON.parse(LATE[KEY]); Object.assign(s, {zone, clock: day()}); delete s.seen; await seed(ctx, url, JSON.stringify(s)); const p = await open(ctx, url); await ready(p);
+const late = async ({ctx, url}, zone = 'home') => { const s = JSON.parse(LATE[KEY]); Object.assign(s, {zone, clock: day(), names: {tortoise: 'Dot'}}); delete s.seen; await seed(ctx, url, JSON.stringify(s)); const p = await open(ctx, url); await ready(p);
   await till(p, () => save && !modal() && !G.dmCard && !MG && !G.fade); await p.evaluate(() => { leafTick = () => {}; famTick = () => {}; LEAF.due = 1e9; }); await till(p, () => HC.k, null, 6).catch(() => {}); await till(p, () => !$('#stage').classList.contains('scene') && !HC.k && !HC.next && !modal() && !G.busy, null, 30);     // (the tortoise is only just settling in)
   await sleep(500); return p; };
 const BUTTONS = {leaf: [() => !!G.dmCard, '#dm-btns button'], bag: [() => sheetOpen() || uiOn('#bag-sheet'), '#sheet-x'], mapbtn: [() => uiOn('#map'), '#map-x'], journal: [() => sheetOpen(), '#sheet-x'], sniff: [() => PAW.open || uiOn('#pawmenu') || VS.on, null]};

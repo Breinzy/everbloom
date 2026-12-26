@@ -20,6 +20,7 @@
 // save.squeeze: the id of one of her own, on its way home to a barnyard that was full
 // Loaded after pika.js; shares the page's globals.
 
+let nameFirst = (k, then) => then();                                       // she gives it a name first (names.js)
 let afterHome = () => {};                                               // what comes next (leafpost.js, roam.js)
 const HC = {k: null, t0: 0, q: [], back: null, a: null, build: null, woods: null, puffs: [], done: false};
 
@@ -346,7 +347,7 @@ function sceneEnd(quick) {
     HC.k = null; HC.back = null; G.scene = false; G.busy = false; hcEnd = G.t;
     G.nudgeUntil = G.t + 45;
     $('#scene').className = ''; $('#stage').classList.remove('scene');
-    if (theirs) afterHome(k);
+    nameFirst(k, () => { if (theirs) afterHome(k); });
     if (wood) setTimeoutGame(() => { if (!modal() && !uiOn('#toast') && howFar() > 2) toast('Good straight timber', `The woods left ${WOOD} bits of it behind. It’s in your bag.`, 'wood'); }, .5);
   };
   if (quick === true) back(); else setTimeoutGame(back, .42);

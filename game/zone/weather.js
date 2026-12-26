@@ -102,7 +102,7 @@ function weatherTick(dt) {
 
 // ------------------------------------------------------------------ what it looks like
 const wxRand = (k, s) => { let h = (k * 2654435761 + s * 40503) >>> 0; h ^= h >>> 15; h = Math.imul(h, 2246822519) >>> 0; h ^= h >>> 13; return (h >>> 0) / 4294967296; };
-let fogBlob = null, shadowBlob = null;
+let fogBlob = null, shadowBlob = null, DROPS = {};
 function softBlob(w, h, rgb, a) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -114,6 +114,12 @@ function softBlob(w, h, rgb, a) {
     img.data.set([rgb[0], rgb[1], rgb[2], Math.round(255 * a * k)], (y * w + x) * 4);
   }
   g.putImageData(img, 0, 0);
+  return c;
+}
+// one raindrop, drawn once and stamped: a bright streak, with a soft blue shadow on its right so it shows on light grass and dark water alike
+function dropPic(storm) {
+  const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 4; c.height = storm ? 8 : 6;
+  for (const [col, dx] of [['rgba(70,96,150,.32)', 1], ['rgba(226,240,255,.85)', 0]]) { g.fillStyle = col; g.fillRect(2 + dx, 0, 1, 3); g.fillRect(1 + dx, 3, 1, 3); if (storm) g.fillRect(dx, 6, 1, 2); }
   return c;
 }
 function weatherTint() { return WEATHERS[weatherNow()].tint; }
@@ -129,17 +135,12 @@ function drawWeather(t) {
   }
   if (w === 'rain' || w === 'storm') {
     const storm = w === 'storm', n = Math.round((storm ? 150 : 90) * VIEWK), vy = storm ? 240 : 170, vx = storm ? -80 : -40;
-    const drops = [];
+    const pic = DROPS[w] = DROPS[w] || dropPic(storm);
     for (let k = 0; k < n; k++) {
       const sp = .8 + wxRand(k, 1) * .4, life = (VH + 40) / (vy * sp);
       const ph = (t / life + wxRand(k, 2)) % 1, cyc = Math.floor(t / life + wxRand(k, 2));
-      drops.push([q(cam.x + wxRand(k, 3 + cyc) * (VW + 60) - 20 + vx * sp * ph * life), q(cam.y - 20 + ph * (VH + 40))]);
+      ctx.drawImage(pic, q(cam.x + wxRand(k, 3 + cyc) * (VW + 60) - 20 + vx * sp * ph * life) - 2, q(cam.y - 20 + ph * (VH + 40)));
     }
-    // each streak has a soft blue shadow on its right, so it shows on light grass and dark water alike
-    ctx.fillStyle = 'rgba(70,96,150,.32)';
-    for (const [x, y] of drops) { ctx.fillRect(x + 1, y, 1, 3); ctx.fillRect(x, y + 3, 1, 3); if (storm) ctx.fillRect(x - 1, y + 6, 1, 2); }
-    ctx.fillStyle = 'rgba(226,240,255,.85)';
-    for (const [x, y] of drops) { ctx.fillRect(x, y, 1, 3); ctx.fillRect(x - 1, y + 3, 1, 3); if (storm) ctx.fillRect(x - 2, y + 6, 1, 2); }
     ctx.fillStyle = 'rgba(230,242,255,.8)';
     for (let k = 0; k < Math.round((storm ? 26 : 14) * VIEWK); k++) {           // splashes where the drops land
       const ph = (t * 1.6 + wxRand(k, 9)) % 1, cyc = Math.floor(t * 1.6 + wxRand(k, 9));
@@ -153,14 +154,13 @@ function drawWeather(t) {
       rings.push({x: g[0], y: g[1], t});
     }
   }
-  if (w === 'snow') {
-    for (let k = 0, n = Math.round(80 * VIEWK); k < n; k++) {
+  if (w === 'snow') {                                          // a few flakes, drifting, and that's all
+    ctx.fillStyle = '#ffffff';
+    for (let k = 0, n = Math.round(16 * VIEWK); k < n; k++) {
       const sp = 10 + wxRand(k, 1) * 12, life = (VH + 20) / sp, ph = (t / life + wxRand(k, 2)) % 1;
       const cyc = Math.floor(t / life + wxRand(k, 2));
       const x = cam.x + wxRand(k, 3 + cyc) * (VW + 20) - 10 + Math.sin(t * (.6 + wxRand(k, 4)) + k) * 4, y = cam.y - 10 + ph * (VH + 20);
-      ctx.fillStyle = k % 3 ? '#ffffff' : '#dcecff';
-      ctx.fillRect(q(x), q(y), 1, 1);
-      if (k % 5 === 0) { ctx.fillRect(q(x) + 1, q(y), 1, 1); ctx.fillRect(q(x), q(y) + 1, 1, 1); ctx.fillRect(q(x) + 1, q(y) + 1, 1, 1); }
+      const big = k % 3 ? 1 : 2; ctx.fillRect(q(x), q(y), big, big);
     }
   }
   if (w === 'fog') {

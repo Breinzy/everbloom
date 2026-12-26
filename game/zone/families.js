@@ -200,7 +200,7 @@ function nameBox(k, ph) {
 }
 function bindNames(root = $('#fam-extra')) { root.querySelectorAll('[data-name]').forEach(el => el.addEventListener('click', () => { $('#fam-input').value = el.dataset.name; })); }
 function nameFrom() {
-  const v = ($('#fam-input').value || '').trim().replace(/\s+/g, ' ').slice(0, 12);
+  const v = ($('#fam-input').value || '').replace(/[<>&"]/g, '').trim().replace(/\s+/g, ' ').slice(0, 12);
   if (!v) { nameAsk($('#fam-input')); return null; }
   $('#fam-input').blur(); keysClose();
   return v[0].toUpperCase() + v.slice(1);
@@ -382,13 +382,13 @@ function nestTap() {
   const fr = treatFriends();
   if (!fr.length) {
     const k = FAM_KINDS.filter(rescued).sort((a, b) => trustOf(b).pts - trustOf(a).pts)[0], n = 3 - heartsOfTrust(trustOf(k).pts);
-    say(`It’s warm, and full of petals. ${cap(theFriend(k))} needs ${n} more heart${n > 1 ? 's' : ''}, and then the two of us could share a treat here.`, 4.4);
+    say(`It’s warm, and full of petals. ${cap(theName(k))} needs ${n} more heart${n > 1 ? 's' : ''}, and then the two of us could share a treat here.`, 4.4);
     return;
   }
   if (fr.length === 1) { treat(fr[0]); return; }
   openSheet('treat', 'A treat for two', 'egg', '<p class="lede">Share something tasty under the Everbloom, and there’ll be an egg in the roots. Who’ll you ask?</p><div class="picks">' + fr.map(k => {
     const all = coatsOf(k).length, got = all - coatsLeft(k);
-    return `<button class="pick" data-treat="${k}"><span class="pi">${img(friendIcon(k), 1)}</span><div style="flex: 1"><b>${friendName(k)}</b><small>${got} of ${all} coats found</small></div></button>`;
+    return `<button class="pick" data-treat="${k}"><span class="pi">${img(friendIcon(k), 1)}</span><div style="flex: 1"><b>${friendName(k)}</b><small>${got} of ${all} ${kinWord(k)} coats found</small></div></button>`;
   }).join('') + '</div>');
   $('#sheet-body').querySelectorAll('[data-treat]').forEach(el => el.addEventListener('click', () => { closeSheet(); treat(el.dataset.treat); }));
 }
@@ -420,7 +420,7 @@ function famLog(sel) {
   if (sk && coatsOf(sk).some(c => c.id === sid)) {
     const C = coatOf(sk, sid), got = coatFound(sk, sid);
     detail = `<div class="detail">${fitImg(`coat_${sk}_${sid}`, 76, 66).replace('class=""', got ? 'class=""' : 'class="sil"')}<div><b>${got ? `${C.name} ${kinWord(sk)}` : '???'}</b>` +
-      ` <span class="stamp ${C.tier}">${TIER_NAME[C.tier]}</span><p>${got && sid === firstCoat(sk) ? `Your ${friendName(sk).toLowerCase()}'s own coat.` : COAT_HOW[C.tier === 'sky' ? C.sky : C.tier]}</p></div></div>`;
+      ` <span class="stamp ${C.tier}">${TIER_NAME[C.tier]}</span><p>${got && sid === firstCoat(sk) ? `${givenName(sk) || 'Your ' + lc(kindName(sk))}’s own coat.` : COAT_HOW[C.tier === 'sky' ? C.sky : C.tier]}</p></div></div>`;
   }
   const rows = kinds.map(k => `<h4>${KIN_PLURAL[k]} <small>${coatsOf(k).length - coatsLeft(k)} of ${coatsOf(k).length}</small></h4><div class="slots">` +
     coatsOf(k).map(c => `<button class="slot${k + ':' + c.id === sel ? ' on' : ''}${c.tier === 'sky' ? ' sky' : c.tier === 'bloom' ? ' bloom' : c.tier === 'rare' ? ' gold' : ''}" data-coat="${k}:${c.id}">` +

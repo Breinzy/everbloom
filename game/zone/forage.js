@@ -146,7 +146,7 @@ function groundPixels() {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     const g = c.getContext('2d', {willReadFrequently: true});
     g.drawImage(under, 0, 0);
-    FG.pixels = g.getImageData(0, 0, W, H).data;
+    FG.pixels = plainly(g.getImageData(0, 0, W, H).data);
   } catch (e) { /* no peeking: then anywhere open will do */ }
   return FG.pixels;
 }

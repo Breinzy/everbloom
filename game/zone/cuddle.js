@@ -293,7 +293,7 @@ function ckBest() {
   if (w.pet) {
     const [item, n, line] = PET_GIFT[w.id];
     cuHint(`${w.name}’s best day! And look, a present: ${n} ${itemName(item, n).toLowerCase()}. ${line}`, 7);
-  } else cuHint(w.baby ? `The best day ever! ${w.name} grew a little, just now. Did you see?` : `Pet, fed, brushed and played with. ${cap(w.name.startsWith('The ') || w.kin ? w.name : 'The ' + w.name.toLowerCase())} has had the best day.`, 6);
+  } else cuHint(w.baby ? `The best day ever! ${w.name} grew a little, just now. Did you see?` : `Pet, fed, brushed and played with. ${w.kin ? w.name : cap(theName(w.id))} has had the best day.`, 6);
 }
 
 // ------------------------------------------------------------------ opening it
@@ -440,7 +440,7 @@ function ckFx(t) {
   const C = CK, w = C && C.w;
   if (!C) return;
   drawParts(); drawGlints();
-  if (C.wish && !(C.food && C.food.eat)) {
+  if (C.wish && !C.naming && !(C.food && C.food.eat)) {
     const gone = C.wishPop ? (t - C.wishPop) / .35 : 0, a = Math.min(1, (t - C.t0 - .6) * 3), x = C.x - Math.min(24, w.half + 15), y = C.y - w.h - 13;
     if (gone < 1 && a > 0) thinkBubble(x, y + Math.round(Math.sin(t * 1.8) * .8), a * (1 - gone), C.wish.icon);
     else if (gone >= 1) { C.wish = null; glints(x + 8, y + 6, 5, 6); }
@@ -466,7 +466,7 @@ function ckGauge(t) {
 // she's stopped, and not sure: a little hand shows her
 function ckGhost(t) {
   const C = CK, idle = t - C.touched - (save.tut['ck_' + C.tool] ? 7 : 1.4);
-  if (idle < 0 || MGP || C.fit || feels(C.P, 'busy')) return;
+  if (idle < 0 || MGP || C.fit || C.naming || feels(C.P, 'busy')) return;
   const k = (idle % 3.2), a = Math.min(1, k * 3, (3.2 - k) * 3);
   let x = null, y = null;
   if (C.tool === 'pet') { x = C.x + faceX(C.w) + Math.sin(k * 5) * 5; y = C.y - C.w.h + 3; }
@@ -529,7 +529,7 @@ function ckRub(d, x, y) {
     if (C.spotRub > 20 && !ckTrust(w).spot) {                               // found it!
       ckTrust(w).spot = 1; persist();
       feel(P, 'love', 1.5); jump(P); glints(x, y, 6, 7); w.voice(); rxSound('sparkle', {k: .7});
-      cuHint(`Oh! That’s the spot. ${w.pet || w.kin ? w.name : 'It'} loves a rub ${SPOTS[spot]}.`, 4);
+      cuHint(`Oh! That’s the spot. ${w.pet || w.kin || givenName(w.id) ? w.name : 'It'} loves a rub ${SPOTS[spot]}.`, 4);
       ckSay();
     }
   }
@@ -546,7 +546,7 @@ function ckBliss() {
   const r = ckDone('pet');
   if (w.id === 'cat' && C.blissN >= 3 && !C.bestAt) { ckFit(); return; }
   const own = w.pet ? {grey: PATS, blonde: ['Pika lifts her chin a little higher. A little to the left, if you’d be so kind.', 'Pika shuts her eyes. She saw this coming, of course.'], cat: CUDDLE}[w.id] : null;
-  const line = first ? (own ? oneOf(own) : w.kin ? `${w.name} leans into your hand, eyes half shut.` : (CARE[w.id] || NC[w.id]).pet) : own ? oneOf(own) : oneOf(BLISS).replace('%n', w.kin ? w.name : 'It');
+  const line = first ? (own ? oneOf(own) : w.kin ? `${w.name} leans into your hand, eyes half shut.` : (CARE[w.id] || NC[w.id]).pet) : own ? oneOf(own) : oneOf(BLISS).replace('%n', w.kin || givenName(w.id) ? w.name : 'It');
   if (!(r && r.best) && !CU.hintUntil) cuHint((r && r.wished ? 'Just what it was dreaming of! '.replace('it', pron(w)[0]) : '') + line, 4);
 }
 // Queso, loving it, loving it… and then, suddenly, not: twice round the room, flat out

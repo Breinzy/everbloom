@@ -67,7 +67,7 @@ const list = {
   },
   'Christmas morning, straight past the present: the dormouse, the fox, and no card about the tree on top': async ({ctx, url, is}) => {
     const p = await start(ctx, url, null, '2026-12-25T09:00:00'); await outside(p); await till(p, () => G.dmCard, 15); is('all he’s got to say', await named(p) === 6); await sleep(9000);
-    const r = await p.evaluate(() => ({SAID, MOST, who: G.way && G.way.who, snow: SNOW.on})); is('it’s snowed', r.snow); is('the marker’s for the fox, and stays', r.who === 'fox', r.who); is('one at a time', r.MOST <= 1, r.MOST); is('no cards but how the marker works', !kinds(r.SAID, 'toast', 'leafnote').length && kinds(r.SAID, 'goal').every(s => /Follow the marker/i.test(s)), r.SAID);
+    const r = await p.evaluate(() => ({SAID, MOST, who: G.way && G.way.who, snow: SNOW.on, tree: xmTree()})); is('Christmas, and no snow', !r.snow && !!r.tree, [r.snow, r.tree]); is('the marker’s for the fox, and stays', r.who === 'fox', r.who); is('one at a time', r.MOST <= 1, r.MOST); is('no cards but how the marker works', !kinds(r.SAID, 'toast', 'leafnote').length && kinds(r.SAID, 'goal').every(s => /Follow the marker/i.test(s)), r.SAID);
     await p.evaluate(() => { SAID.length = 0; window.MOST = 0; G.way = null; save.met.push('fox'); save.rescued.push('fox'); leafS().got.fox = dayKey(); leafS().homes = 0; enterZone('home', 'door'); }); await till(p, () => SAID.some(s => s.k === 'goal'), 25);
     const q = await p.evaluate(() => ({SAID, MOST, key: G.way && G.way.key})); is('with the fox home, word of the present', /tree/.test(kinds(q.SAID, 'goal')[0]) && q.key === 'xmas', q); is('still one at a time', q.MOST <= 1, [q.MOST, await p.evaluate(() => BOTH), q.SAID]);
   },
@@ -86,17 +86,14 @@ const list = {
     is('all five', r.BARS[r.BARS.length - 1] === 'journal bag leaf mapbtn sniff', r.BARS); is('one at a time', r.MOST <= 1, r.MOST);
     const n = r.SAID.find(s => s.k === 'leafnote'); is('the little things, once she’s had a look round', n && n.t > 19, r.SAID); const own = r.SAID.filter(s => s.k !== 'bubble'); is('with room between', own.every((s, i) => !i || s.t - own[i - 1].t > 4.5), own.map(s => [s.t.toFixed(1), s.k]));
   },
-  'Christmas: snow over the whole valley, under her feet and out of the sky; and all of it gone on 2 January': async ({ctx, url, is}) => {
-    for (const [at, white] of [['2026-12-25T09:00:00', true], ['2027-01-02T09:00:00', false]]) {
-      const c = await ctx.browser().newContext({viewport: {width: 390, height: 844}}), p = await start(c, url, null, at);
-      for (const z of ['whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'moonglade', 'wanderfield', 'home']) {
-        await p.evaluate(z => enterZone(z, 'start'), z); await till(p, z => G.zone === z && !G.fade, 9, z); await sleep(200);
-        const r = await p.evaluate(() => { const n = {}; for (let y = 60; y < H - 20; y += 23) for (let x = 20; x < W - 20; x += 29) if (free(x, y)) { const g = groundUnder(x, y); n[g] = (n[g] || 0) + 1; } return {snow: n.snow || 0, grass: n.grass || 0, rain: wxHere('rain'), pick: groundPixels() !== null && snowHere(), finds: GROUND[G.zone] ? (FG.cache = {}, groundFinds().length) : 1}; });
-        is(z + (white ? ' is white' : ' is green'), white ? r.snow > r.grass * 10 && r.rain === 'snow' && r.pick : r.grass > r.snow * 2 && r.rain === 'rain' && !r.pick, r); is('things still grow in ' + z, r.finds > 0, r);
-      }
-      is('and in the rescues close up', await p.evaluate(() => CU.edges.cu_wood && !!snowBack('cu_wood', SHEETS[CU.edges.cu_wood.sheet], CU.edges.cu_wood.r)) === white);
-      is('nothing broke', !p.errs.length, p.errs); await c.close();
+  'Christmas: the tree and the lights, but the valley’s as green as ever': async ({ctx, url, is}) => {
+    const p = await start(ctx, url, null, '2026-12-25T09:00:00'); is('the tree’s up', await p.evaluate(() => xmTree()));
+    for (const z of ['whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'moonglade', 'wanderfield', 'home']) {
+      await p.evaluate(z => enterZone(z, 'start'), z); await till(p, z => G.zone === z && !G.fade, 9, z); await sleep(200);
+      const r = await p.evaluate(() => { const n = {}; for (let y = 60; y < H - 20; y += 23) for (let x = 20; x < W - 20; x += 29) if (free(x, y)) { const g = groundUnder(x, y); n[g] = (n[g] || 0) + 1; } return {snow: n.snow || 0, grass: n.grass || 0, rain: wxHere('rain'), pick: groundPixels() !== null && snowHere(), finds: GROUND[G.zone] ? (FG.cache = {}, groundFinds().length) : 1}; });
+      is(z + ' is green', r.grass > r.snow * 2 && r.rain === 'rain' && !r.pick, r); is('things still grow in ' + z, r.finds > 0, r);
     }
+    is('nothing broke', !p.errs.length, p.errs);
   },
 };
 run(list, 4);

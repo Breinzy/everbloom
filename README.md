@@ -8,12 +8,14 @@ A cosy pixel-art game for a phone: tend a garden, rescue shy animals, and give e
 | `game/app/` | the icon, launch pictures, manifest and offline worker |
 | `tools/art/` | everything that's drawn, in Python |
 | `tools/app/build.py` | makes `dist/`, the app: put it on any https address |
-| `tests/` | checks on her saved game and the app |
+| `tools/art/ink.py` | the last step for any picture: matching inks and fuller colours, painted into the file |
+| `tests/` | checks on her saved game, the app, and how light it is |
 
     python3 tools/app/build.py          # dist/, ready to go online
     node tests/saves.js                 # two tabs, a phone that won't read or write, a damaged save
     node tests/transfer.js              # her game from one phone to another
-    node tests/puzzles.js               # the hedgehog's leaves: the help always says the right thing
+    node tests/puzzles.js               # the fox and the hedgehog: no way to get stuck, and the help says the right thing
+    node tests/speed.js                 # it's painted small, from plain pictures, and rests when it can
     node tests/app.js                   # installs, plays without signal, updates between visits
 
 The checks need Playwright. `python3 -m world.appicon` (from `tools/art/`) draws the icon again, and

@@ -217,13 +217,13 @@ function friendsHtml() {
   const row = k => {
     const A = ANIMALS[k], done = rescued(k), met = save.met.includes(k);
     let line;
-    if (done) line = HOME_LINE[k] || 'Home at the ranch.';
+    if (done) line = (givenName(k) ? kindName(k) + '. ' : '') + (HOME_LINE[k] || 'Home at the ranch.');
     else if (k === 'fox') line = rescueLine();
     else if (!met) line = `Someone in ${A.where}…`;
     else if (RESCUE_LINE[k]) line = RESCUE_LINE[k]();
     else line = HOW_LINE[k] || `In ${A.where}. Go and help it!`;
     return `<div class="friend${met || done ? '' : ' locked'}"><div class="tile sm">${img(A.icon, .75, met || done ? '' : 'sil')}</div>` +
-      `<div><b>${met || done ? A.name : '???'}</b>${done ? ' <span class="tag">Home</span>' : ''}<small>${line}</small></div></div>`;
+      `<div><b>${done ? friendName(k) : met ? A.name : '???'}</b>${done ? ' <span class="tag">Home</span>' : ''}<small>${line}</small></div></div>`;
   };
   const seen = k => k === 'fox' || save.met.includes(k) || rescued(k) ||
     (k === 'goat' ? rescued('fox') : spine.indexOf(k) <= Math.max(1, save.rescued.length + 1));

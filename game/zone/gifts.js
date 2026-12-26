@@ -65,12 +65,12 @@ function giftFor(k) {
 const giftWaiting = k => giftFriend(k) && friendHearts(k) >= 2 && giftsOf().got[k] !== dayKey();
 const giftsWaiting = () => save && save.rescued ? Object.keys(PERKS).filter(giftWaiting) : [];
 function giftLine(k, g) {
-  if (k === 'fox') return g.shiny ? 'A shiny marble! The fox kit\'s very best treasure, and it gave it to you.'
-    : `The fox kit saved you ${g.berries} berries. Its nose is all purple.`;
+  if (k === 'fox') return g.shiny ? `A shiny marble! ${cap(theName('fox'))}’s very best treasure, and it’s for you.`
+    : `${cap(theName('fox'))} saved you ${g.berries} berries. Its nose is all purple.`;
   if (k === 'bunny') return g.radish ? 'A carrot and a radish on the doorstep, with one tiny bite out of the radish.'
-    : `${g.carrot} carrots, lined up neatly on the doorstep. The bunny looks very pleased with itself.`;
+    : `${g.carrot} carrots, lined up neatly on the doorstep. ${cap(theName('bunny'))} looks very pleased with itself.`;
   if (k === 'hedgehog') return `${g.mushroom} mushrooms, snuffled up from under the leaves last night.`;
-  return g.wood ? `A perfect pine cone, and a little pile of sticks it dragged over: ${g.wood} wood!` : 'A perfect pine cone. The red panda\'s very favourite kind.';
+  return g.wood ? `A perfect pine cone, and a little pile of sticks it dragged over: ${g.wood} wood!` : `A perfect pine cone. ${cap(theName('redpanda'))}’s very favourite kind.`;
 }
 function collect(k) {
   const g = giftFor(k), [x, y] = GIFT_AT[k], G_ = giftsOf();
@@ -106,16 +106,16 @@ function digOut(at) {
   let line;
   if (r < 14) {
     gain('shiny', 1, x, y - 8, .25);
-    line = 'Something glints in the dirt… a shiny marble! The fox kit must have buried it here.';
+    line = `Something glints in the dirt… a shiny marble! ${cap(theName('fox'))} must have buried it here.`;
     if (!giftsOf().seen.shiny) { giftsOf().seen.shiny = 1; setTimeoutGame(() => toast('New: shiny marble', ITEMS.shiny.note, 'shiny'), 4); }
   } else if (r < 42 && seeds.length) {
     const c = seeds[(r >>> 1) % seeds.length], n = 2;
     gain('seed_' + c, n, x, y - 8, .25);
-    line = `The fox kit dug up an old seed packet: ${n} ${itemName('seed_' + c, n).toLowerCase()}!`;
+    line = `${cap(theName('fox'))} dug up an old seed packet: ${n} ${itemName('seed_' + c, n).toLowerCase()}!`;
   } else {
     const n = 20 + (hashStr('coins:' + dayKey()) % 41);
     coins(n, x, y - 8, .25);
-    line = `The fox kit buried treasure here! An old tin with ${n} coins inside.`;
+    line = `${cap(theName('fox'))} buried treasure here! An old tin with ${n} coins inside.`;
   }
   hearts.push({x: Z.basket[0] + 10, y: Z.basket[1] - 22, t: G.t + .4});
   say(line, 3.8);
@@ -139,7 +139,7 @@ function bunnyNews() {
   if (!b || b.told || b.day !== dayKey() || G.zone !== 'home' || modal() || uiOn('#toast') || G.camFocus) return;
   b.told = true;
   persist();
-  toast('A new garden bed!', 'The bunny dug open an overgrown bed in the garden. Plant something in it!', 'a_bunny');
+  toast('A new garden bed!', `${cap(theName('bunny'))} dug open an overgrown bed in the garden. Plant something in it!`, 'a_bunny');
 }
 
 // ------------------------------------------------------------------ drawing
@@ -238,6 +238,6 @@ ranchTick = function (dt) {
 TIPS.push(
   {key: 'gift', text: 'A gift! Tap it', at: () => { const k = giftsWaiting()[0]; return k && [GIFT_AT[k][0], GIFT_AT[k][1] - 12]; },
    when: () => Z.id === 'home' && giftsWaiting().length && idleFor(1.5), done: () => giftsOf().n > 0},
-  {key: 'dig', text: 'The fox kit dug here. Tap it', at: () => { const d = digSpot(); return d && [d[0], d[1] - 10]; },
+  {key: 'dig', get text() { return `${cap(theName('fox'))} dug here. Tap it`; }, at: () => { const d = digSpot(); return d && [d[0], d[1] - 10]; },
    when: () => Z.id === 'home' && !!digSpot() && idleFor(1.5), done: () => giftsOf().digs > 0},
 );
