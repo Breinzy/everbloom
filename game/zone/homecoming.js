@@ -92,9 +92,9 @@ const makeRoom = k => openWoods(MINE_HAB[k], MINE_HAB[k] && roomFor(MINE_HAB[k])
 // the kinds of home in the order the newcomers bring them, when nobody's been spotted at the woods' edge
 const NC_ORDER = ['glade', 'pups', 'paddock', 'pond', 'sunny', 'frost'];
 function whoNeedsRoom(any) {
-  if (!any && (save.rescued.length < 2 || save.ncDay === storyKey())) return null;            // two friends home first, and one a day
+  if (!any && (learning() || save.ncDay === storyKey())) return null;                         // not till the first fire, and one a day
   if (NC_KEYS.some(canCome)) return null;                                                     // there's a space for somebody already
-  return NC_KEYS.filter(w => !save.nc[w] && patchFor(NC[w].kind))
+  return NC_KEYS.filter(w => !save.nc[w] && ncReady(w) && patchFor(NC[w].kind))
     .sort((a, b) => (save.glimpsed[b] || 0) - (save.glimpsed[a] || 0) || NC_ORDER.indexOf(NC[a].kind) - NC_ORDER.indexOf(NC[b].kind))[0] || null;
 }
 const aThe = n => (/^[aeiou]/i.test(n) ? 'An ' : 'A ') + lc(n);
@@ -129,7 +129,7 @@ function lateRoom() {
   if (HC.soon) { if (G.t < HC.soon.at || witch.path.length) return; const s = HC.soon; HC.soon = null; if (whoNeedsRoom() === s.w) newcomerComes(s.w, s.patch); return; }
   if (!quiet() || !idleNow()) return;
   if (save.squeeze) { const K = kinAll().find(K => String(K.id) === String(save.squeeze)); if (K && K.where === 'barn') { kinComes(K); return; } delete save.squeeze; }
-  if (G.t - hcEnd < 75 || !dmAwake()) return;                             // (never one on top of another)
+  if (G.t - hcEnd < 75 || !dmAwake() || G.way || !lull(8)) return;        // never one on top of another, nor on her way to somebody, nor right after something else (it'd look like the reason)
   const w = whoNeedsRoom();
   if (w) newcomerComes(w);
 }

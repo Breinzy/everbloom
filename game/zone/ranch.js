@@ -3,7 +3,9 @@
 // of woods round it, and the woods make room by themselves (homecoming.js):
 //   - she rescues somebody who needs a place of its own: there it is, that moment;
 //   - somebody new would like to live here, and there's nowhere for it: the next
-//     time she's home, the trees move over, and in it goes, one a day at most;
+//     time she's home, the trees move over, and in it goes, one a day at most. Not till
+//     the first fire, never while she's on her way to somebody, and nobody who could be
+//     taken for a friend she's still to find (LIKE) till that friend's safe at home;
 //   - the barnyard's full, and another of her own would come home (field.js).
 // Nothing to pay, nothing to choose, nothing to wait for. There's a patch for every
 // kind of home anybody needs, and a second pup yard: six pups are a lot of pups.
@@ -167,6 +169,10 @@ const NC = {
     pet: 'It smiles at you. Slowly.'},
 };
 const NC_KEYS = Object.keys(NC);
+// who each of them could be taken for: a little hedgehog who wanders in by itself looks like the one
+// she's been asked to find. So it waits, out of sight, till that one's safe at home.
+const LIKE = {cottontail: 'bunny', hoglet: 'hedgehog', kid: 'goat', corgi: 'biscuit', beagle: 'clementine', husky: 'juniper', dalmatian: 'domino'};
+const ncReady = w => { const k = LIKE[w]; return !k || (DOGS[k] ? dogStage(k) === 'home' : rescued(k)); };
 const CALLS = {};
 for (const k of HAB_KINDS) CALLS[k] = NC_KEYS.filter(w => NC[w].kind === k);
 // what the neighbours say about the woods round the ranch, for habitats she doesn't have yet
@@ -283,7 +289,7 @@ function slotOf(w) {
 }
 const room = kind => Object.values(save.habitats).filter(v => v === kind).length * ROOM[kind];
 const present = kind => save.ncOrder.filter(k => NC[k].kind === kind).length;
-const canCome = w => !save.nc[w] && present(NC[w].kind) < room(NC[w].kind);
+const canCome = w => !save.nc[w] && ncReady(w) && present(NC[w].kind) < room(NC[w].kind);
 
 // ------------------------------------------------------------------ mornings: newcomers come
 // one new friend a day at most: the habitat with the fewest newcomers so far goes first,
@@ -309,7 +315,7 @@ function ranchMorning() {
   if (save.ranchDay === today) return;
   save.ranchDay = today;
   for (const w of save.ncOrder) { const n = save.nc[w]; if (n.stage === 'tracks' && n.day !== today) { n.stage = 'shy'; n.day = today; } }
-  startCaller();
+  if (!learning()) startCaller();
   persist();
 }
 let ranchAcc = 0;
@@ -330,7 +336,7 @@ function visitorToday() {
   if (G.visitor && G.visitor.day === today) return G.visitor.gone ? null : G.visitor;
   if (save.glimpseDay === today || h < 7 || h >= 19) return null;
   const built = builtKinds();
-  const who = NC_KEYS.filter(w => !save.nc[w] && !canCome(w))
+  const who = NC_KEYS.filter(w => !save.nc[w] && ncReady(w) && !canCome(w))
     .sort((a, b) => (built.has(NC[a].kind) - built.has(NC[b].kind)) || ((save.glimpsed[a] || 0) - (save.glimpsed[b] || 0)));
   const woods = Object.keys(Z.patches).filter(k => !save.habitats[k]);
   if (!who.length || !woods.length) return (G.visitor = {day: today, gone: true}) && null;

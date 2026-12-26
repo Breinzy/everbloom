@@ -162,7 +162,7 @@ function devDo(id, el) {
   if (id === 'clearnow') {
     if (G.zone !== 'home') return done('Go home first', 'It happens at the ranch.', 'wood');
     const w = whoNeedsRoom(true);
-    if (!w) return done('Not right now', NC_KEYS.some(canCome) ? 'There’s a space for somebody already: “Next newcomer step” brings them.' : 'Everybody’s moved in, or there’s no woods left to move.', 'wood');
+    if (!w) return done('Not right now', NC_KEYS.some(canCome) ? 'There’s a space for somebody already: “Next newcomer step” brings them.' : 'Everybody who’s ready has moved in. The rest are waiting for a rescue, or there’s no woods left to move.', 'wood');
     closeSheet(); newcomerComes(w); return;
   }
   if (id === 'arrive') {

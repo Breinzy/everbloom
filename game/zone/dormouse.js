@@ -288,7 +288,7 @@ function dmHints() {
   if (r) tip(r.text, r.at);
   // the woods, and who'd come if there were somewhere for them
   if (save.rescued.length > 1 && NC_KEYS.some(w => !save.nc[w])) tip('The woods round here listen, you know. When somebody needs a home, they budge up. Hazel never had to ask twice.');
-  const seen = NC_KEYS.find(w => save.glimpsed[w] && !save.nc[w] && !builtKinds().has(NC[w].kind));
+  const seen = NC_KEYS.find(w => save.glimpsed[w] && !save.nc[w] && ncReady(w) && !builtKinds().has(NC[w].kind));
   if (seen) tip(`That ${lower(NC[seen].name)} you saw at the edge of the woods… it looked like it was dreaming of ${DM_DREAM[NC[seen].kind]}.`);
   if (!has('rod')) tip('Bram, the fisherman in town, has an old rod he never uses. I\'d ask him!');
   const wish = Object.keys(FOLK).find(k => !friend(k).wished && wishOf(k));
