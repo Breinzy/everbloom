@@ -953,6 +953,13 @@ function updateCamera(dt, snap) {
   [cam.x, camV.x] = damp(cam.x, tx, camV.x, ease, dt);
   [cam.y, camV.y] = damp(cam.y, ty, camV.y, ease, dt);
 }
+// The view's been turned to something, and whatever turned it is over: back to her. (Each thing that
+// turns it gives it back itself. This is for the one that forgets, or she'd be walking about unseen.)
+let camLeft = 0;
+function camBack(dt) {
+  camLeft = G.camFocus && !modal() && !MG && !G.dmCam && !G.dmScene && !G.dmCard && !G.bloomFx ? camLeft + dt : 0;
+  if (camLeft > .8) G.camFocus = null;
+}
 // outdoors, the map's edge steps down into the dark around it, a pixel band at a time
 function drawMapEdge(ox, oy) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1348,7 +1355,7 @@ function fadeTick(dt) {
   const f = G.fade;
   if (!f) return;
   f.a += dt / .35 * f.dir;
-  if (f.dir > 0 && f.a >= 1) { f.a = 1; f.dir = -1; enterZone(f.exit.to, f.exit.entry); }
+  if (f.dir > 0 && f.a >= 1) { f.a = 1; f.dir = -1; G.camFocus = null; G.dmCam = false; enterZone(f.exit.to, f.exit.entry); }
   else if (f.dir < 0 && f.a <= 0) G.fade = null;
 }
 function exitTick() {
@@ -1367,6 +1374,7 @@ function update(dt) {
   updatePup(dt);
   packTick(dt);
   folkTick(dt);
+  camBack(dt);
   updateCamera(dt);
   exitTick();
   fadeTick(dt);
