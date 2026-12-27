@@ -119,13 +119,15 @@
   // by the ball: what a tap will do, so nobody has to guess
   S.ticks.push(() => {
     const d = dist([witch.x, witch.y], [BALL.x, BALL.y]), want = BALL.state === 'ground' && !busy() && !asking && W.live() && !witch.sit && !witch.moving && witch.still > .4 && d < (K.thrown > 2 ? 34 : 62);
-    if (!want) { S.unchip('ball'); return; }
+    // over the ball, or over the head of whoever's standing right by it
+    const top = () => [witch, him()].reduce((y, a) => a && Math.abs(a.x - BALL.x) < 44 && Math.abs(a.y - BALL.y) < 40 ? Math.min(y, a.y - 60) : y, BALL.y - 24);
+    // and never over something that wants a tap of its own, like a ripe bed: the ball can still be tapped
+    const covers = () => { const w = (mine() ? 118 : 40) / 2, y = top(); for (let i = -2; i <= 2; i++) for (let j = 0; j <= 3; j++) if (E.parts.people.behind.some(f => f(BALL.x + w * i / 2, y - j * 8))) return true; return false; };
+    if (!want || covers()) { S.unchip('ball'); return; }
     if (S.chipped() && S.chipped() !== 'ball') return;
     const both = mine();
     if (S.chipped() === 'ball' && K.both !== both) S.unchip('ball');
     K.both = both;
-    // over the ball, or over the head of whoever's standing right by it
-    const top = () => [witch, him()].reduce((y, a) => a && Math.abs(a.x - BALL.x) < 44 && Math.abs(a.y - BALL.y) < 40 ? Math.min(y, a.y - 60) : y, BALL.y - 24);
     S.chip('ball', () => [BALL.x, top()], both ? [[`Bring it to ${E.name(E.other)}`, () => K.toss('other')], ['Fetch', () => K.toss('me')]] : [['Fetch', () => K.toss('me')]]);
   });
   // the paw: she comes, ball and all, from wherever it was left

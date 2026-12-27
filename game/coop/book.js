@@ -4,7 +4,7 @@
 // their own, how far they've been told. Something that happens while the card's up isn't on
 // the card, so it isn't counted as told.
 (() => {
-  const E = window.EBShared, W = E.parts.world, S = E.parts.stage, O = E.parts.people, B = E.parts.book = {pages: [], ideas: [], cards: 0};
+  const E = window.EBShared, W = E.parts.world, S = E.parts.stage, O = E.parts.people, B = E.parts.book = {pages: [], ideas: [], settings: [], cards: 0};
   const lines = B.lines = {};                                                // kind → (events of that kind, newest last) → {text, small, icon, at, label, w: how much it matters}
   const many = c => itemName(c, 2).toLowerCase(), who = ev => E.name(ev.seat);
   const all = l => [...new Set(l.map(e => e.subject))], stand = ev => Z.farm.beds[ev.data.bed].stand;
@@ -56,7 +56,7 @@
   S.book = () => {
     const ideas = B.ideas.flatMap(f => f()).slice(0, 3), dev = E.device;
     openSheet('book', 'Our Book', 'book', `${ideas.length ? `<h4>Right now</h4>${rows(ideas, 'idea')}` : '<p class="body">All’s well. Nothing needs doing.</p>'}${B.pages.map(f => f()).join('')}
-      <h4>This phone</h4><label class="ebset"><span><b>Save the battery</b><small>Painted a little less often. Easier on a warm phone.</small></span><input type="checkbox" role="switch" data-set="saver"${dev.saver ? ' checked' : ''}></label>
+      <h4>This phone</h4><label class="ebset"><span><b>Save the battery</b><small>Painted a little less often. Easier on a warm phone.</small></span><input type="checkbox" role="switch" data-set="saver"${dev.saver ? ' checked' : ''}></label>${B.settings.map(f => f()).join('')}
       <div class="row"><button type="button" class="btn ghost" data-eb="out">Sign out</button></div>`);
     wire(ideas, 'idea');
     $('#sheet-body').querySelectorAll('[data-set]').forEach(el => el.addEventListener('change', () => E.setDevice(el.dataset.set, el.checked)));

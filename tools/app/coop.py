@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COOP = os.path.join(HERE, "..", "..", "game", "coop")
 # what the shared ranch needs of the solo game, in the order index.html has them
 SOLO = ["game", "audio", "farm", "weather", "fish", "ball", "stick", "sfx", "ambience", "music"]
-OURS = ["world", "stage", "people", "dogs", "garden", "book", "pond", "fishing"]
+OURS = ["world", "stage", "people", "dogs", "garden", "book", "pond", "fishing", "meter"]
 # the one change to a solo script, made in a copy: only the home map's loaded
 PATCH = [("const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade', 'wanderfield'];", "const ZONE_IDS = ['home'];")]
 
@@ -67,7 +67,7 @@ def build(out, fake=False):
         game = once(game, old, new, "game.js")
     open(os.path.join(to, "game.js"), "w", encoding="utf-8").write(game)
 
-    config = {"scripts": ["coop/game.js" if f == "game" else f + ".js" for f in order] + [f"coop/{f}.js" for f in OURS]}
+    config = {"build": commit(), "scripts": ["coop/game.js" if f == "game" else f + ".js" for f in order] + [f"coop/{f}.js" for f in OURS]}
     url, key = os.environ.get("EB_COOP_URL", ""), os.environ.get("EB_COOP_KEY", "")
     front = ["boot"]
     if key and not key.startswith("sb_publishable_"):
@@ -87,6 +87,15 @@ def build(out, fake=False):
     solo_page = once(solo_page, '<script src="game.js"></script>', '<script src="coop/door.js"></script>\n<script src="game.js"></script>', "index.html")
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(solo_page)
     print(f"{out}: Our Ranch, " + ("pretend" if fake else "for " + url if url and key else "not set up: it'll say it's unavailable"))
+
+
+def commit():
+    """Which commit this was made from, for the speed meter: seven letters, with a + if anything's been changed since."""
+    sha = os.environ.get("VERCEL_GIT_COMMIT_SHA", "")
+    if sha:
+        return sha[:7]
+    git = lambda *a: subprocess.run(["git", "-C", HERE, *a], capture_output=True, text=True).stdout.strip()
+    return git("rev-parse", "HEAD")[:7] + ("+" if git("status", "--porcelain") else "")
 
 
 def client(to):
