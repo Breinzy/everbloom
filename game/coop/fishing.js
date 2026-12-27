@@ -215,9 +215,14 @@
   }
   M.things.push(items => { if (L.built() && inView(685, 470, 40)) items.push([452, () => { ripple('reeds'); ripple('open'); }]); });
   let saw = null;
-  E.on('snap', () => {
+  // (asked again as he's seen again: the ranch can hear of it while his signal's coming and going)
+  const spotted = () => {
     const m = hisMark();
     if (m && saw !== m.id) { saw = m.id; const [x, y] = RIPPLES[m.spot].at; O.offer(`${them()} spotted something in the pond`, inView(x, y, -20) ? null : () => O.point(x, y + 8, 'Look here'), 12, () => put.add(m.id)); }
+  };
+  E.on('back', spotted);
+  E.on('snap', () => {
+    spotted();
     const c = left();
     if (c && !F.told && E.ready) { F.told = true; O.offer('Your line’s still in the pond', () => { if (inView(...L.seats[0], 40)) F.resume(); else O.point(673, 518, 'Our fishing spot'); }, 12, () => drop(c.id)); }
   });

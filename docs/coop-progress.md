@@ -1,6 +1,6 @@
 # Our Ranch: progress log
 
-> **Stop before main.** This work stays on `claude/sweet-clarke-yuftxa`. Never commit or push it to
+> **Stop before main.** This work stays on `claude/modest-wright-w1wq2x`. Never commit or push it to
 > `main`, open a pull request against it, merge it, deploy it to production or change production
 > settings. It ends at a private preview. The game that's live now, and the save on her phone, stay
 > untouched until Alec says, in so many words, to release it. Passing tests isn't permission.
@@ -9,15 +9,15 @@
 
 | | |
 |---|---|
-| Branch | `claude/sweet-clarke-yuftxa`, the branch this coding environment assigned; not production |
+| Branch | `claude/modest-wright-w1wq2x`, since 27 December 2026. Steps 0 to 10 were made on `claude/sweet-clarke-yuftxa`, which is for fixes to the live game now |
 | Base | `49a7bff15ced6a92539a09f8199dc533e91221ec`, the same commit as `main` when this began |
-| The unchanged game | app build `40c1c682dd`, 205 files kept on the phone |
+| The unchanged game | app build `2e4b95bc48`, 205 files kept on the phone. (It's `main` at `94aee60`, with the fix for the hidden x; it was `40c1c682dd` when this began. Bring this line up to date whenever `main` is merged in) |
 | Goes live from | `main` only (Vercel). Pushing this branch makes a preview behind Vercel's own login |
 | Pages workflow | runs on a push to `main` or by hand. Not touched, never run from here |
 
 Before every edit session, commit and push: `git branch --show-current` must say
-`claude/sweet-clarke-yuftxa`. Stage by path. Push with
-`git push -u origin HEAD:refs/heads/claude/sweet-clarke-yuftxa`, never `HEAD:main`.
+`claude/modest-wright-w1wq2x`. Stage by path. Push with
+`git push -u origin HEAD:refs/heads/claude/modest-wright-w1wq2x`, never `HEAD:main`.
 
 A fix the live game needs while this is going on is cut from `origin/main` in its own worktree, so
 none of this can go out with it.
@@ -163,14 +163,24 @@ ranch's own, and the key changes whenever somebody comes in.
   again (once in a dozen runs on the real backend). Notes take turns now, and that one gives way.
 - The ranch can be shut from the database, and says so at the gate. Tried here: both put out, neither let back in, then open again.
 
+### After the move (27 December 2026)
+
+- `main` was merged in, with its fix for buttons hidden under an iPhone's own clock. The shared ranch runs the same
+  `game.js`, so it has that too.
+- **Found by a check:** if one pointed out a ripple just as their signal dipped, the other never got the note about it.
+  It's asked again now whenever they're seen again (`back`, in people.js), and there's a check for it.
+- `tests/coop/mobile.js` could measure the picture before the browser had told the page its new size. It waits for it now.
+- Run again on this: pretend ranch 62, real backend on this computer 63, none failed. (One more fishing check in each.)
+  The solo suites weren't run again: solo's files are `main`'s, byte for byte.
+
 ## Hand-back
 
 | | |
 |---|---|
-| Branch | `claude/sweet-clarke-yuftxa`. The candidate is `e5be384`; anything newer is notes only. The speed meter shows which commit a preview was made from |
-| Preview | Vercel's preview for the branch, behind Vercel's login. What's on it goes by its Preview settings (`docs/coop-setup.md`): with none it's the solo game, with two it's the practice ranch for one person, with an online database it's the shared one. **Set to the practice ranch on 27 December 2026** |
+| Branch | `claude/modest-wright-w1wq2x`, its newest commit (the first candidate, `e5be384`, is on `claude/sweet-clarke-yuftxa`). The speed meter shows which commit a preview was made from |
+| Preview | Vercel's preview for the branch, behind Vercel's login. What's on it goes by its Preview settings (`docs/coop-setup.md`): with none it's the solo game, with two it's the practice ranch for one person, with an online database it's the shared one. The practice ranch is on `claude/sweet-clarke-yuftxa`'s preview since 27 December 2026. **Nothing's set for the new branch yet**, so its preview is the solo game until the online database is there |
 | Database changes, in order | `20261227010000_two_owners`, `20261227020000_yuukis_ball`, `20261227030000_one_harvest`, `20261227040000_plant_and_water`, `20261227050000_our_fishing_spot`, `20261227060000_fishing`. Never run on anything but a database on this computer |
-| Untouched | `main`, production, production settings, the Pages workflow, her save. The solo app from this branch is still `40c1c682dd` |
+| Untouched | `main`, production, production settings, the Pages workflow, her save. The solo app from this branch is the live one, `2e4b95bc48` |
 
 ### Sixty seconds, the two of you
 

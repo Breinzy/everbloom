@@ -55,6 +55,15 @@ run({
     const m4 = await act(alec, 'mark', {spot: 'open'}); await till(her.p, () => !!EBShared.parts.fishing.hisMark()); await alec.p.evaluate(() => EBShared.parts.world.leave()); is('it goes with him', await till(her.p, () => !Object.keys(EBShared.parts.world.snap.marks).length)); is('and can’t be used', (await act(her, 'cast', {rod: 0, at, markId: m4.id})).code === 'gone');
     is('nothing caught by any of that', await catches(ranch) === 0);
   },
+  'he points one out just as his signal dips: she’s told when he’s back': async ({two, is}) => {
+    const {her, alec} = await spot(two), noted = () => /Alec spotted something in the pond/.test(document.querySelector('#eb-note').textContent) && !document.querySelector('#eb-note').classList.contains('hide');
+    await alec.cut(true); is('he’s faded', await till(her.p, () => !EBShared.parts.people.him.here, null, 25000));
+    await alec.cut(false);
+    // the ranch hears it before she can see him again
+    await her.p.evaluate(() => { EBShared.parts.people.him.here = false; }); await act(alec, 'mark', {spot: 'reeds'}); await her.p.evaluate(() => EBShared.parts.world.refresh());
+    is('he’s back', await till(her.p, () => EBShared.parts.people.him.here && !!EBShared.parts.fishing.hisMark(), null, 25000)); is('she’s told', await till(her.p, noted, null, 5000));
+    await click(her, '#eb-note .x'); is('and can say no thank you', await her.p.evaluate(() => !EBShared.parts.fishing.hisMark()));
+  },
   'her signal goes as it lands, and the game’s closed: one fish, told once': async ({two, is}) => {
     const {her, alec, ranch} = await spot(two); await tap(her, ...OPEN); await chip(her, /Fish here/); await line(her, 'wait'); await line(her, 'bite'); await tap(her, 640, 560); await line(her, 'reel');
     await her.lose(99); await click(her, '[data-r=auto]'); await till(her.p, () => (EBShared.parts.world.pending() || {}).kind === 'land'); await sleep(500); is('the ranch has it', await catches(ranch) === 1); is('she hasn’t heard', await landed(her) === 0);

@@ -36,7 +36,7 @@ Never put the emails, names or passwords in the repository: it's public.
 ## 2. Telling the preview where it is
 
 In Vercel: project **everbloom → Settings → Environment Variables**. For **Preview only**, and only the branch
-`claude/sweet-clarke-yuftxa`:
+`claude/modest-wright-w1wq2x`:
 
 | Name | Value |
 |---|---|

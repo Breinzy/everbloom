@@ -46,7 +46,7 @@
     him.at = G.t; him.did = p;
   });
   let cameAt = -1e9;
-  function came() { him.here = true; if (G.t - cameAt > 40) E.emit('came'); cameAt = G.t; chip(); O.say(true); }                       // (and they get where I am straight back)
+  function came() { him.here = true; if (G.t - cameAt > 40) E.emit('came'); cameAt = G.t; E.emit('back'); chip(); O.say(true); }                       // (and they get where I am straight back)
   function gone() { if (!him.here) return; him.here = false; him.moving = false; him.does = null; samples = []; cameAt = G.t; E.emit('went'); chip(); }
   O.gone = gone;
   E.on('there', ids => { if (!ids.length) { him.out = G.t; } else him.out = 0; });

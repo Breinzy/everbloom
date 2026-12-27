@@ -18,6 +18,7 @@ const paints = (x, ms) => x.p.evaluate(ms => new Promise(ok => { const f = frame
 const SIZES = {'held up, 393 by 852': [393, 852], 'on its side, 852 by 393': [852, 393], 'a small one, 375 by 667': [375, 667]}, tests = {};
 for (const [k, [w, h]] of Object.entries(SIZES)) tests[`${k}: a finger on them, on the ball, on a bed, on the pond`] = async ({two, is}) => {
   const {her, alec, ranch} = await two(); for (const x of [her, alec]) await x.p.setViewportSize({width: w, height: h}); await met(her, alec);
+  for (const x of [her, alec]) await till(x.p, h => Math.abs(cv.getBoundingClientRect().height - h) < 3, h, 3000);      // (a browser has its new size a moment before it tells the page)
   const c = await her.p.evaluate(() => ({cw: cv.width, ch: cv.height, css: [innerWidth, innerHeight], r: (r => [Math.round(r.width), Math.round(r.height)])(cv.getBoundingClientRect())}));
   is('one dot painted for each of the art’s: 422 down, whatever the glass', c.ch <= 428 && c.cw <= (w > h ? 680 : 240), c); is('and fills the glass, or as wide as it goes', Math.abs(c.r[1] - h) < 3 && (Math.abs(c.r[0] - w) < 3 || w > h), c);
   const big = w > h ? 18 : w < 390 ? 34 : 44;                                // (on its side it's all smaller, as solo's is)
