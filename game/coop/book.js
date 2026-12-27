@@ -49,7 +49,9 @@
   E.on('joined', got => back(got.snapshot.me.seen, got.snapshot.rev, E.ready ? 1 : 0));
   E.on('opened', () => { due = G.t + 1.6; });
   // looking round alone, with no ranch behind it: so nobody takes it for the real one
-  if (E.config.fake && !window.ebBridge) E.on('opened', () => setTimeout(() => S.say('A practice ranch. It’s just me, and it’s forgotten once it’s closed.', 6), 3600));
+  if (E.practice) E.on('opened', () => { if (W.rev < 2) setTimeout(() => S.say('A practice ranch. It’s just me here, and it’s only on this phone.', 6), 3600); });
+  const practice = () => !E.practice ? '' : `<h4>The practice ranch</h4><p class="body">You’re ${E.esc(E.name(E.seat))}, and nobody else is here. It’s only kept on this phone. Do something, then see it as ${E.esc(E.name(E.other))}.</p>
+      <div class="row wrap"><button type="button" class="btn" data-pr="be">Be ${E.esc(E.name(E.other))}</button><button type="button" class="btn ghost" data-pr="later">An hour later</button><button type="button" class="btn ghost" data-pr="again">Start again</button></div>`;
   E.on('hidden', () => { away = Date.now(); });
   E.on('shown', () => { if (away && Date.now() - away > 60e3) back(W.snap.me.seen, 0, 1.5); });
   S.ticks.in('*', () => { if (due && G.t > due && !E.at && !sheetOpen() && !G.acting && !witch.moving && W.live()) { due = 0; B.since(); } });
@@ -57,7 +59,7 @@
   // ---------------------------------------------------------------- Our Book: what there is to do, and how this phone's set
   S.book = () => {
     const ideas = B.ideas.flatMap(f => f()).slice(0, 3), dev = E.device;
-    openSheet('book', 'Our Book', 'book', `${ideas.length ? `<h4>Right now</h4>${rows(ideas, 'idea')}` : '<p class="body">All’s well. Nothing needs doing.</p>'}${B.pages.map(f => f()).join('')}
+    openSheet('book', 'Our Book', 'book', `${ideas.length ? `<h4>Right now</h4>${rows(ideas, 'idea')}` : '<p class="body">All’s well. Nothing needs doing.</p>'}${practice()}${B.pages.map(f => f()).join('')}
       <h4>This phone</h4><label class="ebset"><span><b>Save the battery</b><small>Painted a little less often. Easier on a warm phone.</small></span><input type="checkbox" role="switch" data-set="saver"${dev.saver ? ' checked' : ''}></label>${B.settings.map(f => f()).join('')}
       <div class="row"><button type="button" class="btn ghost" data-eb="out">Sign out</button></div>`);
     wire(ideas, 'idea');
@@ -65,5 +67,11 @@
     S.sheet = () => { if (sheetOpen() === 'book') { const top = $('#sheet-body').scrollTop; S.book(); $('#sheet-body').scrollTop = top; } };
   };
   $('#sheet-body').addEventListener('click', e => { const b = e.target.closest('[data-eb=out]'); if (b) { closeSheet(); E.out(); } });
+  $('#sheet-body').addEventListener('click', e => {
+    const b = e.target.closest('[data-pr]'); if (!b) return;
+    if (b.dataset.pr === 'be') E.practice.be(E.other);
+    if (b.dataset.pr === 'later') { closeSheet(); E.practice.later(3600e3).then(() => S.say('Goodness, is that the time?', 2.4)); }
+    if (b.dataset.pr === 'again') { if (b.dataset.sure) E.practice.again(); else { b.dataset.sure = 1; b.textContent = 'All of it?'; } }
+  });
   if (E.parts.garden) B.ideas.push(E.parts.garden.wants);
 })();

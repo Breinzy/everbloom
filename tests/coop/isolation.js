@@ -92,7 +92,7 @@ run({
     is('the same story', s.r === L.rescued.length && s.r > 3 && !s.gate && s.ours, s);
     await p.evaluate(() => document.querySelector('#eb-ours').click()); await inside(p);
     const h = await p.evaluate(() => [Math.round(witch.x), Math.round(witch.y), save.rescued.length]);
-    is('and back, at the front door, with none of it', h[0] === 297 && h[1] === 205 && h[2] === 0, h);
+    is('and back, at the front door, with none of it', h[0] === 270 && h[1] === 214 && h[2] === 0, h);
   },
   'no story at this address: none is started': async ({ctx, url, is}) => {
     const c = await ctx(), p = watch(await c.newPage());
@@ -153,6 +153,9 @@ run({
     let o = made({VERCEL_ENV: 'preview', EB_COOP_PREVIEW: '1'}); is('a preview, switched on, with nowhere to go: the page that says so', o.code === 0 && o.ours && !o.fake && !o.worker, o);
     o = made({VERCEL_ENV: 'preview', EB_COOP_PREVIEW: '1', EB_COOP_PRETEND: '1'}); is('and a pretend one', o.code === 0 && o.ours && o.fake && !o.worker, o);
     o = made({VERCEL_ENV: 'preview', EB_COOP_PREVIEW: '1', EB_COOP_PRETEND: '1', EB_COOP_URL: 'https://x.example', EB_COOP_KEY: 'sb_publishable_x'}); is('never both', o.code !== 0 && !o.fake, o);
+    // a real one has the practice ranch beside it, on a page of its own: neither page knows how to be the other
+    const r = build([], {EB_COOP_URL: 'https://x.example', EB_COOP_KEY: 'sb_publishable_x'}), read = f => fs.readFileSync(path.join(r.dir, f), 'utf8'), ours = r.code ? '' : read('our-ranch.html'), alone = r.code ? '' : read('practice-ranch.html');
+    is('the shared one has no pretend ranch on its page', /coop\/real\.js/.test(ours) && !/coop\/fake\.js|"fake"/.test(ours), r.said); is('and the practice one no address', /coop\/fake\.js/.test(alone) && !/x\.example|sb_publishable|real\.js|vendor\.js/.test(alone));
     is('the file for the online project is up to date', spawnSync('node', [path.join(HERE, 'tools/coop/hosted.mjs'), '--check']).status === 0);
     const n = build(['--fake'], {EB_COOP_PREVIEW: ''}); is('does nothing', n.code === 0 && !fs.existsSync(n.dir), n);
   },

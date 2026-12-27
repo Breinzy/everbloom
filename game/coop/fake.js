@@ -1,8 +1,8 @@
 'use strict';
 // A shared ranch with no server: the same rules as the real one (supabase/migrations), kept
 // in memory. It's for the tests, and for looking at the ranch by yourself. In a test the
-// ranch lives outside both phones and each reaches it over a bridge; on its own, it's here
-// in the page and gone when the page is.
+// ranch lives outside both phones and each reaches it over a bridge; on its own (the practice
+// ranch) it's here in the page, and kept on this phone and nowhere else.
 (() => {
   const MIN_CLIENT = 1, SCHEMA = 1, FITS = typeof window !== 'undefined' ? window.EBFits : require('./fits.js'), ROOMS = FITS.data;
   const GROW = {radish: [300, 2], carrot: [900, 2], strawberry: [3600, 3], pumpkin: [14400, 1], lavender: [7200, 3], sunflower: [21600, 2], dewberry: [28800, 3], moonbloom: [28800, 2], honeymelon: [86400, 1], starlily: [172800, 1]};
@@ -263,6 +263,16 @@
     do_recall(seat, a) { return this.aim(seat, a, 'recall'); }
   }
 
+  // the practice ranch, as it's kept between one look and the next: everything but who's listening and which taps have been answered
+  const HELD = ['rev', 'open', 'motif', 'beds', 'basket', 'events', 'site', 'fix', 'pieces', 'boxes', 'marks', 'casts', 'catches', 'guide', 'ball', 'skip'];
+  const held = w => JSON.stringify({...Object.fromEntries(HELD.map(k => [k, w[k]])), seen: Object.fromEntries(Object.keys(w.people).map(s => [s, w.people[s].seen]))});
+  function wake(w, was) {
+    if (!was || !(was.rev > 1) || !Array.isArray(was.beds)) return w;
+    for (const k of HELD) if (was[k] !== undefined && was[k] !== null) w[k] = was[k];
+    for (const s in w.people) w.people[s].seen = (was.seen || {})[s] || 1;
+    return w;
+  }
+
   // ---------------------------------------------------------------- the phone's end of it: what real.js gives, over a bridge or straight to a ranch in this page
   function fakeNet(config) {
     let world = null, uid = null, session = null, key = null, heard = {};
@@ -270,14 +280,26 @@
     const bridge = window.ebBridge;                                         // (a test's: async (what, args) → {value} or {code})
     const ask = async (what, ...args) => {
       if (bridge) { const r = await bridge(what, args); if (r && r.code) throw oops(r.code); return r && r.value; }
-      if (!world) world = E.fakeWorld = new FakeWorld({patches: await (await fetch('coop/patches.json')).json()});
-      return world[what](...args);
+      if (!world) {
+        const patches = await (await fetch('coop/patches.json')).json(), ahead = {ms: 0};
+        world = E.fakeWorld = new FakeWorld({patches, now: () => Date.now() + ahead.ms}); Object.defineProperty(world, 'skip', {get: () => ahead.ms, set: ms => { ahead.ms = ms; }});
+        try { wake(world, E.keep.get('practice')); } catch (e) { /* from an older look round: a new one, then */ }
+      }
+      const got = world[what](...args);
+      if (what === 'submit' || what === 'ack' || what === 'leave') E.keep.set('practice', JSON.parse(held(world)));
+      return got;
     };
     window.ebHear = (k, m, seat) => {                                       // what comes the other way
       if (k === 'news') { if (m.key === key) say('news', m); } else say(k, m, seat);
     };
     const E = window.EBShared;
-    uid = config.fakeUser || E.keep.get('fake.user') || (bridge ? null : 'her');
+    uid = config.fakeUser || E.keep.get('fake.user') || (bridge ? null : 'alec');
+    // looking round alone: as either of them, and with the clock pushed on (game/coop/book.js has the buttons)
+    if (!bridge) E.practice = {
+      be(who) { E.keep.set('fake.user', who); location.reload(); },
+      later(ms) { world.skip += ms; world.bump(); E.keep.set('practice', JSON.parse(held(world))); return E.parts.world.refresh(); },
+      again() { E.keep.set('practice', null); location.reload(); },
+    };
     return {
       kind: 'fake',
       async who() { return uid; },

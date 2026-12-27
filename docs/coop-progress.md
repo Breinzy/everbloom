@@ -50,8 +50,8 @@ No failures that were there before.
   stops if that line isn't found exactly once.
 - Storage: on that page every `everbloom.*` key and the `everbloom` database refuse writes, whoever asks.
   The shared ranch's own keys start `ebranch.`.
-- `game/coop/fake.js` is the server's rules in memory, for tests and for looking round alone. A preview
-  that isn't `--fake` doesn't have it in.
+- `game/coop/fake.js` is the server's rules in memory, for tests and for looking round alone. The shared
+  ranch's page never has it: a preview with a real ranch has the practice one on a page of its own.
 
 ## Steps
 
@@ -222,7 +222,7 @@ ranch's own, and the key changes whenever somebody comes in.
 - The shared ranch needs signal. The solo game doesn't.
 - When somebody's signal drops, they're still seen for a few seconds before they fade.
 - One ranch to an account. Accounts are made by hand.
-- The practice ranch keeps nothing.
+- The practice ranch is kept on the phone it's on, and nowhere else.
 - Left out, as the brief allows: Pond Pairs, and a kept picture of the first catch you both had a hand in.
 
 ### If it goes wrong

@@ -6,7 +6,7 @@ There are two ways to look at it:
 
 | | What it needs | What you get |
 |---|---|---|
-| **Practice ranch** | two Preview-only settings in Vercel, `EB_COOP_PREVIEW=1` and `EB_COOP_PRETEND=1`, for this branch | one person, one phone; forgotten when the page closes. Good for feel, taps and speed |
+| **Practice ranch** | nothing: "Try the practice ranch" at the gate of the shared one's preview (`practice-ranch.html`). Or a preview of nothing else, with `EB_COOP_PREVIEW=1` and `EB_COOP_PRETEND=1` | one person, one phone, and it's only kept there. In Our Book you can be the other one, push the clock on an hour, or start again |
 | **The shared one** | an online development database (below) | the two of you, two phones, everything kept |
 
 ## 1. A database of its own

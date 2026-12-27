@@ -11,7 +11,8 @@ Where the ranch is comes from the environment (both are public by design, neithe
   EB_COOP_URL   the development project's address
   EB_COOP_KEY   its publishable key
 --fake, or EB_COOP_PRETEND=1: no server, a pretend ranch in the page (for tests, and to look
-round alone). It's gone when the page is.
+round alone). With a real one, the pretend one's a page of its own, practice-ranch.html: the two
+never share a page.
 """
 import json
 import os
@@ -66,7 +67,7 @@ def build(out, fake=False):
     if sorted(order) != sorted(SOLO):
         sys.exit("index.html no longer loads: " + ", ".join(sorted(set(SOLO) - set(order))))
     for f in os.listdir(COOP):
-        if f.endswith((".js", ".json")) and (f != "fake.js" or fake) and (f != "real.js" or not fake):
+        if f.endswith((".js", ".json")) and (f != "fake.js" or fake or (url and key)) and (f != "real.js" or not fake):
             shutil.copy(os.path.join(COOP, f), to)
     game = open(os.path.join(out, "game.js"), encoding="utf-8").read()
     for old, new in PATCH:
@@ -80,8 +81,10 @@ def build(out, fake=False):
         front.append("fake")
     elif url and key:
         client(to)
-        config.update(url=url, key=key)
+        config.update(url=url, key=key, practice=True)
         front += ["vendor", "real"]
+        practice = page(index, {"build": config["build"], "scripts": config["scripts"], "fake": True, "front": ["boot", "rooms", "fits", "fake"]})
+        open(os.path.join(out, "practice-ranch.html"), "w", encoding="utf-8").write(once(practice, "<title>Our Ranch</title>", "<title>Practice Ranch</title>", "our-ranch.html"))
     config["front"] = front
     open(os.path.join(out, "our-ranch.html"), "w", encoding="utf-8").write(page(index, config))
     # the way in from her own ranch, on this copy of its page: a button, and a word if her story isn't kept at this address

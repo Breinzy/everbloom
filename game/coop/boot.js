@@ -63,7 +63,7 @@ window.EBShared = (() => {
     hello: () => `<h1>Our Ranch</h1><p>One ranch, for the two of you. It stays just as you leave it.</p>
       <form><label>Email<input name="email" type="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required></label>
       <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
-      <p class="no" role="alert"></p><div class="row">${mine}<button class="btn" type="submit">Come in</button></div></form>`,
+      <p class="no" role="alert"></p><div class="row">${mine}<button class="btn" type="submit">Come in</button></div></form>${E.config.practice ? '<p class="or">Just looking? <a href="practice-ranch.html">Try the practice ranch</a></p>' : ''}`,
     busy: t => `<h1>Our Ranch</h1><p class="wait">${esc(t || 'Opening the gate…')}</p>`,
     unavailable: () => `<h1>Shared ranch unavailable</h1><p>This copy of the game isn’t set up for it. Your own ranch is just as you left it.</p><div class="row">${mine}</div>`,
     trouble: t => `<h1>Can’t reach the ranch</h1><p>${esc(t || 'It’s all safe, there’s just no answer. Is there any signal?')}</p><div class="row">${mine}<button type="button" class="btn" data-do="again">Try again</button></div>`,
