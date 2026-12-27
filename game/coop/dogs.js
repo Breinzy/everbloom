@@ -72,7 +72,7 @@
     if (R.phase) PLAY[R.phase](R);
   }
   K.play = b => {
-    if (!Z) return;
+    if (!Z || !S.out()) return;                                              // (indoors: it's all caught up with on the way out)
     if (!b || b.state !== 'thrown' || now() >= b.end) { if (!K.run || (b && b.id !== K.run.b.id)) K.settle(); return; }
     if (K.run && K.run.b.id === b.id) return;                                // (heard it twice)
     const [x, y, flip] = K.by(b.was);
@@ -85,8 +85,8 @@
     if (missed > .35) { K.run.quick = missed > 2; for (let t = 0; t < missed && K.run; t += .05) { K.run.behind = missed - t; flyBall(.05); turn(.05); } if (K.run) K.run.behind = 0; puffs = []; }
   };
   E.on('ball', b => K.play(b));
-  S.lively.push(() => tag.moving && inView(tag.x, tag.y, 30));
-  S.lively.push(() => K.run && (inView(pup.x, pup.y, 30) || inView(BALL.x, BALL.y, 30)));
+  S.lively.push(() => tag.moving && S.sees(tag.x, tag.y, 30));
+  S.lively.push(() => K.run && (S.sees(pup.x, pup.y, 30) || S.sees(BALL.x, BALL.y, 30)));
 
   const busy = () => K.run || (W.ball && W.ball.state === 'thrown' && now() < W.ball.end);
   const him = () => { const h = E.parts.people.him; return h.here ? h : null; };
@@ -144,16 +144,22 @@
     to = to || PIKA;
     if (to === K.pikaAt) return;
     K.pikaAt = to;
-    const seen = inView(tag.x, tag.y, 20) || inView(to[0], to[1], 20);
+    const seen = S.sees(tag.x, tag.y, 20) || S.sees(to[0], to[1], 20);
     if (!seen) { Object.assign(tag, {x: to[0], y: to[1], path: [], moving: false, dir: 'down', flip: false}); return; }
     let path = findPath([tag.x, tag.y], nearestFree(to[0], to[1]) || to) || [to.slice()];
     // from right across the ranch, she's already most of the way
-    while (path.length > 1 && pathLen(path, [tag.x, tag.y]) > 130 && !inView(path[0][0], path[0][1], 14)) { [tag.x, tag.y] = path[0]; path.shift(); }
+    while (path.length > 1 && pathLen(path, [tag.x, tag.y]) > 130 && !S.sees(path[0][0], path[0][1], 14)) { [tag.x, tag.y] = path[0]; path.shift(); }
     const len = pathLen(path, [tag.x, tag.y]);
-    if (len > 130 && !inView(tag.x, tag.y, 14)) { const [nx, ny] = path[0], d = Math.hypot(nx - tag.x, ny - tag.y), k = Math.min(1, (len - 130) / d); tag.x += (nx - tag.x) * k; tag.y += (ny - tag.y) * k; }
+    if (len > 130 && !S.sees(tag.x, tag.y, 14)) { const [nx, ny] = path[0], d = Math.hypot(nx - tag.x, ny - tag.y), k = Math.min(1, (len - 130) / d); tag.x += (nx - tag.x) * k; tag.y += (ny - tag.y) * k; }
     tag.path = path;
   };
-  E.on('entered', () => { Object.assign(tag, {x: PIKA[0], y: PIKA[1], path: [], dir: 'down', moving: false, v: 0}); K.settle(); });
+  // the pups are out on the ranch. Come out of the farmhouse and they're wherever they've got to by now
+  E.on('entered', () => {
+    K.pikaAt = PIKA; K.run = null;
+    Object.assign(tag, {x: PIKA[0], y: PIKA[1], path: [], dir: 'down', moving: false, v: 0});
+    if (!S.out()) { for (const a of [pup, tag]) Object.assign(a, {x: -99, y: -99, path: [], moving: false}); BALL.state = 'none'; return; }
+    K.settle(); K.play(W.ball);
+  });
 
   // a pat: the same for both of you to see
   K.pat = (a, quiet) => {
@@ -175,16 +181,21 @@
   };
   const rest = dt => dog(tag, tag.happy > 0 ? 'down_happy' : mood(8, ['down_idle', 'down_poise', 'down_idle', 'down_sleep', 'down_sleep'], 11), dt);
   updatePup = dt => {
+    if (!S.out()) return;
     for (const a of [pup, tag]) if (a.happy > 0) a.happy -= dt;
     K.yuuki(dt); K.pika(dt);
   };
   ballTick = dt => {
-    flyBall(dt); puffTick(dt);
+    puffTick(dt);
+    if (!S.out()) return;
+    flyBall(dt);
     if (!K.run) return;
     turn(dt);
     if (K.run && now() > K.run.b.end + 1200) K.settle();                      // whatever held her up, that's where they are
   };
-  packItems = items => items.push([tag.y + .5, () => {
+  const _drawPup = drawPup;
+  drawPup = () => { if (S.out()) _drawPup(); };
+  packItems = items => S.out() && items.push([tag.y + .5, () => {
     footShadow(tag.x, tag.y + 1, 9.5, 3, .5);
     drawActor(tag, petFrame(tag.key, tag.anim, tag.fi % P.pets[tag.key].anims[tag.anim].frames.length));
   }]);

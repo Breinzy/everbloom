@@ -45,7 +45,7 @@
   }
   S.view = snap => {
     const now = W.now();
-    save = {v: 1, shared: true, zone: 'home', bag: {...snap.basket}, beds: snap.beds.map(b => bed(b, now)), open: snap.open, met: [], rescued: [], daily: {}, tut: {tips: 1}, folk: {}, story: {done: false},
+    save = {v: 1, shared: true, zone: G.zone || 'home', bag: {...snap.basket}, beds: snap.beds.map(b => bed(b, now)), open: snap.open, met: [], rescued: [], daily: {}, tut: {tips: 1}, folk: {}, story: {done: false},
       habitats: {}, habOrder: [], nc: {}, trust: {}, glimpsed: {}, coins: 0, fish: {log: {}, tank: [], decor: []}, lastSeed: S.lastSeed || 'strawberry', skip: W.off / 1000, clockV: 2};
   };
   let acc = 0;
@@ -58,7 +58,7 @@
       const was = save.beds[i], is = save.beds[i] = bed(b, now);
       if (!was || !is || was.id !== is.id) return;
       if (bedStage(was) !== bedStage(is)) fx.grew[i] = G.t;
-      if (is.ripe && !was.ripe) hearts.push({x: bedXY(i)[0], y: bedXY(i)[1] - 18, t: G.t});
+      if (is.ripe && !was.ripe && S.out()) hearts.push({x: bedXY(i)[0], y: bedXY(i)[1] - 18, t: G.t});
     });
   };
   E.on('snap', snap => { S.view(snap); if (S.sheet) S.sheet(); });
@@ -76,6 +76,7 @@
     wxFixed = 'sunny';
     const Zh = zones.home.Z;
     Object.assign(Zh, {name: 'Our Ranch', title: 'one place, for the two of you'});
+    Object.assign(zones.cabin.Z, {name: 'The farmhouse', title: 'warm, quiet,<br>and big enough for two'});
     for (const p of zones.home.props) if (p.sprite === 'berrybush') p.bare = true;       // (picked: the berries are a daily thing of solo's)
     dress();
   };
@@ -90,8 +91,12 @@
     whisperwood: ['Whisperwood', 'The woods are part of your own story, and so is everyone you’ll find in there. They’ll wait for you.'],
     wanderfield: ['Wanderfield', 'Your own friends roam in there. It’s part of your own story.'],
     town: ['Bramblebrook', 'The town’s down that way in your own story.'],
-    cabin: ['The farmhouse', 'Indoors is each of yours, in your own story. Out here’s for the two of you.'],
+    cabin: ['The farmhouse', 'It’s not open yet on this ranch. Out here’s for the two of you.'],
   };
+  // where the two of them can go, each when they like: outside, and the farmhouse (once the ranch knows about its furniture)
+  S.open = id => id === 'home' || (id === 'cabin' && !!(W.snap && W.snap.pieces));
+  S.out = () => G.zone === 'home';
+  S.sees = (x, y, m) => S.out() && inView(x, y, m);                          // (indoors has the same numbers in it, and none of what's outside)
   S.edge = id => {
     const [title, text] = EDGES[id] || ['Not this way', 'That’s part of your own story.'];
     witch.path = []; witch.arrive = null;
@@ -99,18 +104,26 @@
   };
   const _enter = enterZone;
   enterZone = (id, entry) => {
-    if (id !== 'home') { E.blocked.push('zone ' + id); S.edge(id); return; }
-    _enter('home', entry && Z_home().entries[entry] ? entry : 'start');
-    if (E.seat === 'alec') [witch.x, witch.y] = [270, 214];                  // the two of them never start in the same spot: she's at the door, he's by the steps
-    E.emit('entered');
+    if (!S.open(id)) { E.blocked.push('zone ' + id); S.edge(id); return; }
+    witch.sit = false;
+    _enter(id, entry && zones[id].Z.entries[entry] ? entry : 'start');
+    fx.puffs = []; fx.clouds = [];
+    if (id === 'home' && entry !== 'door' && E.seat === 'alec') [witch.x, witch.y] = [270, 214];      // the two of them never start in the same spot: she's at the door, he's by the steps
+    document.body.classList.toggle('eb-in', id !== 'home');
+    E.emit('entered', id);
   };
   g.Z_home = () => zones.home.Z;
-  travel = e => S.edge(e.to);
+  const _travel = travel;
+  travel = e => { if (S.open(e.to)) _travel(e); else S.edge(e.to); };
+  // the way from here to there: the point to head for, and what happens when she's at it
+  S.way = zone => { const s = Z.spots.find(s => s.go && s.go.to === zone), e = (Z.exits || []).find(e => e.to === zone); return s ? {at: s.stand, go: s.go} : e ? {at: [(e.box[0] + e.box[2]) / 2, e.box[1] + 2], go: e} : null; };
+  S.goTo = zone => { const w = zone !== G.zone && S.way(zone); if (w && !G.fade) walkTo(w.at[0], w.at[1], () => travel(w.go)); };
   exitTick = () => {
-    if (sheetOpen()) return;
+    if (sheetOpen() || G.fade) return;
     for (const e of Z.exits) {
       const [x0, y0, x1, y1] = e.box;
       if (witch.x < x0 || witch.x > x1 || witch.y < y0 || witch.y > y1) continue;
+      if (S.open(e.to)) { travel(e); return; }
       const back = y0 < 100 ? [(x0 + x1) / 2, y1 + 18] : [(x0 + x1) / 2, y0 - 18];
       walkTo(back[0], back[1]);
       const path = witch.path;
@@ -124,6 +137,8 @@
     hive: 'Your bees, humming away. They’re busy.', berrybush: 'Picked bare. It’ll be a while.', petbed: 'The pups’ favourite bed. Still warm.', barn: 'The big red barn. Sweet hay up in the loft.',
     shelter: 'A snug shelter with fresh straw.', sanct_sign: 'The sanctuary. Room for everyone.', green_tree: 'An old stump, wider than a cartwheel, with a faded ribbon tied round it.',
     den: 'A cosy den, dug just the right size for a little fox.', hutch: 'A hutch with soft hay and a little ramp.', hedgehog_house: 'A heap of autumn leaves with a tiny door.', owlbox: 'A nest box, up high.',
+    bed: 'The big bed, with the patchwork quilt. The pups think it’s theirs.', chest: 'A chest of blankets that smell of lavender.', photo: 'The three of them, squished into one photo. Nobody was sitting still.', clock: 'Tick, tock. No hurry.',
+    painting: 'A little painting of a great pink tree. There’s no name on it.', stove: 'The kettle’s always warm. Two mugs, side by side.', bowls: 'The pups’ bowls. Full, for now.', coats: 'A cardigan, a scarf, a sun hat, and wellies in two sizes.', tank: 'Empty, for now. What we catch goes back in the pond.',
     perch: 'A lookout with a hammock.', arch: 'Our ranch. Home.', pond: 'Lily pads and tiny fish. Very peaceful.', brambles_s: 'Thorny brambles, far too thick to push through.', sign_s: 'South: Bramblebrook.',
   };
   S.say = (text, secs = 3) => bubble(text, witch.x, witch.y - 60, secs, name(E.seat));
@@ -140,9 +155,11 @@
   };
   fishTap = no;                                                              // (fishing's at the spot you build: fishing.js)
   // What a tap can mean here, first come first served: each part adds its own (people, the ball, the beds, the pond…)
+  // What's outside is only there outside: anything meant for indoors (or for wherever she is: '*') says so.
+  const here = zone => zone === '*' || zone === G.zone;
   S.taps = [];
-  S.tap = (at, f) => { S.taps.push([at, f]); S.taps.sort((a, b) => a[0] - b[0]); };
-  g.townTap = (x, y) => S.taps.some(([, f]) => f(x, y));
+  S.tap = (at, f, zone = 'home') => { S.taps.push([at, f, zone]); S.taps.sort((a, b) => a[0] - b[0]); };
+  g.townTap = (x, y) => S.taps.some(([, f, zone]) => here(zone) && f(x, y));
   ballTap = no; farmTap = no;
   S.tap(90, (x, y) => {
     const c = Z.cauldron;
@@ -238,18 +255,20 @@
 
   // ---------------------------------------------------------------- how often it's painted, and how finely
   S.device = () => { VIEW.fine = E.device.saver ? 2 : 0; fit(); document.body.classList.toggle('eb-saver', E.device.saver); if (S.meter) S.meter(E.device.meter); };
-  S.lively = [() => witch.moving, () => STICK.p, () => fx.clouds.length || fx.puffs.length || flying.length || puffs.length];
+  const list = () => { const l = []; return {push: f => { l.push(['home', f]); }, in: (zone, f) => { l.push([zone, f]); }, run: a => { for (const [zone, f] of l) if (here(zone)) f(a); }, some: () => l.some(([zone, f]) => here(zone) && f())}; };
+  S.lively = list();
+  for (const f of [() => witch.moving, () => STICK.p, () => G.fade, () => fx.clouds.length || fx.puffs.length || flying.length || puffs.length]) S.lively.in('*', f);
   const _pace = paceNow;
   paceNow = ms => {
     if (E.at || document.hidden) return 4;                                   // behind the gate
     if (!E.device.saver) return _pace(ms);
     if (sheetOpen() && Math.abs(camV.x) + Math.abs(camV.y) < 2) return 10;
-    return PACE.down || ms - PACE.at < 400 || Math.abs(camV.x) + Math.abs(camV.y) > 2 || S.lively.some(f => f()) ? 30 : 12;
+    return PACE.down || ms - PACE.at < 400 || Math.abs(camV.x) + Math.abs(camV.y) > 2 || S.lively.some() ? 30 : 12;
   };
   // each part's bit of a frame: {tick(dt), draw(items), over()}
-  S.ticks = []; S.things = []; S.overs = [];
-  g.folkTick = dt => { for (const f of S.ticks) f(dt); placeChip(); };
-  g.townItems = items => { for (const f of S.things) f(items); };
-  g.drawWildFx = t => { for (const f of S.overs) f(t); };
+  S.ticks = list(); S.things = list(); S.overs = list();
+  g.folkTick = dt => { S.ticks.run(dt); placeChip(); };
+  g.townItems = items => S.things.run(items);
+  g.drawWildFx = t => S.overs.run(t);
   S.opened = () => { S.device(); E.emit('opened'); };
 })();

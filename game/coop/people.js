@@ -8,22 +8,22 @@
 (() => {
   const E = window.EBShared, W = E.parts.world, S = E.parts.stage, O = E.parts.people = {};
   const DIRS = ['down', 'side', 'up'], RATE = 1000 / 6, STILL = 4000, LOST = 13, DELAY = 230, FAR = 70;
-  // him: the other one, whichever of them that is. a: 0 gone … 1 here
-  const him = O.him = {x: 0, y: 0, dir: 'down', flip: false, moving: false, anim: 'down_idle', fi: 0, ft: 0, path: [], a: 0, here: false, at: -1e9, v: 0, does: null, still: 0};
+  // him: the other one, whichever of them that is. about: on the ranch. here: in the same place as me (outside, or the farmhouse), so to be seen. a: 0 gone … 1 here
+  const him = O.him = {x: 0, y: 0, dir: 'down', flip: false, moving: false, anim: 'down_idle', fi: 0, ft: 0, path: [], a: 0, here: false, about: false, zone: 'home', at: -1e9, v: 0, does: null, still: 0};
   let samples = [], seq = 0, gen = 0, base = null;
 
   // ---------------------------------------------------------------- mine, out
   let n = 0, sentAt = 0, last = '';
   O.does = {};                                                              // what I'm up to, for the other phone to draw: {sit: 1}, {bed: 6, how: 'water'}…
   function pose() {
-    const p = {n: ++n, g: W.gen, z: 'home', t: Math.round(performance.now()), x: Math.round(witch.x * 10) / 10, y: Math.round(witch.y * 10) / 10, d: DIRS.indexOf(witch.dir), f: witch.flip ? 1 : 0, m: witch.moving ? 1 : 0};
+    const p = {n: ++n, g: W.gen, z: G.zone, t: Math.round(performance.now()), x: Math.round(witch.x * 10) / 10, y: Math.round(witch.y * 10) / 10, d: DIRS.indexOf(witch.dir), f: witch.flip ? 1 : 0, m: witch.moving ? 1 : 0};
     for (const k in O.does) if (O.does[k] != null) p[k] = O.does[k];
     return p;
   }
   O.say = force => {
     if (!W.live() || document.hidden || !Z) return;
     const now = performance.now(), key = `${witch.moving}${witch.moving ? '' : [witch.dir, witch.flip, Math.round(witch.x), Math.round(witch.y)]}${JSON.stringify(O.does)}`;
-    if (!force && !(key !== last ? now - sentAt > (witch.moving ? RATE : 60) : now - sentAt > (witch.moving ? RATE : STILL))) return;
+    if (!force && !(key !== last ? now - sentAt > (witch.moving || O.does.hold ? RATE : 60) : now - sentAt > (witch.moving ? RATE : STILL))) return;
     last = key; sentAt = now; O.sent = (O.sent || 0) + 1;
     E.net.sendPose(pose());
   };
@@ -39,15 +39,24 @@
     seq = p.n;
     const now = performance.now(), lag = now - p.t;
     base = base === null || Math.abs(lag - base) > 4000 ? lag : Math.min(lag, base + .6);                  // the quickest one's taken lately: what the others are measured by
-    if (p.z !== 'home') { gone(); return; }
-    const s = {t: p.t, x: p.x, y: p.y, d: DIRS[p.d] || 'down', f: !!p.f, m: !!p.m, p}, was = samples[samples.length - 1];
-    if (!him.here || (was && Math.hypot(was.x - s.x, was.y - s.y) > FAR)) { samples = [s]; Object.assign(him, {x: s.x, y: s.y, dir: s.d, flip: s.f}); if (!him.here) came(); }
+    const s = sample(p), was = samples[samples.length - 1], went = him.zone !== p.z;
+    him.at = G.t; him.did = p; him.zone = p.z;
+    if (p.z !== G.zone) apart();                                             // on the ranch, and not in here
+    else if (!him.here || (was && Math.hypot(was.x - s.x, was.y - s.y) > FAR)) { samples = [s]; Object.assign(him, {x: s.x, y: s.y, dir: s.d, flip: s.f, here: true}); }
     else { samples.push(s); if (samples.length > 12) samples.shift(); }
-    him.at = G.t; him.did = p;
+    if (!him.about) came(); else if (went) chip();
+  });
+  const sample = p => ({t: p.t, x: p.x, y: p.y, d: DIRS[p.d] || 'down', f: !!p.f, m: !!p.m, p}), sits = p => p.sit != null || p.on != null;
+  function apart() { him.here = false; him.moving = false; him.does = null; him.sit = false; samples = []; }
+  // through a door: they're in here or they aren't, and either way there's nothing to fade
+  E.on('entered', () => {
+    apart(); him.a = 0;
+    if (him.about && him.zone === G.zone && him.did) { const s = sample(him.did); samples = [s]; Object.assign(him, {x: s.x, y: s.y, dir: s.d, flip: s.f, here: true, a: 1, does: s.p, sit: sits(s.p)}); }
+    chip(); O.say(true);
   });
   let cameAt = -1e9;
-  function came() { him.here = true; if (G.t - cameAt > 40) E.emit('came'); cameAt = G.t; E.emit('back'); chip(); O.say(true); }                       // (and they get where I am straight back)
-  function gone() { if (!him.here) return; him.here = false; him.moving = false; him.does = null; samples = []; cameAt = G.t; E.emit('went'); chip(); }
+  function came() { him.about = true; if (G.t - cameAt > 40) E.emit('came'); cameAt = G.t; E.emit('back'); chip(); O.say(true); }                       // (and they get where I am straight back)
+  function gone() { if (!him.about) return; him.about = false; apart(); cameAt = G.t; E.emit('went'); chip(); }
   O.gone = gone;
   E.on('there', ids => { if (!ids.length) { him.out = G.t; } else him.out = 0; });
   E.on('state', s => { if (s !== 'live') { gone(); him.a = 0; } });
@@ -57,9 +66,9 @@
 
   // between what's been heard, a quarter of a second behind: so a late one never makes them jump
   function follow(dt) {
+    if (him.about && (G.t - him.at > LOST || (him.out && G.t - him.out > 3 && G.t - him.at > 3))) gone();
     him.a += ((him.here ? 1 : 0) - him.a) * Math.min(1, dt * 7);
     if (!him.here) { if (him.a < .02) him.a = 0; return; }
-    if (G.t - him.at > LOST || (him.out && G.t - him.out > 3 && G.t - him.at > 3)) { gone(); return; }
     const t = performance.now() - (base || 0) - DELAY;
     while (samples.length > 2 && samples[1].t <= t) samples.shift();
     const a = samples[0], b = samples[1];
@@ -74,12 +83,13 @@
     him.px = x; him.py = y;
     him.still = him.moving ? 0 : him.still + dt;
     him.does = s.p;
-    him.sit = s.p.sit != null;
+    him.sit = sits(s.p);
     const anim = `${him.dir}_${him.moving ? 'walk' : 'idle'}`, A = D.anims[anim], pace = him.moving ? 42 / Math.max(24, him.v) : 1;
     animate(him, anim, A.frames.length, i => (Array.isArray(A.ms) ? A.ms[i % A.ms.length] : A.ms) * pace, dt);
   }
-  S.things.push(items => { if (him.a > 0) items.push([him.y + (him.sort || 0) - .1, () => S.person(E.other, him, him.a)]); });
-  S.lively.push(() => him.here && (him.moving || G.t - him.at < .4) && onView(him, 40), () => EMOTES.some(e => e.until > G.t));
+  S.things.in('*', items => { if (him.a > 0) items.push([him.y + (him.sort || 0) - .1, () => S.person(E.other, him, him.a)]); });
+  S.lively.in('*', () => him.here && (him.moving || G.t - him.at < .4) && onView(him, 40));
+  S.lively.in('*', () => EMOTES.some(e => e.until > G.t));
   const onView = (a, m = 0) => a.x > cam.x - m && a.x < cam.x + VW + m && a.y > cam.y - m && a.y - 50 < cam.y + VH + m;
   O.behind = [];
   O.near = r => him.here && Math.hypot(him.x - witch.x, him.y - witch.y) < r;
@@ -91,7 +101,7 @@
   const PINK = {k: '#3b1d3a', W: '#ffe2c8', p: '#f47494', P: '#ffb3c6'};
   const EMOTES = [];
   const emote = (who, what) => { for (const e of EMOTES) if (e.who === who) e.until = 0; EMOTES.push({who, what, t: G.t, until: G.t + 2.2}); };
-  S.overs.push(() => {
+  S.overs.in('*', () => {
     for (let i = EMOTES.length - 1; i >= 0; i--) {
       const e = EMOTES[i], age = G.t - e.t, left = e.until - G.t;
       if (left <= 0) { EMOTES.splice(i, 1); continue; }
@@ -110,19 +120,19 @@
     if (what === 'heart') hearts.push({x: witch.x, y: witch.y - 58, t: G.t});
     heard(witch);
   };
-  O.come = () => { if (!W.live()) { S.away(); return; } emote(witch, 'wave'); O.note({k: 'come', x: Math.round(witch.x), y: Math.round(witch.y)}); };
+  O.come = () => { if (!W.live()) { S.away(); return; } emote(witch, 'wave'); O.note({k: 'come', z: G.zone, x: Math.round(witch.x), y: Math.round(witch.y)}); };
   E.on('note', (m, seat) => {
     if (seat !== E.other || !m || !fresh(m.g)) return;
     const them = name();
     if (m.k === 'bye') { gone(); return; }
     if (m.k === 'wave' || m.k === 'heart') {
-      emote(him, m.k); turn(him, witch); heard(him);
-      if (m.k === 'heart') hearts.push({x: him.x, y: him.y - 58, t: G.t});
+      if (him.here) { emote(him, m.k); turn(him, witch); heard(him); }
+      if (m.k === 'heart' && him.here) hearts.push({x: him.x, y: him.y - 58, t: G.t});
       if (O.onView()) { if (!S.chipped() || S.chipped() === 'ball') S.chip('back', () => O.onView() && [him.x, him.y - 66], [[m.k === 'wave' ? 'Wave back' : 'Send one back', () => O.wave(m.k)]], 6); }
       else offer(m.k === 'wave' ? `${them} waved` : `${them} sent you a heart`, null);
     }
-    if (m.k === 'come' && Number.isFinite(m.x) && Number.isFinite(m.y)) offer(`${them} found something`, () => O.point(m.x, m.y, `${them}’s spot`));
-    if (m.k === 'pat') { const a = m.dog === 'grey' ? pup : tag; if (a && E.parts.dogs) E.parts.dogs.pat(a, true); }
+    if (m.k === 'come' && Number.isFinite(m.x) && Number.isFinite(m.y)) offer(`${them} found something`, () => O.point(m.x, m.y, `${them}’s spot`, m.z === 'cabin' ? 'cabin' : 'home'));
+    if (m.k === 'pat' && m.dog === 'cat') { if (E.parts.cabin) E.parts.cabin.pat(true); } else if (m.k === 'pat' && S.out()) E.parts.dogs.pat(m.dog === 'grey' ? pup : tag, true);
     E.emit('noted', m);
   });
   const name = () => E.name(E.other);
@@ -134,13 +144,19 @@
     const there = () => O.onView() && [him.x, him.y - 60];
     S.unchip(); S.chip('them', there, [['Wave', () => O.wave()], ['♥', () => O.wave('heart')], ['Come see this', () => O.come()]], 7);
     return true;
-  });
+  }, '*');
 
   // ---------------------------------------------------------------- who's here, up by the clock; and the way to them, if she wants it
   const who = document.createElement('button'); who.type = 'button'; who.id = 'eb-who'; who.className = 'panel'; $('#clock').insertAdjacentElement('afterend', who);
-  function chip() { who.innerHTML = `<i class="${him.here ? 'on' : ''}"></i>${E.esc(name())}`; who.setAttribute('aria-label', him.here ? `${name()} is here. Tap to see where.` : `${name()} isn’t here just now`); }
+  const PLACE = {home: ['outside', 'outside'], cabin: ['indoors', 'in the farmhouse']}, place = () => PLACE[him.zone] || ['out', 'out'];
+  function chip() {
+    const apart = him.about && him.zone !== G.zone;
+    who.innerHTML = `<i class="${him.about ? 'on' : ''}"></i>${E.esc(name())}${apart ? `<small>${place()[0]}</small>` : ''}`;
+    who.setAttribute('aria-label', him.about ? `${name()} is ${apart ? place()[1] : 'here'}. Tap to see where.` : `${name()} isn’t here just now`);
+  }
   E.on('snap', chip);
   who.addEventListener('click', () => {
+    if (him.about && !him.here) { offer(`${name()}’s ${place()[1]}`, () => S.goTo(him.zone), 9, null, false, 'Meet there'); return; }
     if (him.here) { if (MARK && MARK.who) unpoint(); else if (O.onView()) O.wave(); else O.point(null, null, name()); return; }
     offer(`${name()} isn’t here just now`, null);
   });
@@ -151,15 +167,16 @@
   stage.appendChild(arrow);
   let MARK = null;
   // x null: to them, wherever they get to
-  O.point = (x, y, label) => { MARK = {x, y, who: x === null, label, t: G.t}; arrow.querySelector('span').textContent = label; arrow.setAttribute('aria-label', `The way to ${label}. Tap to put it away.`); show(arrow, true); };
+  O.point = (x, y, label, zone = 'home') => { MARK = {x, y, zone, who: x === null, label, t: G.t}; arrow.querySelector('span').textContent = label; arrow.setAttribute('aria-label', `The way to ${label}. Tap to put it away.`); show(arrow, true); };
   const unpoint = O.unpoint = () => { MARK = null; show(arrow, false); };
   O.pointing = () => MARK;
   arrow.addEventListener('click', unpoint);
   function placeArrow() {
     if (!MARK) return;
-    if (MARK.who && !him.here) { unpoint(); return; }
-    const x = MARK.who ? him.x : MARK.x, y = (MARK.who ? him.y : MARK.y) - 20, d = Math.hypot(x - witch.x, y + 20 - witch.y);
-    if (d < 34 || G.t - MARK.t > 90) { unpoint(); return; }
+    if (MARK.who && !him.about) { unpoint(); return; }
+    const zone = MARK.who ? him.zone : MARK.zone, door = zone !== G.zone && S.way(zone), to = door ? door.at : MARK.who ? [him.x, him.y] : [MARK.x, MARK.y];      // (through a door: the door, till she's through it)
+    const x = to[0], y = to[1] - 20, d = Math.hypot(x - witch.x, y + 20 - witch.y);
+    if ((d < 34 && !door) || G.t - MARK.t > 90 || (zone !== G.zone && !door)) { unpoint(); return; }
     const px = (x - cam.x) * PXK(), py = (y - cam.y) * PXK(), top = 100 + VIEW.st, low = VIEW.h - 118 - VIEW.sb, inside = px > 30 && px < VIEW.w - 30 && py > top && py < low;
     const cx = VIEW.w / 2, cy = (top + low) / 2, a = Math.atan2(py - cy, px - cx), k = Math.min(Math.abs((VIEW.w / 2 - 46) / (Math.cos(a) || 1e-6)), Math.abs(((low - top) / 2) / (Math.sin(a) || 1e-6)));
     const [ax, ay] = inside ? [px, py - 44] : [cx + Math.cos(a) * k, cy + Math.sin(a) * k];
@@ -172,11 +189,11 @@
   let NOTE = null;
   // One note at a time, and none of them lost: the next waits its turn. (Only "he's here" gives way: there's his name at the top as well.)
   const turns = [];
-  const offer = O.offer = (text, show_, secs = 9, no = null, hello = false) => {
+  const offer = O.offer = (text, show_, secs = 9, no = null, hello = false, go = 'Show me') => {
     if (NOTE && text !== NOTE.text && !(NOTE.hello && !hello)) {              // (the same words again are about something newer: they take its place)
-      const same = turns.findIndex(t => t[0] === text); turns.splice(same < 0 ? turns.length : same, 1, [text, show_, secs, no, hello]); return;
+      const same = turns.findIndex(t => t[0] === text); turns.splice(same < 0 ? turns.length : same, 1, [text, show_, secs, no, hello, go]); return;
     }
-    note.innerHTML = `<span>${E.esc(text)}</span>${show_ ? '<button type="button" class="btn go">Show me</button>' : ''}<button type="button" class="x" aria-label="Put away">✕</button>`;
+    note.innerHTML = `<span>${E.esc(text)}</span>${show_ ? `<button type="button" class="btn go">${go}</button>` : ''}<button type="button" class="x" aria-label="Put away">✕</button>`;
     NOTE = {text, until: G.t + (show_ ? secs : 4), hello: hello ? G.t + 1.5 : 0};
     if (show_) note.querySelector('.go').addEventListener('click', () => { unoffer(); show_(); });
     note.querySelector('.x').addEventListener('click', () => { unoffer(); if (no) no(); });
@@ -184,11 +201,11 @@
   };
   const unoffer = () => {
     NOTE = null; show(note, false);
-    let t; while (!NOTE && (t = turns.shift())) if (!t[4] || (him.here && !O.onView())) offer(...t);
+    let t; while (!NOTE && (t = turns.shift())) if (!t[4] || (him.about && !O.onView())) offer(...t);
   };
   E.on('came', () => { offer(`${name()}’s here`, O.onView() ? null : () => O.point(null, null, name()), 9, null, true); });
 
-  S.ticks.push(dt => {
+  S.ticks.in('*', dt => {
     follow(dt); O.say(); placeArrow();
     if (NOTE && (G.t > NOTE.until || (NOTE.hello && G.t > NOTE.hello && O.onView()))) unoffer();      // (no telling her he’s here once she can see it)
   });

@@ -218,7 +218,7 @@ ranch's own, and the key changes whenever somebody comes in.
 
 ### Known limits
 
-- Always a sunny afternoon; one place; three crops, one thing to build, three fish. The way out of the ranch is closed.
+- Always a sunny afternoon; the ranch and its farmhouse; three crops, one thing to build, three fish. The way out of the ranch is closed.
 - The shared ranch needs signal. The solo game doesn't.
 - When somebody's signal drops, they're still seen for a few seconds before they fade.
 - One ranch to an account. Accounts are made by hand.
@@ -229,7 +229,44 @@ ranch's own, and the key changes whenever somebody comes in.
 
 Shut the gate or go back to an earlier preview: both are in `docs/coop-setup.md`. Neither touches the live game.
 
+## After the freeze: the expansions (sections 11 to 15 of the brief)
+
+Alec asked on 27 December 2026 for the building to go on, ahead of the two-phone playtest (they weren't in the
+same place). Same branch, same rules: nothing goes live. One row at a time, and each ends as something to play.
+
+| Row | State | Checks (pretend / real backend on this computer) |
+|---|---|---|
+| 11.1 · The farmhouse | done here | cabin 15 / 15, rooms / rooms |
+| 11.2 · Workshop | next | |
+| 11.3 · Mailbox | | |
+| 11.4 · Album | | |
+
+An evening they couldn't have had before: unpack the moving boxes, carry the chair over to the fire while the other
+one says where, put the blanket down beside it, sit on a cushion each, and find Queso asleep on it in the morning.
+
+### The farmhouse (11.1)
+
+- **Two places to be.** `S.open(zone)` in `stage.js` says which. Each phone goes in and out by itself; the other
+  one's drawn only in the same place, and otherwise their name at the top says "indoors" or "outside", with "Meet there"
+  a tap away. (`him.about`: on the ranch. `him.here`: in here with me.) Whatever draws, ticks or takes a tap is outside
+  only, unless it says otherwise: `S.things.in('cabin', f)`, `S.tap(at, f, 'cabin')`, `'*'` for both.
+- **The numbers** (`game/coop/rooms.js`) are made from the solo farmhouse's by `node tools/coop/rooms.mjs`: floor, walls,
+  tables, what has to be kept clear, 21 kinds of furniture, what's in each moving box, what Felix would swap. `--check` says
+  if they've drifted; `--sql` prints the rows for a migration.
+- **Where a thing may go** is worked out by `game/coop/fits.js` on the phone and `ranch.fits` in the database, which has the
+  last word. `tests/coop/rooms.js` puts the same 2,400 or so questions to both. Nothing can shut in the door, or anything
+  there is to look at.
+- **A piece is one row**: a room and a place, or no room (the tray). `place`, `stow`, `unbox` and `swap` go through
+  `ranch.turn` like everything else, and a move names the version it saw: two at once, and the second's told who moved it.
+  Somebody carrying something is only shown to the other one (`does.hold`); it's where it was till it's put down.
+- **Queso** isn't kept anywhere. Both phones work out where he is from the ranch's clock and the furniture, so he's in the
+  same spot on both. A blanket just put down gets him for three hours; one by the armchair or the fire, more often after.
+- Furniture is swapped for with what's grown, never sold or lost. Her own farmhouse, and what's in it, isn't touched or read.
+- Left out: the empty aquarium (11.2), and sleeping. The pups stay outside.
+- Online, this needs the seventh migration: `node tools/coop/hosted.mjs --after 20261227060000`. Without it the farmhouse
+  door says it isn't open yet, and everything else is as it was.
+
 ## Next
 
-**Stop here.** What happens next is Alec's to say: the online database for two phones, then the first playtest, then
-whether any of it goes live. Sections 11 to 15 of the brief are for after that.
+The workshop (11.2). Still waiting for the two of them to be together: the online database's last steps, two phones, and
+the first playtest (`docs/coop-setup.md`). Whether any of it goes live is Alec's to say.

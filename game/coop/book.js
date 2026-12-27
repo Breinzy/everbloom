@@ -7,7 +7,7 @@
   const E = window.EBShared, W = E.parts.world, S = E.parts.stage, O = E.parts.people, B = E.parts.book = {pages: [], ideas: [], settings: [], cards: 0};
   const lines = B.lines = {};                                                // kind → (events of that kind, newest last) → {text, small, icon, at, label, w: how much it matters}
   const many = c => itemName(c, 2).toLowerCase(), who = ev => E.name(ev.seat);
-  const all = l => [...new Set(l.map(e => e.subject))], stand = ev => Z.farm.beds[ev.data.bed].stand;
+  const all = l => [...new Set(l.map(e => e.subject))], stand = ev => Z_home().farm.beds[ev.data.bed].stand;
   const things = (l, mine) => { const c = all(l); return l.length === 1 || c.length === 1 ? `${mine ? 'your' : 'the'} ${many(c[0])}` : `${l.length} of the beds`; };
   lines.water = l => ({text: `${who(l[0])} watered ${things(l, l.every(e => e.data.planted === E.seat))}`, small: 'They’re growing', icon: l[l.length - 1].subject, at: stand(l[l.length - 1]), label: 'The garden', w: 3});
   lines.harvest = l => ({text: `${who(l[0])} picked ${things(l, l.every(e => e.data.planted === E.seat))}`, small: 'They’re in our basket', icon: l[l.length - 1].subject, at: stand(l[l.length - 1]), label: 'The garden', w: 2});
@@ -18,9 +18,9 @@
     return Object.values(by).map(l => { const r = lines[l[0].kind](l); return r && {...r, kind: l[0].kind, rev: l[l.length - 1].rev}; }).filter(Boolean).sort((a, b) => b.w - a.w || b.rev - a.rev).slice(0, 3);
   };
 
-  const rows = (l, data) => `<div class="picks">${l.map((r, i) => `<button type="button" class="pick nx" data-${data}="${i}"><span class="nxi">${ITEMS[r.icon] ? img(ITEMS[r.icon].icon, Math.min(.75, 40 / iconSize(ITEMS[r.icon].icon)[0])) : img(r.icon, .75)}</span><div><b>${E.esc(r.text)}</b><small>${E.esc(r.small)}</small></div></button>`).join('')}</div>`;
+  const rows = (l, data) => `<div class="picks">${l.map((r, i) => `<button type="button" class="pick nx" data-${data}="${i}"><span class="nxi">${r.pic ? r.pic : ITEMS[r.icon] ? img(ITEMS[r.icon].icon, Math.min(.75, 40 / iconSize(ITEMS[r.icon].icon)[0])) : img(r.icon, .75)}</span><div><b>${E.esc(r.text)}</b><small>${E.esc(r.small)}</small></div></button>`).join('')}</div>`;
   B.rows = rows;
-  const point = r => { closeSheet(); if (r.do) r.do(); else if (r.at) O.point(r.at[0], r.at[1], r.label); };
+  const point = r => { closeSheet(); if (r.do) r.do(); else if (r.at) O.point(r.at[0], r.at[1], r.label, r.zone); };
   const wire = (l, data) => $('#sheet-body').querySelectorAll(`[data-${data}]`).forEach(el => el.addEventListener('click', () => point(l[+el.dataset[data]])));
 
   // from … to: what she wasn't here for. open: how far the card that's up tells. missed: the first
@@ -52,7 +52,7 @@
   if (E.config.fake && !window.ebBridge) E.on('opened', () => setTimeout(() => S.say('A practice ranch. It’s just me, and it’s forgotten once it’s closed.', 6), 3600));
   E.on('hidden', () => { away = Date.now(); });
   E.on('shown', () => { if (away && Date.now() - away > 60e3) back(W.snap.me.seen, 0, 1.5); });
-  S.ticks.push(() => { if (due && G.t > due && !E.at && !sheetOpen() && !G.acting && !witch.moving && W.live()) { due = 0; B.since(); } });
+  S.ticks.in('*', () => { if (due && G.t > due && !E.at && !sheetOpen() && !G.acting && !witch.moving && W.live()) { due = 0; B.since(); } });
 
   // ---------------------------------------------------------------- Our Book: what there is to do, and how this phone's set
   S.book = () => {

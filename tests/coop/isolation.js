@@ -54,7 +54,10 @@ run({
     // out by the woods, by the door, and by the old functions themselves
     await p.evaluate(() => { [witch.x, witch.y] = [495, 60]; walkTo(495, 30); });
     await p.waitForFunction(() => sheetOpen() === 'edge', null, {timeout: 6000});
-    await p.evaluate(() => { closeSheet(); lookAt(Z.spots.find(s => s.id === 'door')); }); is('the door says so too', await p.evaluate(() => sheetOpen() === 'edge'));
+    // the farmhouse is open to both of them. In there, too, nothing of hers is reached: not her furniture, her aquarium, or her bed
+    await p.evaluate(() => { closeSheet(); lookAt(Z.spots.find(s => s.id === 'door')); }); is('the door goes in', await p.waitForFunction(() => G.zone === 'cabin' && !G.fade, null, {timeout: 6000}).then(() => true, () => false));
+    is('and it’s not her own she’s in', await p.evaluate(() => { for (const s of Z.spots) { lookAt(s); closeSheet(); } persist(); return !save.decor && !save.aquarium && !Z.spots.some(s => s.go && s.go.to !== 'home') && G.zone === 'cabin'; }));
+    await p.evaluate(() => enterZone('home', 'door')); is('and out again', await p.evaluate(() => G.zone === 'home' && Math.hypot(witch.x - 297, witch.y - 205) < 26));
     await p.evaluate(() => { closeSheet(); enterZone('whisperwood', 'south'); }); is('and nothing goes there', await p.evaluate(() => G.zone === 'home'));
     // every old way of getting, giving or saving, called straight
     const had = await p.evaluate(() => {

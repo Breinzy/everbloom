@@ -13,6 +13,7 @@
   // ---------------------------------------------------------------- how it looks: small things, in the game's own dots
   const INK = '#3b1d3a';
   const CUSHION = ['..kkkkkkkkkkkkk..', '.kPPPPPPPPPPPPPk.', 'kPPwPPPPPPPPPwPPk', 'kPwfwPPPwPPPwfwPk', 'kpPwPPPwfwPPPwPpk', '.kppppppwppppppk.', '..kkkkkkkkkkkkk..'];
+  L.cushionArt = CUSHION;                                                    // (the farmhouse has some of the same make: cabin.js)
   const CUSHIONS = {rose: {k: INK, P: '#f2a0b4', p: '#d8708f', w: '#fff3e6', f: '#e84868'}, meadow: {k: INK, P: '#9ccf6e', p: '#6ea64c', w: '#fff8e6', f: '#ffcf4a'}};
   const LANTERN = ['...k...', '..kmk..', '.kmMmk.', 'kkkkkkk', '.kgGgk.', '.kGWGk.', '.kgGgk.', 'kkkkkkk', '.k...k.'];
   const GLOWS = {honey: {k: INK, m: '#8a5a52', M: '#c08a6a', g: '#ffb84a', G: '#ffd86e', W: '#fff8dc', halo: '255, 206, 104'}, moon: {k: INK, m: '#565a86', M: '#8a90c0', g: '#8fb8f0', G: '#bfdcff', W: '#f6fbff', halo: '150, 190, 255'}};
@@ -43,7 +44,7 @@
   const piece = (i, x, y, draw) => { const k = pop(i); if (!k) return; if (k < 1) { ctx.save(); ctx.translate(0, -Math.round(Math.sin(k * Math.PI) * 5)); draw(); ctx.restore(); } else draw(); };
   const ghost = f => { ctx.save(); ctx.globalAlpha = .55; f(); ctx.restore(); ctx.globalAlpha = 1; };
   S.things.push(items => {
-    if (!W.snap || !inView(673, 500, 60)) return;
+    if (!W.snap || !S.sees(673, 500, 60)) return;
     const st = site().state, plan = sheetOpen() === 'plan';
     if (st === 'built' || plan) {
       const v = plan ? ghost : f => f();
@@ -55,12 +56,12 @@
   });
   const bits = c => { for (let i = 0; i < 5; i++) fx.puffs.push({x: 654 + i * 10, y: 512 + (i % 2) * 6, t: G.t + i * .14, c}); };
   function raise() { L.builtAt = G.t; bits('#fff3e6'); if (SND.ctx) { FX.pop({x: 673, y: 512}); setTimeout(() => FX.sparkle({k: .7}), 900); } }
-  S.lively.push(() => G.t - L.builtAt < 2.2 && inView(673, 500, 60));
+  S.lively.push(() => G.t - L.builtAt < 2.2 && S.sees(673, 500, 60));
   E.on('event', ev => {
     if (ev.kind === 'build') raise();
     if (ev.seat === E.seat) return;
     if (ev.kind === 'fund') O.offer(`${name(ev.seat)} got the kit for the pond`, () => O.point(...FRONT, 'The kit'));
-    if (ev.kind === 'build') { if (!inView(673, 500, 0)) O.offer('Our fishing spot’s up', () => O.point(...FRONT, 'Our fishing spot')); }
+    if (ev.kind === 'build') { if (!S.sees(673, 500, 0)) O.offer('Our fishing spot’s up', () => O.point(...FRONT, 'Our fishing spot')); }
     if (ev.kind === 'decorate') for (let i = 0; i < 2; i++) fx.puffs.push({x: ev.subject === 'glow' ? 673 : SEATS[i][0], y: ev.subject === 'glow' ? 503 : 509, t: G.t, c: '#ffffff'});
   });
 
@@ -125,7 +126,7 @@
     L.sat = i; witch.path = []; [witch.x, witch.y] = SEATS[i]; witch.dir = 'up'; witch.flip = false; witch.sit = true; O.does.sit = i; O.say(true);
     if (then) then(i);
   }
-  const stand = L.stand = () => { if (!witch.sit) return; witch.sit = false; L.sat = null; O.does.sit = null; O.say(true); };
+  const stand = L.stand = () => { if (!witch.sit || L.sat === null) return; witch.sit = false; L.sat = null; O.does.sit = null; O.say(true); };
   // to a seat (this one, or the other if they're in it), and down
   L.sit = (i, then) => {
     if (witch.sit) { if (then) then(L.sat); return; }

@@ -26,9 +26,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COOP = os.path.join(HERE, "..", "..", "game", "coop")
 # what the shared ranch needs of the solo game, in the order index.html has them
 SOLO = ["game", "audio", "farm", "weather", "fish", "ball", "stick", "sfx", "ambience", "music"]
-OURS = ["world", "stage", "people", "dogs", "garden", "book", "pond", "fishing", "meter"]
-# the one change to a solo script, made in a copy: only the home map's loaded
-PATCH = [("const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade', 'wanderfield'];", "const ZONE_IDS = ['home'];")]
+OURS = ["world", "stage", "people", "dogs", "garden", "book", "pond", "fishing", "cabin", "meter"]
+# the one change to a solo script, made in a copy: only home and the farmhouse are loaded
+PATCH = [("const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade', 'wanderfield'];", "const ZONE_IDS = ['home', 'cabin'];")]
 
 
 def once(text, old, new, what):
@@ -74,7 +74,7 @@ def build(out, fake=False):
     open(os.path.join(to, "game.js"), "w", encoding="utf-8").write(game)
 
     config = {"build": commit(), "scripts": ["coop/game.js" if f == "game" else f + ".js" for f in order] + [f"coop/{f}.js" for f in OURS]}
-    front = ["boot"]
+    front = ["boot", "rooms", "fits"]
     if fake:
         config["fake"] = True
         front.append("fake")

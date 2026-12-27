@@ -30,7 +30,7 @@
     plant(i) { const [x, y] = bedXY(i); fx.puffs.push({x, y: y - 1, t: G.t}); fx.grew[i] = G.t; sound('plant', i); },
     water(i) { cloud(i); },
   };
-  E.on('event', ev => { if (ev.seat !== E.seat && puff[ev.kind] && ev.data.bed !== undefined) puff[ev.kind](ev.data.bed); });
+  E.on('event', ev => { if (ev.seat !== E.seat && S.out() && puff[ev.kind] && ev.data.bed !== undefined) puff[ev.kind](ev.data.bed); });
 
   // ---------------------------------------------------------------- mine
   // once for each harvest, whether the answer came straight back or an hour later
@@ -39,8 +39,8 @@
     if (cheered.has(id)) return;
     cheered.add(id); K.cheered++;
     const i = r.bed, [px, py] = bedXY(i), c = Object.keys(r.got).find(k => !k.startsWith('seed_')), seeds = r.got['seed_' + c];
-    puff.harvest(i);
-    for (const [item, x, wait] of [[c, px - 4, 0], ['seed_' + c, px + 2, .25]]) for (let k = 0; k < Math.min(r.got[item], 3); k++) flyToBag(ITEMS[item].icon, x + k * 3, py - 10 - k * 2, wait + k * .12);
+    if (S.out()) puff.harvest(i);
+    if (S.out()) for (const [item, x, wait] of [[c, px - 4, 0], ['seed_' + c, px + 2, .25]]) for (let k = 0; k < Math.min(r.got[item], 3); k++) flyToBag(ITEMS[item].icon, x + k * 3, py - 10 - k * 2, wait + k * .12);
     hearts.push({x: witch.x, y: witch.y - 58, t: G.t});
     toast(`+${r.got[c]} ${itemName(c, r.got[c])}`, `In our basket, with ${seeds === 1 ? 'a seed' : 'two seeds'} to plant again.`, c);
   }
@@ -97,7 +97,7 @@
   O.behind.push((x, y) => { const i = bedAt(x, y); return i >= 0 && isOpen(i) && bedState(save.beds[i]) !== 'growing'; });
   // what wants doing, best first (book.js asks)
   K.wants = () => {
-    const l = save.beds.map((b, i) => ({i, b, st: b && isOpen(i) ? bedState(b) : null})), at = i => Z.farm.beds[i].stand;
+    const l = save.beds.map((b, i) => ({i, b, st: b && isOpen(i) ? bedState(b) : null})), at = i => Z_home().farm.beds[i].stand;
     return [...l.filter(o => o.st === 'ripe').map(o => ({key: 'ripe' + o.i, icon: o.b.crop, text: `The ${many(o.b.crop)} are ready`, small: 'Pick them', at: at(o.i), label: crop(o.b.crop)})),
       ...l.filter(o => o.st === 'thirsty').map(o => ({key: 'dry' + o.i, icon: o.b.crop, text: `The ${many(o.b.crop)} want a drink`, small: 'Once is all they need', at: at(o.i), label: crop(o.b.crop)}))];
   };

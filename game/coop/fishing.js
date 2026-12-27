@@ -85,7 +85,7 @@
   // two of them at it: everybody looks up
   function moment(at, helper) {
     if (!helper) return;
-    for (const a of [pup, tag]) if (!a.moving && !a.path.length && inView(a.x, a.y, 10)) { a.happy = 2; if (a === pup) hearts.push({x: a.x, y: a.y - 28, t: G.t + .4}); }
+    for (const a of [pup, tag]) if (!a.moving && !a.path.length && M.sees(a.x, a.y, 10)) { a.happy = 2; if (a === pup) hearts.push({x: a.x, y: a.y - 28, t: G.t + .4}); }
     for (const a of [witch, him]) if (a === witch || him.here) hearts.push({x: a.x, y: a.y - 50, t: G.t + .5});
   }
   E.on('event', ev => {
@@ -183,18 +183,18 @@
     ctx.save(); ctx.translate(q(x), q(y)); if (flip) ctx.scale(-1, 1); ctx.rotate(turn_);
     ctx.drawImage(fishImg, r[0], r[1], r[2], r[3], -Math.round(r[2] / 2), -Math.round(r[3] / 2), r[2], r[3]); ctx.restore();
     if (t > T_.up && t < T_.held) { drawSparkle(x - 12, y - 3, G.t, true); drawSparkle(x + 11, y + 2, G.t + .5, true); }
-    for (const [at, px, py] of [[0, c.x - 9, c.y + 2], [T_.hop, x0, y0], [T_.end - .1, c.x, c.y]]) if (t >= at && !(c.done || (c.done = new Set())).has(at)) { c.done.add(at); ring(px, py); ring(px, py, .15); if (c === F.me || inView(px, py, 0)) sfx('splash', {x: px, y: py, k: at ? .6 : .35}); }
+    for (const [at, px, py] of [[0, c.x - 9, c.y + 2], [T_.hop, x0, y0], [T_.end - .1, c.x, c.y]]) if (t >= at && !(c.done || (c.done = new Set())).has(at)) { c.done.add(at); ring(px, py); ring(px, py, .15); if (c === F.me || M.sees(px, py, 0)) sfx('splash', {x: px, y: py, k: at ? .6 : .35}); }
   }
   M.things.push(items => {
-    if (!inView(685, 480, 70)) return;
+    if (!M.sees(685, 480, 70)) return;
     for (const c of [F.me, T]) if (c && c.s !== 'land') items.push([L.seats[c.seat][1] - .5, () => rod(c)]);
   });
-  M.overs.push(() => { if (inView(685, 480, 70)) for (const c of [T, F.me]) if (c) line(c); });
-  M.lively.push(() => inView(685, 480, 40) && [F.me, T].some(c => c && c.s !== 'wait'));
+  M.overs.push(() => { if (M.sees(685, 480, 70)) for (const c of [T, F.me]) if (c) line(c); });
+  M.lively.push(() => M.sees(685, 480, 40) && [F.me, T].some(c => c && c.s !== 'wait'));
 
   // ---------------------------------------------------------------- two things to see in the water, and showing each other
   const put = new Set();                                                     // what they pointed at, that she said no thank you to
-  const hisMark = F.hisMark = () => { const m = snap().marks && snap().marks[E.other]; return m && RIPPLES[m.spot] && him.here && !put.has(m.id) ? m : null; }, myMark = () => (snap().marks || {})[E.seat] || null;
+  const hisMark = F.hisMark = () => { const m = snap().marks && snap().marks[E.other]; return m && RIPPLES[m.spot] && him.about && !put.has(m.id) ? m : null; }, myMark = () => (snap().marks || {})[E.seat] || null;
   const GLINT = ['..oo...', '.oYYo.o', 'oYYYYoo', '.oYYo.o', '..oo...'], GOLD = {o: '#ff9d3c', Y: '#ffd86e'};
   function ripple(k) {
     const [x, y] = RIPPLES[k].at, his = hisMark(), marked = his && his.spot === k, t = quietMotion.matches ? .6 : G.t;
@@ -213,18 +213,18 @@
       ctx.globalAlpha = 1;
     }
   }
-  M.things.push(items => { if (L.built() && inView(685, 470, 40)) items.push([452, () => { ripple('reeds'); ripple('open'); }]); });
+  M.things.push(items => { if (L.built() && M.sees(685, 470, 40)) items.push([452, () => { ripple('reeds'); ripple('open'); }]); });
   let saw = null;
   // (asked again as he's seen again: the ranch can hear of it while his signal's coming and going)
   const spotted = () => {
     const m = hisMark();
-    if (m && saw !== m.id) { saw = m.id; const [x, y] = RIPPLES[m.spot].at; O.offer(`${them()} spotted something in the pond`, inView(x, y, -20) ? null : () => O.point(x, y + 8, 'Look here'), 12, () => put.add(m.id)); }
+    if (m && saw !== m.id) { saw = m.id; const [x, y] = RIPPLES[m.spot].at; O.offer(`${them()} spotted something in the pond`, M.sees(x, y, -20) ? null : () => O.point(x, y + 8, 'Look here'), 12, () => put.add(m.id)); }
   };
   E.on('back', spotted);
   E.on('snap', () => {
     spotted();
     const c = left();
-    if (c && !F.told && E.ready) { F.told = true; O.offer('Your line’s still in the pond', () => { if (inView(...L.seats[0], 40)) F.resume(); else O.point(673, 518, 'Our fishing spot'); }, 12, () => drop(c.id)); }
+    if (c && !F.told && E.ready) { F.told = true; O.offer('Your line’s still in the pond', () => { if (M.sees(...L.seats[0], 40)) F.resume(); else O.point(673, 518, 'Our fishing spot'); }, 12, () => drop(c.id)); }
   });
   E.on('opened', () => { if (left()) E.emit('snap', W.snap); });
   const mark = async spot => { const r = await W.act('mark', {spot}); if (r.ok) M.say(`Look, ${them()}!`, 1.8); else M.away(); };
@@ -267,7 +267,7 @@
   B.ideas.push(() => {
     if (!L.built()) return [];
     const c = left(), m = hisMark();
-    if (c) return [{...FROM, icon: 'rod', text: 'Your line’s still in the pond', small: 'There may be something on it', do: () => { if (inView(...L.seats[0], 40)) F.resume(); else O.point(673, 518, FROM.label); }}];
+    if (c) return [{...FROM, icon: 'rod', text: 'Your line’s still in the pond', small: 'There may be something on it', do: () => { if (M.sees(...L.seats[0], 40)) F.resume(); else O.point(673, 518, FROM.label); }}];
     if (m) return [{...FROM, icon: 'rod', text: `${them()} spotted something`, small: 'In the pond'}];
     return found() < 3 ? [{...FROM, icon: 'rod', text: found() ? 'There’s more to find in the pond' : 'See what’s in the pond', small: 'Tap the water and see'}] : [];
   });
