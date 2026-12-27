@@ -2,8 +2,8 @@
 // tools/app/build.py fills in the two lines below (every file, and a fingerprint of what's in it).
 //
 // One version at a time: a page only ever gets files from the version it started with. A new
-// version comes in beside the old one, taking only what's changed, and is put to use the
-// next time she opens the game (app.js), never while she's playing.
+// version comes in beside the old one, taking only what's changed, and is put to use as
+// the game opens, or when she says so (app.js), never by itself while she's playing.
 // Her saved game isn't in here. That's store.js's, and nothing here touches it.
 const VERSION = '__VERSION__';
 const FILES = {/*FILES*/};
@@ -29,22 +29,27 @@ async function get(p) {
   throw new Error(`${p}: ${why && why.message}`);
 }
 async function fill() {
-  const c = await caches.open(CACHE), got = new Set((await c.keys()).map(r => r.url)), old = [];
+  const c = await caches.open(CACHE), here = new Set((await c.keys()).map(r => r.url)), old = [];
   for (const n of await caches.keys()) if (n.startsWith(NAME) && n !== CACHE) {
     const o = await caches.open(n), l = await o.match(LIST);
     if (l) old.push([o, await l.json()]);
   }
-  const all = Object.keys(FILES), left = all.filter(p => !got.has(at(p)));         // (what an earlier try got is kept)
-  let done = all.length - left.length, said = 0;
+  const all = Object.keys(FILES), left = all.filter(p => !here.has(at(p)));         // (what an earlier try got is kept)
+  // (how much of it has to come down the line: that's what takes the time, so that's what she's told)
+  const has = p => old.find(([, l]) => l[p] === FILES[p]), need = left.filter(p => !has(p)).length;
+  let done = all.length - left.length, got = 0, said = 0;
+  const say = () => { said = Date.now(); return tell({files: done, of: all.length, got, need}); };
+  await say();
   const one = async p => {
-    const same = old.find(([, l]) => l[p] === FILES[p]), had = same && await same[0].match(at(p));
+    const same = has(p), had = same && await same[0].match(at(p));
     await c.put(at(p), had || await get(p));
     done++;
-    if (Date.now() - said > 400) { said = Date.now(); tell({files: done, of: all.length}); }
+    if (!same) got++;
+    if (!same && need < 40 || Date.now() - said > 400) say();
   };
   await Promise.all(Array.from({length: 5}, async () => { while (left.length) await one(left.shift()); }));
   await c.put(LIST, new Response(JSON.stringify(FILES), {headers: {'content-type': 'application/json'}}));
-  tell({files: all.length, of: all.length});
+  say();
 }
 self.addEventListener('install', e => e.waitUntil(fill()));
 self.addEventListener('activate', e => e.waitUntil((async () => {

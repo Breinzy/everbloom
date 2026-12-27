@@ -18,7 +18,7 @@ A cosy pixel-art game for a phone: tend a garden, rescue shy animals, and give e
     node tests/speed.js                 # it's painted small, from plain pictures, and rests when it can
     node tests/pictures.js              # every small picture is there, on a phone that hands back empty ones too
     node tests/newcomers.js             # who moves in by themselves, and never before the friend they look like is found
-    node tests/app.js                   # installs, plays without signal, updates between visits
+    node tests/app.js                   # installs, plays without signal, updates as it opens
 
 The checks need Playwright. `python3 -m world.appicon` (from `tools/art/`) draws the icon again, and
 `node tools/app/pictures.js` the launch pictures. [animal_rescue.md](animal_rescue.md) is how the

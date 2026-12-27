@@ -11,7 +11,7 @@
 |---|---|
 | Branch | `claude/modest-wright-w1wq2x`, since 27 December 2026. Steps 0 to 10 were made on `claude/sweet-clarke-yuftxa`, which is for fixes to the live game now |
 | Base | `49a7bff15ced6a92539a09f8199dc533e91221ec`, the same commit as `main` when this began |
-| The unchanged game | app build `2e4b95bc48`, 205 files kept on the phone. (It's `main` at `94aee60`, with the fix for the hidden x; it was `40c1c682dd` when this began. Bring this line up to date whenever `main` is merged in) |
+| The unchanged game | app build `bfe17eab59`, 205 files kept on the phone. (It's `main` at `5fe609c`; it was `40c1c682dd` when this began. Fixes for the live game are made from `main` and brought in here too, and this number moves with them: `tests/coop/isolation.js` reads it) |
 | Goes live from | `main` only (Vercel). Pushing this branch makes a preview behind Vercel's own login |
 | Pages workflow | runs on a push to `main` or by hand. Not touched, never run from here |
 
@@ -156,7 +156,7 @@ ranch's own, and the key changes whenever somebody comes in.
 - `supabase/hosted.sql` (made by `tools/coop/hosted.mjs`) is the migrations in one file. It was run on an empty
   database here, and every real-backend check passed on the result.
 - `vercel.json` builds the shared ranch only for a preview with `EB_COOP_PREVIEW=1`. With production's settings, and with
-  that switch left on by mistake, it still builds `40c1c682dd`. Also built from a clean copy with nothing installed.
+  that switch left on by mistake, it still builds the solo game, to the byte. Also built from a clean copy with nothing installed.
 - **Found by a check:** the Fetch button sat on top of a ripe bed when the ball lay beside it; the buttons over people were
   small on a small phone; the Fetch button showed for a moment in the top corner while the ranch was opening; and if
   he turned up just as she came back, "Alec's here" went over "Your line's still in the pond" and she never saw it
@@ -188,7 +188,7 @@ ranch's own, and the key changes whenever somebody comes in.
 | Branch | `claude/modest-wright-w1wq2x`, its newest commit (the first candidate, `e5be384`, is on `claude/sweet-clarke-yuftxa`). The speed meter shows which commit a preview was made from |
 | Preview | Vercel's preview for the branch, behind Vercel's login. What's on it goes by its Preview settings (`docs/coop-setup.md`): with none it's the solo game, with two it's the practice ranch for one person, with an online database it's the shared one. The practice ranch is on `claude/sweet-clarke-yuftxa`'s preview since 27 December 2026. The new branch's preview is the shared one, on the online test database |
 | Database changes, in order | `20261227010000_two_owners`, `20261227020000_yuukis_ball`, `20261227030000_one_harvest`, `20261227040000_plant_and_water`, `20261227050000_our_fishing_spot`, `20261227060000_fishing`. All six are in the online test database (project `everbloom`) since 27 December 2026, from `supabase/hosted.sql` |
-| Untouched | `main`, production, production settings, the Pages workflow, her save. The solo app from this branch is the live one, `2e4b95bc48` |
+| Untouched | `main`, production, production settings, the Pages workflow, her save. The solo app from this branch is the one `main` makes |
 
 ### Sixty seconds, the two of you
 

@@ -132,7 +132,7 @@ run({
     const site = build(['--fake']); fs.cpSync(site.dir, path.join(dir, 'p'), {recursive: true});
     const srv = await serve(dir), c = await ctx(); await fill(c, srv.url);
     let p = watch(await c.newPage()); await p.goto(srv.url); await p.waitForFunction(() => window.EB && EB.ready, null, {timeout: 25000});
-    await p.waitForFunction(async () => { const r = await navigator.serviceWorker.getRegistration(); return r && r.active && r.active.state === 'activated'; }, null, {timeout: 40000});
+    await p.waitForFunction(() => APP.kept, null, {timeout: 40000});        // (never an async condition here: Playwright doesn't wait for those)
     const had = await p.evaluate(async () => (await caches.keys()).join()); await p.close();
     p = watch(await c.newPage()); await p.goto(srv.url + 'p/our-ranch.html'); await inside(p); await p.evaluate(() => EB.tap(320, 240)); await sleep(500);
     is('no worker of its own', await p.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length) === 1); await p.close();
