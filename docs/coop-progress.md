@@ -34,13 +34,33 @@ Run on 27 December 2026, on the unchanged `49a7bff`.
 
 No failures that were there before.
 
+## How it's made
+
+- Solo's files (`game/zone`, `game/app`, `tools/app/build.py`) are **not changed at all**. Building the
+  app from this branch must still give the fingerprint above: `tests/coop/isolation.js` checks it.
+- `EB_COOP_PREVIEW=1 python3 tools/app/coop.py <folder> [--fake]` makes a private preview: the plain page,
+  plus `our-ranch.html` beside it. Without the flag it does nothing; on a production build it stops.
+- `our-ranch.html` starts with `game/coop/boot.js` alone. Nothing of the game loads till somebody's signed
+  in and a whole ranch has come back. Then ten of solo's scripts load (walking, drawing, garden, water,
+  sound) and none of its story ones: no mail, dormouse, rescues, newcomers, gifts, evenings, shop, sleep,
+  playtest panel, app worker. So what the brief says to audit there (away.js, evenings.js, keep.js,
+  ranch.js's preloads, store.js claiming the tab) never runs.
+- `game/coop/stage.js` is the one place a solo function is swapped for a shared one, once each. The one
+  text change to a solo script (only the home map loads) is made in the preview's copy, and the build
+  stops if that line isn't found exactly once.
+- Storage: on that page every `everbloom.*` key and the `everbloom` database refuse writes, whoever asks.
+  The shared ranch's own keys start `ebranch.`.
+- `game/coop/fake.js` is the server's rules in memory, for tests and for looking round alone. A preview
+  that isn't `--fake` doesn't have it in.
+
 ## Steps
 
-| Step | State |
-|---|---|
-| 0 · Isolate the work | done |
-| 1 · Separate the two modes | next |
+| Step | State | Simulated (browser, pretend ranch) | Real backend | Real phones |
+|---|---|---|---|---|
+| 0 · Isolate the work | done | n/a | n/a | n/a |
+| 1 · Separate the two modes | done | isolation 7, all ok | n/a | not yet |
+| 2 · Two owners | next | | | |
 
 ## Next
 
-Step 1: the preview page built beside the solo game, with its own store.
+Step 2: sign-in, one private world, two members, and nobody else.

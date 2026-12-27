@@ -1,0 +1,22 @@
+/* Our Ranch: the gate, and the few things the solo page hasn't got. The rest of the look is index.html's own. */
+#door { position: fixed; inset: 0; z-index: 90; overflow: auto; background: #15261c; display: flex; }
+#door.hide { display: none; }
+#door .gate { margin: auto; width: min(100%, 420px); padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); display: grid; gap: 14px; justify-items: center; }
+#door img { width: min(100%, 300px); image-rendering: pixelated; }
+#door .card { position: static; width: 100%; padding: 16px 18px; opacity: 1; pointer-events: auto; }
+#door h1 { margin: 0 0 6px; font: 600 23px/27px 'Pixelify Sans', sans-serif; color: var(--rose); }
+#door p { margin: 0 0 10px; font: 700 15px/21px Nunito, sans-serif; color: var(--ink); }
+#door label { display: block; margin: 0 0 10px; font: 800 13px/18px Nunito, sans-serif; color: var(--soft); }
+#door input { display: block; width: 100%; margin-top: 3px; padding: 10px 12px; font: 700 16px/22px Nunito, sans-serif; color: var(--ink); background: var(--well); border: 2px solid var(--line); border-radius: 8px; }
+#door .no { color: #a03048; min-height: 0; } #door .no:empty { display: none; }
+#door .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+#door .wait { animation: ebwait 1.4s ease-in-out infinite alternate; } @keyframes ebwait { to { opacity: .55; } }
+/* what's to do, right over the thing itself */
+#ebchip { position: absolute; display: flex; gap: 6px; z-index: 3; white-space: nowrap; }
+#ebchip button { min-height: 40px; padding: 7px 13px; background: var(--paper); color: var(--ink); border: 2px solid var(--line); border-radius: 13px; box-shadow: var(--drop); font: 600 14.5px/18px Nunito, system-ui, sans-serif; cursor: pointer; }
+#ebchip button.first { background: #f9ccd2; color: #5b3640; }
+#ebnet { position: absolute; z-index: 4; top: calc(76px + var(--st)); left: 50%; margin-left: -118px; width: 236px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 7px 6px 14px; font: 600 14px/18px Nunito, system-ui, sans-serif; }
+#ebnet .btn { min-height: 36px; padding: 3px 13px; font-size: 14px; }
+body.eb-lost #bag, body.eb-lost #eb-call { opacity: .55; }
+/* the way in, on the solo page of a preview (door.js) */
+#eb-ours { position: fixed; left: 14px; top: calc(env(safe-area-inset-top, 0px) + 84px); z-index: 80; min-height: 40px; padding: 6px 14px; font-size: 14px; }
