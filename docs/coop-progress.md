@@ -167,8 +167,8 @@ ranch's own, and the key changes whenever somebody comes in.
 
 | | |
 |---|---|
-| Branch | `claude/sweet-clarke-yuftxa`. The candidate is its newest commit; the first seven letters of it are on the speed meter |
-| Preview | Vercel's preview for the branch, behind Vercel's login. What's on it goes by its Preview settings (`docs/coop-setup.md`): with none it's the solo game, with two it's the practice ranch for one person, with an online database it's the shared one |
+| Branch | `claude/sweet-clarke-yuftxa`. The candidate is `e5be384`; anything newer is notes only. The speed meter shows which commit a preview was made from |
+| Preview | Vercel's preview for the branch, behind Vercel's login. What's on it goes by its Preview settings (`docs/coop-setup.md`): with none it's the solo game, with two it's the practice ranch for one person, with an online database it's the shared one. **Set to the practice ranch on 27 December 2026** |
 | Database changes, in order | `20261227010000_two_owners`, `20261227020000_yuukis_ball`, `20261227030000_one_harvest`, `20261227040000_plant_and_water`, `20261227050000_our_fishing_spot`, `20261227060000_fishing`. Never run on anything but a database on this computer |
 | Untouched | `main`, production, production settings, the Pages workflow, her save. The solo app from this branch is still `40c1c682dd` |
 
