@@ -1550,7 +1550,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) setT
 })();
 function track(p) {
   loading.total++;
-  return p.then(v => { loading.done++; $('#ld-fill').style.width = `${Math.max(4, 100 * loading.done / loading.total)}%`; return v; });
+  return p.then(v => { loading.done++; if (!loading.hold) $('#ld-fill').style.width = `${Math.max(4, 100 * loading.done / loading.total)}%`; return v; });
 }
 function loaded(intro) {
   clearInterval(loading.timer);

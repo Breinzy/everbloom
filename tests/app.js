@@ -1,5 +1,5 @@
-// The app: it installs, it plays with the server switched off, and a new version comes in
-// between visits without mixing with the old one or touching her game.
+// The app: it installs, it plays with the server switched off, and a new version comes in as
+// it opens, or when she says so, without mixing with the old one or touching her game.
 //   python3 tools/app/build.py && node tests/app.js
 const {seed, open, ready, main, seen, sleep, serve, phone, LATE, KEY} = require('./lib'), {execFileSync} = require('child_process'), fs = require('fs'), path = require('path'), os = require('os');
 const {chromium} = require('playwright');
@@ -63,6 +63,50 @@ const newer = async ({b, is}) => {                                            //
   is('a half-changed one isn’t taken', await p.evaluate(() => !APP.reg.waiting)); srv.down = true; await p.reload(); await ready(p); is('and the good one still plays', await p.evaluate(() => window.NEWER) === 2);
   await ctx.close(); srv.close();
 };
+// an installed one, with her game in it; and up goes a new version
+const installed = async (b, name) => {
+  const dir = path.join(TMP, name); build(dir); const srv = await serve(dir), url = srv.url, ctx = await phone(b);
+  const s = JSON.parse(LATE[KEY]); Object.assign(s, {zone: 'home', clock: new Date().setHours(10, 0, 0, 0), names: {tortoise: 'Dot'}}); s.tut.offline = 1; delete s.seen; await seed(ctx, url, JSON.stringify(s));
+  // what the loading screen says, all the way through, and over a change of page
+  await ctx.addInitScript(() => { const l = JSON.parse(sessionStorage.getItem('said') || '[]'); let was = ''; setInterval(() => { const e = document.getElementById('ld-line'), t = e && e.textContent; if (t && t !== was) { was = t; l.push([t, parseFloat(document.getElementById('ld-fill').style.width) || 0]); sessionStorage.setItem('said', JSON.stringify(l)); } }, 15); });
+  const go = async () => { const p = await open(ctx, url); return p; }, said = p => p.evaluate(() => JSON.parse(sessionStorage.getItem('said') || '[]'));
+  const up = n => { fs.appendFileSync(path.join(dir, 'lore.js'), `\nwindow.NEWER = ${n};\n`); reprint(dir); }, quiet = p => p.evaluate(() => { leafTick = () => {}; famTick = () => {}; LEAF.due = 1e9; howFar = () => 3; });
+  const p = await go(); await ready(p); await kept(p); return {dir, srv, url, ctx, p, go, said, up, quiet};
+};
+const calm = p => p.waitForFunction(() => save && !modal() && !MG && !G.fade && !HC.k && !HC.next && !$('#stage').classList.contains('scene'), null, {timeout: 45000});
+const atOnce = async ({b, is}) => {
+  const I = await installed(b, 'once'), {srv} = I; let p = I.p; await p.evaluate(() => { save.bag.apple = 82; persist(); }); await p.close();
+  I.up(2); srv.slow['/lore.js'] = 900; p = await I.go(); await p.waitForFunction(() => window.NEWER === 2 && window.EB && EB.ready, null, {timeout: 20000}).catch(() => {});
+  is('opened once, and it’s the new one', await p.evaluate(() => window.NEWER) === 2); is('with her game', await p.evaluate(() => save.bag.apple) === 82);
+  const l = await I.said(p); is('it said it was downloading', l.some(([t]) => /^Downloading an update… \d+%$/.test(t)), l); is('and that it’s done', l.some(([t]) => t === 'All up to date!'), l); is('and nothing about stars and hay in between', l.findIndex(([t]) => /Downloading/.test(t)) < l.findIndex(([t]) => /up to date/.test(t)), l);
+  await I.quiet(p); is('and a word once she’s in', await p.waitForFunction(() => uiOn('#toast') && /been updated/.test($('#toast').innerText), null, {timeout: 60000}).then(() => 1, () => 0));
+  await p.close(); p = await I.go(); await ready(p); await sleep(300); const m = await I.said(p); is('nothing said the next time', !m.some(([t]) => /update|up to date/.test(t)), m); is('nothing broke', !p.errs.length, p.errs); await I.ctx.close(); srv.close();
+};
+const later = async ({b, is}) => {
+  const I = await installed(b, 'later'), {srv} = I; let p = I.p; await p.close();
+  I.up(2); srv.slow['/lore.js'] = 16000; const t = Date.now(); p = await I.go(); await ready(p); const took = Date.now() - t; is('in with the old one before long', took < 13000 && await p.evaluate(() => !window.NEWER), took); is('and her game’s there', await p.evaluate(() => !G.fresh && save.rescued.length > 3));
+  srv.slow = {}; await I.quiet(p); is('a note, once it’s in', await p.waitForFunction(() => uiOn('#newer') && !modal(), null, {timeout: 75000}).then(() => 1, () => 0));
+  const w = await p.evaluate(() => { const r = $('#newer').getBoundingClientRect(), h = $('#purse').getBoundingClientRect(); return {in: r.left >= 0 && r.right <= innerWidth, under: r.top >= h.bottom - 1, text: $('#newer').innerText}; }); is('on the screen, under the clock', w.in && w.under, w);
+  if (process.env.SHOTS) { await sleep(500); await p.screenshot({path: process.env.SHOTS + '/newer.png'}); }
+  await p.locator('#newer-x').tap(); await sleep(700); is('put away', !await p.evaluate(() => uiOn('#newer'))); await sleep(5000); is('and it doesn’t nag', !await p.evaluate(() => uiOn('#newer')) && await p.evaluate(() => !window.NEWER));
+  // with no signal: straight in; and the next time, it's there already
+  srv.down = true; await p.close(); p = await I.go(); await ready(p); is('next time, it’s that one, signal or not', await p.evaluate(() => window.NEWER) === 2);
+  const at = Date.now(); await p.reload(); await ready(p); is('no signal: no waiting', Date.now() - at < 6000, Date.now() - at); is('nothing broke', !p.errs.length, p.errs); await I.ctx.close(); srv.close();
+};
+const playing = async ({b, is}) => {
+  const I = await installed(b, 'playing'), {p} = I; await I.quiet(p); await calm(p);
+  await p.evaluate(() => { save.bag.apple = 83; persist(); openKeep(); }); is('it says she’s got the newest', /newest one/.test(await p.evaluate(() => $('#app-up').innerText)), await p.evaluate(() => $('#app-up').innerText)); await p.evaluate(() => closeKeep());
+  await p.evaluate(() => sitWith('grey')); await p.waitForFunction(() => CK); I.up(2); await p.evaluate(() => appLook()); await p.waitForFunction(() => APP.reg.waiting, null, {timeout: 20000}); await sleep(5000);
+  is('petting Yuuki: not a word', await p.evaluate(() => !!CK && !uiOn('#newer') && !window.NEWER)); await p.evaluate(() => { APP.hid = 1; document.dispatchEvent(new Event('visibilitychange')); }); await sleep(800); is('nor when she comes back to it', await p.evaluate(() => !!CK && !window.NEWER));
+  await p.evaluate(() => mgAbort()); await p.evaluate(() => { const f = nearestFree(witch.x + 60, witch.y + 30); [witch.x, witch.y] = f; witch.path = []; window.AT = f; });
+  await p.evaluate(() => openKeep()); is('it’s in her journal too', /There’s an update/.test(await p.evaluate(() => $('#app-up').innerText))); if (process.env.SHOTS) await p.screenshot({path: process.env.SHOTS + '/keep.png'}); await p.evaluate(() => closeKeep());
+  is('then the note', await p.waitForFunction(() => uiOn('#newer'), null, {timeout: 60000}).then(() => 1, () => 0)); const was = await p.evaluate(() => [G.zone, witch.x, witch.y]); await p.locator('#newer-go').tap();
+  await p.waitForFunction(() => window.NEWER === 2 && window.EB && EB.ready, null, {timeout: 20000}).catch(() => {}); await sleep(300); const now = await p.evaluate(() => [G.zone, witch.x, witch.y]);
+  is('a tap, and it’s the new one', await p.evaluate(() => window.NEWER) === 2); is('she’s where she was', now[0] === was[0] && Math.hypot(now[1] - was[1], now[2] - was[2]) < 20, [was, now]); is('with her game', await p.evaluate(() => save.bag.apple) === 83); is('and nothing left over the screen', await p.evaluate(() => $('#updating').classList.contains('hide')));
+  // away a good while, and one's in: it changes over by itself as she comes back
+  await I.quiet(p); await calm(p); I.up(3); await p.evaluate(() => appLook()); await p.waitForFunction(() => APP.reg.waiting, null, {timeout: 20000}); await calm(p); await p.evaluate(() => { APP.hid = Date.now() - 4e5; document.dispatchEvent(new Event('visibilitychange')); });
+  is('back after a while: changed over', await p.waitForFunction(() => window.NEWER === 3 && window.EB && EB.ready, null, {timeout: 20000}).then(() => 1, () => 0)); is('nothing broke', !p.errs.length, p.errs); await I.ctx.close(); I.srv.close();
+};
 // the same change to sw.js and index.html that building again would make
 function reprint(dir) {
   const crypto = require('crypto'), print = b => crypto.createHash('sha256').update(b).digest('hex').slice(0, 16);
@@ -73,7 +117,8 @@ function reprint(dir) {
 }
 (async () => {
   const want = process.argv[2] || '', b = await chromium.launch(); let bad = 0; const dir = path.join(TMP, 'app'); console.log(build(dir).trim());
-  await Promise.all(Object.entries({...list, 'a new version: between visits, never mixed, and never half of one': newer}).filter(([k]) => k.includes(want)).map(async ([name, f]) => {
+  await Promise.all(Object.entries({...list, 'a new version: between visits, never mixed, and never half of one': newer, 'a new version, as she opens the game: it says so, gets it, and that’s the one that opens': atOnce,
+    'a new version on a slow line: she’s not kept waiting, and there’s a note when it’s in': later, 'a new version while she’s playing: never in the middle of anything, and she’s where she was': playing}).filter(([k]) => k.includes(want)).map(async ([name, f]) => {
     const said = [], is = (w, ok, got) => { if (!ok) said.push(w + (got === undefined ? '' : ' (got ' + JSON.stringify(got).slice(0, 600) + ')')); }, srv = await serve(dir), ctx = await phone(b);
     try { await f({ctx, url: srv.url, srv, is, b}); } catch (e) { said.push('stopped: ' + String(e.message || e).split('\n')[0]); }
     await ctx.close(); srv.close(); bad += !!said.length; console.log((said.length ? 'FAIL ' : 'ok   ') + name + said.map(s => '\n       ' + s).join(''));
