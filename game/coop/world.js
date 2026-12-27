@@ -23,7 +23,7 @@
     const t = performance.now();
     if (typeof snap.now === 'number') W.off = snap.now - Date.now();
     const old = W.snap, older = old && snap.rev < W.rev;
-    if (!old || (snap.ball && snap.ball.v >= W.ball.v)) { const same = old && snap.ball.v === W.ball.v; W.ball = snap.ball; if (!same) E.emit('ball', W.ball, !old); }
+    if (snap.ball && (!W.ball || snap.ball.v >= W.ball.v)) { const same = W.ball && snap.ball.v === W.ball.v; W.ball = snap.ball; if (!same) E.emit('ball', W.ball, !old); }
     if (older) return false;
     const from = W.rev;
     W.snap = snap; W.rev = snap.rev; W.at = t;
@@ -60,7 +60,7 @@
       if (c.key !== W.key) { W.key = c.key; await E.net.listen(c.key); }
       E.emit('gen', c.gen);
       if (!W.busy && W.pending()) await W.settle();
-      if (c.rev > W.rev || c.ball > W.ball.v) await W.refresh();
+      if (c.rev > W.rev || (W.ball && c.ball > W.ball.v)) await W.refresh();
       fine();
     } catch (e) { gone(e); }
     finally { if (!W.left && !W.lost && !document.hidden) W.timer = setTimeout(W.look, POLL * 1000); }

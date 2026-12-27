@@ -3,3 +3,6 @@ __pycache__/
 
 dist/
 public/
+node_modules/
+supabase/.branches/
+supabase/.temp/

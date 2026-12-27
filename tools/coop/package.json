@@ -1,0 +1,10 @@
+{
+  "name": "everbloom-our-ranch",
+  "private": true,
+  "description": "What the shared ranch's preview and its checks need. The game itself needs none of it.",
+  "type": "module",
+  "engines": {"node": ">=20"},
+  "scripts": {"bundle": "node bundle.mjs"},
+  "dependencies": {"@supabase/supabase-js": "2.121.0"},
+  "devDependencies": {"esbuild": "0.28.2", "pg": "8.23.1"}
+}

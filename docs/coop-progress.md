@@ -59,8 +59,22 @@ No failures that were there before.
 |---|---|---|---|---|
 | 0 · Isolate the work | done | n/a | n/a | n/a |
 | 1 · Separate the two modes | done | isolation 7, all ok | n/a | not yet |
-| 2 · Two owners | next | | | |
+| 2 · Two owners | done | (as above) | access 7, all ok, on a database on this computer | not yet |
+| 3 · Meet at home and play fetch | next | | | |
+
+"Real backend" means the same Supabase parts a hosted project has (Postgres 17, sign-in, the API and
+live channels), run on this computer from `supabase/migrations`. There's no hosted development project
+yet, and two phones need one.
+
+### What's kept where (step 2)
+
+`supabase/migrations/20261227010000_two_owners.sql`: a schema `ranch` that the API doesn't expose, with
+`worlds`, `members`, `crops`, `beds` and `basket`. Row security is on and nobody signed in has a right to
+any table. The API has four functions (`ranch_join`, `ranch_snapshot`, `ranch_check`, `ranch_leave`), each
+running as the caller round a private one that takes who's asking from the sign-in alone.
+Live channels are private: `ranch:<world>:<key>:<seat>` is that seat's to speak on, `…:news` is the
+ranch's own, and the key changes whenever somebody comes in.
 
 ## Next
 
-Step 2: sign-in, one private world, two members, and nobody else.
+Step 3: see each other, wave, and send Yuuki back and forth.

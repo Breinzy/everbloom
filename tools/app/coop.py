@@ -16,6 +16,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 
 import build as solo
@@ -59,7 +60,7 @@ def build(out, fake=False):
     if sorted(order) != sorted(SOLO):
         sys.exit("index.html no longer loads: " + ", ".join(sorted(set(SOLO) - set(order))))
     for f in os.listdir(COOP):
-        if f.endswith((".js", ".json")) and (f != "fake.js" or fake):
+        if f.endswith((".js", ".json")) and (f != "fake.js" or fake) and (f != "real.js" or not fake):
             shutil.copy(os.path.join(COOP, f), to)
     game = open(os.path.join(out, "game.js"), encoding="utf-8").read()
     for old, new in PATCH:
@@ -69,6 +70,8 @@ def build(out, fake=False):
     config = {"scripts": ["coop/game.js" if f == "game" else f + ".js" for f in order] + [f"coop/{f}.js" for f in OURS]}
     url, key = os.environ.get("EB_COOP_URL", ""), os.environ.get("EB_COOP_KEY", "")
     front = ["boot"]
+    if key and not key.startswith("sb_publishable_"):
+        sys.exit("EB_COOP_KEY isn't a publishable key, and nothing else belongs in a page")
     if fake:
         config["fake"] = True
         front.append("fake")
@@ -87,7 +90,12 @@ def build(out, fake=False):
 
 
 def client(to):
-    sys.exit("the real ranch's client isn't built yet")
+    """supabase-js, at the version tools/coop/package-lock.json says, in one file. (Needs npm; nothing global.)"""
+    where = os.path.join(HERE, "..", "coop")
+    lock = os.path.join(where, "node_modules", ".package-lock.json")
+    if not os.path.exists(lock) or os.path.getmtime(lock) < os.path.getmtime(os.path.join(where, "package-lock.json")):
+        subprocess.run(["npm", "ci", "--no-audit", "--no-fund"], cwd=where, check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["node", "bundle.mjs", os.path.join(to, "vendor.js")], cwd=where, check=True)
 
 
 if __name__ == "__main__":
