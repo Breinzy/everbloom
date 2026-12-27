@@ -74,7 +74,7 @@
     him.px = x; him.py = y;
     him.still = him.moving ? 0 : him.still + dt;
     him.does = s.p;
-    him.sit = !!s.p.sit;
+    him.sit = s.p.sit != null;
     const anim = `${him.dir}_${him.moving ? 'walk' : 'idle'}`, A = D.anims[anim], pace = him.moving ? 42 / Math.max(24, him.v) : 1;
     animate(him, anim, A.frames.length, i => (Array.isArray(A.ms) ? A.ms[i % A.ms.length] : A.ms) * pace, dt);
   }
@@ -178,11 +178,11 @@
     show(note, true);
   };
   const unoffer = () => { NOTE = null; show(note, false); };
-  E.on('came', () => offer(`${name()}’s here`, O.onView() ? null : () => O.point(null, null, name())));
+  E.on('came', () => { offer(`${name()}’s here`, O.onView() ? null : () => O.point(null, null, name())); NOTE.hello = G.t + 1.5; });
 
   S.ticks.push(dt => {
     follow(dt); O.say(); placeArrow();
-    if (NOTE && G.t > NOTE.until) unoffer();
+    if (NOTE && (G.t > NOTE.until || (NOTE.hello && G.t > NOTE.hello && O.onView()))) unoffer();      // (no telling her he’s here once she can see it)
   });
   O.count = () => ({samples: samples.length, seq, gen});
 })();

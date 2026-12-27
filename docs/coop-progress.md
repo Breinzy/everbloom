@@ -63,7 +63,9 @@ No failures that were there before.
 | 3 · Meet at home and play fetch | done | presence 7, ball 7, all ok | presence 9, ball 7, all ok | not yet (two phones, two networks) |
 | 4 · A first harvest that's safe | done | garden 15 (steps 4 and 5), all ok | garden 15, all ok | not yet |
 | 5 · One finishes what the other started | done | (the same 15) | (the same 15) | not yet |
-| 6 · A place at Lily Pond | next | | | |
+| 6 · A place at Lily Pond | done | pond-build 10 (steps 6 and 7), all ok | pond-build 10, all ok | not yet |
+| 7 · Decorate and sit together | done | (the same 10) | (the same 10) | not yet |
+| 8 · Go fishing together | next | | | |
 
 "Real backend" means the same Supabase parts a hosted project has (Postgres 17, sign-in, the API and
 live channels), run on this computer from `supabase/migrations`. There's no hosted development project
@@ -107,6 +109,23 @@ ranch's own, and the key changes whenever somebody comes in.
 - **Found by a check:** somebody standing at a bed covers it, and a tap meant for the bed opened the wave
   menu. Now their top half's them and the rest is the bed, if it wants anything.
 
+### Our fishing spot (steps 6 and 7, made together)
+
+- `20261227050000_our_fishing_spot.sql`: `projects` (unbuilt, ready, built, each once; who got the kit, who
+  put it up) and `fixtures` (a choice and a number for each of the two slots). Three strawberries come out
+  of the basket in the same step that makes the kit ready.
+- `game/coop/pond.js`: where things are, checked in the running game. Cushions at (656, 511) and (692, 511),
+  a rod outside each, the lantern on solo's bench, the kit at (693, 520), somebody planning or choosing
+  stands at (644, 530), Pika sits at (630, 519). All on ground that can be walked on, with the way round the
+  bench clear. Solo's map isn't changed; the pieces are drawn on top in the shared ranch only.
+- Seats aren't kept by the ranch: they go with where somebody is, so there's nothing left behind when a
+  phone goes quiet. Two people after the same seat get one each; if they land in it in the same instant,
+  Alec's phone moves over.
+- There's no picture of either of them sitting from behind, so it's their standing one let down behind the
+  cushion. No new character art.
+- Changing something says which number it was looking at. If it's been changed since, the person's shown the
+  newest and asked if they still want theirs.
+
 ## Next
 
-Step 6: the plan on the bench, the kit for three strawberries, and a place to fish.
+Step 8: two rods, a way to point a fish out to each other, and (step 9) the page of what’s in the pond.

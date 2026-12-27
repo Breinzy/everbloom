@@ -154,19 +154,22 @@
   // ---------------------------------------------------------------- people, drawn from who they are and not from whose phone it is
   // a: where they are and what they're doing (witch, or the other one: people.js). seat: whose looks
   const alecFrame = (a, A) => (a.anim.endsWith('_walk') ? a.fi >> 1 : a.fi) % A.frames.length;       // (her steps are eight pictures, his are four: the same stride)
+  // sitting, from behind: there's no picture of that, so it's the standing one, let down behind the cushion as far as the knees
+  const SEAT = {her: 13, alec: 14};
   S.person = (seat, a, alpha = 1) => {
-    const low = a.sit ? 5 : a.reach || 0;
-    if (!a.sit) footShadow(a.x, a.y + 1, 9);
+    const cut = a.sit && a.dir === 'up' ? SEAT[seat] : 0, low = cut ? cut - 3 : a.reach || 0;
+    if (!cut) footShadow(a.x, a.y + 1, 9);
     if (alpha < 1) ctx.globalAlpha = alpha;
+    ctx.save();
+    if (cut) { ctx.beginPath(); ctx.rect(q(a.x) - 40, q(a.y) - 90, 80, 90 - 3); ctx.clip(); }
     if (seat === 'her') drawActor(low ? {...a, y: a.y + low, path: [], moving: false} : a, witchFrame(a.anim, a.fi % D.anims[a.anim].frames.length), true);
     else {
       const A = PE.folk.alec.anims[a.anim] || PE.folk.alec.anims.down_idle, [sx, sy] = A.frames[alecFrame(a, A)], [cw, ch] = PE.cell, [ax, ay] = PE.feet, side = a.anim.startsWith('side') && a.flip;
-      ctx.save();
       ctx.translate(q(a.x), q(a.y + low) - Math.round(a.hy || 0));
       if (side) ctx.scale(-1, 1);
       ctx.drawImage(peopleImg, sx, sy, cw, ch, -ax, -ay, cw, ch);
-      ctx.restore();
     }
+    ctx.restore();
     ctx.globalAlpha = 1;
   };
   drawWitch = () => S.person(E.seat, witch);
@@ -239,7 +242,7 @@
   paceNow = ms => {
     if (E.at || document.hidden) return 4;                                   // behind the gate
     if (!E.device.saver) return _pace(ms);
-    if (sheetOpen()) return 10;
+    if (sheetOpen() && Math.abs(camV.x) + Math.abs(camV.y) < 2) return 10;
     return PACE.down || ms - PACE.at < 400 || Math.abs(camV.x) + Math.abs(camV.y) > 2 || S.lively.some(f => f()) ? 30 : 12;
   };
   // each part's bit of a frame: {tick(dt), draw(items), over()}

@@ -46,11 +46,11 @@
       const seat = this.member(uid);
       if (client < this.need) throw oops('update');
       const p = this.people[seat], old = this.key;
-      p.session = uuid(); p.client = client; p.gen++; p.last = this.clock(); this.key = uuid(); delete this.marks[seat];
+      p.session = uuid(); p.client = client; p.gen++; p.last = this.clock(); this.key = uuid(); if (this.marks[seat]) { delete this.marks[seat]; this.rev++; }
       this.tell({kind: 'moved', key: old});
       return {seat, session: p.session, gen: p.gen, key: this.key, snapshot: this.snap(seat)};
     }
-    leave(uid, session) { const seat = this.member(uid, session); this.people[seat].session = null; this.ears.delete(session); if (this.marks[seat]) { delete this.marks[seat]; this.bump(); } }
+    leave(uid, session) { const seat = this.member(uid, session); this.people[seat].session = null; this.ears.delete(session); if (this.marks[seat]) { delete this.marks[seat]; this.rev++; this.tell({kind: 'rev', rev: this.rev}); } }
     check(uid, session) {
       const seat = this.member(uid, session), p = this.people[seat], o = this.people[seat === 'her' ? 'alec' : 'her'];
       p.last = this.clock();
@@ -130,24 +130,25 @@
       if (Object.entries(COST).some(([k, n]) => !(this.basket[k] >= n))) return {ok: false, code: 'short'};
       for (const [k, n] of Object.entries(COST)) this.basket[k] -= n;
       Object.assign(this.site, {state: 'ready', v: this.site.v + 1, paid: seat});
-      this.note(seat, 'fund', 'spot', {}, [673, 516]);
+      this.note(seat, 'fund', 'spot', {}, [673, 530]);
       return {ok: true};
     }
     do_unpack(seat) {
-      if (this.site.state !== 'ready') return {ok: false, code: this.site.state === 'built' ? 'built' : 'unbuilt'};
+      if (this.site.state !== 'ready') return {ok: false, code: this.site.state};
       Object.assign(this.site, {state: 'built', v: this.site.v + 1, built: seat});
       this.fix = {cushion: {c: STYLES.cushion[0], v: 1, by: null}, glow: {c: STYLES.glow[0], v: 1, by: null}};
-      this.note(seat, 'build', 'spot', {paid: this.site.paid}, [673, 516]);
+      this.note(seat, 'build', 'spot', {paid: this.site.paid}, [673, 530]);
       return {ok: true};
     }
     do_decorate(seat, a) {
       const f = this.fix[a.slot];
       if (!STYLES[a.slot] || !STYLES[a.slot].includes(a.choice)) throw oops('bad_request');
       if (!f) return {ok: false, code: 'unbuilt'};
+      if (!Number.isInteger(a.v)) throw oops('bad_request');
       if (f.v !== a.v) return {ok: false, code: 'changed', now: f.c, by: f.by};
       if (f.c === a.choice) return {ok: true, same: true};
       Object.assign(f, {c: a.choice, v: f.v + 1, by: seat});
-      this.note(seat, 'decorate', a.slot, {choice: a.choice}, [673, 516]);
+      this.note(seat, 'decorate', a.slot, {choice: a.choice}, [673, 530]);
       return {ok: true};
     }
     // ---- fishing
@@ -184,7 +185,7 @@
       this.guide[c.species] = had ? {...had, n: had.n + 1, big: Math.max(had.big, c.size)} : {by: seat, spot: c.helper, t: this.clock(), n: 1, big: c.size};
       const all = !this.motif && Object.keys(SPECIES).every(k => this.guide[k]);
       if (all) this.motif = this.clock();
-      this.note(seat, 'catch', c.species, {size: c.size, helper: c.helper, first, all}, [673, 516]);
+      this.note(seat, 'catch', c.species, {size: c.size, helper: c.helper, first, all}, [673, 530]);
       return {ok: true, species: c.species, size: c.size, helper: c.helper, first, all};
     }
     // ---- Yuuki's ball: a moment, not part of the ranch's story, so it never shows in what's been going on

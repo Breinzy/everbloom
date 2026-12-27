@@ -85,6 +85,7 @@
     if (missed > .35) { K.run.quick = missed > 2; for (let t = 0; t < missed && K.run; t += .05) { K.run.behind = missed - t; flyBall(.05); turn(.05); } if (K.run) K.run.behind = 0; puffs = []; }
   };
   E.on('ball', b => K.play(b));
+  S.lively.push(() => tag.moving && inView(tag.x, tag.y, 30));
   S.lively.push(() => K.run && (inView(pup.x, pup.y, 30) || inView(BALL.x, BALL.y, 30)));
 
   const busy = () => K.run || (W.ball && W.ball.state === 'thrown' && now() < W.ball.end);
@@ -135,7 +136,21 @@
     send('recall');
   };
 
+  // Pika: by the pups' bed, or off to sit with whoever's sitting down (pond.js says where)
   K.pikaAt = PIKA;
+  K.pikaGo = to => {
+    to = to || PIKA;
+    if (to === K.pikaAt) return;
+    K.pikaAt = to;
+    const seen = inView(tag.x, tag.y, 20) || inView(to[0], to[1], 20);
+    if (!seen) { Object.assign(tag, {x: to[0], y: to[1], path: [], moving: false, dir: 'down', flip: false}); return; }
+    let path = findPath([tag.x, tag.y], nearestFree(to[0], to[1]) || to) || [to.slice()];
+    // from right across the ranch, she's already most of the way
+    while (path.length > 1 && pathLen(path, [tag.x, tag.y]) > 130 && !inView(path[0][0], path[0][1], 14)) { [tag.x, tag.y] = path[0]; path.shift(); }
+    const len = pathLen(path, [tag.x, tag.y]);
+    if (len > 130 && !inView(tag.x, tag.y, 14)) { const [nx, ny] = path[0], d = Math.hypot(nx - tag.x, ny - tag.y), k = Math.min(1, (len - 130) / d); tag.x += (nx - tag.x) * k; tag.y += (ny - tag.y) * k; }
+    tag.path = path;
+  };
   E.on('entered', () => { Object.assign(tag, {x: PIKA[0], y: PIKA[1], path: [], dir: 'down', moving: false, v: 0}); K.settle(); });
 
   // a pat: the same for both of you to see
@@ -152,7 +167,11 @@
     return true;
   });
   K.yuuki = dt => K.run ? dog(pup, pup.moving ? `${pup.dir}_walk` : pup.act || 'down_idle', dt) : dog(pup, pup.happy > 0 ? 'down_happy' : mood(3, ['down_idle', 'down_idle', 'down_idle', 'down_blep', 'down_happy'], 6), dt);
-  K.pika = dt => dog(tag, tag.happy > 0 ? 'down_happy' : mood(8, ['down_idle', 'down_poise', 'down_idle', 'down_sleep', 'down_sleep'], 11), dt);
+  K.pika = dt => {
+    if (tag.path.length) { tag.moving = true; step(tag, dt, 58); if (!tag.path.length) { tag.moving = false; tag.dir = 'down'; tag.flip = false; } dog(tag, `${tag.dir}_${tag.moving ? 'walk' : 'idle'}`, dt); return; }
+    tag.moving = false; rest(dt);
+  };
+  const rest = dt => dog(tag, tag.happy > 0 ? 'down_happy' : mood(8, ['down_idle', 'down_poise', 'down_idle', 'down_sleep', 'down_sleep'], 11), dt);
   updatePup = dt => {
     for (const a of [pup, tag]) if (a.happy > 0) a.happy -= dt;
     K.yuuki(dt); K.pika(dt);
