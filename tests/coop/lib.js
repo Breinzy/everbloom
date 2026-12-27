@@ -76,7 +76,10 @@ async function run(tests, n = 2, o = {}) {
         // the ranch itself, from behind
         const srv_ = {basket: async () => ({...w.basket}), bed: async i => ({id: w.beds[i].id, crop: w.beds[i].crop, wet: w.beds[i].at !== null, left: w.beds[i].left}), rev: async () => w.rev, events: async () => w.events.map(e => ({rev: e.rev, seat: e.seat, kind: e.kind})),
           pass: async secs => { R.skip += secs * 1000; }, need: async n => { w.need = n; }, failing: async on => { w.fail = on ? 'event' : null; }, put: async (i, o) => { Object.assign(w.beds[i], {v: w.beds[i].v + 1, id: o.id, crop: o.crop, left: o.left || 0, at: o.wet ? w.clock() : null}); w.bump(); },
-          give: async (item, n) => { w.basket[item] = n; w.bump(); }};
+          give: async (item, n) => { w.basket[item] = n; w.bump(); },
+          // a fish that was landed; the ball back down; and the last game of fetch so much longer ago
+          caught: async (species, size, seat, helper = null) => { const t = w.clock(); w.catches.push({species, size, seat, helper, t, id: 'c' + w.catches.length}); const g = w.guide[species]; w.guide[species] = g ? {...g, n: g.n + 1, big: Math.max(g.big, size)} : {by: seat, spot: helper, t, n: 1, big: size}; w.bump(); },
+          down: async () => { w.ball.end = Math.min(w.ball.end, w.clock()); w.settle(); w.bump(); }, since: async secs => { w.goes.t -= secs * 1000; }};
         return {R, ranch: srv_, all: out, her: out.find(x => x.uid === 'her'), alec: out.find(x => x.uid === 'alec')};
       };
       try { await f({b, ctx, is, srv, url: srv && srv.url, two, site}); } catch (e) { said.push('stopped: ' + String(e.stack || e).split('\n').slice(0, 2).join(' ')); }

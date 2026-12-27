@@ -51,7 +51,9 @@ async function run(tests, n = 2) {
         need: n => q('update ranch.worlds set need = $2 where id = $1', [w, n]),
         failing: async on => { const n = 'fail_' + w.replace(/-/g, ''); if (on) { await q(`create function ranch.${n}() returns trigger language plpgsql as $f$ begin raise exception 'the event book is jammed'; end $f$`); await q(`create trigger ${n} before insert on ranch.events for each row when (new.world_id = '${w}') execute function ranch.${n}()`); } else await q(`drop function ranch.${n}() cascade`); },
         put: async (i, o) => { await q('update ranch.beds set v = v + 1, planting = $3, crop = $4, left_s = $5, watered = case when $6 then now() end where world_id = $1 and bed = $2', [w, i, o.id, o.crop, o.left || 0, !!o.wet]); await bump(); },
-        give: async (item, n) => { await q('insert into ranch.basket values ($1, $2, $3) on conflict (world_id, item) do update set n = $3', [w, item, n]); await bump(); }};
+        give: async (item, n) => { await q('insert into ranch.basket values ($1, $2, $3) on conflict (world_id, item) do update set n = $3', [w, item, n]); await bump(); },
+        caught: async (species, size, seat, helper = null) => { await q('insert into ranch.catches values (gen_random_uuid(), $1, $4, $2, $5, $3, clock_timestamp())', [w, species, size, seat, helper]); await q('insert into ranch.discoveries values ($1, $2, $3, $4, clock_timestamp()) on conflict do nothing', [w, species, seat, helper]); await bump(); },
+        down: async () => { await q('update ranch.play_ball set ends = least(ends, now()) where world_id = $1', [w]); await bump(); }, since: secs => q('update ranch.goes set t = t - make_interval(secs => $2) where world_id = $1', [w, secs])};
       return {her, alec, ranch, all: [her, alec]};
     };
     try { await f({...t, two, D, db: D.db, P, hand: async who => { const h = await hand(who); hands.push(h); return h; }, inn}); }

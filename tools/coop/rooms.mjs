@@ -29,6 +29,7 @@ const kinds = {
   chair: {k: 'stand', w: 24, h: 26, d: 18, foot: [[-12, 12]]},                 // the armchair by the fire: it was nailed down in solo
   blanket: {k: 'mat', w: 28, h: 11, d: 9, foot: [[-11, 11]]},
   cushion: {k: 'mat', w: 17, h: 7, d: 6, foot: [[-7, 7]], cost: {radish: 1, strawberry: 1}},
+  picture: {k: 'wall', w: 32, h: 26, d: 4, foot: [[-14, 14]]},                 // out of the album, in its frame (album.js): made, never swapped for
 };
 for (const [id, cost] of Object.entries(PICK)) {
   const p = DCP[id], r = SHEET['d_' + id + (p.n ? 0 : '')], [w, h] = [r[2], r[3]];
@@ -64,6 +65,7 @@ const looks = {
   chair: {t: 'Armchair', say: ['The comfiest chair in the house. It has a you-shaped dip.', 'Whoever sits down first gets it. Those are the rules. Queso made them.']},
   blanket: {t: 'Pink blanket', say: ['Soft, pink, and already covered in cat.']},
   cushion: {t: 'Floor cushion'},
+  picture: {t: 'Picture', say: ['That was a good one.']},
 };
 for (const id in PICK) { const {t, say, n, p, seq, g} = DCP[id]; looks[id] = {t, say, n, p, seq, g}; }
 const data = {rooms: {cabin}, kinds, packed, start, most: 4, all: 60};

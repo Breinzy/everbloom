@@ -36,6 +36,7 @@
     else if (way === 'down') g.drawImage(sheet, sx, sy, w, n, snap(x), snap(y), w, n);
     else g.drawImage(sheet, sx, sy + h - n, w, n, snap(x), snap(y) + h - n, w, n);
   }
+  K.draw = art; K.little = (x, y) => { if (K.swim.length !== fishes().length) shoal(); little(x, y); };
   const INK = '#3b1d3a', PLAN = ['.kkkkkkkkk.', 'kwwwrwwwwwk', 'kWWWrWWWWWk', '.kkkkkkkkk.'], PAPER = {k: INK, w: '#fff6df', W: '#e8d3ac', r: '#d8506e'};
   const SLABS = ['....kkkkkkkkkkk...', '...kLLLLLLLLLLk...', '...kSSSSSSSSSSk...', '.kkkkkkkkkkkkkkkk.', 'kLLLLLLLkLLLLLLLLk', 'kSSSSSSSkSSSSSSSSk', 'kkkkkkkkkkkkkkkkkk', 'kLLLLLkLLLLLLLLLLk', 'kSSSSSkSSSSSSSSSSk', 'kkkkkkkkkkkkkkkkkk'], STONE = {k: '#8b7458', L: '#e6d8bf', S: '#d6c3a4'};
   const PANES = ['...kkkkkkkkkkkk', '..kgggwgggggwgk', '.kkkkkkkkkkkkgk', '.kgggwgggggwkwk', '.kggwgggggwgkgk', '.kgwgggggwggkgk', '.kwgggggwgggkgk', '.kgggggwggggkgk', '.kggggwgggggkk.', '.kkkkkkkkkkkk..'], GLASS = {k: '#7b849d', g: '#b1e4e6', w: '#f2fbfb'};

@@ -239,7 +239,8 @@ same place). Same branch, same rules: nothing goes live. One row at a time, and 
 | 11.1 · The farmhouse | done here | cabin 15 / 15, rooms / rooms |
 | 11.2 · Workshop | done here | workshop 14 / 14 |
 | 11.3 · Mailbox | done here | mailbox 15 / 15 |
-| 11.4 · Album | next | |
+| 11.4 · Album | done here | album 16 / 16 |
+| 12.1 · Pika's scent game | next | |
 
 An evening they couldn't have had before: unpack the moving boxes, carry the chair over to the fire while the other
 one says where, put the blanket down beside it, sit on a cushion each, and find Queso asleep on it in the morning.
@@ -251,7 +252,7 @@ one says where, put the blanket down beside it, sit on a cushion each, and find 
   a tap away. (`him.about`: on the ranch. `him.here`: in here with me.) Whatever draws, ticks or takes a tap is outside
   only, unless it says otherwise: `S.things.in('cabin', f)`, `S.tap(at, f, 'cabin')`, `'*'` for both.
 - **The numbers** (`game/coop/rooms.js`) are made from the solo farmhouse's by `node tools/coop/rooms.mjs`: floor, walls,
-  tables, what has to be kept clear, 21 kinds of furniture, what's in each moving box, what Felix would swap. `--check` says
+  tables, what has to be kept clear, 22 kinds of furniture (one's a picture from the album), what's in each moving box, what Felix would swap. `--check` says
   if they've drifted; `--sql` prints the rows for a migration.
 - **Where a thing may go** is worked out by `game/coop/fits.js` on the phone and `ranch.fits` in the database, which has the
   last word. `tests/coop/rooms.js` puts the same 2,400 or so questions to both. Nothing can shut in the door, or anything
@@ -314,7 +315,29 @@ other finds the flag up in the morning, reads what it says, sends a heart, and t
 - Online, this needs the ninth migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives seven to nine
   together. Without it there's no mailbox.
 
+### The album (11.4)
+
+An evening they couldn't have had before: one of you lands the biggest carp yet, the other one frames it in rose and
+hangs it over the fire, and next month it's still there, with whose it was and how big.
+
+- **What there is to frame** is worked out by the ranch from what's really happened (`ranch.moments`; `moments()` in
+  `fake.js`): the first of each fish and the biggest, five or more throws of the ball in a row, a very long throw, the
+  fishing spot, the greenhouse, the aquarium, and the farmhouse as it is now. A phone asks for one by name; it can't
+  make one up, or say who was in it.
+- **What's in the frame stays as it was.** It's copied when it's framed: a bigger carp is another picture, and moving
+  the chair doesn't change last week's picture of the room.
+- **They're drawn, and say so** ("Drawn by the game, from what happened"). `album.js` puts the scene together out of the
+  game's own ground, people, dogs and fish, at the place it happened. It goes round slowly while it's looked at, and
+  holds still with reduced motion on. No new art of people or animals. Nobody's own photos are used or asked for.
+- **On the wall it's furniture** (`picture`, in `rooms.js`): hung, moved and put away like the rest, by either of them.
+  Framing one hangs it on the barest bit of wall, over the fire first and never on another picture. If there's no room
+  it waits in the tray. Four frames; twelve pictures; taking one out leaves the moment there to be framed again (a
+  picture of the room is the one that can't be had back, so it asks).
+- The scenes are painted in a corner of the game's own canvas and what was there is put back. A test checks that.
+- Online, this needs the tenth migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives seven to ten
+  together. Without it there's no album.
+
 ## Next
 
-The album (11.4). Still waiting for the two of them to be together: the online database's last steps, two phones, and
+Pika's scent game (12.1). Still waiting for the two of them to be together: the online database's last steps, two phones, and
 the first playtest (`docs/coop-setup.md`). Whether any of it goes live is Alec's to say.

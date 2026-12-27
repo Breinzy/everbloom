@@ -18,10 +18,12 @@
     const {w, h} = KIND[kind], c = document.createElement('canvas'), g = c.getContext('2d');
     c.width = w * frames.length; c.height = h * 2; g.imageSmoothingEnabled = false;
     frames.forEach((f, i) => { g.save(); g.translate(i * w, 0); f(g); g.restore(); g.save(); g.translate(i * w + w, h); g.scale(-1, 1); f(g); g.restore(); });
-    ART[kind] = {c, n: frames.length};
-    const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').drawImage(c, 0, 0, w, h, 0, 0, w, h); THUMB[kind] = t.toDataURL();
+    ART[kind] = {c, n: frames.length}; THUMB[kind] = first(c, w, h);
     if (K.open) tray();
   }
+  const first = (c, w, h) => { const t = document.createElement('canvas'); t.width = w; t.height = h; t.getContext('2d').drawImage(c, 0, 0, w, h, 0, 0, w, h); return t.toDataURL(); };
+  // a picture off the album's its own thing, and no two are alike: album.js says how each one looks, and what it's called
+  const hung = p => p.kind === 'picture' && E.parts.album ? E.parts.album.look(p.n) : null, artOf = p => p.kind === 'picture' ? hung(p) : ART[p.kind], nameOf = p => (hung(p) || {}).name || LOOK[p.kind].t, key = p => p.kind === 'picture' ? 'picture' + p.n : p.kind, picOf = p => p.kind === 'picture' ? (hung(p) ? hung(p).pic : '') : pic(p.kind);
   const dots = (map, pal) => g => map.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { g.fillStyle = pal[ch]; g.fillRect(i, j, 1, 1); } }));
   const WOOL = [{k: '#3b1d3a', P: '#a9c8ec', p: '#7d9fcf', w: '#fff8f0', f: '#f7b94f'}, {k: '#3b1d3a', P: '#cdb5ec', p: '#a487cc', w: '#fff8f0', f: '#f490b0'}];      // the two floor cushions: a blue one and a lilac one
   artSheet('decor', ['wild/decor.png', 'wild/decor.json'], (i, j) => {
@@ -33,8 +35,9 @@
     art('cushion', WOOL.map(p => dots(E.parts.pond.cushionArt, p)));
     im.onload = () => art('blanket', [g => g.drawImage(im, 0, 0, KIND.blanket.w, KIND.blanket.h)]); im.src = icoURL('blanket');
   }
+  K.art = art; K.paint = (p, x, y) => paint(p, x, y); K.base = p => base(p);
   function paint(p, x, y, a = 1) {
-    const A = ART[p.kind], {w, h} = KIND[p.kind], L = LOOK[p.kind]; if (!A) return;
+    const A = artOf(p), {w, h} = KIND[p.kind], L = LOOK[p.kind]; if (!A) return;
     const seq = L.seq || null, i = A.n < 2 ? 0 : p.kind === 'cushion' ? p.n % 2 : quietMotion.matches ? 0 : Math.floor(G.t / L.p) % (seq ? seq.length : A.n);
     if (a < 1) ctx.globalAlpha = a;
     ctx.drawImage(A.c, (seq ? seq[i] : i) * w, p.f ? h : 0, w, h, Math.round(x - w / 2), Math.round(y - h), w, h);
@@ -91,6 +94,7 @@
     }
     const H = K.hold, h = H && piece(H.n);
     if (H && h && h.v !== H.v) { letGo(); info(`${h.by === E.seat ? 'That one’s' : `${name(h.by)} just`} moved ${h.by === E.seat ? 'already' : 'that one'}.`); }
+    if (H && !h) letGo();
     if (K.sel && (!piece(K.sel) || piece(K.sel).room !== ROOM) && !want.has(K.sel)) K.sel = null;
     lay(); if (K.open) tray(); badge();
   });
@@ -301,8 +305,8 @@
     const L = LOOK[p.kind], news = p.by && p.by !== E.seat && !knows.has(p.n + '.' + p.v), k = KIND[p.kind].k, t = room().walls.concat(room().tops).find(q => q.m === p.m);
     const go = () => {
       faceToward(witch, p.x - witch.x, Math.min(-1, p.y - witch.y)); witch.anim = witch.dir + '_idle';
-      if (news) { knows.add(p.n + '.' + p.v); S.say(`${name(p.by)} put this here.`, 2.6); } else S.say(L.say[Math.floor(G.t) % L.say.length], 3);
-      S.chip('piece' + p.n, () => { const now = K.here.find(o => o.n === p.n); return now && now.v === p.v && [p.x, p.y - KIND[p.kind].h - 8]; }, [['Move it', () => K.show(p.n)]], 5);
+      const H = hung(p); if (H) { knows.add(p.n + '.' + p.v); S.say(`${H.name}. ${H.small}`, 3.4); } else if (news) { knows.add(p.n + '.' + p.v); S.say(`${name(p.by)} put this here.`, 2.6); } else S.say(L.say[Math.floor(G.t) % L.say.length], 3);
+      S.chip('piece' + p.n, () => { const now = K.here.find(o => o.n === p.n); return now && now.v === p.v && [p.x, p.y - KIND[p.kind].h - 8]; }, [...(H ? [['Look closer', () => E.parts.album.open(p.n)]] : []), ['Move it', () => K.show(p.n)]], 5);
     };
     S.unchip();
     const s = nearestFree(p.x, k === 'wall' || p.m ? t.b + 5 : p.y + 6);
@@ -332,7 +336,7 @@
     const left = row.scrollLeft;
     el.querySelectorAll('.eb-tab').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
     const html = tab === 'swap' ? Object.keys(KIND).filter(k => KIND[k].cost).sort((a, b) => enough(b) - enough(a)).map(k => `<button type="button" class="eb-tile${pick === k ? ' on' : ''}${enough(k) ? '' : ' short'}" data-swap="${k}" aria-label="${LOOK[k].t}, for ${some(price(k))}">${pic(k)}<small>${Object.entries(KIND[k].cost).map(([c, n]) => `${n}${img(ITEMS[c].icon, 16 / iconSize(ITEMS[c].icon)[1])}`).join(' ')}</small></button>`).join('')
-      : [...new Set(away().map(p => p.kind))].map(k => { const n = away().filter(p => p.kind === k).length; return `<button type="button" class="eb-tile" data-ours="${k}" aria-label="${LOOK[k].t}">${pic(k)}<small>${LOOK[k].t}</small>${n > 1 ? `<span class="n">×${n}</span>` : ''}</button>`; }).join('');
+      : [...new Set(away().map(key))].map(k => { const l = away().filter(p => key(p) === k), n = l.length, t = nameOf(l[0]); return `<button type="button" class="eb-tile" data-ours="${k}" aria-label="${E.esc(t)}">${picOf(l[0])}<small>${E.esc(t)}</small>${n > 1 ? `<span class="n">×${n}</span>` : ''}</button>`; }).join('');
     if (row.dataset.was !== html) { row.innerHTML = html; row.dataset.was = html; }
     row.style.minHeight = html ? '' : '0'; row.scrollLeft = fresh ? 0 : left; info();
   }
@@ -358,6 +362,16 @@
     }
     return best;
   }
+  // straight up onto a bare bit of wall, from anywhere (a picture, out of the album): over the fire for choice, never on top of another one, or behind the dresser. Where it went, or null
+  const BEHIND = [[64, 36, 98, 74], [59, 198, 88, 262], [92, 206, 118, 262]], under_ = (l, x, y, w, h) => l.reduce((s, [a, b, c, e]) => s + Math.max(0, Math.min(c, x + w / 2) - Math.max(a, x - w / 2)) * Math.max(0, Math.min(e, y) - Math.max(b, y - h)), 0);
+  K.hang = async n => {
+    if (!FL) lay(); const p = piece(n); if (!p || !FL) return null;
+    const {w, h} = KIND[p.kind], full = BEHIND.concat(K.all.filter(o => o.n !== n && o.room === ROOM && (KIND[o.kind].k === 'wall' || o.y - KIND[o.kind].h < 65)).map(o => [o.x - KIND[o.kind].w / 2, o.y - KIND[o.kind].h, o.x + KIND[o.kind].w / 2, o.y])); let at = null;
+    for (const q of room().walls) if (w <= q.x1 - q.x0) for (let y = q.y0 + h; y <= Math.max(q.y1, q.y0 + h); y += 2) for (let x = Math.ceil(q.x0 + w / 2); x <= q.x1 - w / 2; x += 2) {
+      if (under_(full, x, y, w, h) > w * h * .06) continue; const v = under_(HUNG, x, y, w, h) * .1 + Math.hypot(x - 164, y - 57); if (!at || v < at.v) at = {x, y, m: q.m, v};
+    }
+    if (!at) return null; const r = await W.act('place', {n, v: p.v, room: ROOM, x: at.x, y: at.y, f: false, m: at.m}); return r.ok ? at : null;
+  };
   function out(n) {
     const p = K.all.find(p => p.n === n), {k, h} = KIND[p.kind], low_ = VH - el.offsetHeight / PXK(), x = V.x + VW / 2, y = V.y + low_ / 2 + (k === 'wall' ? 0 : h / 2);
     const inn = at => at.y - h > V.y + 14 && at.y < V.y + low_ - 3, own_ = at => inn(at) && !onto(p.kind, at);
@@ -406,7 +420,7 @@
     const k = stage.getBoundingClientRect().width / stage.offsetWidth || 1;
     if (tile && e.pointerId === tile.id && !K.hold) {                        // up out of the tray
       const dx = (e.clientX - tile.sx) / k, dy = (e.clientY - tile.sy) / k;
-      if ((dy < -9 && -dy > Math.abs(dx)) || dy < -30) { const p = away().find(p => p.kind === tile.kind), t = tile; tile = null; t.el.dataset.gone = 1; if (!p) return; try { stage.setPointerCapture(e.pointerId); } catch (err) { /* gone */ } take(p, e, {dx: 0, dy: KIND[p.kind].h / 2, touch: t.touch}); }
+      if ((dy < -9 && -dy > Math.abs(dx)) || dy < -30) { const p = away().find(p => key(p) === tile.kind), t = tile; tile = null; t.el.dataset.gone = 1; if (!p) return; try { stage.setPointerCapture(e.pointerId); } catch (err) { /* gone */ } take(p, e, {dx: 0, dy: KIND[p.kind].h / 2, touch: t.touch}); }
       return;
     }
     if (K.hold && K.hold.pid === e.pointerId) { drag(e); return; }
@@ -426,7 +440,7 @@
   row.addEventListener('pointerdown', e => { const t = e.target.closest('[data-ours]'); if (t) { delete t.dataset.gone; tile = {id: e.pointerId, kind: t.dataset.ours, el: t, sx: e.clientX, sy: e.clientY, touch: e.pointerType !== 'mouse'}; } });
   row.addEventListener('click', e => {
     const o = e.target.closest('[data-ours]'), s = e.target.closest('[data-swap]');
-    if (o && !o.dataset.gone) { const p = away().find(p => p.kind === o.dataset.ours); if (p) out(p.n); }
+    if (o && !o.dataset.gone) { const p = away().find(p => key(p) === o.dataset.ours); if (p) out(p.n); }
     if (s) { pick = pick === s.dataset.swap ? null : s.dataset.swap; K.sel = null; told = 0; sfx('tick'); tray(); }
   });
   el.addEventListener('click', async e => {
@@ -436,7 +450,7 @@
     if (busy || !pick) return; busy = true; b.disabled = true; let r; const k = pick; try { r = await W.act('swap', {what: k}); } finally { busy = false; }
     if (r.ok) { sfx('bag'); pick = null; tab = 'ours'; if (K.open) out(r.n); } else if (r.code === 'short' || r.code === 'enough') tray(); else info('Just getting back to the ranch. One moment.');
   });
-  pop.addEventListener('click', e => { const b = e.target.closest('[data-p]'), p = K.here.find(p => p.n === K.sel); if (!b || !p) return; if (b.dataset.p === 'away') stow(p.n); else { move(p.n, {room: ROOM, x: p.x, y: p.y, m: p.m, f: !p.f}); sfx('pop', {k: .5}); } });
+  pop.addEventListener('click', e => { const b = e.target.closest('[data-p]'), p = K.here.find(p => p.n === K.sel); if (!b || !p) return; if (b.dataset.p === 'away') stow(p.n); else if (hung(p)) E.parts.album.other(p.n); else { move(p.n, {room: ROOM, x: p.x, y: p.y, m: p.m, f: !p.f}); sfx('pop', {k: .5}); } });
 
   // the view, while the tray's up: hers to slide about
   const _camera = updateCamera;
@@ -448,6 +462,7 @@
     const k = pan && pan.moved ? 1 : 1 - Math.exp(-dt * 12), x0 = cam.x, y0 = cam.y; cam.x += (V.x - cam.x) * k; cam.y += (V.y - cam.y) * k;
     if (H && H.e && Math.abs(cam.x - x0) + Math.abs(cam.y - y0) > .01) drag(H.e);
     const p = !H && K.here.find(p => p.n === K.sel); pop.classList.toggle('hide', !p); if (!p) return;
+    const turn = pop.firstChild, says_ = hung(p) ? 'Another frame' : 'Turn it'; if (turn.textContent !== says_) turn.textContent = says_;
     const h = KIND[p.kind].h, up = (p.y - h - cam.y) * PXK() - 58; pop.style.left = clamp((p.x - cam.x) * PXK(), 100, VIEW.w - 100) + 'px'; pop.style.top = (up > 74 + VIEW.st ? up : Math.min((p.y - cam.y) * PXK() + 12, top() - 54)) + 'px';
   };
 
@@ -475,17 +490,17 @@
     if (ev.seat === E.seat) return;
     if (ev.kind === 'unbox') { const b = inside() && zones.cabin.bare.find(p => p.box === ev.data.box); if (b && inView(b.x, b.y, 20)) burst(b); O.offer(`${name(ev.seat)} opened a moving box`, point, 9, null, false, inside() ? 'Have a look' : 'Show me'); }
     if (ev.kind === 'swap') O.offer(`${name(ev.seat)} got us ${a(ev.subject)}`, point, 9, null, false, inside() ? 'Have a look' : 'Show me');
-    if (ev.kind === 'room' && !inside() && G.t - news > 600) { news = G.t; O.offer(`${name(ev.seat)}’s moving things round indoors`, point); }
+    if (ev.kind === 'room' && ev.subject !== 'picture' && !inside() && G.t - news > 600) { news = G.t; O.offer(`${name(ev.seat)}’s moving things round indoors`, point); }
   });
   const MANY = new Set(['books', 'candles', 'fairy', 'bunting']), a = k => MANY.has(k) ? `some ${low(k)}` : `a ${low(k)}`;
   const napping = () => { const s = inside() ? Q.spot : live() && FL && where(); return s && s.id.startsWith('blanket') ? 'Queso’s asleep on the blanket' : s && s.id.startsWith('chair') ? 'Queso’s in the armchair' : 'In the farmhouse'; };
   B.lines.unbox = l => ({...AT, pic: pic('books', 34), text: `${name(l[0].seat)} opened ${l.length === 1 ? 'a moving box' : l.length === 2 ? 'two of the moving boxes' : 'all the moving boxes'}`, small: 'It’s all in the farmhouse, ready to put out', w: 7});
-  B.lines.room = l => { const e = l[l.length - 1], n = l.reduce((s, e) => s + e.data.n, 0), it = `the ${low(e.subject)}`; return {...AT, pic: pic(e.subject, 34), text: `${name(e.seat)} ${n > 1 ? 'moved things round indoors' : e.data.how === 'out' ? `put out ${it}` : e.data.how === 'away' ? `put ${it} away` : `moved ${it}`}`, small: napping(), w: 6}; };
+  B.lines.room = l => { const e = l[l.length - 1], n = l.reduce((s, e) => s + e.data.n, 0); if (e.subject === 'picture' && n < 2) return null; const it = `the ${low(e.subject)}`; return {...AT, pic: pic(e.subject, 34), text: `${name(e.seat)} ${n > 1 ? 'moved things round indoors' : e.data.how === 'out' ? `put out ${it}` : e.data.how === 'away' ? `put ${it} away` : `moved ${it}`}`, small: napping(), w: 6}; };
   B.lines.swap = l => { const e = l[l.length - 1]; return {...AT, pic: pic(e.subject, 34), text: `${name(e.seat)} got us ${l.length > 1 ? 'some new things' : a(e.subject)}`, small: 'For the farmhouse', w: 6}; };
   B.ideas.push(() => {
     if (!live()) return [];
     const n = 3 - opened().length, l = away(), go = l.length && inside() ? {do: () => K.show()} : {};
     return [...(n ? [{...AT, pic: pic('blanket', 34), text: 'There are moving boxes indoors', small: `${['', 'One', 'Two', 'Three'][n]} to unpack, by the farmhouse door`, label: 'The moving boxes', at: [97, 350]}] : []),
-      ...(l.length ? [{...AT, ...go, pic: pic(l[0].kind, 34), text: 'There are things to put out', small: `${LOOK[l[0].kind].t}${l.length > 1 ? `, and ${l.length - 1} more` : ''}, in the farmhouse`}] : [])];
+      ...(l.length ? [{...AT, ...go, pic: pic(l[0].kind, 34), text: 'There are things to put out', small: `${nameOf(l[0])}${l.length > 1 ? `, and ${l.length - 1} more` : ''}, in the farmhouse`}] : [])];
   });
 })();

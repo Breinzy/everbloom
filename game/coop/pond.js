@@ -39,6 +39,7 @@
   L.taken = i => (witch.sit && L.sat === i) || (O.him.here && O.him.sit && O.him.does && O.him.does.sit === i);
   L.rodOut = () => false;                                                    // (fishing.js: is this one in somebody's hands?)
   const style = slot => L.tried[slot] || (W.snap.fix[slot] || {}).c || {cushion: 'rose', glow: 'honey'}[slot];
+  L.set = () => [...[0, 1].map(i => [SEATS[i][1] - 8, () => cushion(i, style('cushion'))]), [515, () => lantern(style('glow'), false)]];      // (for a picture of it: album.js)
   // the pieces come out one after another as it's put up
   const pop = i => { const k = (G.t - L.builtAt - i * .28) / .3; return k >= 1 ? 1 : k <= 0 ? 0 : k; };
   const piece = (i, x, y, draw) => { const k = pop(i); if (!k) return; if (k < 1) { ctx.save(); ctx.translate(0, -Math.round(Math.sin(k * Math.PI) * 5)); draw(); ctx.restore(); } else draw(); };
