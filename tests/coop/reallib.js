@@ -45,7 +45,7 @@ async function run(tests, n = 2) {
       const [her, alec] = await Promise.all([one('her', P.her), one('alec', P.alec)]);
       const w = P.world, q = D.db, one1 = async (s, v = []) => (await q(s, [w, ...v]))[0], bump = () => q('update ranch.worlds set rev = rev + 1 where id = $1', [w]);
       const ranch = {basket: async () => Object.fromEntries((await q('select item, n from ranch.basket where world_id = $1 and n > 0', [w])).map(r => [r.item, r.n])), bed: async i => { const b = await one1('select * from ranch.beds where world_id = $1 and bed = $2', [i]); return {id: b.planting, crop: b.crop, wet: !!b.watered, left: b.left_s}; },
-        rev: async () => +(await one1('select rev from ranch.worlds where id = $1')).rev, events: async () => (await q('select rev::int, seat, kind from ranch.events where world_id = $1 order by rev', [w])),
+        rev: async () => +(await one1('select rev from ranch.worlds where id = $1')).rev, events: async () => (await q('select rev::int, seat, kind, subject, data from ranch.events where world_id = $1 order by rev', [w])),
         // time going by: everything that was, was that much longer ago
         pass: async secs => { await q('update ranch.beds set watered = watered - make_interval(secs => $2) where world_id = $1', [w, secs]); await bump(); },
         need: n => q('update ranch.worlds set need = $2 where id = $1', [w, n]),
@@ -56,6 +56,10 @@ async function run(tests, n = 2) {
         down: async () => { await q('update ranch.play_ball set ends = least(ends, now()) where world_id = $1', [w]); await bump(); }, since: secs => q('update ranch.goes set t = t - make_interval(secs => $2) where world_id = $1', [w, secs]),
         used: async (games, throws, secs = 600) => { await q('update ranch.carrot set games = $2, throws = $3, t = t - make_interval(secs => $4) where world_id = $1', [w, games, throws, secs]); await bump(); },
         habits: async (fond, seat, hello = {}) => { for (const p in fond) for (const k in fond[p]) await q("insert into ranch.fond values ($1, $2, $3, $4, now() - interval '25 hours') on conflict (world_id, pet, place) do update set n = $4, t = excluded.t", [w, p, k, fond[p][k]]); for (const p in hello) await q("insert into ranch.hellos values ($1, $2, $3, $4, now() - interval '25 hours') on conflict (world_id, seat, pet) do update set n = $4, t = excluded.t", [w, seat, p, hello[p]]); await bump(); },
+        corner: async (n, v = null, secs = 0) => { await q('delete from ranch.nook_has where world_id = $1', [w]); for (const k of [n.plants, n.shelter].filter(Boolean)) await q("insert into ranch.nook_has values ($1, $2, 'her', now())", [w, k]);
+          await q(`insert into ranch.nooks (world_id, plants, shelter, food, visit, who, coat, trait, comes) values ($1, $2, $3, $4, case when $5::text is not null then gen_random_uuid() end, $5, $6, $7, clock_timestamp() - make_interval(secs => $8))
+            on conflict (world_id) do update set plants = $2, shelter = $3, food = $4, visit = excluded.visit, who = $5, coat = $6, trait = $7, comes = excluded.comes, her = null, alec = null`, [w, n.plants || null, n.shelter || null, n.food || null, v && v.who, v && v.coat, v && v.trait, secs]); await bump(); },
+        on: async secs => { await q('update ranch.nooks set comes = comes - make_interval(secs => $2), her = her - make_interval(secs => $2), alec = alec - make_interval(secs => $2) where world_id = $1', [w, secs]); await bump(); },
         later: async mins => { for (const t of ['fond', 'hellos']) await q(`update ranch.${t} set t = t - make_interval(mins => $2) where world_id = $1`, [w, mins]); await bump(); }};
       return {her, alec, ranch, all: [her, alec]};
     };

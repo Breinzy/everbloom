@@ -111,3 +111,7 @@ body.eb-lost #bag, body.eb-lost #eb-call { opacity: .55; }
 @media (prefers-reduced-motion: reduce) { .ebgift *, .ebgift.open .in, .ebgift.open img.low, .ebgift.open .lid { animation: none !important; } .ebgift.open img.low, .ebgift.open .lid { display: none; } }
 /* the pups, and Queso */
 .ebpet { display: flex; gap: 12px; align-items: center; padding: 10px 12px; margin: 0 0 9px; background: var(--well); border-radius: 12px; } .ebpet img { display: block; image-rendering: pixelated; } .ebpet p { margin: 3px 0 0; font: 500 14.5px/19px Nunito, system-ui, sans-serif; } .ebsmall { font-size: 14px; opacity: .85; }
+/* the quiet corner, and the guide */
+.ebnook button { justify-content: flex-start; } .ebnook small { font: 500 13px/17px Nunito, system-ui, sans-serif; color: var(--muted); } .ebnook .ebcost { margin-top: auto; color: var(--ink); font-weight: 700; } .ebnook button:disabled:not(.on) { opacity: .55; }
+.ebkind { padding: 2px 12px 10px; margin: 0 0 10px; background: var(--well); border-radius: 12px; } .ebkind p { margin: 5px 0 0; font: 500 14.5px/19px Nunito, system-ui, sans-serif; }
+.ebcoats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; align-items: end; } .ebcoats span { display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; } .ebcoats img { image-rendering: pixelated; max-width: 100%; height: auto; } .ebcoats small { text-align: center; font: 500 12px/15px Nunito, system-ui, sans-serif; color: var(--muted); } .ebcoats b { display: block; color: var(--ink); }

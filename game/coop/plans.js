@@ -21,8 +21,12 @@
     frames: ['oak', 'cream', 'rose', 'moss'], pictures: 12, row: 5, rest: 180, long: 100, bare: 3,
     // the places the pups and Queso can take to, and how often a pat counts, in minutes: towards the place, and towards their hello (…_habits.sql has the same)
     haunts: {grey: ['ball', 'seat'], blonde: ['bed', 'door', 'pond'], cat: ['chair', 'cattree', 'beanbag', 'blanket', 'rug_heart', 'rug_cloud', 'sill', 'bed', 'tank', 'by']}, settle: 30, greet: 180,
-    // where a ball never lands: where the greenhouse goes, and the workbench
-    shut: [[376, 292, 470, 362], [424, 172, 472, 204]],
+    // the quiet corner: what can go in it, who likes each, and what it takes (once: then it's theirs). Who might come, and how long each thing takes, in seconds (…_the_quiet_corner.sql has the same)
+    nook: {plants: {clover: ['rabbit', {radish: 2}], ferns: ['hedgehog', {radish: 2}]}, shelter: {thicket: ['rabbit', {carrot: 3}], log: ['hedgehog', {carrot: 3}]}, food: {carrot: ['rabbit', {carrot: 1}], strawberry: ['hedgehog', {strawberry: 1}]}},
+    looks: {rabbit: {coat: ['snowdrop', 'chestnut'], rare: ['dutch', 'speckled'], trait: ['bold', 'jumps', 'naps']}, hedgehog: {coat: ['saltpepper', 'cinnamon'], rare: ['champagne', 'pinto'], trait: ['bold', 'sneezes', 'naps']}},
+    soon: 25, wait: [60, 180], stays: 240,
+    // where a ball never lands: where the greenhouse goes, the workbench, and the quiet corner
+    shut: [[376, 292, 470, 362], [424, 172, 472, 204], [284, 488, 350, 542]],
   };
   if (typeof module !== 'undefined') module.exports = plans;
   if (typeof window !== 'undefined') window.EBPlans = plans;

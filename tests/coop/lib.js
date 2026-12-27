@@ -74,7 +74,7 @@ async function run(tests, n = 2, o = {}) {
         await Promise.all(out.map(async x => { await x.p.goto(srv.url + 'our-ranch.html'); await inside(x.p); }));
         const w = R.world;
         // the ranch itself, from behind
-        const srv_ = {basket: async () => ({...w.basket}), bed: async i => ({id: w.beds[i].id, crop: w.beds[i].crop, wet: w.beds[i].at !== null, left: w.beds[i].left}), rev: async () => w.rev, events: async () => w.events.map(e => ({rev: e.rev, seat: e.seat, kind: e.kind})),
+        const srv_ = {basket: async () => ({...w.basket}), bed: async i => ({id: w.beds[i].id, crop: w.beds[i].crop, wet: w.beds[i].at !== null, left: w.beds[i].left}), rev: async () => w.rev, events: async () => w.events.map(e => ({rev: e.rev, seat: e.seat, kind: e.kind, subject: e.subject, data: e.data})),
           pass: async secs => { R.skip += secs * 1000; }, need: async n => { w.need = n; }, failing: async on => { w.fail = on ? 'event' : null; }, put: async (i, o) => { Object.assign(w.beds[i], {v: w.beds[i].v + 1, id: o.id, crop: o.crop, left: o.left || 0, at: o.wet ? w.clock() : null}); w.bump(); },
           give: async (item, n) => { w.basket[item] = n; w.bump(); },
           // a fish that was landed; the ball back down; and the last game of fetch so much longer ago
@@ -84,6 +84,9 @@ async function run(tests, n = 2, o = {}) {
           used: async (games, throws, secs = 600) => { Object.assign(w.carrot, {games, t: w.carrot.t - secs * 1000}); w.throws = throws; w.bump(); },
           // what they've taken to: {cat: {chair: 3}}, and so many of one's own hellos, all of it a while ago
           habits: async (fond, seat, hello = {}) => { const t = w.clock() - 9e7; for (const p in fond) for (const k in fond[p]) (w.fond[p] = w.fond[p] || {})[k] = {n: fond[p][k], t}; for (const p in hello) w.hellos[seat][p] = {n: hello[p], t}; w.bump(); },
+          // the quiet corner as it might be: what's in it, and who's there (come so many seconds ago; or yet to, if it's less than none). And so many seconds on
+          corner: async (n, v = null, secs = 0) => { Object.assign(w.nook, {food: null, ...n, has: [n.plants, n.shelter].filter(Boolean), visit: v && {id: crypto.randomUUID(), her: null, alec: null, comes: w.clock() - secs * 1e3, ...v}}); w.bump(); },
+          on: async secs => { const v = w.nook.visit; if (v) for (const k of ['comes', 'her', 'alec']) if (v[k]) v[k] -= secs * 1e3; w.bump(); },
           later: async mins => { for (const p in w.fond) for (const k in w.fond[p]) w.fond[p][k].t -= mins * 60e3; for (const s in w.hellos) for (const p in w.hellos[s]) w.hellos[s][p].t -= mins * 60e3; w.bump(); }};
         return {R, ranch: srv_, all: out, her: out.find(x => x.uid === 'her'), alec: out.find(x => x.uid === 'alec')};
       };

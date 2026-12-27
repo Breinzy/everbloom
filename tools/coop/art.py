@@ -78,7 +78,12 @@ for y in range(4, 19):
         if y > 3:
             dry.putpixel((x, y), (*(rgb("f6f8f8") if (x + y) in (14, 15, 19) and y < 15 else rgb("dde9ec") if y < 17 else rgb("c9d8de")), 255))
 
-sheets = {"frame": frame, "glass": glass, "floor": floor, "stand": stand, "dry": dry, "wet": wet, "timber": sprite("town", "timber"), "bench": sprite("town", "workbench")}
+# a hollow log, out of solo's glade
+glade = os.path.join(ROOT, "game/zone/zones/home/hab_glade")
+lx, ly, lw, lh = json.load(open(glade + ".json"))["sprites"]["hcbf7046049"]
+log = Image.open(glade + ".png").convert("RGBA").crop((lx, ly, lx + lw, ly + lh))
+
+sheets = {"frame": frame, "glass": glass, "floor": floor, "stand": stand, "dry": dry, "wet": wet, "timber": sprite("town", "timber"), "bench": sprite("town", "workbench"), "log": log}
 W = max(i.width for i in sheets.values()) * 2
 at, x, y, tall = {}, 0, 0, 0
 for name, i in sheets.items():

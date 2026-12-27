@@ -242,7 +242,8 @@ same place). Same branch, same rules: nothing goes live. One row at a time, and 
 | 11.4 · Album | done here | album 16 / 16 |
 | 12.1 · Pika's scent game | done here | carrot 14 / 14 |
 | 12.2 · Habits around places | done here | habits 12 / 12 |
-| 12.3 · A shared habitat | next | |
+| 12.3 · A shared habitat: the quiet corner | done here | nook 11 / 11 |
+| 12.4 · A shared nursery | next | |
 
 An evening they couldn't have had before: unpack the moving boxes, carry the chair over to the fire while the other
 one says where, put the blanket down beside it, sit on a cushion each, and find Queso asleep on it in the morning.
@@ -377,7 +378,27 @@ Queso's in the armchair by the fire, because that's where they've both always ma
 - The book has a page for it, "The pups, and Queso".
 - Online, this needs the twelfth migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives seven to twelve.
 
+### The quiet corner (12.3)
+
+An evening they couldn't have had before: he's put a carrot out by the thicket, they both stand very still by the hutch,
+and a rabbit neither of them has seen before comes out of the woods.
+
+- **Three choices, two of each**: what grows there (clover, ferns), somewhere to hide (a thicket, a hollow log), and
+  something to eat (a carrot, a strawberry). Each card has a clue about who'd like it, and doesn't say who. What it takes comes
+  out of the basket once. After that it's theirs, and changing back is free.
+- **Who comes** is whoever likes most of it: a wild rabbit or a hedgehog, in one of four coats, with one of three ways about
+  it. If all three things are to its taste, a rarer coat's likelier. These are nobody's rescued friends: no names, and
+  nothing to do with either story.
+- **One thing out is one visit.** The server settles who it is and when it comes (`ranch.visitor`), so it's the same animal on
+  both phones. It waits till somebody's seen it, however long that takes, and goes four minutes after.
+- **What it's up to** goes by the ranch's clock (`game/coop/nook.js`), nine seconds at a time. Walk up quickly and the rabbit
+  dashes into cover and the hedgehog curls up. Stand still and it comes back. A bold one doesn't mind.
+- **Our guide** has every coat and habit that's been seen, who saw it first and when, and whether they both have.
+- The pictures are the game's own (`wild/fam.png`, the home sheet, and the log from solo's glade by `tools/coop/art.py`).
+- No ball lands in the corner now: 656 places are left of 710.
+- Online, this needs the thirteenth migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives seven to thirteen.
+
 ## Next
 
-A shared habitat (12.3). Still waiting for the two of them to be together: the online database's last steps, two phones, and
+A shared nursery (12.4). Still waiting for the two of them to be together: the online database's last steps, two phones, and
 the first playtest (`docs/coop-setup.md`). Whether any of it goes live is Alec's to say.
