@@ -40,3 +40,9 @@ body.eb-lost #bag, body.eb-lost #eb-call { opacity: .55; }
 .ebpick button.on { border-color: var(--line); background: #fff8ec; } .ebpick img { image-rendering: pixelated; }
 #sheet .btn:disabled { opacity: .45; }
 .ebkinds { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin: 8px 0; } .ebkinds img { image-rendering: pixelated; height: auto; zoom: .8; } .ebkinds i { width: 2px; height: 20px; background: var(--dash, #d9c4a4); } .ebkinds small { flex-basis: 100%; color: var(--muted); font: 500 13px/17px Nunito, system-ui, sans-serif; }
+#eb-reel { position: absolute; z-index: 3; left: max(30px, calc(50% - 165px)); right: max(30px, calc(50% - 165px)); bottom: calc(100px + var(--sb)); padding: 11px 14px 13px; text-align: center; }
+#eb-reel b { display: block; font: 600 17px/22px Nunito, system-ui, sans-serif; } #eb-reel small { display: block; margin-top: 1px; color: var(--muted); font: 500 13px/17px Nunito, system-ui, sans-serif; }
+#eb-reel .meter { margin: 8px 0 10px; } #eb-reel .meter div { height: 100%; width: 0; background: repeating-linear-gradient(90deg, #6fc4e8 0 8px, #8fd4f0 8px 16px); transition: width .12s; }
+#eb-reel .row { display: flex; justify-content: space-between; gap: 10px; } #eb-reel .btn { min-height: 44px; flex: 1; }
+.ebfish { display: grid; gap: 8px; } .ebfish > div { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: var(--well); border-radius: 12px; } .ebfish span { flex: 0 0 82px; display: grid; place-items: center; }
+.ebfish p { margin: 0; } .ebfish b { display: block; font: 600 15.5px/20px Nunito, system-ui, sans-serif; } .ebfish small { color: var(--muted); font: 500 13px/17px Nunito, system-ui, sans-serif; } .ebfish .no img { filter: brightness(0); opacity: .3; }

@@ -65,7 +65,9 @@ No failures that were there before.
 | 5 · One finishes what the other started | done | (the same 15) | (the same 15) | not yet |
 | 6 · A place at Lily Pond | done | pond-build 10 (steps 6 and 7), all ok | pond-build 10, all ok | not yet |
 | 7 · Decorate and sit together | done | (the same 10) | (the same 10) | not yet |
-| 8 · Go fishing together | next | | | |
+| 8 · Go fishing together | done | fishing 7 (steps 8 and 9), all ok | fishing 7, all ok | not yet |
+| 9 · A reason to go back to the pond | done, without Pond Pairs or the kept picture | (the same 7) | (the same 7) | not yet |
+| 10 · Test, fix and freeze | next | | | |
 
 "Real backend" means the same Supabase parts a hosted project has (Postgres 17, sign-in, the API and
 live channels), run on this computer from `supabase/migrations`. There's no hosted development project
@@ -126,6 +128,22 @@ ranch's own, and the key changes whenever somebody comes in.
 - Changing something says which number it was looking at. If it's been changed since, the person's shown the
   newest and asked if they still want theirs.
 
+### Fishing (steps 8 and 9, made together)
+
+- `20261227060000_fishing.sql`: `casts` (one line each, what's on it settled as it goes in), `markers` (one
+  each, used once), `catches`, `discoveries`, and `motif` on the ranch. The helper comes from the marker the
+  ranch has, and only if they've been here in the last minute; a phone that sends one is refused.
+- `game/coop/fishing.js`: each phone runs its own line. The other one's is drawn from five stages sent with
+  where they're sat, so a lost message is put right by the next one. Solo's fish, sounds and way of drawing;
+  not its timers, bag, quests or `has('rod')`.
+- No timing window anywhere: a bite waits, each tap reels a fifth, and "Reel it in" does the lot.
+- Fishing a ripple yourself is one step (`cast` with `spot`), so the other phone never sees a pointer that
+  wasn't meant for it.
+- Closed with a line in: tapping the water picks up the same line, with the same fish on it.
+- **Found by a check:** one tap too many as the fish came out counted as a walk, and she stood up. Taps are
+  ignored for a moment there now.
+- **Left out, as the brief allows:** Pond Pairs, and a kept picture of the first catch you both had a hand in.
+
 ## Next
 
-Step 8: two rods, a way to point a fish out to each other, and (step 9) the page of what’s in the pond.
+Step 10: painting pace on a phone, every check run again, the hosted project's setup, the hand-back.

@@ -15,7 +15,7 @@
   B.news = () => {
     const l = W.snap.events.filter(e => e.rev > from && e.rev <= to && e.seat !== E.seat), by = {};
     for (const e of l) { const k = lines[e.kind] ? e.kind + (lines[e.kind].each ? e.rev : '') : null; if (k) (by[k] = by[k] || []).push(e); }
-    return Object.values(by).map(l => ({...lines[l[0].kind](l), kind: l[0].kind, rev: l[l.length - 1].rev})).sort((a, b) => b.w - a.w || b.rev - a.rev).slice(0, 3);
+    return Object.values(by).map(l => { const r = lines[l[0].kind](l); return r && {...r, kind: l[0].kind, rev: l[l.length - 1].rev}; }).filter(Boolean).sort((a, b) => b.w - a.w || b.rev - a.rev).slice(0, 3);
   };
 
   const rows = (l, data) => `<div class="picks">${l.map((r, i) => `<button type="button" class="pick nx" data-${data}="${i}"><span class="nxi">${ITEMS[r.icon] ? img(ITEMS[r.icon].icon, Math.min(.75, 40 / iconSize(ITEMS[r.icon].icon)[0])) : img(r.icon, .75)}</span><div><b>${E.esc(r.text)}</b><small>${E.esc(r.small)}</small></div></button>`).join('')}</div>`;

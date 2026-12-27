@@ -16,7 +16,7 @@
   const CUSHIONS = {rose: {k: INK, P: '#f2a0b4', p: '#d8708f', w: '#fff3e6', f: '#e84868'}, meadow: {k: INK, P: '#9ccf6e', p: '#6ea64c', w: '#fff8e6', f: '#ffcf4a'}};
   const LANTERN = ['...k...', '..kmk..', '.kmMmk.', 'kkkkkkk', '.kgGgk.', '.kGWGk.', '.kgGgk.', 'kkkkkkk', '.k...k.'];
   const GLOWS = {honey: {k: INK, m: '#8a5a52', M: '#c08a6a', g: '#ffb84a', G: '#ffd86e', W: '#fff8dc', halo: '255, 206, 104'}, moon: {k: INK, m: '#565a86', M: '#8a90c0', g: '#8fb8f0', G: '#bfdcff', W: '#f6fbff', halo: '150, 190, 255'}};
-  const FISH_ON_IT = ['k.kkk.', 'oko.ok', 'ooooo.', 'oko.ok', 'k.kkk.'], CHARM = {k: INK, o: '#ffb347'};
+  const FISH_ON_IT = ['.k...kkkk..', 'kokkkOOOokk', 'kooOOOOOwok', 'kokkkooookk', '.k...kkkk..'], CHARM = {k: INK, o: '#f08a34', O: '#ffc24a', w: INK};
   const PLAN = ['.kkkkkkkkk.', 'kwwwrwwwwwk', 'kWWWrWWWWWk', '.kkkkkkkkk.'], PAPER = {k: INK, w: '#fff6df', W: '#e8d3ac', r: '#d8506e'};
   const KIT = ['......k......k....', '.....kbk....kbk...', '..kkkkbkkkkkkbkk..', '.kPPPPbPPwPPPbPPk.', '.kpppPbppfppPbppk.', 'kkkkkkkkkkkkkkkkkk', 'kTttttttttttttttTk', 'kTtdddddddddddttTk', 'kTttttttttttttttTk', 'kTtdddddddddddttTk', 'kTttttttttttttttTk', 'kkkkkkkkkkkkkkkkkk'];
   const CRATE = {k: INK, b: '#8b5a3c', P: '#f2a0b4', p: '#d8708f', w: '#fff3e6', f: '#e84868', T: '#a8714a', t: '#d9a066', d: '#b97f4e'};
@@ -26,7 +26,7 @@
     const g = GLOWS[style], x = 670, y = 500, beat = quietMotion.matches ? 1 : 1 + Math.sin(G.t * 2.3) * .04;
     for (const [r, a] of [[25, .10], [16, .14], [9, .2]]) { ctx.fillStyle = `rgba(${g.halo}, ${a})`; ctx.beginPath(); ctx.arc(x + 3.5, y + 5, r * beat, 0, 7); ctx.fill(); }
     ballPix(LANTERN, x, y, false, g);
-    if (fish) ballPix(FISH_ON_IT, x + 1, y - 5, false, CHARM);
+    if (fish) ballPix(FISH_ON_IT, x - 2, y - 5 , false, CHARM);
   }
   // a rod stood ready by its cushion, when nobody has it
   function rod(i) {

@@ -170,11 +170,11 @@
   // a line from the other one, that waits a little and then goes. show: what "Show me" does, if there's anything to show
   const note = document.createElement('div'); note.id = 'eb-note'; note.className = 'panel hide'; note.setAttribute('role', 'status'); stage.appendChild(note);
   let NOTE = null;
-  const offer = O.offer = (text, show_, secs = 9) => {
+  const offer = O.offer = (text, show_, secs = 9, no = null) => {
     note.innerHTML = `<span>${E.esc(text)}</span>${show_ ? '<button type="button" class="btn go">Show me</button>' : ''}<button type="button" class="x" aria-label="Put away">✕</button>`;
     NOTE = {until: G.t + (show_ ? secs : 4)};
     if (show_) note.querySelector('.go').addEventListener('click', () => { unoffer(); show_(); });
-    note.querySelector('.x').addEventListener('click', unoffer);
+    note.querySelector('.x').addEventListener('click', () => { unoffer(); if (no) no(); });
     show(note, true);
   };
   const unoffer = () => { NOTE = null; show(note, false); };

@@ -12,7 +12,7 @@
   const COST = {strawberry: 3};
   // what each kind of tap may have in it, and nothing more
   const KEYS = {throw: ['id', 'v', 'to', 'me', 'them'], recall: ['id', 'v', 'to', 'me', 'them'], harvest: ['bedId', 'plantingId'], plant: ['bedId', 'crop'], water: ['bedId', 'plantingId'], fund: [], unpack: [],
-    decorate: ['slot', 'choice', 'v'], mark: ['spot'], unmark: [], cast: ['rod', 'at', 'markId'], drop: ['castId'], land: ['castId']};
+    decorate: ['slot', 'choice', 'v'], mark: ['spot'], unmark: [], cast: ['rod', 'at', 'markId', 'spot'], drop: ['castId'], land: ['castId']};
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const uuid = () => crypto.randomUUID();
   const oops = code => Object.assign(new Error(code), {code});
@@ -161,9 +161,10 @@
     do_unmark(seat) { if (this.marks[seat]) { delete this.marks[seat]; this.bump(); } return {ok: true}; }
     do_cast(seat, a) {
       if (this.site.state !== 'built') return {ok: false, code: 'unbuilt'};
-      if (![0, 1].includes(a.rod) || !Array.isArray(a.at) || a.at.length !== 2 || far(a.at.map(Number), [685, 470]) > 75) throw oops('bad_request');
+      if (![0, 1].includes(a.rod) || !Array.isArray(a.at) || a.at.length !== 2 || far(a.at.map(Number), [685, 470]) > 75 || (a.spot && (a.markId || !RIPPLES[a.spot]))) throw oops('bad_request');
       const o = seat === 'her' ? 'alec' : 'her', mine = this.marks[seat], theirs = this.marks[o], p = this.people[o];
       let species = null, helper = null;
+      if (a.spot) { species = RIPPLES[a.spot]; if (mine && mine.spot === a.spot) delete this.marks[seat]; }
       if (a.markId) {
         if (mine && mine.id === a.markId) { species = RIPPLES[mine.spot]; delete this.marks[seat]; }
         else if (theirs && theirs.id === a.markId && p.session && this.clock() - p.last < 60000) { species = RIPPLES[theirs.spot]; helper = o; delete this.marks[o]; }
