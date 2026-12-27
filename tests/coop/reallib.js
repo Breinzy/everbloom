@@ -54,7 +54,9 @@ async function run(tests, n = 2) {
         give: async (item, n) => { await q('insert into ranch.basket values ($1, $2, $3) on conflict (world_id, item) do update set n = $3', [w, item, n]); await bump(); },
         caught: async (species, size, seat, helper = null) => { await q('insert into ranch.catches values (gen_random_uuid(), $1, $4, $2, $5, $3, clock_timestamp())', [w, species, size, seat, helper]); await q('insert into ranch.discoveries values ($1, $2, $3, $4, clock_timestamp()) on conflict do nothing', [w, species, seat, helper]); await bump(); },
         down: async () => { await q('update ranch.play_ball set ends = least(ends, now()) where world_id = $1', [w]); await bump(); }, since: secs => q('update ranch.goes set t = t - make_interval(secs => $2) where world_id = $1', [w, secs]),
-        used: async (games, throws, secs = 600) => { await q('update ranch.carrot set games = $2, throws = $3, t = t - make_interval(secs => $4) where world_id = $1', [w, games, throws, secs]); await bump(); }};
+        used: async (games, throws, secs = 600) => { await q('update ranch.carrot set games = $2, throws = $3, t = t - make_interval(secs => $4) where world_id = $1', [w, games, throws, secs]); await bump(); },
+        habits: async (fond, seat, hello = {}) => { for (const p in fond) for (const k in fond[p]) await q("insert into ranch.fond values ($1, $2, $3, $4, now() - interval '25 hours') on conflict (world_id, pet, place) do update set n = $4, t = excluded.t", [w, p, k, fond[p][k]]); for (const p in hello) await q("insert into ranch.hellos values ($1, $2, $3, $4, now() - interval '25 hours') on conflict (world_id, seat, pet) do update set n = $4, t = excluded.t", [w, seat, p, hello[p]]); await bump(); },
+        later: async mins => { for (const t of ['fond', 'hellos']) await q(`update ranch.${t} set t = t - make_interval(mins => $2) where world_id = $1`, [w, mins]); await bump(); }};
       return {her, alec, ranch, all: [her, alec]};
     };
     try { await f({...t, two, D, db: D.db, P, hand: async who => { const h = await hand(who); hands.push(h); return h; }, inn}); }

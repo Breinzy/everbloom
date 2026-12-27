@@ -13,7 +13,7 @@
   // what each kind of tap may have in it, and nothing more
   const KEYS = {throw: ['id', 'v', 'to', 'me', 'them'], recall: ['id', 'v', 'to', 'me', 'them'], harvest: ['bedId', 'plantingId'], plant: ['bedId', 'crop'], water: ['bedId', 'plantingId'], fund: [], unpack: [],
     decorate: ['slot', 'choice', 'v'], mark: ['spot'], unmark: [], cast: ['rod', 'at', 'markId', 'spot'], drop: ['castId'], land: ['castId'],
-    unbox: ['box'], place: ['n', 'v', 'room', 'x', 'y', 'f', 'm'], stow: ['n', 'v'], swap: ['what'], bring: ['what', 'part'], knock: ['what', 'part'], tank: ['slot', 'choice', 'v'], post: ['what', 'words'], unpost: ['id'], open: ['id'], heart: ['id'], keep: ['what', 'frame'], reframe: ['n', 'v', 'frame'], unkeep: ['n', 'v'], hide: ['at'], find: ['id', 'at']};
+    unbox: ['box'], place: ['n', 'v', 'room', 'x', 'y', 'f', 'm'], stow: ['n', 'v'], swap: ['what'], bring: ['what', 'part'], knock: ['what', 'part'], tank: ['slot', 'choice', 'v'], post: ['what', 'words'], unpost: ['id'], open: ['id'], heart: ['id'], keep: ['what', 'frame'], reframe: ['n', 'v', 'frame'], unkeep: ['n', 'v'], hide: ['at'], find: ['id', 'at'], pat: ['pet', 'place']};
   const whole = n => { if (!Number.isInteger(n) || n < 0 || n > 99999999) throw oops('bad_request'); return n; };
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const uuid = () => crypto.randomUUID();
@@ -41,7 +41,7 @@
       this.basket = {seed_radish: 4, seed_carrot: 3, seed_strawberry: 2};
       this.events = []; this.actions = new Map(); this.site = {state: 'unbuilt', v: 1, paid: null, built: null}; this.fix = {};
       this.pieces = ROOMS.start.map((p, i) => ({n: i + 1, kind: p.kind, v: 1, room: 'cabin', x: p.x, y: p.y, f: false, m: null, by: null, t})); this.boxes = {};
-      this.marks = {}; this.casts = {}; this.catches = []; this.guide = {}; this.works = {}; this.tank = {}; this.mail = []; this.keeps = []; this.records = {}; this.goes = null; this.carrot = {id: null, at: null, by: null, t, games: 0}; this.throws = 0;
+      this.marks = {}; this.casts = {}; this.catches = []; this.guide = {}; this.works = {}; this.tank = {}; this.mail = []; this.keeps = []; this.records = {}; this.goes = null; this.carrot = {id: null, at: null, by: null, t, games: 0}; this.throws = 0; this.fond = {}; this.hellos = {her: {}, alec: {}};
       this.ball = {v: 1, state: 'rest', id: null, from: null, to: null, rest: [330, 240], start: 0, end: 0, land: null, back: null, past: []};
       this.ears = new Map();                                                // session → what to call with news
     }
@@ -76,7 +76,7 @@
       const o = seat === 'her' ? 'alec' : 'her', p = this.people[seat], q = this.people[o], {past, ...ball} = this.settle();
       return JSON.parse(JSON.stringify({schema: SCHEMA, rev: this.rev, now: this.clock(), key: this.key, open: this.open, order: ORDER, motif: this.motif,
         me: {seat, name: p.name, look: p.look, seen: p.seen, gen: p.gen}, other: {seat: o, name: q.name, look: q.look, gen: q.gen},
-        beds: this.beds, basket: this.basket, ball, site: this.site, fix: this.fix, marks: this.marks, cast: this.casts[seat] || null, guide: this.guide, pieces: this.pieces, boxes: this.boxes, works: this.works, tank: this.tank, post: this.letters(seat), album: this.album(), pups: {carrot: this.carrot, throws: this.throws, row: this.goes ? {n: this.goes.n, t: this.goes.t} : null}, events: this.events.slice(-40)}));
+        beds: this.beds, basket: this.basket, ball, site: this.site, fix: this.fix, marks: this.marks, cast: this.casts[seat] || null, guide: this.guide, pieces: this.pieces, boxes: this.boxes, works: this.works, tank: this.tank, post: this.letters(seat), album: this.album(), pups: {carrot: this.carrot, throws: this.throws, row: this.goes ? {n: this.goes.n, t: this.goes.t} : null}, habits: {fond: this.fond, hello: this.hellos[seat]}, events: this.events.slice(-40)}));
     }
     bump() { this.rev++; this.dirty = true; }
     note(seat, kind, subject, data = {}, at = null) {
@@ -93,7 +93,7 @@
       if (typeof a.actionId !== 'string' || !/^[0-9a-zA-Z-]{8,64}$/.test(a.actionId)) throw oops('bad_request');
       const id = uid + a.actionId, said = JSON.stringify(a), had = this.actions.get(id);
       if (had) { if (had.said !== said) throw oops('reused'); return {result: had.result, again: true, snapshot: this.snap(seat)}; }
-      const back = JSON.stringify({rev: this.rev, beds: this.beds, basket: this.basket, events: this.events, site: this.site, fix: this.fix, marks: this.marks, casts: this.casts, catches: this.catches, guide: this.guide, motif: this.motif, pieces: this.pieces, boxes: this.boxes, works: this.works, tank: this.tank, mail: this.mail, keeps: this.keeps, records: this.records, carrot: this.carrot});
+      const back = JSON.stringify({rev: this.rev, beds: this.beds, basket: this.basket, events: this.events, site: this.site, fix: this.fix, marks: this.marks, casts: this.casts, catches: this.catches, guide: this.guide, motif: this.motif, pieces: this.pieces, boxes: this.boxes, works: this.works, tank: this.tank, mail: this.mail, keeps: this.keeps, records: this.records, carrot: this.carrot, fond: this.fond, hellos: this.hellos});
       let result; this.dirty = false;
       try { result = this['do_' + a.kind](seat, a); } catch (e) { Object.assign(this, JSON.parse(back)); throw e; }
       this.actions.set(id, {said, result});
@@ -418,6 +418,14 @@
       if (own || c.by === 'pika') this.bump(); else this.note(seat, 'find', 'carrot', {id});
       return {ok: true, own};
     }
+    // ---- a pat: where they like to be goes by both, and how they say hello by whoever's it is
+    do_pat(seat, a) {
+      if (typeof a.pet !== 'string' || !Object.hasOwn(PLANS.haunts, a.pet) || !PLANS.haunts[a.pet].includes(a.place)) throw oops('bad_request');
+      const t = this.clock(), more = (o, k, mins) => { const x = o[k]; if (x && (x.t >= t - mins * 60e3 || x.n > 98)) return null; o[k] = {n: (x ? x.n : 0) + 1, t}; return o[k].n; };
+      const fond = more(this.fond[a.pet] = this.fond[a.pet] || {}, a.place, PLANS.settle), hello = more(this.hellos[seat], a.pet, PLANS.greet);
+      if (fond !== null || hello !== null) this.bump();
+      return {ok: true, fond, hello};
+    }
     // ---- Yuuki's ball: a moment, not part of the ranch's story, so it never shows in what's been going on
     aim(seat, a, kind) {
       const b = this.settle(), had = b.past.find(p => p.id === a.id);
@@ -443,7 +451,7 @@
   }
 
   // the practice ranch, as it's kept between one look and the next: everything but who's listening and which taps have been answered
-  const HELD = ['rev', 'open', 'motif', 'beds', 'basket', 'events', 'site', 'fix', 'pieces', 'boxes', 'works', 'tank', 'mail', 'keeps', 'records', 'goes', 'carrot', 'throws', 'marks', 'casts', 'catches', 'guide', 'ball', 'skip'];
+  const HELD = ['rev', 'open', 'motif', 'beds', 'basket', 'events', 'site', 'fix', 'pieces', 'boxes', 'works', 'tank', 'mail', 'keeps', 'records', 'goes', 'carrot', 'throws', 'fond', 'hellos', 'marks', 'casts', 'catches', 'guide', 'ball', 'skip'];
   const held = w => JSON.stringify({...Object.fromEntries(HELD.map(k => [k, w[k]])), seen: Object.fromEntries(Object.keys(w.people).map(s => [s, w.people[s].seen]))});
   function wake(w, was) {
     if (!was || !(was.rev > 1) || !Array.isArray(was.beds)) return w;

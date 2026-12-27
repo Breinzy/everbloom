@@ -19,6 +19,8 @@
     gifts: {wild: {}, posy: {lavender: 1, sunflower: 1}, berries: {strawberry: 2}, carrots: {carrot: 2}, pumpkin: {pumpkin: 1}, note: {}}, waiting: 3, words: 100, kept: 12,
     // the album: what a picture can be framed in, and how many they've room for. What makes a picture of a game of fetch: so many in a row (nobody away from it longer than `rest`), or a throw as long as this (…_the_album.sql has the same)
     frames: ['oak', 'cream', 'rose', 'moss'], pictures: 12, row: 5, rest: 180, long: 100, bare: 3,
+    // the places the pups and Queso can take to, and how often a pat counts, in minutes: towards the place, and towards their hello (…_habits.sql has the same)
+    haunts: {grey: ['ball', 'seat'], blonde: ['bed', 'door', 'pond'], cat: ['chair', 'cattree', 'beanbag', 'blanket', 'rug_heart', 'rug_cloud', 'sill', 'bed', 'tank', 'by']}, settle: 30, greet: 180,
     // where a ball never lands: where the greenhouse goes, and the workbench
     shut: [[376, 292, 470, 362], [424, 172, 472, 204]],
   };

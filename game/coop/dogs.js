@@ -7,9 +7,11 @@
   pup.key = 'grey'; tag.key = 'blonde'; tag.on = true;
   const PIKA = [356, 226];                                                  // by the pups' bed, where she can see everyone
   // the same mood on both phones: it goes by the ranch's clock, not by a roll of each phone's own dice
+  const dice = K.dice = (seed, s) => { let x = seed ^ 0x9e3779b9; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619); x = Math.imul(x ^ x >>> 15, 2246822519); x = Math.imul(x ^ x >>> 13, 3266489917); x ^= x >>> 16; return ((x >>> 0) + .5) / 4294967296; };
   const mood = (seed, list, secs) => list[Math.abs(Math.imul(Math.floor(W.now() / 1000 / secs) + seed, 2654435761) >> 8) % list.length];
   const dog = (a, anim, dt) => {
-    const A = P.pets[a.key].anims[anim] || P.pets[a.key].anims.down_idle, pace = a.moving ? 52 / Math.max(26, a.v || 26) : 1;
+    if (!P.pets[a.key].anims[anim]) anim = 'down_idle';                      // (they haven't all got the same pictures)
+    const A = P.pets[a.key].anims[anim], pace = a.moving ? 52 / Math.max(26, a.v || 26) : 1;
     if (a.hold && !a.moving) { a.anim = anim; a.fi = 0; return; }
     animate(a, anim, A.frames.length, i => (Array.isArray(A.ms) ? A.ms[i % A.ms.length] : A.ms) * pace, dt);
   };
@@ -92,17 +94,18 @@
   const him = () => { const h = E.parts.people.him; return h.here ? h : null; };
   const mine = () => E.parts.people.near(185);                               // both of them about
   let asking = false;
-  async function send(kind, to) {
+  async function send(kind, to, at) {
     if (asking) return;
     asking = true;
     const him = E.parts.people.him;
     try {
-      const r = await W.act(kind, {id: crypto.randomUUID(), v: W.ball.v, to: to || 'me', me: [witch.x, witch.y].map(Math.round), them: to === 'other' ? [him.x, him.y].map(Math.round) : null});
+      const r = await W.act(kind, {id: crypto.randomUUID(), v: W.ball.v, to: to || 'me', me: at || [witch.x, witch.y].map(Math.round), them: to === 'other' ? [him.x, him.y].map(Math.round) : null});
       if (!r.ok && r.code === 'away') S.away();
       else if (!r.ok && r.code !== 'busy' && r.code !== 'unsure') S.say('Not from here.', 1.6);
       if (r.ok) K.thrown = (K.thrown || 0) + 1;
     } finally { asking = false; }
   }
+  K.bring = me => busy() || asking ? null : send('recall', 'me', me);                  // (here with it, please: without anybody having called her)
   K.toss = to => {
     if (!W.live()) { S.away(); return; }
     if (busy()) { W.refresh().catch(() => {}); return; }                     // she's off after it already: just see how that's going
@@ -178,13 +181,15 @@
     if (Math.hypot(witch.x - a.x, witch.y - a.y) < 22 || !walkTo(a.x + (witch.x > a.x ? 15 : -15), a.y + 2, go)) go();
     return true;
   });
-  // (what they've got used to doing is carrot.js's to say: a pose, or nothing)
-  K.pose = K.yuukiPose = () => null;
+  // (what they've got used to doing is carrot.js's and habits.js's to say: a pose, or nothing)
+  const poses = {grey: [], blonde: []};
+  K.posing = (key, at, f) => { poses[key].push([at, f]); poses[key].sort((a, b) => a[0] - b[0]); };
+  const pose = key => { for (const [, f] of poses[key]) { const p = f(); if (p) return p; } return null; };
   const posed = (a, p, dt) => { a.hold = !!p.hold; dog(a, p.anim, dt); a.hold = false; };
-  K.yuuki = dt => K.run ? dog(pup, pup.moving ? `${pup.dir}_walk` : pup.act || 'down_idle', dt) : !(pup.happy > 0) && (yp = K.yuukiPose()) ? posed(pup, yp, dt) : dog(pup, pup.happy > 0 ? 'down_happy' : mood(3, ['down_idle', 'down_idle', 'down_idle', 'down_blep', 'down_happy'], 6), dt);
+  K.yuuki = dt => K.run ? dog(pup, pup.moving ? `${pup.dir}_walk` : pup.act || 'down_idle', dt) : !(pup.happy > 0) && (yp = pose('grey')) ? posed(pup, yp, dt) : dog(pup, pup.happy > 0 ? 'down_happy' : mood(3, ['down_idle', 'down_idle', 'down_idle', 'down_blep', 'down_happy'], 6), dt);
   K.pika = dt => {
     if (tag.path.length) { tag.moving = true; step(tag, dt, 58); if (!tag.path.length) { tag.moving = false; tag.dir = 'down'; tag.flip = false; K.pikaThere = G.t; } dog(tag, `${tag.dir}_${tag.moving ? 'walk' : 'idle'}`, dt); return; }
-    tag.moving = false; const p = tag.happy > 0 ? null : K.pose(); if (p) posed(tag, p, dt); else rest(dt);
+    tag.moving = false; const p = tag.happy > 0 ? null : pose('blonde'); if (p) posed(tag, p, dt); else rest(dt);
   };
   let yp = null;
   const rest = dt => dog(tag, tag.happy > 0 ? 'down_happy' : mood(8, ['down_idle', 'down_poise', 'down_idle', 'down_sleep', 'down_sleep'], 11), dt);

@@ -12,7 +12,7 @@
 // after a good few throws Yuuki asks for another when somebody comes by.
 (() => {
   const E = window.EBShared, W = E.parts.world, S = E.parts.stage, O = E.parts.people, K = E.parts.dogs, B = E.parts.book, C = E.parts.carrot = {};
-  const BED = K.BED, DOOR = [322, 209], REST = 180e3, USED = 3, KEEN = 12, STEP = 82;
+  const BED = K.BED, DOOR = K.DOOR = [322, 209], REST = 180e3, USED = 3, KEEN = 12, STEP = 82;
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), me = () => [witch.x, witch.y], her = () => [tag.x, tag.y], him = () => O.him.here && O.him.does ? O.him.does : {};
   const it = C.it = () => W.snap && W.snap.pups ? W.snap.pups.carrot : null, hid = C.hid = () => { const c = it(); return c && c.id ? c : null; };
   const sound = (k, at) => { if (SND.ctx) FX[k](at); };                      // (there's no sound till the first tap)
@@ -82,7 +82,7 @@
   K.want(30, () => asks() ? DOOR : null);
   const look = (dx, dy) => { faceToward(tag, dx, dy); };
   K.hush = () => !!C.on || C.mine;
-  K.pose = () => {
+  K.posing('blonde', 10, () => {
     const c = hid(), i = lead(), t = G.t - K.pikaThere;
     if (POP && G.t < POP.t + 2.6) return {anim: 'down_happy'};
     if (OFF && G.t < OFF.t + 2.6) return {anim: 'side_snuffle'};
@@ -94,7 +94,7 @@
     }
     if (K.pikaAt === DOOR) return {anim: near(DOOR, 70) ? 'down_paw' : 'down_poise'};
     return null;
-  };
+  });
   const near = (p, r) => far(me(), p) < r || (O.him.here && far([O.him.x, O.him.y], p) < r);
   S.lively.push(() => (L.i !== null || !!POP) && S.sees(tag.x, tag.y, 40));
 
@@ -235,12 +235,12 @@
     }
     close = n;
   });
-  K.yuukiPose = () => {
+  K.posing('grey', 10, () => {
     if (G.t > flop && G.t < flop + 9) return {anim: 'side_splat'};
     const t = G.t - bark; if (t < .8) { pup.dir = 'side'; pup.flip = !!pup.turn; return {anim: 'side_bark'}; }
     if (t < 1.7) { pup.dir = 'down'; return {anim: 'down_happy'}; }
     return null;
-  };
+  });
 
   // ---------------------------------------------------------------- telling the other one, and the book
   const icon = () => { const c = document.createElement('canvas'); c.width = 7; c.height = 9; const g = c.getContext('2d'); CARROT.forEach((r, j) => [...r].forEach((ch, i) => { if (ch !== '.') { g.fillStyle = CP[ch]; g.fillRect(i, j, 1, 1); } })); return `<img src="${c.toDataURL()}" width="28" height="36" alt="" style="image-rendering:pixelated">`; };

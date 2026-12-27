@@ -168,11 +168,11 @@
   // ---------------------------------------------------------------- Queso
   const Q = K.queso = {key: 'cat', x: 80, y: 86, path: [], dir: 'down', flip: false, fi: 0, ft: 0, anim: 'down_idle', happy: 0, purr: 0, v: 0, plan: [], spot: null, z: null, up: false};
   const SLOT = 6 * 60e3, HOUR = 3600e3;                                      // he changes his mind every six minutes, if he does
-  const dice = (seed, s) => { let x = seed ^ 0x9e3779b9; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619); x = Math.imul(x ^ x >>> 15, 2246822519); x = Math.imul(x ^ x >>> 13, 3266489917); x ^= x >>> 16; return ((x >>> 0) + .5) / 4294967296; };
+  const dice = E.parts.dogs.dice;                                            // (the same roll on both phones)
   const DOZE = ['down_sleep', 'down_sleep', 'down_sleep', 'down_idle'], LOAF = ['down_idle', 'down_sleep', 'down_groom', 'down_sleep'];
   // what he thinks of each of the furniture: how far up it he sits, how much he likes it, and what he does there
   const SPOT = {
-    chair: p => ({at: [p.x - 1, p.y - 11], z: p.y + .3, w: 4, does: DOZE, say: ['Queso has the armchair. It’s Queso’s chair now.', 'Queso opens one eye, then closes it again. Not now.']}),
+    chair: p => ({at: [p.x - 1, p.y - 11], z: p.y + .3, w: Math.hypot(165 - p.x, 104 - p.y) < 56 ? 7 : 4, does: DOZE, say: ['Queso has the armchair. It’s Queso’s chair now.', 'Queso opens one eye, then closes it again. Not now.']}),
     cattree: p => ({at: [p.x + (p.f ? -4 : 4), p.y - 45], z: p.y + .3, w: 5, does: LOAF, say: ['Queso’s on the top deck. He can see everything from up there. Mostly you.', 'Queso looks down on you. Kindly, but down.']}),
     beanbag: p => ({at: [p.x, p.y - 8], z: p.y + .3, w: 3, does: DOZE, say: ['Queso has the beanbag. You could ask. It won’t help.']}),
     blanket: p => ({at: [p.x, p.y - 3], w: W.now() - p.t < 3 * HOUR ? 1e6 : by(p) ? 14 : 6, does: ['down_sleep', 'down_sleep', 'down_sleep', 'down_knead'], say: ['Queso’s asleep on the pink blanket. It’s his now, obviously.', 'Queso is making biscuits. The blanket’s never been so well kneaded.']}),
@@ -193,10 +193,11 @@
     const slot = Math.floor(W.now() / SLOT); let best = null;
     for (const s of HOME.concat(K.more ? K.more() : [], K.here.filter(p => SPOT[p.kind] && !(T && T.n === p.n)).map(p => ({...SPOT[p.kind](p), id: p.kind + p.n, n: p.n})))) {
       if (!s.z && FL.solid[cell(s.at[0], s.at[1])]) continue;                 // (the lamp's on that bit of rug)
-      const v = -Math.log(dice(slot, s.id)) / s.w; if (!best || v < best.v) best = {...s, v};
+      const v = -Math.log(dice(slot, s.id)) / (s.w * K.likes(s.id.replace(/\d+$/, ''))); if (!best || v < best.v) best = {...s, v};
     }
     return best;
   }
+  K.napSpot = () => { const s = where(); return s && s.id; };
   const put = s => { Object.assign(Q, {x: s.at[0], y: s.at[1], z: s.z || null, up: !!s.z, spot: s, plan: [], path: [], hop: null, dir: 'down', moving: false}); };
   function off(s) {                                                          // down from where he is, across the floor, and up
     const plan = [], floor = nearestFree(s.at[0], s.z ? Math.max(s.z + 4, s.at[1] + 6) : s.at[1]) || s.at;
@@ -204,6 +205,7 @@
     plan.push({walk: floor}); if (s.z) plan.push({hop: s.at, z: s.z});
     Object.assign(Q, {plan, spot: s, path: [], up: false});
   }
+  K.likes = () => 1;                                                         // (how much he's taken to a place: habits.js)
   let look = 0;
   function quesoTick(dt) {
     if (!FL) return;
@@ -225,7 +227,7 @@
       else { Q.z = null; Q.path = findPath([Q.x, Q.y], s.walk) || [s.walk]; }
     } else Q.dir = 'down';
     Q.moving = moving;
-    const s = Q.spot, mood = s ? s.does[Math.floor(dice(Math.floor(W.now() / 40e3), 'mood' + s.id) * s.does.length)] : 'down_idle', anim = moving ? (Q.hop ? 'side_walk' : `${Q.dir}_walk`) : Q.happy > 0 ? 'down_happy' : mood, A = cat(anim);
+    const s = Q.spot, mood = s ? s.does[Math.floor(dice(Math.floor(W.now() / 40e3), 'mood' + s.id) * s.does.length)] : 'down_idle', anim = moving ? (Q.hop ? 'side_walk' : `${Q.dir}_walk`) : Q.happy > 0 ? 'down_happy' : Q.hello > G.t ? 'down_love' : mood, A = cat(anim);
     animate(Q, anim, A.frames.length, i => Array.isArray(A.ms) ? A.ms[i % A.ms.length] : A.ms, dt);
     if (Q.purr > G.t && (Q.pt = (Q.pt || 0) + dt) > .75) { Q.pt = 0; hearts.push({x: Q.x + (Math.random() - .5) * 8, y: Q.y - 22, t: G.t}); }
   }
@@ -244,7 +246,7 @@
   };
   S.tap(20, (x, y) => {
     if (Math.abs(x - Q.x) > 11 || y < Q.y - 20 || y > Q.y + 4) return false;
-    const say = () => { faceToward(witch, Q.x - witch.x, Q.y - witch.y); if (!witch.sit) witch.anim = witch.dir + '_idle'; K.pat(); const l = (Q.spot && Q.spot.say) || []; bubble(l[Math.floor(Math.random() * l.length)] || 'Queso purrs like a little engine.', witch.x, witch.y - 60, 3.2, 'Queso'); };
+    const say = () => { faceToward(witch, Q.x - witch.x, Q.y - witch.y); if (!witch.sit) witch.anim = witch.dir + '_idle'; K.pat(); E.emit('patted', Q); const l = (Q.spot && Q.spot.say) || []; bubble(l[Math.floor(Math.random() * l.length)] || 'Queso purrs like a little engine.', witch.x, witch.y - 60, 3.2, 'Queso'); };
     const floor = Q.up ? Q.z + 6 : Q.y + 4;
     if (witch.sit || Math.hypot(witch.x - Q.x, witch.y - floor) < 22 || !walkTo(Q.x + (Q.x > witch.x ? -15 : 15), floor, () => { if (!Q.moving) say(); })) say();
     return true;

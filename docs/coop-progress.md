@@ -241,7 +241,8 @@ same place). Same branch, same rules: nothing goes live. One row at a time, and 
 | 11.3 · Mailbox | done here | mailbox 15 / 15 |
 | 11.4 · Album | done here | album 16 / 16 |
 | 12.1 · Pika's scent game | done here | carrot 14 / 14 |
-| 12.2 · Habits around places | next | |
+| 12.2 · Habits around places | done here | habits 12 / 12 |
+| 12.3 · A shared habitat | next | |
 
 An evening they couldn't have had before: unpack the moving boxes, carry the chair over to the fire while the other
 one says where, put the blanket down beside it, sit on a cushion each, and find Queso asleep on it in the morning.
@@ -357,7 +358,26 @@ it's her turn to hide it. Or he hides it and goes to bed, and it's there for her
 - Online, this needs the eleventh migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives seven to
   eleven together. Without it a pat's just a pat.
 
+### Habits (12.2)
+
+An evening they couldn't have had before: she sits down by the pond and Yuuki trots over with the ball. He comes in, and
+Queso's in the armchair by the fire, because that's where they've both always made a fuss of him.
+
+- **Two things, kept apart** (`ranch.fond`, `ranch.hellos`; `do_pat` in `fake.js`; `game/coop/habits.js`). Where they
+  like to be is shared: a pat from either counts towards the place it's given in. How they say hello is each person's own,
+  and the other one's phone isn't told it.
+- **Neither ever goes down.** A pat counts once in half an hour for the place and once in three hours for the hello, so
+  tapping a lot does nothing. No bars, no numbers, and nothing for being away.
+- **Queso** picks a spot by the ranch's clock as before, and leans towards the ones he's fond of. The armchair counts for
+  more when it's by the fire. **Pika** watches the pond on her own once the fishing spot's built, more often as she takes
+  to it. **Yuuki** brings her ball to whoever's sat by the pond, unless somebody's by the ball or there's a line in the water.
+- **Hello** is theirs to whoever's just turned up: Pika comes over with a paw, Yuuki spins, Queso gives the slow blink.
+  The other one sees it happen.
+- Yuuki sneezes and chases her tail now and then, as she does in the main game: the same moment on both phones.
+- The book has a page for it, "The pups, and Queso".
+- Online, this needs the twelfth migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives seven to twelve.
+
 ## Next
 
-Habits around places (12.2). Still waiting for the two of them to be together: the online database's last steps, two phones, and
+A shared habitat (12.3). Still waiting for the two of them to be together: the online database's last steps, two phones, and
 the first playtest (`docs/coop-setup.md`). Whether any of it goes live is Alec's to say.
