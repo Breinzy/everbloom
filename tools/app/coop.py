@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COOP = os.path.join(HERE, "..", "..", "game", "coop")
 # what the shared ranch needs of the solo game, in the order index.html has them
 SOLO = ["game", "audio", "farm", "weather", "fish", "ball", "stick", "sfx", "ambience", "music"]
-OURS = ["world", "stage", "people", "dogs", "garden", "book", "pond", "fishing", "cabin", "art", "workshop", "meter"]
+OURS = ["world", "stage", "people", "dogs", "garden", "book", "pond", "fishing", "cabin", "art", "workshop", "mailbox", "meter"]
 # the one change to a solo script, made in a copy: only home and the farmhouse are loaded
 PATCH = [("const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade', 'wanderfield'];", "const ZONE_IDS = ['home', 'cabin'];")]
 

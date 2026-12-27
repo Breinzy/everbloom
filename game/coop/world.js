@@ -77,7 +77,7 @@
   };
 
   // ---------------------------------------------------------------- changing something
-  const ALLOWED = new Set(['harvest', 'plant', 'water', 'fund', 'unpack', 'decorate', 'mark', 'unmark', 'cast', 'drop', 'land', 'throw', 'recall', 'unbox', 'place', 'stow', 'swap', 'bring', 'knock', 'tank']);
+  const ALLOWED = new Set(['harvest', 'plant', 'water', 'fund', 'unpack', 'decorate', 'mark', 'unmark', 'cast', 'drop', 'land', 'throw', 'recall', 'unbox', 'place', 'stow', 'swap', 'bring', 'knock', 'tank', 'post', 'unpost', 'open', 'heart']);
   let line = Promise.resolve();
   W.act = (kind, data = {}) => {
     if (!ALLOWED.has(kind)) { E.blocked.push(kind); return Promise.resolve({ok: false, code: 'not_here'}); }

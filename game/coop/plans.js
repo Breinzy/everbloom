@@ -1,5 +1,5 @@
 'use strict';
-// What the two of them can make at the workbench, and what it takes. The database has the same
+// What the two of them can make at the workbench, and leave each other in the mailbox, and what it takes. The database has the same
 // numbers and the last word (supabase/migrations/…_the_workshop.sql): tests/coop/workshop.js
 // checks the two agree.
 (() => {
@@ -15,6 +15,8 @@
     warm: ['lavender', 'sunflower', 'pumpkin'], seeds: {seed_lavender: 2, seed_sunflower: 2, seed_pumpkin: 1},
     // what goes in the aquarium: up to five of the fish they've met, and some things to swim round
     fish: 5, bits: ['kelp', 'castle', 'chest', 'shell'],
+    // what one of them can leave the other in the mailbox, and what it takes (…_the_mailbox.sql has the same). Up to three waiting at a time, and so many letters in the words
+    gifts: {wild: {}, posy: {lavender: 1, sunflower: 1}, berries: {strawberry: 2}, carrots: {carrot: 2}, pumpkin: {pumpkin: 1}, note: {}}, waiting: 3, words: 100, kept: 12,
     // where a ball never lands: where the greenhouse goes, and the workbench
     shut: [[376, 292, 470, 362], [424, 172, 472, 204]],
   };

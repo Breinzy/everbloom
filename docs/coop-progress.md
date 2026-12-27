@@ -238,8 +238,8 @@ same place). Same branch, same rules: nothing goes live. One row at a time, and 
 |---|---|---|
 | 11.1 · The farmhouse | done here | cabin 15 / 15, rooms / rooms |
 | 11.2 · Workshop | done here | workshop 14 / 14 |
-| 11.3 · Mailbox | next | |
-| 11.4 · Album | | |
+| 11.3 · Mailbox | done here | mailbox 15 / 15 |
+| 11.4 · Album | next | |
 
 An evening they couldn't have had before: unpack the moving boxes, carry the chair over to the fire while the other
 one says where, put the blanket down beside it, sit on a cushion each, and find Queso asleep on it in the morning.
@@ -292,7 +292,29 @@ yesterday, knock it in together, plant lavender inside, then go indoors and choo
 - Online, this needs the eighth migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives the seventh and
   eighth together. Without it there's no workbench, and the old empty tank stays in the kitchen.
 
+### The mailbox (11.3)
+
+An evening they couldn't have had before: one of you leaves lavender and a sunflower by the steps before bed, and the
+other finds the flag up in the morning, reads what it says, sends a heart, and there are flowers in a jar by the door.
+
+- **What can be left:** wild flowers (free), a posy, strawberries, carrots, a pumpkin, or only a note. Up to a hundred
+  letters with it. Up to three things waiting from each of them at a time.
+- **It's a present and not supplies.** What it takes leaves the shared basket once, when it's posted, and what's in a
+  parcel never goes back in there. The one way back is whoever sent it taking it back before it's been opened.
+- **A surprise is one.** Until a parcel's opened, the ranch only tells the other phone that there's something there, and
+  not what it is or what it says (`ranch.post_now`; `letters()` in `fake.js`).
+- **Opened once, one heart.** Opening it and taking it back at the same moment: one of them wins, and it's never both.
+- **Kept:** the last twelve that were opened, from either of them, to read again at the mailbox or from Our Book.
+- **The game's own things:** her story's mailbox (`mail/mailbox.png`) with its flag, the parcel and the way it opens
+  (`presents.js`), the icons. The jar and the two small bunches of flowers are drawn in the game's dots, in
+  `mailbox.js`. Nothing of the post in either of their own stories is read or changed.
+- **Put right on the way:** the other one was drawn sliding, not walking, whenever your own phone was stood still (two
+  steps of the game to each picture, and only the first saw them move). It had shown up as a check that failed now and
+  then. `tests/coop/presence.js` now looks at what's painted, and fails without the fix.
+- Online, this needs the ninth migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives seven to nine
+  together. Without it there's no mailbox.
+
 ## Next
 
-The mailbox (11.3). Still waiting for the two of them to be together: the online database's last steps, two phones, and
+The album (11.4). Still waiting for the two of them to be together: the online database's last steps, two phones, and
 the first playtest (`docs/coop-setup.md`). Whether any of it goes live is Alec's to say.

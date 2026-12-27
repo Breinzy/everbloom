@@ -49,6 +49,15 @@ const tests = {
     });
     is('each', r.every(Boolean), r);
   },
+  'she’s stood still, and he’s painted walking all the way: steps, not a slide': async ({two, is}) => {
+    const {her, alec} = await two(); await met(her, alec); await sleep(1500);
+    for (const saver of [false, true]) {                                     // (thirty paints a second, and twelve: more than one step of the game to each)
+      await her.p.evaluate(on => { EBShared.setDevice('saver', on); const S = EBShared.parts.stage, P = S.was = S.was || S.person; window.PAINTED = []; S.person = (seat, a, al) => { if (seat === EBShared.other) PAINTED.push(a.anim); return P(seat, a, al); }; }, saver);
+      await alec.p.evaluate(x => { closeSheet(); EB.tap(x, 262); }, saver ? 290 : 400); await till(alec.p, () => witch.moving); await sleep(500); await her.p.evaluate(() => { PAINTED.length = 0; }); await sleep(900);
+      const l = await her.p.evaluate(() => PAINTED.slice()), walk = l.filter(a => /_walk$/.test(a)).length; is(saver ? 'saving the battery' : 'as it comes', l.length > 5 && walk / l.length > .9, `${walk} of ${l.length}`); await till(alec.p, () => !witch.moving); await sleep(600);
+      is('and then he’s stood still', await her.p.evaluate(() => /_idle$/.test(EBShared.parts.people.him.anim) && !EBShared.parts.people.him.moving));
+    }
+  },
   'a wave, a heart, “come see this”: a tap on them, before a walk to where they stand': async ({two, is}) => {
     const {her, alec} = await two(); await met(her, alec);
     await alec.p.evaluate(() => walkTo(345, 236)); await sleep(1800);

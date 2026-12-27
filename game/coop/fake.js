@@ -13,7 +13,7 @@
   // what each kind of tap may have in it, and nothing more
   const KEYS = {throw: ['id', 'v', 'to', 'me', 'them'], recall: ['id', 'v', 'to', 'me', 'them'], harvest: ['bedId', 'plantingId'], plant: ['bedId', 'crop'], water: ['bedId', 'plantingId'], fund: [], unpack: [],
     decorate: ['slot', 'choice', 'v'], mark: ['spot'], unmark: [], cast: ['rod', 'at', 'markId', 'spot'], drop: ['castId'], land: ['castId'],
-    unbox: ['box'], place: ['n', 'v', 'room', 'x', 'y', 'f', 'm'], stow: ['n', 'v'], swap: ['what'], bring: ['what', 'part'], knock: ['what', 'part'], tank: ['slot', 'choice', 'v']};
+    unbox: ['box'], place: ['n', 'v', 'room', 'x', 'y', 'f', 'm'], stow: ['n', 'v'], swap: ['what'], bring: ['what', 'part'], knock: ['what', 'part'], tank: ['slot', 'choice', 'v'], post: ['what', 'words'], unpost: ['id'], open: ['id'], heart: ['id']};
   const whole = n => { if (!Number.isInteger(n) || n < 0 || n > 99999999) throw oops('bad_request'); return n; };
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const uuid = () => crypto.randomUUID();
@@ -40,7 +40,7 @@
       this.basket = {seed_radish: 4, seed_carrot: 3, seed_strawberry: 2};
       this.events = []; this.actions = new Map(); this.site = {state: 'unbuilt', v: 1, paid: null, built: null}; this.fix = {};
       this.pieces = ROOMS.start.map((p, i) => ({n: i + 1, kind: p.kind, v: 1, room: 'cabin', x: p.x, y: p.y, f: false, m: null, by: null, t})); this.boxes = {};
-      this.marks = {}; this.casts = {}; this.catches = []; this.guide = {}; this.works = {}; this.tank = {};
+      this.marks = {}; this.casts = {}; this.catches = []; this.guide = {}; this.works = {}; this.tank = {}; this.mail = [];
       this.ball = {v: 1, state: 'rest', id: null, from: null, to: null, rest: [330, 240], start: 0, end: 0, land: null, back: null, past: []};
       this.ears = new Map();                                                // session → what to call with news
     }
@@ -75,7 +75,7 @@
       const o = seat === 'her' ? 'alec' : 'her', p = this.people[seat], q = this.people[o], {past, ...ball} = this.settle();
       return JSON.parse(JSON.stringify({schema: SCHEMA, rev: this.rev, now: this.clock(), key: this.key, open: this.open, order: ORDER, motif: this.motif,
         me: {seat, name: p.name, look: p.look, seen: p.seen, gen: p.gen}, other: {seat: o, name: q.name, look: q.look, gen: q.gen},
-        beds: this.beds, basket: this.basket, ball, site: this.site, fix: this.fix, marks: this.marks, cast: this.casts[seat] || null, guide: this.guide, pieces: this.pieces, boxes: this.boxes, works: this.works, tank: this.tank, events: this.events.slice(-40)}));
+        beds: this.beds, basket: this.basket, ball, site: this.site, fix: this.fix, marks: this.marks, cast: this.casts[seat] || null, guide: this.guide, pieces: this.pieces, boxes: this.boxes, works: this.works, tank: this.tank, post: this.letters(seat), events: this.events.slice(-40)}));
     }
     bump() { this.rev++; this.dirty = true; }
     note(seat, kind, subject, data = {}, at = null) {
@@ -92,7 +92,7 @@
       if (typeof a.actionId !== 'string' || !/^[0-9a-zA-Z-]{8,64}$/.test(a.actionId)) throw oops('bad_request');
       const id = uid + a.actionId, said = JSON.stringify(a), had = this.actions.get(id);
       if (had) { if (had.said !== said) throw oops('reused'); return {result: had.result, again: true, snapshot: this.snap(seat)}; }
-      const back = JSON.stringify({rev: this.rev, beds: this.beds, basket: this.basket, events: this.events, site: this.site, fix: this.fix, marks: this.marks, casts: this.casts, catches: this.catches, guide: this.guide, motif: this.motif, pieces: this.pieces, boxes: this.boxes, works: this.works, tank: this.tank});
+      const back = JSON.stringify({rev: this.rev, beds: this.beds, basket: this.basket, events: this.events, site: this.site, fix: this.fix, marks: this.marks, casts: this.casts, catches: this.catches, guide: this.guide, motif: this.motif, pieces: this.pieces, boxes: this.boxes, works: this.works, tank: this.tank, mail: this.mail});
       let result; this.dirty = false;
       try { result = this['do_' + a.kind](seat, a); } catch (e) { Object.assign(this, JSON.parse(back)); throw e; }
       this.actions.set(id, {said, result});
@@ -295,6 +295,47 @@
       this.note(seat, 'tank', !fish ? a.slot : a.choice === 'none' ? was : a.choice, {n: n + 1, out: ['none', 'out'].includes(a.choice)});
       return {ok: true};
     }
+    // ---- the mailbox: from one of them to the other. What it is, and what it says, is nobody else's till it's open
+    letters(seat) {
+      const kept = new Set(this.mail.filter(x => x.opened).sort((a, b) => b.opened - a.opened || b.t - a.t || (a.id < b.id ? -1 : 1)).slice(0, PLANS.kept));
+      return this.mail.filter(x => !x.opened || kept.has(x)).sort((a, b) => b.t - a.t || (a.id < b.id ? -1 : 1))
+        .map(({what, words, ...x}) => ({...x, gift: what !== 'note', ...(x.by === seat || x.opened ? {what, words} : {})}));
+    }
+    letter(a, by) { if (typeof a.id !== 'string' || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(a.id)) throw oops('bad_request'); return this.mail.find(x => x.id === a.id && x.by === by); }
+    do_post(seat, a) {
+      const cost = typeof a.what === 'string' && Object.hasOwn(PLANS.gifts, a.what) && PLANS.gifts[a.what], w = a.words;
+      if (!cost || typeof w !== 'string' || w !== w.trim() || /[\x00-\x1f\x7f]/.test(w) || [...w].length > PLANS.words) throw oops('bad_request');
+      if (a.what === 'note' && !w) return {ok: false, code: 'empty'};
+      if (this.mail.filter(x => x.by === seat && !x.opened).length >= PLANS.waiting) return {ok: false, code: 'full'};
+      if (Object.entries(cost).some(([k, n]) => !(this.basket[k] >= n))) return {ok: false, code: 'short'};
+      for (const [k, n] of Object.entries(cost)) this.basket[k] -= n;
+      const id = uuid(); this.mail.push({id, by: seat, what: a.what, words: w, t: this.clock(), opened: null, heart: null});
+      this.note(seat, 'post', a.what === 'note' ? 'note' : 'gift', {id});
+      return {ok: true, id};
+    }
+    do_unpost(seat, a) {
+      const x = this.letter(a, seat);
+      if (!x) return {ok: false, code: 'gone'};
+      if (x.opened) return {ok: false, code: 'opened'};
+      for (const [k, n] of Object.entries(PLANS.gifts[x.what])) this.add(k, n);
+      this.mail = this.mail.filter(l => l !== x); this.events = this.events.filter(e => !(e.kind === 'post' && e.data.id === x.id)); this.bump();
+      return {ok: true};
+    }
+    do_open(seat, a) {
+      const x = this.letter(a, seat === 'her' ? 'alec' : 'her');
+      if (!x) return {ok: false, code: 'gone'};
+      if (x.opened) return {ok: true, same: true};
+      x.opened = this.clock(); this.bump();
+      return {ok: true};
+    }
+    do_heart(seat, a) {
+      const x = this.letter(a, seat === 'her' ? 'alec' : 'her');
+      if (!x) return {ok: false, code: 'gone'};
+      if (!x.opened) return {ok: false, code: 'shut'};
+      if (x.heart) return {ok: true, same: true};
+      x.heart = this.clock(); this.note(seat, 'heart', x.what, {id: x.id});
+      return {ok: true};
+    }
     // ---- Yuuki's ball: a moment, not part of the ranch's story, so it never shows in what's been going on
     aim(seat, a, kind) {
       const b = this.settle(), had = b.past.find(p => p.id === a.id), spot = p => Array.isArray(p) && p.length === 2 && p.every(n => Number.isFinite(n) && n >= 0 && n <= 1000);
@@ -319,7 +360,7 @@
   }
 
   // the practice ranch, as it's kept between one look and the next: everything but who's listening and which taps have been answered
-  const HELD = ['rev', 'open', 'motif', 'beds', 'basket', 'events', 'site', 'fix', 'pieces', 'boxes', 'works', 'tank', 'marks', 'casts', 'catches', 'guide', 'ball', 'skip'];
+  const HELD = ['rev', 'open', 'motif', 'beds', 'basket', 'events', 'site', 'fix', 'pieces', 'boxes', 'works', 'tank', 'mail', 'marks', 'casts', 'catches', 'guide', 'ball', 'skip'];
   const held = w => JSON.stringify({...Object.fromEntries(HELD.map(k => [k, w[k]])), seen: Object.fromEntries(Object.keys(w.people).map(s => [s, w.people[s].seen]))});
   function wake(w, was) {
     if (!was || !(was.rev > 1) || !Array.isArray(was.beds)) return w;

@@ -75,9 +75,9 @@
     if (!a) return;
     let x = a.x, y = a.y, s = a;
     if (b) { const k = clamp((t - a.t) / Math.max(1, b.t - a.t), 0, 1); x += (b.x - a.x) * k; y += (b.y - a.y) * k; if (k > .5 || b.m) s = b; if (k >= 1) samples.shift(); }
-    const d = Math.hypot(x - him.x, y - him.y);
-    him.v = him.v * .7 + (dt ? d / dt : 0) * .3;
-    him.moving = d > .05 || (a.m && !b && t - a.t < 260);
+    // (a picture painted thirty times a second is two steps of the game, both at the same moment by the clock: only the first sees them move, and it goes for both)
+    const d = Math.hypot(x - him.x, y - him.y), since = t - (him.t ?? t - 17), step = since > 5 || since < 0;
+    if (step) { him.t = t; him.v = him.v * .7 + d / Math.max(.016, since / 1000) * .3; him.moving = d > .05 || (a.m && !b && t - a.t < 260); }
     him.x = x; him.y = y;
     if (him.moving && d > .05) faceToward(him, x - (him.px ?? x), y - (him.py ?? y)); else if (!him.moving && G.t > (him.turnTill || 0)) { him.dir = s.d; him.flip = s.f; }
     him.px = x; him.py = y;
@@ -203,6 +203,7 @@
     NOTE = null; show(note, false);
     let t; while (!NOTE && (t = turns.shift())) if (!t[4] || (him.about && !O.onView())) offer(...t);
   };
+  O.unoffer = text => { const i = turns.findIndex(t => t[0] === text); if (i >= 0) turns.splice(i, 1); if (NOTE && NOTE.text === text) unoffer(); };      // (seen to already)
   E.on('came', () => { offer(`${name()}’s here`, O.onView() ? null : () => O.point(null, null, name()), 9, null, true); });
 
   S.ticks.in('*', dt => {
