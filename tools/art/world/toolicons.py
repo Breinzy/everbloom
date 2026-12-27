@@ -152,14 +152,23 @@ kPppPppppppk
 }
 
 
-def draw(rows):
+# the better pickaxes (game/zone/picks.js): the same one, its head in another metal
+METAL = {
+    "pick_copper": {"s": "d9844a", "S": "f6b67c", "h": "ffe4c8", "g": "a45a32"},
+    "pick_iron": {"s": "6478a4", "S": "93a8d2", "h": "dfe9ff", "g": "465478"},
+    "pick_silver": {"s": "cfdae6", "S": "eef4fa", "h": "ffffff", "g": "9dacc2"},
+    "pick_gold": {"s": "eebc3c", "S": "ffe07a", "h": "fffbdc", "g": "b88424"},
+}
+
+
+def draw(rows, metal={}):
     rows = [r for r in rows.strip("\n").split("\n")]
     w, h = max(map(len, rows)), len(rows)
     im = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     for y, r in enumerate(rows):
         for x, c in enumerate(r):
             if c != ".":
-                v = PAL[c]
+                v = metal.get(c) or PAL[c]
                 im.putpixel((x, y), (int(v[:2], 16), int(v[2:4], 16), int(v[4:], 16), 255))
     return im
 
@@ -167,6 +176,7 @@ def draw(rows):
 if __name__ == "__main__":
     out = pathlib.Path(__file__).resolve().parents[3] / "game/zone/icons"
     ims = {n: draw(a) for n, a in ART.items()}
+    ims.update({n: draw(ART["pickaxe"], m) for n, m in METAL.items()})
     if len(sys.argv) > 1:
         W = Image.new("RGB", (sum(i.width * 12 + 20 for i in ims.values()), 220), (255, 246, 232))
         x = 10

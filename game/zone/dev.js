@@ -66,7 +66,7 @@ function openDev() {
     `<h4>Decorating</h4><div class="devrow">${b('decor', 'One of everything')}${b('present', 'A present')}</div>` +
     `<h4>The woods</h4><div class="devrow">${b('wlbush', 'Rustle a bush')}${b('wlbugs', 'A bug right here')}${b('wlkinds', '+5 kinds of bug')}${b('wlacorn', '5 acorns')}</div>` +
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
-    `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('minehurt', 'Down to 1 heart')}</div>` +
+    `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('mineore', 'Ore for a pickaxe')}${b('minehurt', 'Down to 1 heart')}</div>` +
     `<h4>Eggs</h4><div class="devrow">${b('famready', 'Friends ready')}${b('fambirth', 'Hatch the egg')}${b('famgrow', 'Little ones +1 day')}</div>` +
     `<h4>Wanderfield</h4><div class="devrow">${b('fd1', '+1 grown up')}${b('fd10', '+10 grown up')}${b('fdfull', 'Fill the basket')}${b('fdask', 'A note on the book')}</div>` +
     `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}. Patches of woods left: ${freePatches().length}. Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
@@ -122,6 +122,7 @@ function devDo(id, el) {
     return done('Every landing', 'The lift goes to floors 5 to 55 now.', 'm_copper');
   }
   if (id === 'minegeode') { save.bag.geode = (save.bag.geode || 0) + 5; persist(); return done('Five geodes', 'In your bag: tap one to crack it open.', 'm_geode'); }
+  if (id === 'mineore') { const n = pkNext(); if (!n) return done('It’s gold already', 'There’s no better one.', 'pick_gold'); save.bag[PICKS[n].ore] = (save.bag[PICKS[n].ore] || 0) + PK_NEED; persist(); return done('Ten ore', 'Tap Hazel’s bench on a landing.', PICKS[n].icon); }
   if (id === 'minehurt') {
     if (!mm()) return done('Down the mine first', 'Hearts only count down the mine.', 'heart_spent');
     mineS().hp = 2; persist(); return done('One heart left', 'Two bumps and she faints. Tap the hearts for a snack.', 'heart_half');
