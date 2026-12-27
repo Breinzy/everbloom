@@ -43,8 +43,15 @@
     const full = FULL(b.crop), wet = b.at !== null, g = Math.min(full, full - b.left + (wet ? Math.max(0, now - b.at) / 1000 : 0)), ripe = wet && g >= full - .001;
     return {id: b.id, v: b.v, by: b.by, crop: b.crop, g: ripe ? full : g, ripe, wet: wet && !ripe, last: now};
   }
+  // the greenhouse's beds are the ranch's sixteen and four more, once it's up (workshop.js)
+  function beds(n) {
+    const f = zones.home && zones.home.Z.farm, P = window.EBPlans;
+    if (!f || !P || f.beds.length === Math.max(P.first, n)) return;
+    f.beds = f.beds.slice(0, P.first).concat(n > P.first ? P.beds.map(([x, y]) => ({at: [x, y], stand: [x + 11, y + 19]})) : []);
+  }
   S.view = snap => {
     const now = W.now();
+    beds(snap.beds.length);
     save = {v: 1, shared: true, zone: G.zone || 'home', bag: {...snap.basket}, beds: snap.beds.map(b => bed(b, now)), open: snap.open, met: [], rescued: [], daily: {}, tut: {tips: 1}, folk: {}, story: {done: false},
       habitats: {}, habOrder: [], nc: {}, trust: {}, glimpsed: {}, coins: 0, fish: {log: {}, tank: [], decor: []}, lastSeed: S.lastSeed || 'strawberry', skip: W.off / 1000, clockV: 2};
   };

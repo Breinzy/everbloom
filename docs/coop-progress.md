@@ -237,8 +237,8 @@ same place). Same branch, same rules: nothing goes live. One row at a time, and 
 | Row | State | Checks (pretend / real backend on this computer) |
 |---|---|---|
 | 11.1 · The farmhouse | done here | cabin 15 / 15, rooms / rooms |
-| 11.2 · Workshop | next | |
-| 11.3 · Mailbox | | |
+| 11.2 · Workshop | done here | workshop 14 / 14 |
+| 11.3 · Mailbox | next | |
 | 11.4 · Album | | |
 
 An evening they couldn't have had before: unpack the moving boxes, carry the chair over to the fire while the other
@@ -266,7 +266,33 @@ one says where, put the blanket down beside it, sit on a cushion each, and find 
 - Online, this needs the seventh migration: `node tools/coop/hosted.mjs --after 20261227060000`. Without it the farmhouse
   door says it isn't open yet, and everything else is as it was.
 
+### The workshop (11.2)
+
+An evening they couldn't have had before: bring the glass over for the greenhouse one of you laid the floor of
+yesterday, knock it in together, plant lavender inside, then go indoors and choose who lives in the aquarium.
+
+- **Two things to make, not a choice between them.** A workbench by the house shows both. Each is three parts (floor,
+  frame, glass; stand, tank, water). A part's brought once, out of the shared basket, by either of them; then it goes
+  up in four taps, from one of them or both. The next part can be tomorrow, or somebody else's.
+- **What it takes** is in `game/coop/plans.js` for the phones and the practice ranch, and in `ranch.recipes` for the
+  database. `tests/coop/workshop.js` (REAL) checks the two are the same.
+- **The pictures are the game's own**, taken apart by `tools/coop/art.py` (needs Pillow, only run when they change) into
+  `game/coop/art.js`: Bramblebrook's glasshouse as a frame, see-through glass and a floor, and the kitchen aquarium as a
+  stand, dry, and filled. No new drawings of people or animals.
+- **The greenhouse is walked into.** Its walls are solid from the frame on, except the door. Its four beds are numbers
+  16 to 19, after the garden's sixteen, and work like the others. Lavender, sunflowers and pumpkins grow only in there;
+  finishing it puts a few of each one's seeds in the basket.
+- **The aquarium** holds up to five of the fish they've met, and four things to swim round. Each place in it has its own
+  number that goes up when it's changed, like the cushions at the pond. Nothing's used up: a fish taken out goes back
+  to the pond. Queso sometimes watches.
+- **Balls** no longer land where the greenhouse or the bench is, or get chased through them (worked out the same way in
+  the migration and in `fake.js`; the test compares them).
+- Put right on the way: the database hadn't been told to keep the floor in front of the aquarium clear, though the
+  phones had. `tests/coop/rooms.js` (REAL) now compares the two rooms themselves.
+- Online, this needs the eighth migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives the seventh and
+  eighth together. Without it there's no workbench, and the old empty tank stays in the kitchen.
+
 ## Next
 
-The workshop (11.2). Still waiting for the two of them to be together: the online database's last steps, two phones, and
+The mailbox (11.3). Still waiting for the two of them to be together: the online database's last steps, two phones, and
 the first playtest (`docs/coop-setup.md`). Whether any of it goes live is Alec's to say.

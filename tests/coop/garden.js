@@ -85,7 +85,7 @@ run({
   },
   'a bed that isn’t open, a crop there isn’t, a seed we haven’t got, a bed just taken': async ({two, is}) => {
     const {her, alec} = await two(), p = (bedId, crop) => ({kind: 'plant', bedId, crop, actionId: id()});
-    is('closed', (await her.act(p(0, 'radish'))).code === 'closed'); is('no such crop', (await her.act(p(9, 'gold'))).no === 'bad_request'); is('no seeds', (await her.act(p(9, 'pumpkin'))).code === 'no_seeds'); is('taken', (await her.act(p(5, 'radish'))).code === 'taken_bed');
+    is('closed', (await her.act(p(0, 'radish'))).code === 'closed'); is('no such crop', (await her.act(p(9, 'gold'))).no === 'bad_request'); is('no seeds', (await her.act(p(9, 'dewberry'))).code === 'no_seeds'); is('taken', (await her.act(p(5, 'radish'))).code === 'taken_bed');
     // she's choosing; he plants there; nobody's stopped
     await tapBed(her.p, 9); await till(her.p, () => sheetOpen() === 'seeds', null, 9000); is('he can plant while she’s choosing', (await alec.act(p(9, 'carrot'))).ok); is('and she’s told', await bubbleIs(her.p, /Alec just planted something here/));
   },

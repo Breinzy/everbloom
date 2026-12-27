@@ -27,7 +27,7 @@ run({
     const {her, alec, ranch} = await two(), s = late({zone: 'meadow'}); s.rescued = s.rescued.filter(k => k !== 'hedgehog'); if (s.rx) delete s.rx.hedgehog; await story(her, s);
     await ranch.give('strawberry', 3); for (const k of ['fund', 'unpack']) await alec.act({kind: k, actionId: id()}); await alec.p.evaluate(() => EBShared.parts.world.refresh()); await alec.p.evaluate(() => { witch.x = 700; witch.y = 536; }); await till(alec.p, () => EBShared.parts.pond.built());
     await alec.p.evaluate(() => { EB.tap(686, 484); }); is('he’s fishing', await till(alec.p, () => (EBShared.parts.fishing.me || {}).s === 'wait', null, 9000)); await alec.p.evaluate(() => { window.SEEN_ = []; const o = openSheet, t = toast; openSheet = (...a) => { SEEN_.push(a[1]); return o(...a); }; toast = (...a) => { SEEN_.push(a[0]); return t(...a); }; EBShared.on('event', e => SEEN_.push(e.kind)); });
-    await her.p.evaluate(() => EBShared.parts.world.leave()); const was = await theRanch(ranch), before = await mine(her);
+    await till(alec.p, () => !EBShared.parts.world.busy && !!EBShared.parts.world.snap.cast); await her.p.evaluate(() => EBShared.parts.world.leave()); const was = await theRanch(ranch), before = await mine(her);
     is('to her own story', await solo(her)); await her.p.evaluate(() => { homecoming = () => {}; leafTick = () => {}; famTick = () => {}; if (G.dmCard) dmClose(); }); await sleep(500);
     await her.p.evaluate(() => hogGame()); is('the hedgehog', await till(her.p, () => mgOn('hedgehog') && CU.on, null, 20000)); await sleep(700);
     // played through as she would: each leaf picked up, turned till it fits, and put in its gap

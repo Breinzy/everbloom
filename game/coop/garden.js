@@ -3,10 +3,10 @@
 // back is shown. Solo's farm.js did all three at once, so here they're apart: `hands` (what
 // you see somebody doing), W.act (what's so), and `puff` and `cheer` (the bit that's fun).
 (() => {
-  const E = window.EBShared, W = E.parts.world, S = E.parts.stage, O = E.parts.people, K = E.parts.garden = {doing: null, cheered: 0};
+  const E = window.EBShared, PL = window.EBPlans, W = E.parts.world, S = E.parts.stage, O = E.parts.people, K = E.parts.garden = {doing: null, cheered: 0};
   const sound = (k, i) => { if (SND.ctx) FX[k](i === undefined ? {} : {x: bedXY(i)[0], y: bedXY(i)[1]}); };
   const them = () => E.name(E.other);
-  const crop = c => CROPS[c].name, many = c => itemName(c, 2).toLowerCase();
+  const crop = c => CROPS[c].name, many = c => itemName(c, 2).toLowerCase(), one = c => itemName(c, 2) === itemName(c, 1);
 
   // ---------------------------------------------------------------- hands: a little while at a bed, seen on both phones
   const PACE = {pick: .55, plant: .5, water: 1.1};
@@ -47,7 +47,7 @@
   const why = (i, r) => {
     const b = save.beds[i];
     ({picked: () => sayAt(i, b ? 'That one’s been picked. There’s something new in here now.' : 'Already picked. They’re in our basket.', 3), taken_bed: () => sayAt(i, `${them()} just planted something here.`, 3), no_seeds: () => sayAt(i, 'That was the last seed.'),
-      wet: () => sayAt(i, b ? growLine(b) : 'All done here.', 3), not_ripe: () => sayAt(i, b ? growLine(b) : 'Not quite yet.'), away: () => S.away(), unsure: () => S.away()}[r.code] || (() => S.away()))();
+      wet: () => sayAt(i, b ? growLine(b) : 'All done here.', 3), not_ripe: () => sayAt(i, b ? growLine(b) : 'Not quite yet.'), cold: () => sayAt(i, 'That one wants the warm. It’ll only grow in a greenhouse.', 3.2), away: () => S.away(), unsure: () => S.away()}[r.code] || (() => S.away()))();
   };
   async function act(i, how, kind, data, then) {
     if (K.doing) return;
@@ -68,7 +68,7 @@
   E.on('settled', (a, r) => { if (a.kind === 'harvest' && r && r.ok) cheer(a.actionId, r); });
 
   function seeds(i) {
-    const have = () => Object.keys(CROPS).filter(c => save.bag['seed_' + c] > 0).sort((a, b) => (b === save.lastSeed) - (a === save.lastSeed));
+    const warm = c => PL.warm.includes(c) && i < PL.first, have = () => Object.keys(CROPS).filter(c => save.bag['seed_' + c] > 0 && !warm(c)).sort((a, b) => (b === save.lastSeed) - (a === save.lastSeed));
     if (!have().length) { sayAt(i, 'No seeds left. Pick something, and it’ll give a seed back.', 3.4); return; }
     const page = () => {
       if (save.beds[i]) { closeSheet(); why(i, {code: 'taken_bed'}); return; }               // (they got there first, while she was choosing)
@@ -98,7 +98,7 @@
   // what wants doing, best first (book.js asks)
   K.wants = () => {
     const l = save.beds.map((b, i) => ({i, b, st: b && isOpen(i) ? bedState(b) : null})), at = i => Z_home().farm.beds[i].stand;
-    return [...l.filter(o => o.st === 'ripe').map(o => ({key: 'ripe' + o.i, icon: o.b.crop, text: `The ${many(o.b.crop)} are ready`, small: 'Pick them', at: at(o.i), label: crop(o.b.crop)})),
-      ...l.filter(o => o.st === 'thirsty').map(o => ({key: 'dry' + o.i, icon: o.b.crop, text: `The ${many(o.b.crop)} want a drink`, small: 'Once is all they need', at: at(o.i), label: crop(o.b.crop)}))];
+    return [...l.filter(o => o.st === 'ripe').map(o => ({key: 'ripe' + o.i, icon: o.b.crop, text: `The ${many(o.b.crop)} ${one(o.b.crop) ? 'is' : 'are'} ready`, small: one(o.b.crop) ? 'Pick it' : 'Pick them', at: at(o.i), label: crop(o.b.crop)})),
+      ...l.filter(o => o.st === 'thirsty').map(o => ({key: 'dry' + o.i, icon: o.b.crop, text: `The ${many(o.b.crop)} ${one(o.b.crop) ? 'wants' : 'want'} a drink`, small: one(o.b.crop) ? 'Once is all it needs' : 'Once is all they need', at: at(o.i), label: crop(o.b.crop)}))];
   };
 })();

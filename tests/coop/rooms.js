@@ -48,6 +48,8 @@ function furnish(opened) {
   ok('and nothing’s standing in anything else', !over, over);
   if (process.env.REAL) {
     const {db, done, pair} = await import('../../tools/coop/dev.mjs'), {world} = await pair(), count = {}; let wrong = [];
+    const [is] = await db(`select keep, reach, door, boxes, floor, gw, gh, cell from ranch.rooms where room = 'cabin'`), odd = Object.keys(is).filter(k => JSON.stringify(is[k]) !== JSON.stringify(R[k]));
+    ok('and the database’s room is the same room', !odd.length, odd.join());
     for (const {opened, pieces, asks} of sets) {
       await db('delete from ranch.pieces where world_id = $1', [world]); await db('delete from ranch.boxes where world_id = $1', [world]);
       await db(`insert into ranch.pieces (world_id, n, kind, room, x, y, m) select $1, n, kind, room, x, y, m from jsonb_to_recordset($2) as t(n int, kind text, room text, x int, y int, m text)`, [world, JSON.stringify(pieces)]);

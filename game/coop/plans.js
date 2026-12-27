@@ -1,0 +1,23 @@
+'use strict';
+// What the two of them can make at the workbench, and what it takes. The database has the same
+// numbers and the last word (supabase/migrations/…_the_workshop.sql): tests/coop/workshop.js
+// checks the two agree.
+(() => {
+  const plans = {
+    // each in three parts, one after another. A part's brought (once, by either of them), then it's put up: so many knocks, from either or both
+    works: {
+      greenhouse: [{k: 'floor', cost: {carrot: 4}}, {k: 'frame', cost: {radish: 4}}, {k: 'glass', cost: {strawberry: 3}}],
+      aquarium: [{k: 'stand', cost: {carrot: 3}}, {k: 'tank', cost: {radish: 3}}, {k: 'water', cost: {strawberry: 2}}],
+    },
+    knocks: 4,
+    // the greenhouse's four beds come after the garden's sixteen. What only grows in there, and the seeds it comes with
+    first: 16, beds: [[387, 301], [438, 301], [387, 325], [438, 325]],
+    warm: ['lavender', 'sunflower', 'pumpkin'], seeds: {seed_lavender: 2, seed_sunflower: 2, seed_pumpkin: 1},
+    // what goes in the aquarium: up to five of the fish they've met, and some things to swim round
+    fish: 5, bits: ['kelp', 'castle', 'chest', 'shell'],
+    // where a ball never lands: where the greenhouse goes, and the workbench
+    shut: [[376, 292, 470, 362], [424, 172, 472, 204]],
+  };
+  if (typeof module !== 'undefined') module.exports = plans;
+  if (typeof window !== 'undefined') window.EBPlans = plans;
+})();

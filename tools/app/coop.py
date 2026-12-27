@@ -27,7 +27,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 COOP = os.path.join(HERE, "..", "..", "game", "coop")
 # what the shared ranch needs of the solo game, in the order index.html has them
 SOLO = ["game", "audio", "farm", "weather", "fish", "ball", "stick", "sfx", "ambience", "music"]
-OURS = ["world", "stage", "people", "dogs", "garden", "book", "pond", "fishing", "cabin", "meter"]
+OURS = ["world", "stage", "people", "dogs", "garden", "book", "pond", "fishing", "cabin", "art", "workshop", "meter"]
 # the one change to a solo script, made in a copy: only home and the farmhouse are loaded
 PATCH = [("const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade', 'wanderfield'];", "const ZONE_IDS = ['home', 'cabin'];")]
 
@@ -75,7 +75,7 @@ def build(out, fake=False):
     open(os.path.join(to, "game.js"), "w", encoding="utf-8").write(game)
 
     config = {"build": commit(), "scripts": ["coop/game.js" if f == "game" else f + ".js" for f in order] + [f"coop/{f}.js" for f in OURS]}
-    front = ["boot", "rooms", "fits"]
+    front = ["boot", "rooms", "fits", "plans"]
     if fake:
         config["fake"] = True
         front.append("fake")
@@ -83,7 +83,7 @@ def build(out, fake=False):
         client(to)
         config.update(url=url, key=key, practice=True)
         front += ["vendor", "real"]
-        practice = page(index, {"build": config["build"], "scripts": config["scripts"], "fake": True, "front": ["boot", "rooms", "fits", "fake"]})
+        practice = page(index, {"build": config["build"], "scripts": config["scripts"], "fake": True, "front": ["boot", "rooms", "fits", "plans", "fake"]})
         open(os.path.join(out, "practice-ranch.html"), "w", encoding="utf-8").write(once(practice, "<title>Our Ranch</title>", "<title>Practice Ranch</title>", "our-ranch.html"))
     config["front"] = front
     open(os.path.join(out, "our-ranch.html"), "w", encoding="utf-8").write(page(index, config))

@@ -58,7 +58,7 @@
     K.here = K.all.filter(p => p.room === ROOM && !(K.hold && K.hold.n === p.n));
     FL = K.plan = F.plan(ROOM, opened(), K.all, K.hold ? K.hold.n : 0);
     z.solid.set(FL.solid);
-    z.props = z.bare.filter(p => !p.box || !opened().includes(p.box));
+    z.props = z.bare.filter(p => (!p.box || !opened().includes(p.box)) && !(p.sprite === 'tank_home' && W.snap.works));        // (the tank's something they make: workshop.js)
     if (inside()) { props = z.props; clear(); }
   }
   // the armchair's shadow is painted on the floorboards where it's always stood: off they come, for when it's somewhere else
@@ -187,7 +187,7 @@
   function where() {
     const s = sat && G.t - sat > 1.6 && sitter(), b = s && beside(s); if (b) return b;
     const slot = Math.floor(W.now() / SLOT); let best = null;
-    for (const s of HOME.concat(K.here.filter(p => SPOT[p.kind] && !(T && T.n === p.n)).map(p => ({...SPOT[p.kind](p), id: p.kind + p.n, n: p.n})))) {
+    for (const s of HOME.concat(K.more ? K.more() : [], K.here.filter(p => SPOT[p.kind] && !(T && T.n === p.n)).map(p => ({...SPOT[p.kind](p), id: p.kind + p.n, n: p.n})))) {
       if (!s.z && FL.solid[cell(s.at[0], s.at[1])]) continue;                 // (the lamp's on that bit of rug)
       const v = -Math.log(dice(slot, s.id)) / s.w; if (!best || v < best.v) best = {...s, v};
     }

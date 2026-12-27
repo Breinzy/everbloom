@@ -4,7 +4,7 @@
 // ranch lives outside both phones and each reaches it over a bridge; on its own (the practice
 // ranch) it's here in the page, and kept on this phone and nowhere else.
 (() => {
-  const MIN_CLIENT = 1, SCHEMA = 1, FITS = typeof window !== 'undefined' ? window.EBFits : require('./fits.js'), ROOMS = FITS.data;
+  const MIN_CLIENT = 1, SCHEMA = 1, FITS = typeof window !== 'undefined' ? window.EBFits : require('./fits.js'), ROOMS = FITS.data, PLANS = typeof window !== 'undefined' ? window.EBPlans : require('./plans.js');
   const GROW = {radish: [300, 2], carrot: [900, 2], strawberry: [3600, 3], pumpkin: [14400, 1], lavender: [7200, 3], sunflower: [21600, 2], dewberry: [28800, 3], moonbloom: [28800, 2], honeymelon: [86400, 1], starlily: [172800, 1]};
   const SPECIES = {goldfish: [6, 15], bluegill: [10, 20], carp: [30, 70]}, RIPPLES = {reeds: 'goldfish', open: 'bluegill'};
   const STYLES = {cushion: ['rose', 'meadow'], glow: ['honey', 'moon']};
@@ -13,15 +13,24 @@
   // what each kind of tap may have in it, and nothing more
   const KEYS = {throw: ['id', 'v', 'to', 'me', 'them'], recall: ['id', 'v', 'to', 'me', 'them'], harvest: ['bedId', 'plantingId'], plant: ['bedId', 'crop'], water: ['bedId', 'plantingId'], fund: [], unpack: [],
     decorate: ['slot', 'choice', 'v'], mark: ['spot'], unmark: [], cast: ['rod', 'at', 'markId', 'spot'], drop: ['castId'], land: ['castId'],
-    unbox: ['box'], place: ['n', 'v', 'room', 'x', 'y', 'f', 'm'], stow: ['n', 'v'], swap: ['what']};
+    unbox: ['box'], place: ['n', 'v', 'room', 'x', 'y', 'f', 'm'], stow: ['n', 'v'], swap: ['what'], bring: ['what', 'part'], knock: ['what', 'part'], tank: ['slot', 'choice', 'v']};
   const whole = n => { if (!Number.isInteger(n) || n < 0 || n > 99999999) throw oops('bad_request'); return n; };
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const uuid = () => crypto.randomUUID();
   const oops = code => Object.assign(new Error(code), {code});
 
+  // where a ball can be left, and thrown to from there: not where something's going to be built, or straight through it
+  function ground(all) {
+    const shut = (x, y) => PLANS.shut.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1), ok = all.map(p => !shut(p[0], p[1]));
+    const clear = (p, q) => { for (let k = 1; k < 20; k++) if (shut(p[0] + (q[0] - p[0]) * k / 20, p[1] + (q[1] - p[1]) * k / 20)) return false; return true; };
+    let out = all.map((p, i) => ok[i] ? [p[0], p[1], p[2].filter(j => ok[j] && clear(p, all[j]))] : null);
+    for (let was = -1, n = 0; was !== n;) { was = n; const thin = out.map(p => p && p[2].length < 2); n += thin.filter(Boolean).length; out = out.map((p, i) => p && !thin[i] ? [p[0], p[1], p[2].filter(j => !thin[j])] : null); }
+    return out;
+  }
+
   class FakeWorld {
     constructor({patches, now = () => Date.now(), rand = Math.random, people} = {}) {
-      Object.assign(this, {patches, clock: now, rand, rev: 1, key: uuid(), open: 6, motif: null, need: MIN_CLIENT, fail: null});
+      Object.assign(this, {patches: ground(patches), clock: now, rand, rev: 1, key: uuid(), open: 6, motif: null, need: MIN_CLIENT, fail: null});
       this.people = people || {her: {uid: 'her', name: 'Wren', look: null}, alec: {uid: 'alec', name: 'Alec', look: null}};
       for (const p of Object.values(this.people)) Object.assign(p, {session: null, gen: 0, seen: 1, last: 0});
       this.beds = Array.from({length: 16}, (_, b) => ({b, v: 1, id: null, crop: null, left: 0, at: null, by: null}));
@@ -31,7 +40,7 @@
       this.basket = {seed_radish: 4, seed_carrot: 3, seed_strawberry: 2};
       this.events = []; this.actions = new Map(); this.site = {state: 'unbuilt', v: 1, paid: null, built: null}; this.fix = {};
       this.pieces = ROOMS.start.map((p, i) => ({n: i + 1, kind: p.kind, v: 1, room: 'cabin', x: p.x, y: p.y, f: false, m: null, by: null, t})); this.boxes = {};
-      this.marks = {}; this.casts = {}; this.catches = []; this.guide = {};
+      this.marks = {}; this.casts = {}; this.catches = []; this.guide = {}; this.works = {}; this.tank = {};
       this.ball = {v: 1, state: 'rest', id: null, from: null, to: null, rest: [330, 240], start: 0, end: 0, land: null, back: null, past: []};
       this.ears = new Map();                                                // session → what to call with news
     }
@@ -66,14 +75,14 @@
       const o = seat === 'her' ? 'alec' : 'her', p = this.people[seat], q = this.people[o], {past, ...ball} = this.settle();
       return JSON.parse(JSON.stringify({schema: SCHEMA, rev: this.rev, now: this.clock(), key: this.key, open: this.open, order: ORDER, motif: this.motif,
         me: {seat, name: p.name, look: p.look, seen: p.seen, gen: p.gen}, other: {seat: o, name: q.name, look: q.look, gen: q.gen},
-        beds: this.beds, basket: this.basket, ball, site: this.site, fix: this.fix, marks: this.marks, cast: this.casts[seat] || null, guide: this.guide, pieces: this.pieces, boxes: this.boxes, events: this.events.slice(-40)}));
+        beds: this.beds, basket: this.basket, ball, site: this.site, fix: this.fix, marks: this.marks, cast: this.casts[seat] || null, guide: this.guide, pieces: this.pieces, boxes: this.boxes, works: this.works, tank: this.tank, events: this.events.slice(-40)}));
     }
     bump() { this.rev++; this.dirty = true; }
     note(seat, kind, subject, data = {}, at = null) {
       if (this.fail === 'event') throw oops('broken');
       this.bump(); this.events.push({rev: this.rev, seat, kind, subject, data, at, t: this.clock()});
     }
-    nearest(p, min = 0) { let best = null, bd = 1e9; this.patches.forEach((q, i) => { const d = far(p, q); if (d >= min && d < bd) { bd = d; best = i; } }); return best; }
+    nearest(p, min = 0) { let best = null, bd = 1e9; this.patches.forEach((q, i) => { if (!q) return; const d = far(p, q); if (d >= min && d < bd) { bd = d; best = i; } }); return best; }
 
     // one tap: all of it or none of it, once however often it's sent
     submit(uid, session, a) {
@@ -83,7 +92,7 @@
       if (typeof a.actionId !== 'string' || !/^[0-9a-zA-Z-]{8,64}$/.test(a.actionId)) throw oops('bad_request');
       const id = uid + a.actionId, said = JSON.stringify(a), had = this.actions.get(id);
       if (had) { if (had.said !== said) throw oops('reused'); return {result: had.result, again: true, snapshot: this.snap(seat)}; }
-      const back = JSON.stringify({rev: this.rev, beds: this.beds, basket: this.basket, events: this.events, site: this.site, fix: this.fix, marks: this.marks, casts: this.casts, catches: this.catches, guide: this.guide, motif: this.motif, pieces: this.pieces, boxes: this.boxes});
+      const back = JSON.stringify({rev: this.rev, beds: this.beds, basket: this.basket, events: this.events, site: this.site, fix: this.fix, marks: this.marks, casts: this.casts, catches: this.catches, guide: this.guide, motif: this.motif, pieces: this.pieces, boxes: this.boxes, works: this.works, tank: this.tank});
       let result; this.dirty = false;
       try { result = this['do_' + a.kind](seat, a); } catch (e) { Object.assign(this, JSON.parse(back)); throw e; }
       this.actions.set(id, {said, result});
@@ -111,6 +120,7 @@
       const b = this.beds[a.bedId], s = 'seed_' + a.crop;
       if (!b || !GROW[a.crop]) throw oops('bad_request');
       if (ORDER.indexOf(b.b) >= this.open) return {ok: false, code: 'closed'};
+      if (PLANS.warm.includes(a.crop) && b.b < PLANS.first) return {ok: false, code: 'cold'};
       if (b.id) return {ok: false, code: 'taken_bed'};
       if (!(this.basket[s] > 0)) return {ok: false, code: 'no_seeds'};
       this.basket[s]--;
@@ -240,6 +250,51 @@
       this.note(seat, 'swap', a.what, {n});
       return {ok: true, n};
     }
+    // ---- the workshop: a part's brought, then it's put up, by either of them or both
+    part(a) { const l = Object.hasOwn(PLANS.works, a.what) && PLANS.works[a.what], n = whole(a.part); if (!l || !l[n - 1]) throw oops('bad_request'); return [l[n - 1], n, this.works[a.what] || []]; }
+    do_bring(seat, a) {
+      const [d, n, got] = this.part(a);
+      if (got[n - 1]) return {ok: false, code: 'have_it'};
+      if (n > 1 && !(got[n - 2] && got[n - 2].done)) return {ok: false, code: 'not_yet'};
+      if (Object.entries(d.cost).some(([k, n]) => !(this.basket[k] >= n))) return {ok: false, code: 'short'};
+      for (const [k, n] of Object.entries(d.cost)) this.basket[k] -= n;
+      this.works[a.what] = [...got, {by: seat, her: 0, alec: 0, done: null}];
+      this.note(seat, 'bring', a.what, {part: n});
+      return {ok: true};
+    }
+    do_knock(seat, a) {
+      const [, n, got] = this.part(a), w = got[n - 1];
+      if (!w) return {ok: false, code: 'not_yet'};
+      if (w.done) return {ok: false, code: 'up'};
+      w[seat]++;
+      const left = PLANS.knocks - w.her - w.alec;
+      if (left > 0) { this.bump(); return {ok: true, left}; }
+      w.done = this.clock();
+      if (n === 3 && a.what === 'greenhouse') {
+        for (let i = 0; i < PLANS.beds.length; i++) this.beds.push({b: PLANS.first + i, v: 1, id: null, crop: null, left: 0, at: null, by: null, wet: null});
+        for (const [k, n] of Object.entries(PLANS.seeds)) this.add(k, n);
+      }
+      if (n === 3 && a.what === 'aquarium') {
+        const met = Object.keys(this.guide).sort((x, y) => this.guide[x].t - this.guide[y].t || (x < y ? -1 : 1));
+        for (let i = 0; i < PLANS.fish; i++) this.tank['fish' + (i + 1)] = {c: met[i] || 'none', v: 1, by: null};
+        for (const b of PLANS.bits) this.tank[b] = {c: b === 'kelp' ? 'in' : 'out', v: 1, by: null};
+      }
+      this.note(seat, 'raise', a.what, {part: n, both: w.her > 0 && w.alec > 0, brought: w.by});
+      return {ok: true, left: 0};
+    }
+    do_tank(seat, a) {
+      const v = whole(a.v), fish = /^fish[1-5]$/.test(a.slot);
+      if (!fish && !PLANS.bits.includes(a.slot)) throw oops('bad_request');
+      const f = this.tank[a.slot];
+      if (!f) return {ok: false, code: 'not_yet'};
+      if (!(fish ? a.choice === 'none' || Object.hasOwn(this.guide, a.choice) : ['in', 'out'].includes(a.choice))) throw oops('bad_request');
+      if (f.v !== v) return {ok: false, code: 'changed', now: f.c, by: f.by};
+      if (f.c === a.choice) return {ok: true, same: true};
+      const was = f.c; Object.assign(f, {c: a.choice, v: f.v + 1, by: seat});
+      const o = this.people[seat === 'her' ? 'alec' : 'her'], i = this.events.findIndex(e => e.kind === 'tank' && e.seat === seat && e.t > this.clock() - 3600e3 && e.rev > o.seen), n = i < 0 ? 0 : this.events.splice(i, 1)[0].data.n;
+      this.note(seat, 'tank', !fish ? a.slot : a.choice === 'none' ? was : a.choice, {n: n + 1, out: ['none', 'out'].includes(a.choice)});
+      return {ok: true};
+    }
     // ---- Yuuki's ball: a moment, not part of the ranch's story, so it never shows in what's been going on
     aim(seat, a, kind) {
       const b = this.settle(), had = b.past.find(p => p.id === a.id), spot = p => Array.isArray(p) && p.length === 2 && p.every(n => Number.isFinite(n) && n >= 0 && n <= 1000);
@@ -264,7 +319,7 @@
   }
 
   // the practice ranch, as it's kept between one look and the next: everything but who's listening and which taps have been answered
-  const HELD = ['rev', 'open', 'motif', 'beds', 'basket', 'events', 'site', 'fix', 'pieces', 'boxes', 'marks', 'casts', 'catches', 'guide', 'ball', 'skip'];
+  const HELD = ['rev', 'open', 'motif', 'beds', 'basket', 'events', 'site', 'fix', 'pieces', 'boxes', 'works', 'tank', 'marks', 'casts', 'catches', 'guide', 'ball', 'skip'];
   const held = w => JSON.stringify({...Object.fromEntries(HELD.map(k => [k, w[k]])), seen: Object.fromEntries(Object.keys(w.people).map(s => [s, w.people[s].seen]))});
   function wake(w, was) {
     if (!was || !(was.rev > 1) || !Array.isArray(was.beds)) return w;
