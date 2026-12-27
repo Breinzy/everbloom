@@ -14,8 +14,8 @@
 // A floor is a zone like the hand-drawn ones (a walk grid, a ground picture,
 // entries), so walking, the camera, the joystick and the pups all just work.
 // Its id is always 'mine'; going down a floor makes a new one in its place.
-// The gloomy critters, her broom and hearts are in gloom.js. Not here yet (the
-// plan's next steps): Rook and the forge, tool upgrades, special floors, the mine friends.
+// The gloomy critters, her broom and hearts are in gloom.js, the friends who live down
+// here in minefriends.js, and the better pickaxes, made at the benches, in picks.js.
 // Loaded after music.js; shares the page's globals.
 
 const MN_T = 16;                                  // a tile, in art pixels
@@ -56,11 +56,11 @@ const MN_ORE = {                                  // what's in the sparkly rocks
 
 // ------------------------------------------------------------------ what she brings up
 Object.assign(ITEMS, {
-  copper: {name: 'Copper ore', plural: 'Copper ore', kind: 'mine', icon: 'm_copper', note: 'From the Mossy Hollows. Rook will make a copper pickaxe from ten of these, one day.'},
-  iron: {name: 'Iron ore', plural: 'Iron ore', kind: 'mine', icon: 'm_iron', note: 'From the Old Workings. It takes a copper pickaxe to break it out.'},
-  silver: {name: 'Silver ore', plural: 'Silver ore', kind: 'mine', icon: 'm_silver', note: 'From the Crystal Caves. It takes an iron pickaxe.'},
-  gold: {name: 'Gold ore', plural: 'Gold ore', kind: 'mine', icon: 'm_gold', note: 'From the Ember Deep, warm to the touch. It takes a silver pickaxe.'},
-  moonsteel: {name: 'Moonsteel ore', plural: 'Moonsteel ore', kind: 'mine', icon: 'm_moonsteel', note: 'From the Frost Vaults. It glows faintly blue. It takes a gold pickaxe.'},
+  copper: {name: 'Copper ore', plural: 'Copper ore', kind: 'mine', icon: 'm_copper', note: 'From the Mossy Hollows. Ten make a copper pickaxe, at Hazel’s bench on any landing.'},
+  iron: {name: 'Iron ore', plural: 'Iron ore', kind: 'mine', icon: 'm_iron', note: 'From the Old Workings. It takes a copper pickaxe to break it out, and ten make an iron one.'},
+  silver: {name: 'Silver ore', plural: 'Silver ore', kind: 'mine', icon: 'm_silver', note: 'From the Crystal Caves. It takes an iron pickaxe, and ten make a silver one.'},
+  gold: {name: 'Gold ore', plural: 'Gold ore', kind: 'mine', icon: 'm_gold', note: 'From the Ember Deep, warm to the touch. It takes a silver pickaxe, and ten make a gold one.'},
+  moonsteel: {name: 'Moonsteel ore', plural: 'Moonsteel ore', kind: 'mine', icon: 'm_moonsteel', note: 'From the Frost Vaults. It glows faintly blue. It takes a gold pickaxe, and Felix can’t get enough of it.'},
   quartz: {name: 'Quartz', plural: 'Quartz', kind: 'mine', icon: 'm_quartz', note: 'A clear little crystal from the Mossy Hollows.'},
   amber: {name: 'Amber', plural: 'Amber', kind: 'mine', icon: 'm_amber', note: 'Old honey-coloured resin from the Old Workings. Something tiny is caught inside.'},
   amethyst: {name: 'Amethyst', plural: 'Amethysts', kind: 'mine', icon: 'm_amethyst', note: 'A purple crystal from the Crystal Caves. June would love it.'},
@@ -69,7 +69,7 @@ Object.assign(ITEMS, {
   starshard: {name: 'Star shard', plural: 'Star shards', kind: 'mine', icon: 'm_starshard', note: 'Only found in the Deep. Nobody knows how it got down there.'},
   // what plain rocks give up
   stone: {name: 'Stone', plural: 'Stone', kind: 'mine', icon: 'm_stone', note: 'Good solid stone. Every builder in the valley wants more of it.'},
-  coal: {name: 'Coal', plural: 'Coal', kind: 'mine', icon: 'm_coal', note: 'A black, dusty lump. Rook\'s forge will burn it, one day.'},
+  coal: {name: 'Coal', plural: 'Coal', kind: 'mine', icon: 'm_coal', note: 'A black, dusty lump. It keeps the stove going at Felix’s, so he’ll always buy it.'},
   glowcap: {name: 'Glowcap', plural: 'Glowcaps', kind: 'mine', icon: 'm_glowcap', note: 'A pale mushroom that glows softly in the dark. It grows at the foot of cave rocks.'},
   geode: {name: 'Geode', plural: 'Geodes', kind: 'mine', icon: 'm_geode', note: 'A round, heavy rock that rattles when you shake it. Crack it open to see what\'s inside.'},
   fernfossil: {name: 'Fern fossil', plural: 'Fern fossils', kind: 'mine', icon: 'm_fernfossil', note: 'A fern pressed into stone, older than anything in the valley.'},
@@ -702,7 +702,7 @@ function caveMouth() {
     .concat(S.landings.slice().sort((a, b) => a - b).map(n => `<button class="pick" data-mine="${n}">${img('m_' + MN_DEPTHS[mnDepth(n)].ore, .6)}` +
       `<div><b>Hazel’s lift to floor ${n}</b><small>${depthLine(n)}</small></div></button>`)).join('');
   openSheet('mine', 'The mossy cave', 'm_' + MN_DEPTHS[0].ore,
-    (first ? '<p class="lede">Just inside, an old pickaxe hangs on a peg by a ladder going down into the dark. A tag on it says: “Help yourself. R.”</p>'
+    (first ? '<p class="lede">Just inside, an old pickaxe hangs on a peg by a ladder going down into the dark. A tag on it says: “Help yourself. H.”</p>'
            : '<p class="lede">Cool air breathes up from the dark.' + (S.landings.length ? ' Hazel’s bucket lift hangs over the shaft.' : '') + '</p>') +
     `<div class="picks">${rows}</div>` +
     (S.deepest ? `<p class="lede">Deepest floor so far: ${S.deepest}.</p>` : ''));
@@ -835,7 +835,7 @@ function mnHit(m, r) {
     mnFX('pick', {x: cx, y: cy, hard: true});
     mnChips(m, r, 3, true);
     r.shake = G.t;
-    if (!MN.said[m.n + ':hard']) { MN.said[m.n + ':hard'] = 1; bubble(`Too hard for this old pickaxe. ${ITEMS[r.item].name} needs a better one.`, witch.x, witch.y - 60, 3.4); }
+    if (!MN.said[m.n + ':hard']) { MN.said[m.n + ':hard'] = 1; bubble(pkHard(m), witch.x, witch.y - 60, 4.6); }
     return;
   }
   r.hp--;

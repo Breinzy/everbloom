@@ -1184,7 +1184,7 @@ function maPickPose(s, k) {
 }
 function mnPick(s, t) {
   const p = G.t - s.t, k = Math.min(1, p / MN_HIT), back = Math.min(1, Math.max(0, (p - MN_HIT) / (MN_SWING - MN_HIT)));
-  const P = MA_PICK, L = 10;
+  const P = pkMetal(), L = 10;
   const pose = maPickPose(s, k), {px, py, fx} = pose;
   const ang = pose.ang - back * 16 * pose.dirn * Math.PI / 180;      // and eases back up after the hit
   const dx = Math.cos(ang) * fx, dy = -Math.sin(ang), nx = -dy, ny = dx;

@@ -98,6 +98,7 @@ const HOWTO = [
     ['berry', 'Little finds', 'If it glints, it’s yours. Fruit trees fill up again every day.'],
     ['rod', 'Fishing', 'Stand by water and tap it to cast. When the float dips, tap!', () => has('rod'), 'Bram, in Bramblebrook, has an old rod he never uses.'],
     ['pickaxe', 'Hazel’s mine', 'Tap rocks to break them, and find the ladder down. Every few floors there’s a lift, a bench and a lantern.', () => mineOpen(), 'Up on Mistpine Ridge, once three friends are home.'],
+    ['pick_copper', 'A better pickaxe', 'Ten copper ore makes one, at Hazel’s bench on any landing in the mine. Iron, silver and gold come after.', () => mineOpen(), 'Down in Hazel’s mine.'],
     ['broom', 'Gloomy critters', 'Tap one to sweep the gloom off it. A snack, or Hazel’s bench, mends your hearts.', () => mineOpen(), 'Down in Hazel’s mine.'],
   ]],
 ];
