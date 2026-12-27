@@ -173,13 +173,21 @@ ranch's own, and the key changes whenever somebody comes in.
 - Run again on this: pretend ranch 62, real backend on this computer 63, none failed. (One more fishing check in each.)
   The solo suites weren't run again: solo's files are `main`'s, byte for byte.
 
+### The online test database (27 December 2026)
+
+- Its own Supabase project, `everbloom`, with nothing else in it. `supabase/hosted.sql` went in whole.
+- Tried from outside: not signed in, nothing can be called or read; a made-up login is turned away at the gate.
+- **Still to do by hand** (`docs/coop-setup.md`, 1.3 to 1.6): sign-ups off, public channels off, the two accounts, and the ranch itself.
+- **Still to do:** take out `public.setup_once`, which put the file in (it takes that one file and no other, and that won't
+  go in twice); then compare the online database with the one the checks ran on. Nobody's been in with a real login yet.
+
 ## Hand-back
 
 | | |
 |---|---|
 | Branch | `claude/modest-wright-w1wq2x`, its newest commit (the first candidate, `e5be384`, is on `claude/sweet-clarke-yuftxa`). The speed meter shows which commit a preview was made from |
-| Preview | Vercel's preview for the branch, behind Vercel's login. What's on it goes by its Preview settings (`docs/coop-setup.md`): with none it's the solo game, with two it's the practice ranch for one person, with an online database it's the shared one. The practice ranch is on `claude/sweet-clarke-yuftxa`'s preview since 27 December 2026. **Nothing's set for the new branch yet**, so its preview is the solo game until the online database is there |
-| Database changes, in order | `20261227010000_two_owners`, `20261227020000_yuukis_ball`, `20261227030000_one_harvest`, `20261227040000_plant_and_water`, `20261227050000_our_fishing_spot`, `20261227060000_fishing`. Never run on anything but a database on this computer |
+| Preview | Vercel's preview for the branch, behind Vercel's login. What's on it goes by its Preview settings (`docs/coop-setup.md`): with none it's the solo game, with two it's the practice ranch for one person, with an online database it's the shared one. The practice ranch is on `claude/sweet-clarke-yuftxa`'s preview since 27 December 2026. The new branch's preview is the shared one, on the online test database |
+| Database changes, in order | `20261227010000_two_owners`, `20261227020000_yuukis_ball`, `20261227030000_one_harvest`, `20261227040000_plant_and_water`, `20261227050000_our_fishing_spot`, `20261227060000_fishing`. All six are in the online test database (project `everbloom`) since 27 December 2026, from `supabase/hosted.sql` |
 | Untouched | `main`, production, production settings, the Pages workflow, her save. The solo app from this branch is the live one, `2e4b95bc48` |
 
 ### Sixty seconds, the two of you
