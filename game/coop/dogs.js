@@ -118,7 +118,7 @@
   });
   // by the ball: what a tap will do, so nobody has to guess
   S.ticks.push(() => {
-    const d = dist([witch.x, witch.y], [BALL.x, BALL.y]), want = BALL.state === 'ground' && !busy() && !asking && W.live() && !witch.sit && !witch.moving && witch.still > .4 && d < (K.thrown > 2 ? 34 : 62);
+    const d = dist([witch.x, witch.y], [BALL.x, BALL.y]), want = BALL.state === 'ground' && !busy() && !asking && W.live() && !witch.sit && !witch.moving && witch.still > .4 && !K.hush() && d < (K.thrown > 2 ? 34 : 62);
     // over the ball, or over the head of whoever's standing right by it
     const top = () => [witch, him()].reduce((y, a) => a && Math.abs(a.x - BALL.x) < 44 && Math.abs(a.y - BALL.y) < 40 ? Math.min(y, a.y - 60) : y, BALL.y - 24);
     // and never over something that wants a tap of its own, like a ripe bed: the ball can still be tapped
@@ -138,12 +138,16 @@
     send('recall');
   };
 
-  // Pika: by the pups' bed, or off to sit with whoever's sitting down (pond.js says where)
-  K.pikaAt = PIKA;
+  // Pika: by the pups' bed, or wherever else she'd like to be. Each part says (the pond, her carrot): the first that wants her has her
+  K.hush = () => false;                                                      // (looking for something else just now, so there's no word about the ball)
+  K.BED = K.pikaAt = PIKA; K.pikaThere = 0;                                  // (there: since when)
+  const wants = [];
+  K.want = (at, f) => { wants.push([at, f]); wants.sort((a, b) => a[0] - b[0]); };
+  const wanted = () => { for (const [, f] of wants) { const p = f(); if (p) return p; } return PIKA; };
+  S.ticks.push(() => K.pikaGo(wanted()));
   K.pikaGo = to => {
-    to = to || PIKA;
     if (to === K.pikaAt) return;
-    K.pikaAt = to;
+    K.pikaAt = to; K.pikaThere = G.t;
     const seen = S.sees(tag.x, tag.y, 20) || S.sees(to[0], to[1], 20);
     if (!seen) { Object.assign(tag, {x: to[0], y: to[1], path: [], moving: false, dir: 'down', flip: false}); return; }
     let path = findPath([tag.x, tag.y], nearestFree(to[0], to[1]) || to) || [to.slice()];
@@ -155,8 +159,8 @@
   };
   // the pups are out on the ranch. Come out of the farmhouse and they're wherever they've got to by now
   E.on('entered', () => {
-    K.pikaAt = PIKA; K.run = null;
-    Object.assign(tag, {x: PIKA[0], y: PIKA[1], path: [], dir: 'down', moving: false, v: 0});
+    K.pikaAt = wanted(); K.pikaThere = G.t; K.run = null;
+    Object.assign(tag, {x: K.pikaAt[0], y: K.pikaAt[1], path: [], dir: 'down', moving: false, v: 0});
     if (!S.out()) { for (const a of [pup, tag]) Object.assign(a, {x: -99, y: -99, path: [], moving: false}); BALL.state = 'none'; return; }
     K.settle(); K.play(W.ball);
   });
@@ -170,15 +174,19 @@
   S.tap(60, (x, y) => {
     const a = near(pup, x, y) ? pup : near(tag, x, y) ? tag : null;
     if (!a || a.moving) return false;
-    const go = () => { faceToward(witch, a.x - witch.x, a.y - witch.y); witch.anim = witch.dir + '_idle'; K.pat(a); };
+    const go = () => { faceToward(witch, a.x - witch.x, a.y - witch.y); witch.anim = witch.dir + '_idle'; K.pat(a); E.emit('patted', a); };
     if (Math.hypot(witch.x - a.x, witch.y - a.y) < 22 || !walkTo(a.x + (witch.x > a.x ? 15 : -15), a.y + 2, go)) go();
     return true;
   });
-  K.yuuki = dt => K.run ? dog(pup, pup.moving ? `${pup.dir}_walk` : pup.act || 'down_idle', dt) : dog(pup, pup.happy > 0 ? 'down_happy' : mood(3, ['down_idle', 'down_idle', 'down_idle', 'down_blep', 'down_happy'], 6), dt);
+  // (what they've got used to doing is carrot.js's to say: a pose, or nothing)
+  K.pose = K.yuukiPose = () => null;
+  const posed = (a, p, dt) => { a.hold = !!p.hold; dog(a, p.anim, dt); a.hold = false; };
+  K.yuuki = dt => K.run ? dog(pup, pup.moving ? `${pup.dir}_walk` : pup.act || 'down_idle', dt) : !(pup.happy > 0) && (yp = K.yuukiPose()) ? posed(pup, yp, dt) : dog(pup, pup.happy > 0 ? 'down_happy' : mood(3, ['down_idle', 'down_idle', 'down_idle', 'down_blep', 'down_happy'], 6), dt);
   K.pika = dt => {
-    if (tag.path.length) { tag.moving = true; step(tag, dt, 58); if (!tag.path.length) { tag.moving = false; tag.dir = 'down'; tag.flip = false; } dog(tag, `${tag.dir}_${tag.moving ? 'walk' : 'idle'}`, dt); return; }
-    tag.moving = false; rest(dt);
+    if (tag.path.length) { tag.moving = true; step(tag, dt, 58); if (!tag.path.length) { tag.moving = false; tag.dir = 'down'; tag.flip = false; K.pikaThere = G.t; } dog(tag, `${tag.dir}_${tag.moving ? 'walk' : 'idle'}`, dt); return; }
+    tag.moving = false; const p = tag.happy > 0 ? null : K.pose(); if (p) posed(tag, p, dt); else rest(dt);
   };
+  let yp = null;
   const rest = dt => dog(tag, tag.happy > 0 ? 'down_happy' : mood(8, ['down_idle', 'down_poise', 'down_idle', 'down_sleep', 'down_sleep'], 11), dt);
   updatePup = dt => {
     if (!S.out()) return;

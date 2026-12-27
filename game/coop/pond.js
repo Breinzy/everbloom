@@ -146,9 +146,8 @@
   S.ticks.push(() => {
     if (witch.sit && (witch.path.length || witch.moving || STICK.p && witch.v > 4)) stand();
     if (witch.sit && !free(L.sat) && E.seat === 'alec') { const o = 1 - L.sat; stand(); L.sit(o); }        // (both sat down in the same one at once: he shuffles over)
-    const any = built() && (witch.sit || (O.him.here && O.him.sit));
-    if (K.pikaGo) K.pikaGo(any ? PIKA : null);
   });
+  if (K.want) K.want(20, () => built() && (witch.sit || (O.him.here && O.him.sit)) ? PIKA : null);           // (Pika comes and sits with whoever's sitting)
   E.on('entered', () => { witch.sit = false; L.sat = null; O.does.sit = null; });
   E.on('snap', () => { if (!built() && witch.sit) stand(); });
 

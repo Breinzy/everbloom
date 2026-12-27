@@ -240,7 +240,8 @@ same place). Same branch, same rules: nothing goes live. One row at a time, and 
 | 11.2 · Workshop | done here | workshop 14 / 14 |
 | 11.3 · Mailbox | done here | mailbox 15 / 15 |
 | 11.4 · Album | done here | album 16 / 16 |
-| 12.1 · Pika's scent game | next | |
+| 12.1 · Pika's scent game | done here | carrot 14 / 14 |
+| 12.2 · Habits around places | next | |
 
 An evening they couldn't have had before: unpack the moving boxes, carry the chair over to the fire while the other
 one says where, put the blanket down beside it, sit on a cushion each, and find Queso asleep on it in the morning.
@@ -337,7 +338,26 @@ hangs it over the fire, and next month it's still there, with whose it was and h
 - Online, this needs the tenth migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives seven to ten
   together. Without it there's no album.
 
+### Pika's carrot (12.1)
+
+An evening they couldn't have had before: he hides the squeaky carrot by the sanctuary, she follows Pika to it, and then
+it's her turn to hide it. Or he hides it and goes to bed, and it's there for her in the morning.
+
+- **One carrot, and the ranch says where** (`ranch.carrot`; `do_hide` / `do_find` in `fake.js`). It only goes where the
+  ball can, not under Pika's nose. Two people hiding it at once is one hiding place, and finding it at once is one find.
+  Whoever hid it can pick it up again, and that doesn't count. It never runs out.
+- **Pika leads** (`game/coop/carrot.js`). From her bed she stops every 80 dots or so, sniffs, looks the way it went and
+  leaves a few prints, and waits. If that's not enough the rest of the prints come after a while. At the end there are
+  three tufts, where there's room to see all three, and she's looking at one. A wrong one's only daisies.
+- **The way's worked out from the place alone**, so both phones have the same one; how far along they've got goes with
+  where they're standing. So there's one Pika, leading, on both. A test walks every place it could be.
+- **With nobody else about**, Pika hides it herself.
+- **What they get used to.** After three finds Pika sits by the door with it. After a dozen throws Yuuki barks for
+  another when somebody comes by, and after five in a row she flops. Nothing's lost by not playing.
+- Online, this needs the eleventh migration too: `node tools/coop/hosted.mjs --after 20261227060000` gives seven to
+  eleven together. Without it a pat's just a pat.
+
 ## Next
 
-Pika's scent game (12.1). Still waiting for the two of them to be together: the online database's last steps, two phones, and
+Habits around places (12.2). Still waiting for the two of them to be together: the online database's last steps, two phones, and
 the first playtest (`docs/coop-setup.md`). Whether any of it goes live is Alec's to say.
