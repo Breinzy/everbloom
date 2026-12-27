@@ -1,0 +1,37 @@
+// The shared ranch's own database, on this computer only (tools/coop/README.md).
+// The hosted development project has its own settings; the ones that matter are listed there too.
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "everbloom-ranch-dev",
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    // ranch, where everything's kept, isn't one of these: it can't be reached from outside
+    "schemas": ["public"],
+    "extra_search_path": ["public"],
+    "max_rows": 100
+  },
+  "db": {
+    "port": 54322,
+    "major_version": 17,
+    "seed": {"enabled": false}
+  },
+  "realtime": {"enabled": true},
+  "studio": {"enabled": false},
+  "storage": {"enabled": false},
+  "edge_runtime": {"enabled": false},
+  "analytics": {"enabled": false},
+  "auth": {
+    "enabled": true,
+    "site_url": "http://127.0.0.1:3000",
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    // nobody can make an account: the two there are were made beforehand
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "minimum_password_length": 10,
+    // (the checks sign in dozens of made-up people a minute, from one address)
+    "rate_limit": {"sign_in_sign_ups": 3000, "token_refresh": 3000},
+    "email": {"enabled": true, "enable_confirmations": true}
+  }
+}

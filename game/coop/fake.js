@@ -1,0 +1,255 @@
+'use strict';
+// A shared ranch with no server: the same rules as the real one (supabase/migrations), kept
+// in memory. It's for the tests, and for looking at the ranch by yourself. In a test the
+// ranch lives outside both phones and each reaches it over a bridge; on its own, it's here
+// in the page and gone when the page is.
+(() => {
+  const MIN_CLIENT = 1, SCHEMA = 1;
+  const GROW = {radish: [300, 2], carrot: [900, 2], strawberry: [3600, 3], pumpkin: [14400, 1], lavender: [7200, 3], sunflower: [21600, 2], dewberry: [28800, 3], moonbloom: [28800, 2], honeymelon: [86400, 1], starlily: [172800, 1]};
+  const SPECIES = {goldfish: [6, 15], bluegill: [10, 20], carp: [30, 70]}, RIPPLES = {reeds: 'goldfish', open: 'bluegill'};
+  const STYLES = {cushion: ['rose', 'meadow'], glow: ['honey', 'moon']};
+  const ORDER = [5, 6, 9, 10, 4, 7, 8, 11, 1, 2, 13, 14, 0, 3, 12, 15];
+  const COST = {strawberry: 3};
+  // what each kind of tap may have in it, and nothing more
+  const KEYS = {throw: ['id', 'v', 'to', 'me', 'them'], recall: ['id', 'v', 'to', 'me', 'them'], harvest: ['bedId', 'plantingId'], plant: ['bedId', 'crop'], water: ['bedId', 'plantingId'], fund: [], unpack: [],
+    decorate: ['slot', 'choice', 'v'], mark: ['spot'], unmark: [], cast: ['rod', 'at', 'markId', 'spot'], drop: ['castId'], land: ['castId']};
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const uuid = () => crypto.randomUUID();
+  const oops = code => Object.assign(new Error(code), {code});
+
+  class FakeWorld {
+    constructor({patches, now = () => Date.now(), rand = Math.random, people} = {}) {
+      Object.assign(this, {patches, clock: now, rand, rev: 1, key: uuid(), open: 6, motif: null, need: MIN_CLIENT, fail: null});
+      this.people = people || {her: {uid: 'her', name: 'Wren', look: null}, alec: {uid: 'alec', name: 'Alec', look: null}};
+      for (const p of Object.values(this.people)) Object.assign(p, {session: null, gen: 0, seen: 1, last: 0});
+      this.beds = Array.from({length: 16}, (_, b) => ({b, v: 1, id: null, crop: null, left: 0, at: null, by: null}));
+      const t = now();
+      Object.assign(this.beds[5], {id: 'hazel-ripe', crop: 'strawberry', left: 0, at: t});
+      Object.assign(this.beds[6], {id: 'hazel-half', crop: 'strawberry', left: GROW.strawberry[0] / 2, at: null});
+      this.basket = {seed_radish: 4, seed_carrot: 3, seed_strawberry: 2};
+      this.events = []; this.actions = new Map(); this.site = {state: 'unbuilt', v: 1, paid: null, built: null}; this.fix = {};
+      this.marks = {}; this.casts = {}; this.catches = []; this.guide = {};
+      this.ball = {v: 1, state: 'rest', id: null, from: null, to: null, rest: [330, 240], start: 0, end: 0, land: null, back: null, past: []};
+      this.ears = new Map();                                                // session → what to call with news
+    }
+    seatOf(uid) { return Object.keys(this.people).find(s => this.people[s].uid === uid); }
+    member(uid, session) {
+      const seat = this.seatOf(uid);
+      if (!uid) throw oops('signed_out');
+      if (!seat) throw oops('stranger');
+      if (session !== undefined && this.people[seat].session !== session) throw oops('taken');
+      if (session !== undefined && this.people[seat].client < this.need) throw oops('update');
+      return seat;
+    }
+    tell(m, but) { for (const [s, f] of [...this.ears]) if (s !== but) f({...m, key: m.key || this.key}); }
+    join(uid, client) {
+      const seat = this.member(uid);
+      if (client < this.need) throw oops('update');
+      const p = this.people[seat], old = this.key;
+      p.session = uuid(); p.client = client; p.gen++; p.last = this.clock(); this.key = uuid(); if (this.marks[seat]) { delete this.marks[seat]; this.rev++; }
+      this.tell({kind: 'moved', key: old});
+      return {seat, session: p.session, gen: p.gen, key: this.key, snapshot: this.snap(seat)};
+    }
+    leave(uid, session) { const seat = this.member(uid, session); this.people[seat].session = null; this.ears.delete(session); if (this.marks[seat]) { delete this.marks[seat]; this.rev++; this.tell({kind: 'rev', rev: this.rev}); } }
+    check(uid, session) {
+      const seat = this.member(uid, session), p = this.people[seat], o = this.people[seat === 'her' ? 'alec' : 'her'];
+      p.last = this.clock();
+      return {rev: this.rev, key: this.key, ball: this.ball.v, now: this.clock(), gen: o.gen, need: this.need};
+    }
+    settle() { const b = this.ball; if (b.state === 'thrown' && this.clock() >= b.end) Object.assign(b, {state: 'rest', rest: b.back}); return b; }
+    knows(uid) { return !!uid && uid !== 'nobody'; }
+    snapshot(uid, session) { return this.snap(this.member(uid, session)); }
+    snap(seat) {
+      const o = seat === 'her' ? 'alec' : 'her', p = this.people[seat], q = this.people[o], {past, ...ball} = this.settle();
+      return JSON.parse(JSON.stringify({schema: SCHEMA, rev: this.rev, now: this.clock(), key: this.key, open: this.open, order: ORDER, motif: this.motif,
+        me: {seat, name: p.name, look: p.look, seen: p.seen, gen: p.gen}, other: {seat: o, name: q.name, look: q.look, gen: q.gen},
+        beds: this.beds, basket: this.basket, ball, site: this.site, fix: this.fix, marks: this.marks, cast: this.casts[seat] || null, guide: this.guide, events: this.events.slice(-40)}));
+    }
+    bump() { this.rev++; this.dirty = true; }
+    note(seat, kind, subject, data = {}, at = null) {
+      if (this.fail === 'event') throw oops('broken');
+      this.bump(); this.events.push({rev: this.rev, seat, kind, subject, data, at, t: this.clock()});
+    }
+    nearest(p, min = 0) { let best = null, bd = 1e9; this.patches.forEach((q, i) => { const d = far(p, q); if (d >= min && d < bd) { bd = d; best = i; } }); return best; }
+
+    // one tap: all of it or none of it, once however often it's sent
+    submit(uid, session, a) {
+      const seat = this.member(uid, session);
+      if (!a || typeof a.kind !== 'string' || !KEYS[a.kind] || Object.keys(a).some(k => k !== 'kind' && k !== 'actionId' && !KEYS[a.kind].includes(k))) throw oops('bad_request');
+      if (['throw', 'recall'].includes(a.kind)) return {result: this['do_' + a.kind](seat, a), snapshot: this.snap(seat)};
+      if (typeof a.actionId !== 'string' || !/^[0-9a-zA-Z-]{8,64}$/.test(a.actionId)) throw oops('bad_request');
+      const id = uid + a.actionId, said = JSON.stringify(a), had = this.actions.get(id);
+      if (had) { if (had.said !== said) throw oops('reused'); return {result: had.result, again: true, snapshot: this.snap(seat)}; }
+      const back = JSON.stringify({rev: this.rev, beds: this.beds, basket: this.basket, events: this.events, site: this.site, fix: this.fix, marks: this.marks, casts: this.casts, catches: this.catches, guide: this.guide, motif: this.motif});
+      let result; this.dirty = false;
+      try { result = this['do_' + a.kind](seat, a); } catch (e) { Object.assign(this, JSON.parse(back)); throw e; }
+      this.actions.set(id, {said, result});
+      if (this.dirty) this.tell({kind: 'rev', rev: this.rev}, session);
+      return {result, snapshot: this.snap(seat)};
+    }
+    receipt(uid, session, actionId) { this.member(uid, session); const h = this.actions.get(uid + actionId); return h ? {result: h.result} : null; }
+    ack(uid, session, rev) { const p = this.people[this.member(uid, session)]; p.seen = Math.max(p.seen, Math.min(rev, this.rev)); return p.seen; }
+
+    // ---- the garden
+    add(item, n) { this.basket[item] = (this.basket[item] || 0) + n; }
+    ripe(b) { return !!b.crop && b.at !== null && this.clock() >= b.at + b.left * 1000; }
+    do_harvest(seat, a) {
+      const b = this.beds[a.bedId];
+      if (!b) throw oops('bad_request');
+      if (!b.id || b.id !== a.plantingId) return {ok: false, code: 'picked'};
+      if (!this.ripe(b)) return {ok: false, code: 'not_ripe'};
+      const n = GROW[b.crop][1], s = 1 + (this.rand() < .5 ? 1 : 0), got = {[b.crop]: n, ['seed_' + b.crop]: s}, crop = b.crop, by = b.by;
+      this.add(crop, n); this.add('seed_' + crop, s);
+      Object.assign(b, {v: b.v + 1, id: null, crop: null, left: 0, at: null, by: null, wet: null});
+      this.note(seat, 'harvest', crop, {bed: b.b, n, planted: by});
+      return {ok: true, got, bed: b.b};
+    }
+    do_plant(seat, a) {
+      const b = this.beds[a.bedId], s = 'seed_' + a.crop;
+      if (!b || !GROW[a.crop]) throw oops('bad_request');
+      if (ORDER.indexOf(b.b) >= this.open) return {ok: false, code: 'closed'};
+      if (b.id) return {ok: false, code: 'taken_bed'};
+      if (!(this.basket[s] > 0)) return {ok: false, code: 'no_seeds'};
+      this.basket[s]--;
+      Object.assign(b, {v: b.v + 1, id: uuid(), crop: a.crop, left: GROW[a.crop][0], at: null, by: seat, wet: null});
+      this.note(seat, 'plant', a.crop, {bed: b.b});
+      return {ok: true, bed: b.b, plantingId: b.id};
+    }
+    do_water(seat, a) {
+      const b = this.beds[a.bedId];
+      if (!b) throw oops('bad_request');
+      if (!b.id || b.id !== a.plantingId) return {ok: false, code: 'picked'};
+      if (b.at !== null) return {ok: false, code: 'wet'};
+      Object.assign(b, {v: b.v + 1, at: this.clock(), wet: seat});
+      this.note(seat, 'water', b.crop, {bed: b.b, planted: b.by});
+      return {ok: true, bed: b.b};
+    }
+    // ---- the fishing spot
+    do_fund(seat) {
+      if (this.site.state !== 'unbuilt') return {ok: false, code: 'have_it'};
+      if (Object.entries(COST).some(([k, n]) => !(this.basket[k] >= n))) return {ok: false, code: 'short'};
+      for (const [k, n] of Object.entries(COST)) this.basket[k] -= n;
+      Object.assign(this.site, {state: 'ready', v: this.site.v + 1, paid: seat});
+      this.note(seat, 'fund', 'spot', {}, [673, 530]);
+      return {ok: true};
+    }
+    do_unpack(seat) {
+      if (this.site.state !== 'ready') return {ok: false, code: this.site.state};
+      Object.assign(this.site, {state: 'built', v: this.site.v + 1, built: seat});
+      this.fix = {cushion: {c: STYLES.cushion[0], v: 1, by: null}, glow: {c: STYLES.glow[0], v: 1, by: null}};
+      this.note(seat, 'build', 'spot', {paid: this.site.paid}, [673, 530]);
+      return {ok: true};
+    }
+    do_decorate(seat, a) {
+      const f = this.fix[a.slot];
+      if (!STYLES[a.slot] || !STYLES[a.slot].includes(a.choice)) throw oops('bad_request');
+      if (!f) return {ok: false, code: 'unbuilt'};
+      if (!Number.isInteger(a.v)) throw oops('bad_request');
+      if (f.v !== a.v) return {ok: false, code: 'changed', now: f.c, by: f.by};
+      if (f.c === a.choice) return {ok: true, same: true};
+      Object.assign(f, {c: a.choice, v: f.v + 1, by: seat});
+      this.note(seat, 'decorate', a.slot, {choice: a.choice}, [673, 530]);
+      return {ok: true};
+    }
+    // ---- fishing
+    do_mark(seat, a) {
+      if (!RIPPLES[a.spot]) throw oops('bad_request');
+      if (this.site.state !== 'built') return {ok: false, code: 'unbuilt'};
+      this.marks[seat] = {id: uuid(), spot: a.spot}; this.bump();
+      return {ok: true, id: this.marks[seat].id};
+    }
+    do_unmark(seat) { if (this.marks[seat]) { delete this.marks[seat]; this.bump(); } return {ok: true}; }
+    do_cast(seat, a) {
+      if (this.site.state !== 'built') return {ok: false, code: 'unbuilt'};
+      if (![0, 1].includes(a.rod) || !Array.isArray(a.at) || a.at.length !== 2 || far(a.at.map(Number), [685, 470]) > 75 || (a.spot && (a.markId || !RIPPLES[a.spot]))) throw oops('bad_request');
+      const o = seat === 'her' ? 'alec' : 'her', mine = this.marks[seat], theirs = this.marks[o], p = this.people[o];
+      let species = null, helper = null;
+      if (a.spot) { species = RIPPLES[a.spot]; if (mine && mine.spot === a.spot) delete this.marks[seat]; }
+      if (a.markId) {
+        if (mine && mine.id === a.markId) { species = RIPPLES[mine.spot]; delete this.marks[seat]; }
+        else if (theirs && theirs.id === a.markId && p.session && this.clock() - p.last < 60000) { species = RIPPLES[theirs.spot]; helper = o; delete this.marks[o]; }
+        else return {ok: false, code: 'gone'};
+      }
+      const all = Object.keys(SPECIES);
+      species = species || all[Math.floor(this.rand() * all.length)];
+      const [x, y] = SPECIES[species], size = Math.round(x + (y - x) * (this.rand() + this.rand()) / 2);
+      this.casts[seat] = {id: uuid(), species, helper, size, rod: a.rod, at: a.at.map(Number)}; this.bump();
+      return {ok: true, cast: this.casts[seat]};
+    }
+    do_drop(seat, a) { const c = this.casts[seat]; if (c && c.id === a.castId) { delete this.casts[seat]; this.bump(); } return {ok: true}; }
+    do_land(seat, a) {
+      const c = this.casts[seat];
+      if (!c || c.id !== a.castId) return {ok: false, code: 'gone'};
+      delete this.casts[seat];
+      this.catches.push({...c, seat, t: this.clock()});
+      const had = this.guide[c.species], first = !had;
+      this.guide[c.species] = had ? {...had, n: had.n + 1, big: Math.max(had.big, c.size)} : {by: seat, spot: c.helper, t: this.clock(), n: 1, big: c.size};
+      const all = !this.motif && Object.keys(SPECIES).every(k => this.guide[k]);
+      if (all) this.motif = this.clock();
+      this.note(seat, 'catch', c.species, {size: c.size, helper: c.helper, first, all}, [673, 530]);
+      return {ok: true, species: c.species, size: c.size, helper: c.helper, first, all};
+    }
+    // ---- Yuuki's ball: a moment, not part of the ranch's story, so it never shows in what's been going on
+    aim(seat, a, kind) {
+      const b = this.settle(), had = b.past.find(p => p.id === a.id), spot = p => Array.isArray(p) && p.length === 2 && p.every(n => Number.isFinite(n) && n >= 0 && n <= 1000);
+      if (!a.id || !spot(a.me)) throw oops('bad_request');
+      if (had) return {ok: true, again: true, ball: had};
+      if (b.state === 'thrown' || a.v !== b.v) return {ok: false, code: 'busy'};
+      if (kind === 'throw' && far(a.me, b.rest) > 60) return {ok: false, code: 'far'};
+      const o = seat === 'her' ? 'alec' : 'her', to = kind === 'throw' && a.to === 'other' && spot(a.them) && this.people[o].session && far(a.me, a.them) < 260 ? o : seat;
+      const back = this.nearest(to === seat ? a.me : a.them, 11), P = this.patches[back];
+      const lands = P[2].map(i => this.patches[i]).map(q => [q[0], q[1], far(q, b.rest)]), good = lands.filter(q => q[2] > 34 && q[2] < 150);
+      const land = good.length ? good[Math.floor(this.rand() * good.length)] : lands.sort((x, y) => x[2] - y[2])[0];
+      const hand = kind === 'throw' ? a.me : b.rest, L = kind === 'throw' ? [land[0], land[1]] : b.rest;
+      const run = kind === 'throw' ? far(b.rest, L) / 105 + .35 + far(hand, L) / 260 : .3, home = far(L, P) / 62;
+      const secs = Math.min(14, 1.2 + run * 1.15 + home * 1.15), t = this.clock();
+      Object.assign(b, {v: b.v + 1, state: 'thrown', kind, id: a.id, from: seat, to, hand, was: b.rest, land: L, back: [P[0], P[1]], start: t, end: t + Math.round(secs * 1000)});
+      const {past, ...said} = b; b.past = [...past, JSON.parse(JSON.stringify(said))].slice(-5);
+      this.tell({kind: 'ball', ball: JSON.parse(JSON.stringify(said)), now: t});
+      return {ok: true, ball: said};
+    }
+    do_throw(seat, a) { return this.aim(seat, a, 'throw'); }
+    do_recall(seat, a) { return this.aim(seat, a, 'recall'); }
+  }
+
+  // ---------------------------------------------------------------- the phone's end of it: what real.js gives, over a bridge or straight to a ranch in this page
+  function fakeNet(config) {
+    let world = null, uid = null, session = null, key = null, heard = {};
+    const say = (k, ...a) => { if (heard[k]) heard[k](...a); };
+    const bridge = window.ebBridge;                                         // (a test's: async (what, args) → {value} or {code})
+    const ask = async (what, ...args) => {
+      if (bridge) { const r = await bridge(what, args); if (r && r.code) throw oops(r.code); return r && r.value; }
+      if (!world) world = E.fakeWorld = new FakeWorld({patches: await (await fetch('coop/patches.json')).json()});
+      return world[what](...args);
+    };
+    window.ebHear = (k, m, seat) => {                                       // what comes the other way
+      if (k === 'news') { if (m.key === key) say('news', m); } else say(k, m, seat);
+    };
+    const E = window.EBShared;
+    uid = config.fakeUser || E.keep.get('fake.user') || (bridge ? null : 'her');
+    return {
+      kind: 'fake',
+      async who() { return uid; },
+      async signIn(name) { if (bridge && !await ask('knows', name)) throw oops('wrong'); uid = name; E.keep.set('fake.user', uid); return uid; },
+      async signOut() { uid = null; E.keep.set('fake.user', null); },
+      async join(client) {
+        const got = await ask('join', uid, client);
+        session = got.session; key = got.key;
+        if (bridge) await bridge('listen', [uid, session]); else world.ears.set(session, m => window.ebHear('news', m));
+        say('status', 'live');
+        return got;
+      },
+      listen(k) { key = k; },
+      snapshot: () => ask('snapshot', uid, session), check: () => ask('check', uid, session), receipt: id => ask('receipt', uid, session, id), ack: rev => ask('ack', uid, session, rev),
+      submit: a => ask('submit', uid, session, a),
+      sendPose(p) { if (bridge) bridge('pose', [session, key, p]).catch(() => {}); }, sendNote(n) { if (bridge) bridge('note', [session, key, n]).catch(() => {}); },
+      async quit() { session = null; },
+      async leave() { const s = session; session = null; if (s) await ask('leave', uid, s).catch(() => {}); },
+      on(k, f) { heard[k] = f; },
+      pause() {}, async resume() { say('status', 'live'); },
+      count: () => ({channels: session ? 3 : 0, listeners: Object.keys(heard).length}),
+    };
+  }
+  if (typeof module !== 'undefined') module.exports = {FakeWorld, GROW, SPECIES, STYLES, ORDER};
+  if (typeof window !== 'undefined' && window.EBShared) window.EBShared.fakeNet = fakeNet;
+})();
