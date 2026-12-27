@@ -89,6 +89,7 @@ window.EBShared = (() => {
   };
   // the way back to her own game, from the gate or from inside (the ranch behind it stays put till she says go)
   E.story = () => { was = E.ready && !E.at ? null : E.at; E.door('mine'); };
+  E.out = () => DO.out();
   const DO = {
     mine: () => E.story(), back: () => E.door(was || null), again: () => open(), reload: () => location.reload(), solo: async () => { await leave(); location.href = './'; },
     rest: async () => { await leave(); E.door('rest'); }, out: async () => { await leave(); try { await E.net.signOut(); } catch (e) {} E.door('hello'); },

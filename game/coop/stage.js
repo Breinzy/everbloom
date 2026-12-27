@@ -155,7 +155,7 @@
   // a: where they are and what they're doing (witch, or the other one: people.js). seat: whose looks
   const alecFrame = (a, A) => (a.anim.endsWith('_walk') ? a.fi >> 1 : a.fi) % A.frames.length;       // (her steps are eight pictures, his are four: the same stride)
   S.person = (seat, a, alpha = 1) => {
-    const low = a.sit ? 5 : 0;
+    const low = a.sit ? 5 : a.reach || 0;
     if (!a.sit) footShadow(a.x, a.y + 1, 9);
     if (alpha < 1) ctx.globalAlpha = alpha;
     if (seat === 'her') drawActor(low ? {...a, y: a.y + low, path: [], moving: false} : a, witchFrame(a.anim, a.fi % D.anims[a.anim].frames.length), true);
@@ -209,6 +209,7 @@
   });
   const _closeSheet = closeSheet;
   closeSheet = () => { S.sheet = null; _closeSheet(); };
+  const x = $('#sheet-x'), x2 = x.cloneNode(true); x.replaceWith(x2); x2.addEventListener('click', () => closeSheet());       // (solo's went straight to solo's)
   openBag = sel => {
     const order = Object.keys(ITEMS), items = Object.keys(save.bag).filter(k => save.bag[k] > 0 && ITEMS[k]).sort((a, b) => order.indexOf(a) - order.indexOf(b));
     if (!items.includes(sel)) sel = items[0];
@@ -222,7 +223,7 @@
     $('#sheet-body').querySelectorAll('[data-item]').forEach(el => el.addEventListener('click', () => openBag(el.dataset.item)));
     S.sheet = () => { if (sheetOpen() === 'bag') openBag(sel); };                                  // (someone picks something while it's open: it's in there)
   };
-  g.openJournal = () => S.book && S.book();
+  g.openJournal = () => { if (sheetOpen() === 'book') closeSheet(); else if (S.book) S.book(); };
 
   // ---------------------------------------------------------------- is the ranch there? Said once, in one place, and nothing to press
   const net = document.createElement('div'); net.id = 'ebnet'; net.className = 'panel hide'; net.setAttribute('role', 'status');

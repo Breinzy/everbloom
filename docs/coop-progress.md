@@ -61,7 +61,9 @@ No failures that were there before.
 | 1 · Separate the two modes | done | isolation 7, all ok | n/a | not yet |
 | 2 · Two owners | done | (as above) | access 7, all ok, on a database on this computer | not yet |
 | 3 · Meet at home and play fetch | done | presence 7, ball 7, all ok | presence 9, ball 7, all ok | not yet (two phones, two networks) |
-| 4 · A first harvest that's safe | next | | | |
+| 4 · A first harvest that's safe | done | garden 15 (steps 4 and 5), all ok | garden 15, all ok | not yet |
+| 5 · One finishes what the other started | done | (the same 15) | (the same 15) | not yet |
+| 6 · A place at Lily Pond | next | | | |
 
 "Real backend" means the same Supabase parts a hosted project has (Postgres 17, sign-in, the API and
 live channels), run on this computer from `supabase/migrations`. There's no hosted development project
@@ -90,6 +92,21 @@ ranch's own, and the key changes whenever somebody comes in.
 - **Found by a check:** none of the places the ball could land were in front of the house. There are 710
   places now, those among them.
 
+### The garden (steps 4 and 5, made together)
+
+- `20261227030000_one_harvest.sql`: `actions` (a receipt for every tap), `events` (what's been going on),
+  and `ranch_act`: ranch locked, asked again who it is, receipt looked up, the whole tap or none of it,
+  receipt kept. `ranch_receipt` says whether a tap went in.
+- `20261227040000_plant_and_water.sql`: planting, watering, `ranch_ack` (how far each has been told),
+  and an old build stopped even if it was already in.
+- Growing isn't stored: a bed has when it was watered and how long it had left.
+- In the checks time goes by for the real database by making every watering that much longer ago. There's no
+  way to skip time in the game or the server.
+- `game/coop/book.js`: "Since you were here", three things at most. It covers what happened between
+  leaving and coming back; what they were there for isn't told again.
+- **Found by a check:** somebody standing at a bed covers it, and a tap meant for the bed opened the wave
+  menu. Now their top half's them and the rest is the bed, if it wants anything.
+
 ## Next
 
-Step 4: one strawberry harvest that survives any retry.
+Step 6: the plan on the bench, the kit for three strawberries, and a place to fish.

@@ -38,6 +38,7 @@
       if (!uid) throw oops('signed_out');
       if (!seat) throw oops('stranger');
       if (session !== undefined && this.people[seat].session !== session) throw oops('taken');
+      if (session !== undefined && this.people[seat].client < this.need) throw oops('update');
       return seat;
     }
     tell(m, but) { for (const [s, f] of [...this.ears]) if (s !== but) f({...m, key: m.key || this.key}); }
@@ -45,7 +46,7 @@
       const seat = this.member(uid);
       if (client < this.need) throw oops('update');
       const p = this.people[seat], old = this.key;
-      p.session = uuid(); p.gen++; p.last = this.clock(); this.key = uuid(); delete this.marks[seat];
+      p.session = uuid(); p.client = client; p.gen++; p.last = this.clock(); this.key = uuid(); delete this.marks[seat];
       this.tell({kind: 'moved', key: old});
       return {seat, session: p.session, gen: p.gen, key: this.key, snapshot: this.snap(seat)};
     }
@@ -76,7 +77,7 @@
       const seat = this.member(uid, session);
       if (!a || typeof a.kind !== 'string' || !KEYS[a.kind] || Object.keys(a).some(k => k !== 'kind' && k !== 'actionId' && !KEYS[a.kind].includes(k))) throw oops('bad_request');
       if (['throw', 'recall'].includes(a.kind)) return {result: this['do_' + a.kind](seat, a), snapshot: this.snap(seat)};
-      if (!a.actionId) throw oops('bad_request');
+      if (typeof a.actionId !== 'string' || !/^[0-9a-zA-Z-]{8,64}$/.test(a.actionId)) throw oops('bad_request');
       const id = uid + a.actionId, said = JSON.stringify(a), had = this.actions.get(id);
       if (had) { if (had.said !== said) throw oops('reused'); return {result: had.result, again: true, snapshot: this.snap(seat)}; }
       const back = JSON.stringify({rev: this.rev, beds: this.beds, basket: this.basket, events: this.events, site: this.site, fix: this.fix, marks: this.marks, casts: this.casts, catches: this.catches, guide: this.guide, motif: this.motif});

@@ -81,6 +81,7 @@
   S.things.push(items => { if (him.a > 0) items.push([him.y + (him.sort || 0) - .1, () => S.person(E.other, him, him.a)]); });
   S.lively.push(() => him.here && (him.moving || G.t - him.at < .4) && onView(him, 40), () => EMOTES.some(e => e.until > G.t));
   const onView = (a, m = 0) => a.x > cam.x - m && a.x < cam.x + VW + m && a.y > cam.y - m && a.y - 50 < cam.y + VH + m;
+  O.behind = [];
   O.near = r => him.here && Math.hypot(him.x - witch.x, him.y - witch.y) < r;
   O.onView = () => him.here && onView(him);
 
@@ -129,6 +130,7 @@
   // ---------------------------------------------------------------- tapping them
   S.tap(10, (x, y) => {
     if (him.a < .5 || Math.abs(x - him.x) > 11 || y < him.y - 50 || y > him.y + 5) return false;
+    if (y > him.y - 24 && O.behind.some(f => f(x, y))) return false;          // (they're standing in front of something that wants doing: their top half's them, the rest is that)
     const there = () => O.onView() && [him.x, him.y - 60];
     S.unchip(); S.chip('them', there, [['Wave', () => O.wave()], ['♥', () => O.wave('heart')], ['Come see this', () => O.come()]], 7);
     return true;

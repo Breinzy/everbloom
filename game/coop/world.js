@@ -97,7 +97,7 @@
         const r = await soon(E.net.submit(a), WAIT);
         if (!quick) E.keep.set(pendKey(), null);
         W.apply(r.snapshot); fine();
-        return r.result;
+        return quick ? r.result : {...r.result, actionId: a.actionId};
       } catch (e) {
         if (SAID.has(e.code)) { if (!quick) E.keep.set(pendKey(), null); gone(e); return {ok: false, code: e.code}; }
         W.lost = true; state();

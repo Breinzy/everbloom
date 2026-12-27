@@ -60,7 +60,7 @@ const till = (p, f, arg = null, ms = 8000) => p.waitForFunction(f, arg, {timeout
 async function run(tests, n = 2, o = {}) {
   const want = process.argv[2], b = await chromium.launch(), site = o.site === null ? null : build(o.args, o.env);
   if (site && site.code) { console.log(site.said); process.exit(1); }
-  const srv = site && await base.serve(site.dir), list = Object.entries(tests).filter(([k]) => !want || k.includes(want));
+  const srv = site && await base.serve(site.dir), [part, of] = (process.env.PART || '1/1').split('/').map(Number), list = Object.entries(tests).filter(([k]) => !want || k.includes(want)).filter((_, i) => i % of === part - 1);        // PART=1/2 and PART=2/2: two halves, to run side by side
   let bad = 0, i = 0;
   await Promise.all(Array.from({length: n}, async () => {
     while (i < list.length) {
@@ -70,9 +70,14 @@ async function run(tests, n = 2, o = {}) {
       // both of them, at the ranch, each on their own phone
       const two = async (R = ranch(), who = ['her', 'alec']) => {
         const out = [];
-        for (const uid of who) { const c = await ctx(), L = await R.join(c, uid), p = watch(await c.newPage()); await p.addInitScript(u => { if (!localStorage.getItem('ebranch.fake.user')) localStorage.setItem('ebranch.fake.user', JSON.stringify(u)); }, uid); out.push({p, L, c, uid, act: a => p.evaluate(a => EBShared.net.submit(a).then(r => r.result, e => ({no: e.code})), a), cut: async on => { L.down = on; if (on) await p.evaluate(() => dispatchEvent(new Event('offline'))); else await p.evaluate(() => dispatchEvent(new Event('online'))); }}); }
+        for (const uid of who) { const c = await ctx(), L = await R.join(c, uid), p = watch(await c.newPage()); await p.addInitScript(u => { if (location.protocol !== 'about:' && !localStorage.getItem('ebranch.fake.user')) localStorage.setItem('ebranch.fake.user', JSON.stringify(u)); }, uid); out.push({p, L, c, uid, home: srv.url + 'our-ranch.html', act: a => p.evaluate(a => EBShared.net.submit(a).then(r => r.result, e => ({no: e.code})), a), lose: async n => { L.lose = n; }, cut: async on => { L.down = on; if (on) await p.evaluate(() => dispatchEvent(new Event('offline'))); else await p.evaluate(() => dispatchEvent(new Event('online'))); }}); }
         await Promise.all(out.map(async x => { await x.p.goto(srv.url + 'our-ranch.html'); await inside(x.p); }));
-        return {R, all: out, her: out.find(x => x.uid === 'her'), alec: out.find(x => x.uid === 'alec')};
+        const w = R.world;
+        // the ranch itself, from behind
+        const srv_ = {basket: async () => ({...w.basket}), bed: async i => ({id: w.beds[i].id, crop: w.beds[i].crop, wet: w.beds[i].at !== null, left: w.beds[i].left}), rev: async () => w.rev, events: async () => w.events.map(e => ({rev: e.rev, seat: e.seat, kind: e.kind})),
+          pass: async secs => { R.skip += secs * 1000; }, need: async n => { w.need = n; }, failing: async on => { w.fail = on ? 'event' : null; }, put: async (i, o) => { Object.assign(w.beds[i], {v: w.beds[i].v + 1, id: o.id, crop: o.crop, left: o.left || 0, at: o.wet ? w.clock() : null}); w.bump(); },
+          give: async (item, n) => { w.basket[item] = n; w.bump(); }};
+        return {R, ranch: srv_, all: out, her: out.find(x => x.uid === 'her'), alec: out.find(x => x.uid === 'alec')};
       };
       try { await f({b, ctx, is, srv, url: srv && srv.url, two, site}); } catch (e) { said.push('stopped: ' + String(e.stack || e).split('\n').slice(0, 2).join(' ')); }
       for (const c of open) { for (const p of c.pages()) if (p.errs && p.errs.length) said.push('errors: ' + p.errs.slice(0, 2).join(' | ')); await c.close().catch(() => {}); }
