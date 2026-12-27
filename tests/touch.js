@@ -81,4 +81,23 @@ list['a brand-new game: nothing in the way of the story, the present, the way ou
   const at = await p.evaluate(() => { const [a, b, c, d] = Z.exits[0].box; return [((a + c) / 2 - cam.x) * PXK(), ((b + d) / 2 - cam.y) * PXK() - 6]; }); if (at[1] < 840) { await p.touchscreen.tap(...at); } else await p.evaluate(() => { const [a, b, c, d] = Z.exits[0].box; walkTo((a + c) / 2, (b + d) / 2); });
   is('a tap on the mat takes her outside', await till(p, () => G.zone === 'home' && !G.fade, null, 12).then(() => 1, () => 0)); await clear('outside'); is('no errors', !p.errs.length, p.errs);
 };
+// An iPhone can draw a game on the Home Screen under its clock and battery and not say so, and make the page that much too short
+// (iOS 26 and 27). Nothing she has to tap may be up there; and the way out of a close-up is down in its bubble, whatever the phone says.
+const BAR = 59, underBar = p => p.evaluate(bar => [...document.querySelectorAll('button, #clock, #purse')].filter(e => { const r = e.getBoundingClientRect(); let o = r.width && r.height && r.bottom > 0 && r.top < bar ? 1 : 0;
+  for (let x = e; o && x && x.nodeType === 1; x = x.parentElement) { const c = getComputedStyle(x); o = c.visibility === 'hidden' ? 0 : o * +c.opacity; } return o > .1; }).map(e => e.id || e.className || e.innerText), BAR);
+const iphone = (b, h) => b.newContext({viewport: {width: 393, height: h}, screen: {width: 393, height: 852}, hasTouch: true}), onHome = p => p.addInitScript(() => Object.defineProperty(navigator, 'standalone', {get: () => true}));
+for (const [what, h] of [['and the page is short', 852 - BAR], ['and the page is all there', 852]]) list[`under the phone’s own clock, ${what}: she can reach everything, and get out of everything`] = async t => {
+  const {is, b} = t, ctx = await iphone(b, h); await onHome(ctx); const p = await late({...t, ctx});
+  const bar = await p.evaluate(() => VIEW.st * stage.getBoundingClientRect().width / VIEW.w); is('it’s worked out how tall the bar is', bar >= BAR - 1 && bar < 64, bar);
+  const clear = async w => { const u = await underBar(p); is(`${w}: nothing under the bar`, !u.length, u); };
+  const out = async w => { await clear(w); const r = await p.locator('#cu-x').boundingBox(); is(`${w}: the way out’s low down, and big enough`, r.y > h / 2 && r.width > 40 && r.height > 40, r);
+    is(`${w}: and out she gets`, !await tap(p, '#cu-x') && await till(p, () => !MG && !CU.on, null, 3).then(() => 1, () => 0)); await sleep(500); };
+  await clear('the ranch'); for (const [k, [open]] of Object.entries(BUTTONS)) { await tap(p, '#' + k); await till(p, open, null, 3).catch(() => {}); await sleep(350); await clear(k); await p.evaluate(() => { if (sheetOpen()) closeSheet(); if (uiOn('#map')) closeMap(); if (G.dmCard) dmClose(); if (PAW.open) pawMenu(false); }); await sleep(400); }
+  await p.evaluate(() => sitWith('blonde')); await till(p, () => CK); await sleep(700); await out('Pika, at the ranch');
+  await p.evaluate(() => taleStart()); await till(p, () => MG && MG.k === 'tale'); await sleep(700); await out('Pearl’s story');
+  // where it happened: down the mine, with a beetle beside them
+  await p.evaluate(() => EB.mine.go(13)); await till(p, () => G.zone === 'mine' && !G.fade && petAt('grey')); await sleep(900);
+  await p.evaluate(() => { const m = EB.mine.m(), c = m.crits[0]; if (c) { c.x = witch.x + 6; c.y = witch.y + 6; } window.HP = EB.gloom.hp(); sitWith('grey'); }); await till(p, () => CK); await sleep(4000);
+  is('no bumps while they’re sat down', await p.evaluate(() => EB.gloom.hp() === HP && !!CK)); await out('Yuuki, down the mine'); is('and she’s up and about', await p.evaluate(() => !modal() && G.zone === 'mine')); is('no errors', !p.errs.length, p.errs); await ctx.close();
+};
 run(list, 3);

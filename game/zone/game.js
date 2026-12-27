@@ -1430,6 +1430,16 @@ function loop(ms) {
   const dt = Math.min(.1, (ms - last) / 1000 || 0); last = ms;
   frame(dt);
 }
+// How much of the top and the bottom the phone's own bits take. An iPhone can get this wrong for a
+// game on the Home Screen: it says nothing's there, and draws the page under the clock and the
+// battery anyway (and so many points short, at the bottom). Whatever's missing is the bar's height.
+function edges() {
+  const c = getComputedStyle($('#edges')), t = parseFloat(c.paddingTop) || 0, b = parseFloat(c.paddingBottom) || 0;
+  if (t || navigator.standalone !== true || Math.abs(screen.width - innerWidth) > 1) return [t, b];      // (on its side, there's no bar)
+  const short = screen.height - innerHeight, tall = screen.height > screen.width * 2;
+  if (short >= 18 && short <= 90) return [short, b];
+  return tall ? [60, b || (short < 18 ? 34 : 0)] : [24, b];                // (as tall as it is on any of them)
+}
 let TYPING = null;                                                        // the card with the phone's own keyboard up over it, if there is one (keep.js; names have keys of their own, keys.js)
 // The stage fills the screen. It's scaled so the phone it was drawn for (390×844 CSS
 // px) just fits, then grows to the screen's own shape: a wider or taller screen sees
@@ -1449,8 +1459,8 @@ function fit() {
   stage.style.width = w + 'px'; stage.style.height = h + 'px';
   // On the Home Screen the picture goes right to the edges, under the clock and the camera
   // and the bar she swipes up: the world does, but the buttons and cards keep clear of them.
-  const e = getComputedStyle($('#edges')), off = (ih - h * s) / 2;
-  VIEW.st = Math.round(Math.max(0, parseFloat(e.paddingTop) - off) / s); VIEW.sb = Math.round(Math.max(0, parseFloat(e.paddingBottom) - 12 - off) / s);
+  const [et, eb] = edges(), off = (ih - h * s) / 2;
+  VIEW.st = Math.round(Math.max(0, et - off) / s); VIEW.sb = Math.round(Math.max(0, eb - 12 - off) / s);
   stage.style.setProperty('--st', VIEW.st + 'px'); stage.style.setProperty('--sb', VIEW.sb + 'px');
   stage.style.transform = `scale(${s})`;
   VIEWK = (w / 2) * (h / 2) / (195 * 422);
@@ -1528,6 +1538,7 @@ const LOADING_LINES = ['Waking the bees…', 'Watering the radishes…', 'Fluffi
                        'Airing out the barn…', 'Polishing the cauldron…', 'Fluffing the hay…', 'Shooing the crows…'];
 const loading = {done: 0, total: 0, at: performance.now(), line: Math.floor(Math.random() * LOADING_LINES.length)};
 fit(); addEventListener('resize', fit);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(() => dispatchEvent(new Event('resize')), 350); });       // (back from another app, an iPhone may have changed its mind about all that, and not say)
 (function sky() {
   const r = (a, b) => a + Math.random() * (b - a);
   $('#loading .stars').innerHTML = Array.from({length: 26}, () =>

@@ -119,7 +119,7 @@ document.head.insertAdjacentHTML('beforeend', '<style>' +
   '#cu-hearts, #cu-tray, #cu-tools, #cu-extra { display: none; }' +
   '#cu-card.ck #cu-panel { padding: 11px 14px 13px; }' +
   '#cu-card.ck #cu-top { display: flex; align-items: center; justify-content: space-between; min-height: 22px; }' +
-  '#cu-card.ck #cu-hearts { display: flex; align-items: center; gap: 1px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }' +
+  '#cu-card.ck #cu-hearts { display: flex; align-items: center; gap: 1px; margin-right: 27px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }' +
   '#cu-card.ck #cu-hearts img.new { animation: ckpop .5s ease-out 2; }' +
   '@keyframes ckpop { 40% { transform: scale(1.5) rotate(-8deg); } }' +
   '#cu-card.ck #cu-how { min-height: 48px; margin-top: 3px; font-size: 18px; line-height: 23px; }' +

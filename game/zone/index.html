@@ -533,8 +533,8 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
 #cu-panel { position: absolute; left: 12px; right: 12px; bottom: calc(14px + var(--sb)); max-width: 440px; margin: 0 auto; background: var(--paper); border: 2px solid var(--line); border-radius: 20px; padding: 11px 17px 13px; box-shadow: var(--lift); pointer-events: auto; transition: translate .25s ease-out; }
 #cu-place { font: 500 14px/18px Nunito, sans-serif; color: var(--rose); }
 #cu-how { margin: 3px 0 0; min-height: 48px; font-size: 18px; line-height: 24px; font-weight: 400; color: var(--ink); text-wrap: pretty; }   /* two lines at least, so it seldom changes size */
-#cu-x { position: absolute; right: 8px; top: calc(8px + var(--st)); width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }   /* a way out, small, in the corner */
-#cu-x svg { display: block; margin: auto; width: 32px; height: 32px; }
+#cu-x { position: absolute; right: 0; top: -2px; width: 44px; height: 44px; padding: 0; border: 0; background: none; pointer-events: auto; cursor: pointer; }   /* a way out, small, in the corner of the bubble: down here by her thumb, nothing of the phone's can ever be on top of it */
+#cu-x svg { display: block; margin: auto; width: 27px; height: 27px; }
 #stage.cu #hud, #stage.cu #sound, #stage.cu #bar, #stage.cu #hintbar, #stage.cu #toast, #stage.cu #bubble, #stage.cu #tip, #stage.cu #mark, #stage.cu #vision, #stage.cu #goal, #stage.cu #leafnote, #stage.cu #title { opacity: 0 !important; pointer-events: none !important; }
 </style>
 </head>
@@ -665,8 +665,7 @@ button.need { width: 100%; font-family: inherit; color: inherit; }
   <div id="scene" aria-live="polite"><i class="sbar top"></i><div class="sbar low"><b id="scene-t"></b><p id="scene-l"></p></div><i class="sveil"></i></div>
   <div id="closeup" class="hide" aria-live="polite">
     <div id="cu-card">
-      <div id="cu-window"><button id="cu-x" type="button" aria-label="Leave for now"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="#f5efe2" stroke="#876557" stroke-width="2"/><path d="M9.5 9.5l7 7M16.5 9.5l-7 7" stroke="#876557" stroke-width="3" stroke-linecap="round"/></svg></button></div>
-      <div id="cu-panel"><div id="cu-place"></div><p id="cu-how"></p></div>
+      <div id="cu-panel"><div id="cu-place"></div><p id="cu-how"></p><button id="cu-x" type="button" aria-label="Leave for now"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="11.5" fill="#f5efe2" stroke="#876557" stroke-width="2"/><path d="M9.5 9.5l7 7M16.5 9.5l-7 7" stroke="#876557" stroke-width="3" stroke-linecap="round"/></svg></button></div>
     </div>
   </div>
   <div id="touch" class="hide"></div>

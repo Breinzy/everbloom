@@ -176,6 +176,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .evs { display: flex; gap: 12px; align-items: flex-start; text-align: left; min-height: 92px; }
 .evs img { width: 58px; height: auto; image-rendering: pixelated; flex: none; margin-top: 2px; }
 .evs p { margin: 0; font-size: 15px; line-height: 20.5px; font-weight: 400; }
+#cu-card .evs p::before { content: ''; float: right; width: 24px; height: 20px; }   /* (round the little x) */
 .evlist { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .evlist .btn { font-size: 14px; padding: 9px 6px; }
 .chapline { display: flex; gap: 12px; align-items: center; margin: 2px 0 12px; } .chapline b { display: block; } .chapline small { display: block; opacity: .75; } .chapline .cring { flex: none; }
 .photos { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 6px 0 14px; }
