@@ -10,6 +10,9 @@
   const STYLES = {cushion: ['rose', 'meadow'], glow: ['honey', 'moon']};
   const ORDER = [5, 6, 9, 10, 4, 7, 8, 11, 1, 2, 13, 14, 0, 3, 12, 15];
   const COST = {strawberry: 3};
+  // what each kind of tap may have in it, and nothing more
+  const KEYS = {throw: ['id', 'v', 'to', 'me', 'them'], recall: ['id', 'v', 'to', 'me', 'them'], harvest: ['bedId', 'plantingId'], plant: ['bedId', 'crop'], water: ['bedId', 'plantingId'], fund: [], unpack: [],
+    decorate: ['slot', 'choice', 'v'], mark: ['spot'], unmark: [], cast: ['rod', 'at', 'markId'], drop: ['castId'], land: ['castId']};
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
   const uuid = () => crypto.randomUUID();
   const oops = code => Object.assign(new Error(code), {code});
@@ -71,7 +74,7 @@
     // one tap: all of it or none of it, once however often it's sent
     submit(uid, session, a) {
       const seat = this.member(uid, session);
-      if (!a || typeof a.kind !== 'string' || !this['do_' + a.kind]) throw oops('bad_request');
+      if (!a || typeof a.kind !== 'string' || !KEYS[a.kind] || Object.keys(a).some(k => k !== 'kind' && k !== 'actionId' && !KEYS[a.kind].includes(k))) throw oops('bad_request');
       if (['throw', 'recall'].includes(a.kind)) return {result: this['do_' + a.kind](seat, a), snapshot: this.snap(seat)};
       if (!a.actionId) throw oops('bad_request');
       const id = uid + a.actionId, said = JSON.stringify(a), had = this.actions.get(id);
@@ -185,17 +188,19 @@
     }
     // ---- Yuuki's ball: a moment, not part of the ranch's story, so it never shows in what's been going on
     aim(seat, a, kind) {
-      const b = this.settle(), had = b.past.find(p => p.id === a.id);
-      if (!a.id || !Array.isArray(a.me)) throw oops('bad_request');
+      const b = this.settle(), had = b.past.find(p => p.id === a.id), spot = p => Array.isArray(p) && p.length === 2 && p.every(n => Number.isFinite(n) && n >= 0 && n <= 1000);
+      if (!a.id || !spot(a.me)) throw oops('bad_request');
       if (had) return {ok: true, again: true, ball: had};
       if (b.state === 'thrown' || a.v !== b.v) return {ok: false, code: 'busy'};
-      const to = kind === 'throw' && a.to === 'other' && Array.isArray(a.them) ? (seat === 'her' ? 'alec' : 'her') : seat;
+      if (kind === 'throw' && far(a.me, b.rest) > 60) return {ok: false, code: 'far'};
+      const o = seat === 'her' ? 'alec' : 'her', to = kind === 'throw' && a.to === 'other' && spot(a.them) && this.people[o].session && far(a.me, a.them) < 260 ? o : seat;
       const back = this.nearest(to === seat ? a.me : a.them, 11), P = this.patches[back];
-      const lands = P[2].map(i => this.patches[i]).filter(q => far(q, b.rest) > 34), land = lands.length ? lands[Math.floor(this.rand() * lands.length)] : this.patches[P[2][0]];
-      const from = kind === 'throw' ? a.me.map(Number) : b.rest, L = kind === 'throw' ? [land[0], land[1]] : b.rest;
-      const run = kind === 'throw' ? far(b.rest, L) / 105 + .35 + far(from, L) / 260 : .3, home = far(L, P) / 62;
+      const lands = P[2].map(i => this.patches[i]).map(q => [q[0], q[1], far(q, b.rest)]), good = lands.filter(q => q[2] > 34 && q[2] < 150);
+      const land = good.length ? good[Math.floor(this.rand() * good.length)] : lands.sort((x, y) => x[2] - y[2])[0];
+      const hand = kind === 'throw' ? a.me : b.rest, L = kind === 'throw' ? [land[0], land[1]] : b.rest;
+      const run = kind === 'throw' ? far(b.rest, L) / 105 + .35 + far(hand, L) / 260 : .3, home = far(L, P) / 62;
       const secs = Math.min(14, 1.2 + run * 1.15 + home * 1.15), t = this.clock();
-      Object.assign(b, {v: b.v + 1, state: 'thrown', kind, id: a.id, from: seat, to, hand: from, was: b.rest, land: L, back: [P[0], P[1]], start: t, end: t + Math.round(secs * 1000)});
+      Object.assign(b, {v: b.v + 1, state: 'thrown', kind, id: a.id, from: seat, to, hand, was: b.rest, land: L, back: [P[0], P[1]], start: t, end: t + Math.round(secs * 1000)});
       const {past, ...said} = b; b.past = [...past, JSON.parse(JSON.stringify(said))].slice(-5);
       this.tell({kind: 'ball', ball: JSON.parse(JSON.stringify(said)), now: t});
       return {ok: true, ball: said};
@@ -235,6 +240,7 @@
       snapshot: () => ask('snapshot', uid, session), check: () => ask('check', uid, session), receipt: id => ask('receipt', uid, session, id), ack: rev => ask('ack', uid, session, rev),
       submit: a => ask('submit', uid, session, a),
       sendPose(p) { if (bridge) bridge('pose', [session, key, p]).catch(() => {}); }, sendNote(n) { if (bridge) bridge('note', [session, key, n]).catch(() => {}); },
+      async quit() { session = null; },
       async leave() { const s = session; session = null; if (s) await ask('leave', uid, s).catch(() => {}); },
       on(k, f) { heard[k] = f; },
       pause() {}, async resume() { say('status', 'live'); },

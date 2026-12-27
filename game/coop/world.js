@@ -57,7 +57,7 @@
       const c = await soon(E.net.check(), WAIT);
       W.polls++;
       W.off = c.now - Date.now();
-      if (c.key !== W.key) { W.key = c.key; await E.net.listen(c.key); }
+      if (c.key !== W.key) { W.key = c.key; await E.net.listen(c.key); } else if (E.net.mend) await E.net.mend();
       E.emit('gen', c.gen);
       if (!W.busy && W.pending()) await W.settle();
       if (c.rev > W.rev || (W.ball && c.ball > W.ball.v)) await W.refresh();
@@ -125,13 +125,16 @@
       if (looking) looking.then(W.look); else W.look();
     });
     E.net.on('status', s => { if (W.left) return; if (s === 'live') W.look(); else gone({code: s}); });
+    E.net.on('key', k => { W.key = k; });
+    E.net.on('speaking', () => E.emit('speaking'));
     E.net.on('pose', (p, seat) => E.emit('pose', p, seat));
     E.net.on('note', (n, seat) => E.emit('note', n, seat));
+    E.net.on('there', (ids, seat) => E.emit('there', ids, seat));
     begin(got);
   };
   W.rejoin = begin;
-  W.stop = () => { W.left = true; W.on = false; clearTimeout(W.timer); state(); };
-  W.leave = async () => { if (W.left) { return; } E.emit('leaving'); W.stop(); try { await soon(E.net.leave(), 4); } catch (e) { /* it'll be noticed */ } };
+  W.stop = () => { W.left = true; W.on = false; clearTimeout(W.timer); state(); if (E.net.quit) E.net.quit().catch(() => {}); };
+  W.leave = async () => { if (W.left) { return; } E.emit('leaving'); const bye = soon(E.net.leave(), 4); W.stop(); try { await bye; } catch (e) { /* it'll be noticed */ } };
   document.addEventListener('visibilitychange', () => {
     if (W.left || !W.on) return;
     if (document.hidden) { clearTimeout(W.timer); E.emit('hidden'); E.net.pause(); }

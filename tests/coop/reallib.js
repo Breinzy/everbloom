@@ -36,7 +36,14 @@ async function run(tests, n = 2) {
       await lib.inside(p);
       return p;
     };
-    try { await f({...t, D, db: D.db, P, hand: async who => { const h = await hand(who); hands.push(h); return h; }, inn}); }
+    // both of them there, on their own phones
+    const two = async () => {
+      const one = async (uid, who) => { const c = await t.ctx(), p = await inn(who, c); return {p, c, uid, act: a => p.evaluate(a => EBShared.net.submit(a).then(r => r.result, e => ({no: e.code})), a),
+        cut: async on => { await c.setOffline(on); if (on) await p.evaluate(() => EBShared.net.sb.realtime.disconnect()); }}; };
+      const [her, alec] = await Promise.all([one('her', P.her), one('alec', P.alec)]);
+      return {her, alec, all: [her, alec]};
+    };
+    try { await f({...t, two, D, db: D.db, P, hand: async who => { const h = await hand(who); hands.push(h); return h; }, inn}); }
     finally { for (const h of hands) await h.close().catch(() => {}); }
   }]));
   await lib.run(wrap, n, {...site});

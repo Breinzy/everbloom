@@ -101,6 +101,7 @@
   enterZone = (id, entry) => {
     if (id !== 'home') { E.blocked.push('zone ' + id); S.edge(id); return; }
     _enter('home', entry && Z_home().entries[entry] ? entry : 'start');
+    if (E.seat === 'alec') [witch.x, witch.y] = [270, 214];                  // the two of them never start in the same spot: she's at the door, he's by the steps
     E.emit('entered');
   };
   g.Z_home = () => zones.home.Z;

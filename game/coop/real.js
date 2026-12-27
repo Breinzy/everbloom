@@ -29,25 +29,57 @@
     const here = () => ({world, session});
 
     // ---------------------------------------------------------------- the channels: mine to speak on, theirs to hear, and the ranch's own
-    function drop() { const c = chans; chans = null; if (c) for (const x of [c.mine, c.theirs, c.news]) sb.removeChannel(x); }
-    // done when the news can be heard (or it's plain it can't, for now: the ranch can still be asked, just not listened to)
-    async function hear(k) {
-      if (key === k && chans) return;
-      drop(); key = k;
+    // The ranch's first, as that's where it says the channels have changed. If somebody else came
+    // in while this phone was on its way, the ones it was given are already the old ones: the
+    // server won't let it on, and makes it wait for asking. So it asks again which they are, and
+    // starts over on a new line.
+    let wanted = null, latest = null, dropping = Promise.resolve(), cut = () => {};
+    const rest = ms => new Promise(ok => setTimeout(ok, ms));
+    function drop() {
+      const c = chans; chans = null;
+      if (!c) return dropping;
+      return dropping = dropping.then(async () => {
+        const all = Object.values(c), stuck = all.some(x => x.state !== 'joined');
+        await Promise.race([Promise.all(all.map(x => sb.removeChannel(x).catch(() => {}))), rest(1500)]);
+        if (stuck) await Promise.race([sb.realtime.disconnect(), rest(2500)]);
+      });
+    }
+    let opening = 0;
+    const hear = k => { if (wanted === k && k && chans) return latest; opening++; return latest = open(k).finally(() => { opening--; }); };
+    const well = () => { const c = chans; return !!c && !!c.mine && !!c.theirs && Object.values(c).every(x => x.state === 'joined') && sb.realtime.isConnected(); };
+    // whatever the line's been through, back on it
+    const mend = () => { if (gone || !key || well()) return null; if (opening) return latest; wanted = null; return hear(key); };
+    async function open(k) {
+      wanted = key = k; cut();
+      const n = ++ours, stopped = new Promise(ok => { cut = ok; }), off = () => n !== ours;
+      await drop();
+      if (off()) return latest;
       if (!k) return;
-      const n = ++ours, other = seat === 'her' ? 'alec' : 'her', at = last => `ranch:${world}:${k}:${last}`;
+      const other = seat === 'her' ? 'alec' : 'her', at = last => `ranch:${world}:${k}:${last}`;
       await sb.realtime.setAuth().catch(() => {});
-      if (n !== ours) return;
-      const mine = sb.channel(at(seat), {config: {private: true, broadcast: {self: false, ack: false}, presence: {key: session}}});
-      const theirs = sb.channel(at(other), {config: {private: true, broadcast: {self: false}}}), news = sb.channel(at('news'), {config: {private: true}});
-      chans = {mine, theirs, news};
+      if (off()) return latest;
+      const on = (c, f) => Promise.race([stopped, rest(7000), new Promise(ok => c.subscribe(s => {
+        if (off()) return;
+        if (s === 'SUBSCRIBED') { if (f) f(); ok(); } else { ok(); if (!gone) say('status', s === 'CLOSED' ? 'closed' : 'offline'); }
+      }))]);
+      const c = chans = {news: sb.channel(at('news'), {config: {private: true}})};
+      c.news.on('broadcast', {event: 'news'}, m => { if (m.payload && m.payload.key === key) say('news', m.payload); });
+      (async () => {                                                        // is it still the right key, if it's taking its time?
+        for (const ms of [900, 2000, 3000]) {
+          await rest(ms); if (off() || c.news.state === 'joined') return;
+          const now = await ask('ranch_check', here()).catch(() => null);
+          if (!off() && now && now.key !== k) { say('key', now.key); hear(now.key); return; }
+        }
+      })();
+      await on(c.news, () => say('status', 'live'));
+      if (off()) return latest;
+      c.mine = sb.channel(at(seat), {config: {private: true, broadcast: {self: false, ack: false}, presence: {key: session}}});
+      c.theirs = sb.channel(at(other), {config: {private: true, broadcast: {self: false}}});
       // who it's from is the channel it came on: what it says about itself isn't asked
-      theirs.on('broadcast', {event: 'pose'}, m => say('pose', m.payload, other)).on('broadcast', {event: 'note'}, m => say('note', m.payload, other))
-        .on('presence', {event: 'sync'}, () => say('there', Object.keys(theirs.presenceState()), other));
-      news.on('broadcast', {event: 'news'}, m => { if (m.payload && m.payload.key === key) say('news', m.payload); });
-      const on = (c, f) => new Promise(ok => { c.subscribe(s => { if (!chans || n !== ours) return; if (s === 'SUBSCRIBED') { if (f) f(); ok(true); } else { ok(false); if (!gone) say('status', s === 'CLOSED' ? 'closed' : 'offline'); } }); setTimeout(ok, 7000, false); });
-      const all = [on(mine, () => mine.track({gen: 1}).catch(() => {})), on(theirs), on(news, () => say('status', 'live'))];
-      await Promise.all(all);
+      c.theirs.on('broadcast', {event: 'pose'}, m => say('pose', m.payload, other)).on('broadcast', {event: 'note'}, m => say('note', m.payload, other))
+        .on('presence', {event: 'sync'}, () => say('there', Object.keys(c.theirs.presenceState()), other));
+      await Promise.all([on(c.mine, () => { c.mine.track({gen: 1}).catch(() => {}); say('speaking'); }), on(c.theirs)]);
+      if (off()) return latest;
     }
     const speak = (event, payload) => { const c = chans && chans.mine; if (c && c.state === 'joined') c.send({type: 'broadcast', event, payload}).catch(() => {}); };
 
@@ -67,24 +99,24 @@
       async signOut() { drop(); await sb.auth.signOut({scope: 'local'}); },
       async join(client) {
         const got = await ask('ranch_join', {client});
-        world = got.world; session = got.session; seat = got.seat; gone = false; key = null;
+        world = got.world; session = got.session; seat = got.seat; gone = false; wanted = null;
         await hear(got.key);
+        got.key = key;                                                      // (it may have changed on the way in)
         return got;
       },
-      listen: hear,
+      listen: hear, mend,
       snapshot: () => ask('ranch_snapshot', here()), check: () => ask('ranch_check', here()),
       submit: request => ask('ranch_act', {...here(), request}), receipt: action => ask('ranch_receipt', {...here(), action}), ack: rev => ask('ranch_ack', {...here(), rev}),
       sendPose: p => speak('pose', p), sendNote: n => speak('note', n),
-      async leave() { const h = here(); gone = true; ours++; drop(); key = null; session = null; if (h.session) await ask('ranch_leave', h).catch(() => {}); await sb.removeAllChannels(); },
+      // off the line, without a word to anybody: another phone has this seat now
+      async quit() { gone = true; ours++; cut(); key = wanted = null; session = null; await drop(); await sb.removeAllChannels(); },
+      async leave() { const h = here(); const q = this.quit(); if (h.session) await ask('ranch_leave', h).catch(() => {}); await q; },
       on(k, f) { heard[k] = f; },
       // the screen's off: stop saying we're here, and let the line rest. Back again: whatever dropped is picked up
-      pause() { if (chans) chans.mine.untrack().catch(() => {}); sb.auth.stopAutoRefresh(); },
+      pause() { if (chans && chans.mine) chans.mine.untrack().catch(() => {}); sb.auth.stopAutoRefresh(); },
       async resume() {
         sb.auth.startAutoRefresh();
-        if (gone || !key) return;
-        const k = key, fine = chans && [chans.mine, chans.theirs, chans.news].every(c => c.state === 'joined') && sb.realtime.isConnected();
-        if (fine) { chans.mine.track({gen: 1}).catch(() => {}); return; }
-        drop(); key = null; await hear(k);
+        if (well()) chans.mine.track({gen: 1}).catch(() => {}); else await mend();
       },
       count: () => ({channels: sb.getChannels().length, listeners: Object.keys(heard).length}),
     };

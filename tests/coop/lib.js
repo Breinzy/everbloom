@@ -53,6 +53,10 @@ const phone = (b, o = {}) => b.newContext({viewport: {width: 393, height: 852}, 
 const inside = p => p.waitForFunction(() => window.EBShared && EBShared.ready && !EBShared.at && !document.querySelector('#loading'), null, {timeout: 25000});
 const at = (p, door) => p.waitForFunction(d => window.EBShared && EBShared.at === d, door, {timeout: 12000});
 
+// the screen goes off (or on again), as the page would see it
+const lock = (p, off = true) => p.evaluate(off => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => off}); Object.defineProperty(document, 'visibilityState', {configurable: true, get: () => off ? 'hidden' : 'visible'}); document.dispatchEvent(new Event('visibilitychange')); }, off);
+// wait for something to be so on a page, and say if it never was
+const till = (p, f, arg = null, ms = 8000) => p.waitForFunction(f, arg, {timeout: ms, polling: 50}).then(() => true, () => false);
 async function run(tests, n = 2, o = {}) {
   const want = process.argv[2], b = await chromium.launch(), site = o.site === null ? null : build(o.args, o.env);
   if (site && site.code) { console.log(site.said); process.exit(1); }
@@ -66,7 +70,7 @@ async function run(tests, n = 2, o = {}) {
       // both of them, at the ranch, each on their own phone
       const two = async (R = ranch(), who = ['her', 'alec']) => {
         const out = [];
-        for (const uid of who) { const c = await ctx(), L = await R.join(c, uid), p = watch(await c.newPage()); await p.addInitScript(u => { if (!localStorage.getItem('ebranch.fake.user')) localStorage.setItem('ebranch.fake.user', JSON.stringify(u)); }, uid); out.push({p, L, c, uid}); }
+        for (const uid of who) { const c = await ctx(), L = await R.join(c, uid), p = watch(await c.newPage()); await p.addInitScript(u => { if (!localStorage.getItem('ebranch.fake.user')) localStorage.setItem('ebranch.fake.user', JSON.stringify(u)); }, uid); out.push({p, L, c, uid, act: a => p.evaluate(a => EBShared.net.submit(a).then(r => r.result, e => ({no: e.code})), a), cut: async on => { L.down = on; if (on) await p.evaluate(() => dispatchEvent(new Event('offline'))); else await p.evaluate(() => dispatchEvent(new Event('online'))); }}); }
         await Promise.all(out.map(async x => { await x.p.goto(srv.url + 'our-ranch.html'); await inside(x.p); }));
         return {R, all: out, her: out.find(x => x.uid === 'her'), alec: out.find(x => x.uid === 'alec')};
       };
@@ -80,4 +84,4 @@ async function run(tests, n = 2, o = {}) {
   console.log(bad ? `${bad} of ${list.length} failed` : `all ${list.length} ok`);
   process.exit(bad ? 1 : 0);
 }
-module.exports = {...base, build, ranch, run, inside, at, watch, phone, HERE, PATCHES};
+module.exports = {...base, build, ranch, run, inside, at, watch, phone, lock, till, HERE, PATCHES};

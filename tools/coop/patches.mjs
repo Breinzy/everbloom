@@ -49,7 +49,7 @@ const lands = pts.map(p => {
 });
 // a place with nowhere to throw from is no place to leave a ball: drop it, and look again till they're all good
 let keep = pts.map((_, i) => i);
-for (let was = -1; was !== keep.length;) { was = keep.length; const s = new Set(keep); keep = keep.filter(i => lands[i].filter(j => s.has(j)).length >= 3); }
+for (let was = -1; was !== keep.length;) { was = keep.length; const s = new Set(keep); keep = keep.filter(i => lands[i].filter(j => s.has(j)).length >= 2); }
 const at2 = new Map(keep.map((i, k) => [i, k])), out = keep.map(i => [...pts[i], lands[i].filter(j => at2.has(j)).map(j => at2.get(j))]);
 fs.writeFileSync(path.join(ROOT, 'game/coop/patches.json'), '[' + out.map(p => JSON.stringify(p)).join(',\n') + ']\n');
 console.log(out.length, 'places,', out.reduce((a, p) => a + p[2].length, 0), 'throws');

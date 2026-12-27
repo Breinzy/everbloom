@@ -60,7 +60,8 @@ No failures that were there before.
 | 0 · Isolate the work | done | n/a | n/a | n/a |
 | 1 · Separate the two modes | done | isolation 7, all ok | n/a | not yet |
 | 2 · Two owners | done | (as above) | access 7, all ok, on a database on this computer | not yet |
-| 3 · Meet at home and play fetch | next | | | |
+| 3 · Meet at home and play fetch | done | presence 7, ball 7, all ok | presence 9, ball 7, all ok | not yet (two phones, two networks) |
+| 4 · A first harvest that's safe | next | | | |
 
 "Real backend" means the same Supabase parts a hosted project has (Postgres 17, sign-in, the API and
 live channels), run on this computer from `supabase/migrations`. There's no hosted development project
@@ -75,6 +76,20 @@ running as the caller round a private one that takes who's asking from the sign-
 Live channels are private: `ranch:<world>:<key>:<seat>` is that seat's to speak on, `…:news` is the
 ranch's own, and the key changes whenever somebody comes in.
 
+### Seeing each other, and the ball (step 3)
+
+- `game/coop/people.js`: poses six a second while walking, one when stopping, one every four seconds
+  standing still; drawn a quarter of a second behind, between the last two heard. Never stored.
+- `game/coop/dogs.js` and `20261227020000_yuukis_ball.sql`: a throw is settled once by the ranch (who,
+  where it lands, whose feet it ends at, when it's over) and both phones play it out from that.
+- **Found on the real server, not on the pretend one:** when both opened the ranch within a second of
+  each other, one was left asking for channels that had just been replaced. The live server makes a
+  phone wait five seconds for each refusal, so they couldn't see each other for a quarter of a minute.
+  The phone now listens to the ranch's own channel first, asks which channels are current if that's
+  slow, and starts over on a new line.
+- **Found by a check:** none of the places the ball could land were in front of the house. There are 710
+  places now, those among them.
+
 ## Next
 
-Step 3: see each other, wave, and send Yuuki back and forth.
+Step 4: one strawberry harvest that survives any retry.
