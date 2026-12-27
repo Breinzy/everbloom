@@ -1235,7 +1235,9 @@ function tapWorld(x, y) {
   if (ui.get($('#catch'))?.on) return;
   if (uiOn('#loot')) { closeLoot(false); return; }      // a tap away leaves it be (forage.js)
   if (G.busy) return;
-  if (fishTap(x, y)) return;
+  const off = onArrow(x, y) && (!CAST || ['walk', 'wait', 'away'].includes(CAST.state));      // on the marker: that's where she's going, even with water behind it
+  if (off && CAST) { if (CAST.state === 'walk') CAST = null; else reelIn(); }
+  if (!off && fishTap(x, y)) return;
   taps.push({x, y, t: G.t});
   releaseFolk();
   if (ballTap(x, y)) return;

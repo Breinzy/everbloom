@@ -191,6 +191,40 @@ const list = {
     await share(); await hearts(9); await till(p, () => TS && TS.s === 'egg'); r = await p.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); return {egg: s.fam.egg && s.fam.egg.k, eggs: s.fam.eggs, berries: s.bag.berries, on: /An egg/.test($('#cu-how').textContent)}; }, KEY); is('seen to the end: an egg, and it’s saved', r.egg === 'fox' && r.eggs === 1 && r.berries === 2 && r.on, r);
     await p.evaluate(() => { mgEnd(); TS = null; save.fam.egg = null; save.fam.eggs = 0; save.bag.berries = 3; }); await share(); await hearts(9); await p.evaluate(() => $('#cu-x').click()); await sleep(900); r = await now(); is('left once every lantern’s lit: it’s hers, and it says so', !!r.egg && r.berries === 2 && await p.evaluate(() => /An egg/.test($('#toast').innerText)), r); is('no errors', !p.errs.length, p.errs);
   },
+  'looking for a pointy hat: the marker goes right to him, one place at a time, and never back and forth': async t => {
+    const {is} = t, p = await start(t, ['fox', 'bunny', 'hedgehog'], 'home', {knows: 1, rest: {s: 0, n: 0}}); await hush(p);
+    await p.evaluate(() => { save.gnomes = ['burdock']; for (const z of ['home', 'whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove']) visitedOf()[z] = 1; gain('rod', 1); Object.assign(famS(), {told: 1, tale: 1}); leafS().wel = 2; for (const k of FOLK_KEYS) Object.assign(friend(k), {met: true, n: 1}); persist(); });
+    // asked for off her leaf, and from then on only ever a tap on the marker
+    const r = await p.evaluate(async () => {
+      const been = [G.zone], found = [], bad = [], nap = ms => new Promise(r => setTimeout(r, ms)), t0 = performance.now(); let asked = 0;
+      while (gnomesFound().length < 12 && performance.now() - t0 < 75000) {
+        if (!G.way && !G.fade && !modal()) { asked++; openRest(); const b = document.querySelector('[data-roam^="gnome"]'); if (!b) { bad.push('nothing offered in ' + G.zone); break; } b.click(); if (!nxAt(G.way)) { bad.push('no spot to go to'); break; } }
+        const n = gnomesFound().length, id = G.way.key.slice(6), g0 = G.t;
+        while (gnomesFound().length === n && G.t - g0 < 240) {
+          if (G.zone !== been[been.length - 1]) been.push(G.zone);
+          if (!G.fade && !G.way) { bad.push(`no marker for ${id} in ${G.zone}`); break; }
+          if (uiOn('#pres')) show('#pres', false); if (G.dmCard) dmClose(); if (uiOn('#loot')) document.querySelector('#loot button').click();
+          if (!G.fade && !witch.path.length && !modal() && !wayHidden()) { const a = wayAnchor(); if (a) tapWorld(...wayOnScreen(a)); }
+          for (let i = 0; i < 12; i++) EB.step(33); await nap(G.fade ? 30 : 0);
+        }
+        if (gnomesFound().length === n) { bad.push('never got to ' + id); break; }
+        found.push(id); if (gnomesFound()[n] !== id) bad.push(`${id} was who she was after, ${gnomesFound()[n]} was who she got`);
+        for (let i = 0; i < 90; i++) EB.step(33);
+      }
+      return {been, found, bad, asked};
+    });
+    is('all of them', r.found.length === 11 && !r.bad.length, r); const calls = r.been.filter((z, i) => i && z === r.been[i - 2]); is('never the same two places over and over', r.been.length <= 11 && calls.length <= 3, r.been);
+    is('and one ask does a whole place', r.asked <= 7, r); is('no errors', !p.errs.length, p.errs);
+  },
+  'looking for a pointy hat, from the journal: she picks which, and is shown the way': async t => {
+    const {is} = t, p = await start(t, ['fox', 'bunny', 'hedgehog'], 'home', {knows: 1, rest: {s: 0, n: 0}}); await hush(p);
+    await p.evaluate(() => { save.gnomes = ['fern']; for (const z of ['home', 'whisperwood', 'town']) visitedOf()[z] = 1; openJournal('next'); });
+    const say = id => p.evaluate(id => { document.querySelector(`[data-gno="${id}"]`).click(); return [$('#gnsay').innerText, !!document.querySelector('#gnshow')]; }, id);
+    const far = await say('yarrow'); is('not somewhere she’s never been', /haven’t been/.test(far[0]) && !far[1], far); const home = await say('fern'); is('not one who’s home', /Home at the ranch/.test(home[0]) && !home[1], home);
+    const s = await say('tansy'); is('one she could go to', /June/.test(s[0]) && s[1], s); await p.locator('#gnshow').scrollIntoViewIfNeeded(); await p.locator('#gnshow').click(); await sleep(500);
+    is('up goes the marker', await p.evaluate(() => !sheetOpen() && G.way && G.way.key === 'gnome:tansy' && G.way.zone === 'town')); await p.evaluate(() => enterZone('town', 'start')); await till(p, () => G.zone === 'town' && !G.fade); await sleep(1800);
+    const w = await p.evaluate(() => ({k: G.way && G.way.key, a: G.way && wayAnchor(), trail: TRL.pts.length, idea: nxAll().filter(o => o.key.startsWith('gnome:')).map(o => o.key)})); is('still up when she’s there, and it’s on him', w.k === 'gnome:tansy' && w.a && Math.hypot(w.a.x - 474, w.a.y + 26 - 588) < 3 && w.trail > 0 && w.idea.join() === 'gnome:tansy', w); is('no errors', !p.errs.length, p.errs);
+  },
   'Hazel’s gnomes: every one can be got to, and four’s a present': async t => {
     const {is} = t, p = await start(t, ['fox', 'bunny'], 'home'); await hush(p); const ids = await p.evaluate(() => GNO_IDS); let zone = 'home';
     is('twelve', ids.length === 12); is('nobody at home yet', await p.evaluate(() => !gnomesHere().some(e => e[4])));

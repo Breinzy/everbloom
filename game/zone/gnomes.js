@@ -9,7 +9,8 @@
 // hops off home, where he finds a place of his own at the ranch and stays in it.
 //
 // Every four there's a present from the lot of them (presents.js). The journal keeps count,
-// and says what part of the valley the others are in.
+// says what part of the valley the others are in, and shows her the way if she'd like it: the
+// marker goes right to him, wherever she's near goes first, and on to the next one about.
 //
 // The art is wild/gnomes.png (tools/art/world/gnomes.py).
 // save.gnomes: [who she's found, in order]
@@ -42,6 +43,7 @@ const GNO = {
   yarrow: {n: 'Yarrow', z: 'cove', at: [340, 424], home: [392, 200], give: ['seashell', 3], hint: 'Gull Cove, behind the stripy beach hut.',
     say: '“I’ve had this snowball since February. I’m waiting for the right moment. Don’t tell Sorrel.”', at_home: '“Still got it. Any day now.”'},
 };
+const GNO_IN = {home: 'on the ranch', lake: 'at Lakeside', ridge: 'on Mistpine Ridge', cove: 'at Gull Cove'};
 const GNO_IDS = Object.keys(GNO), GNO_PAY = 15, GNO_EACH = 4;
 const GNO_MID = {moss: 9, burdock: 8, thistle: 8}, GNO_TWO = {nettle: 1.4, bramble: .5, thistle: 2.2};
 const GN = {img: null, j: null, off: null, near: null, giggle: 0, twinkle: null, acc: 0};
@@ -138,11 +140,14 @@ function metGnome([id, x, y, f, home]) {
     coins(GNO_PAY, x, y - 24); gain(g.give[0], g.give[1], x, y - 16, .5);
     did('gnome');
   });
-  const n = save.gnomes.length, left = GNO_IDS.length - n, dir = x < witch.x ? -1 : 1;
+  const n = save.gnomes.length, left = GNO_IDS.length - n, dir = x < witch.x ? -1 : 1, more = GNO_IDS.filter(k => !gnomeIs(k) && GNO[k].z === g.z).length;
+  if (gnomeWay() && G.way.key === 'gnome:' + id) { goalOff(); if (more) follow(gnomeIdea(nextGnome())); }      // (she's being shown the way: on to the next, if there's one about)
   bubble(g.say, x, y - 34, 4.4, g.n);
   GN.off = {id, z: G.zone, x, y, t: -4.2, n: -1, dir, dy: y < witch.y ? -.35 : .35, up: 0, a: 1};
   GN.giggle = G.t + 9;
-  leafNote('gn_' + id, `Hazel’s gnomes: ${n} of ${GNO_IDS.length}`, n === 1 ? `${g.n}’s off home to the ranch. The others could be anywhere.` : !left ? 'That’s every one of them! They’re all home.' : n % GNO_EACH === 0 ? `${g.n}’s off home. They’ve got something for you.` : `${g.n}’s off home to the ranch.`, true, 5);
+  leafNote('gn_' + id, `Hazel’s gnomes: ${n} of ${GNO_IDS.length}`, !left ? 'That’s every one of them! They’re all home.' : n % GNO_EACH === 0 ? `${g.n}’s off home. They’ve got something for you.`
+    : `${g.n}’s off home. ${more ? `${more > 1 ? NUM[more] : 'One'} more about here.` : `That’s everybody ${GNO_IN[g.z] || 'in ' + ZONE_CALLED[g.z]}.`}`, true, 5);
+  if (n === 1) leafNote('gn_' + id, 'Hazel’s gnomes', 'Your journal can show you the way to the others.', true, 11);
 }
 const _tapWorldGN = tapWorld;
 tapWorld = function (x, y) {
@@ -154,15 +159,32 @@ tapWorld = function (x, y) {
 };
 
 // ------------------------------------------------------------------ if she'd like an idea: once she's met one, where another might be
-const gnomeZones = () => [...new Set(GNO_IDS.filter(id => !gnomeIs(id)).map(id => GNO[id].z))];
+// The one she's being shown the way to, if there is one; if not, whoever's nearest: here first, then the next
+// place along. (So a place is done with before there's any talk of another, and she's never sent back and forth.)
+const gnomeWay = () => !!G.way && G.way.key.startsWith('gnome:');
+const gnomeKnown = id => !gnomeIs(id) && !!visitedOf()[GNO[id].z] && nxReach(GNO[id].z);
+function nextGnome() {
+  const on = gnomeWay() && G.way.key.slice(6);
+  if (on && gnomeKnown(on)) return on;
+  const far = {[G.zone]: 0}, q = [G.zone];                                 // how many places off each place is
+  while (q.length) { const z = q.shift(); for (const l of nxLinks(z)) if (!(l.to in far)) { far[l.to] = far[z] + 1; q.push(l.to); } }
+  const d = id => (far[GNO[id].z] ?? 99) * 1e5 + (GNO[id].z === G.zone ? Math.hypot(GNO[id].at[0] - witch.x, GNO[id].at[1] - witch.y) : 0);
+  return GNO_IDS.filter(gnomeKnown).sort((a, b) => d(a) - d(b))[0] || null;
+}
+const gnomeIdea = id => ({key: 'gnome:' + id, icon: 'gn_' + id, text: 'Look for a pointy hat', zone: GNO[id].z, at: [GNO[id].at[0], GNO[id].at[1] - 8], plain: `${GNO[id].hint} Follow the paw prints, and tap him when you see him.`});
 const _newIdeasGN = newIdeas;
 newIdeas = function () {
   const out = _newIdeasGN();
   if (!gnomesFound().length || !gnomesOut()) return out;
-  const vis = visitedOf(), z = gnomeZones().filter(z => z !== G.zone && vis[z] && nxReach(z))[0];
-  if (z) out.push({key: 'gnome:' + z, icon: 'gn_' + GNO_IDS.find(id => GNO[id].z === z && !gnomeIs(id)), text: 'Look for a pointy hat', zone: z, at: null, plain: `One of Hazel’s gnomes is hiding ${z === 'home' ? 'at the ranch' : 'in ' + ZONE_CALLED[z]}. Have a wander, and look behind things.`});
+  const id = nextGnome();
+  if (id) out.push(gnomeIdea(id));
   return out;
 };
+// the marker stays till he's found (or for ten minutes, if she's off doing something else)
+const _followGN = follow;
+follow = function (s) { _followGN(s); if (gnomeWay()) G.way.goal = true; };
+const _wayTickGN = wayTick;
+wayTick = function (dt) { if (gnomeWay() && G.t - G.way.since > 600) goalOff(); _wayTickGN(dt); };
 const _pikaSeesGN = pikaSees;
 pikaSees = function (o) { return o.key.startsWith('gnome:') ? 'A pointy hat, sticking up from behind something. It’s trying very hard not to giggle.' : _pikaSeesGN(o); };
 
@@ -182,7 +204,9 @@ bindUpNext = function () {
   $('#sheet-body').querySelectorAll('[data-gno]').forEach(b => b.addEventListener('click', () => {
     const g = GNO[b.dataset.gno], on = gnomeIs(b.dataset.gno);
     $('#sheet-body').querySelectorAll('[data-gno]').forEach(o => o.classList.toggle('sel', o === b));
-    $('#gnsay').innerHTML = on ? `<b>${g.n}.</b> Home at the ranch. Go and say hello.` : `<b>Not found yet.</b> ${zones[g.z] && (visitedOf()[g.z] || g.z === 'home') ? g.hint : 'Somewhere you haven’t been yet.'}`;
+    const id = b.dataset.gno, known = !on && gnomeKnown(id);
+    $('#gnsay').innerHTML = on ? `<b>${g.n}.</b> Home at the ranch. Go and say hello.` : `<b>Not found yet.</b> ${known ? g.hint + '<br><button type="button" class="btn sm" id="gnshow" style="margin: 6px 0 10px">Show me the way</button>' : 'Somewhere you haven’t been yet.'}`;
+    if (known) $('#gnshow').addEventListener('click', () => { follow(gnomeIdea(id)); closeSheet(); });
   }));
 };
-HOWTO.find(e => e[0] === 'Out and about')[1].splice(2, 0, ['gnome', 'Hazel’s gnomes', 'Twelve of them, all over the valley, half behind things. Tap one and he’ll hop off home. There’s a present for every four.']);
+HOWTO.find(e => e[0] === 'Out and about')[1].splice(2, 0, ['gnome', 'Hazel’s gnomes', 'Twelve of them, all over the valley, half behind things. Tap one and he’ll hop off home. There’s a present for every four, and your journal can show you the way to each of them.']);
