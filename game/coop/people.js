@@ -170,15 +170,23 @@
   // a line from the other one, that waits a little and then goes. show: what "Show me" does, if there's anything to show
   const note = document.createElement('div'); note.id = 'eb-note'; note.className = 'panel hide'; note.setAttribute('role', 'status'); stage.appendChild(note);
   let NOTE = null;
-  const offer = O.offer = (text, show_, secs = 9, no = null) => {
+  // One note at a time, and none of them lost: the next waits its turn. (Only "he's here" gives way: there's his name at the top as well.)
+  const turns = [];
+  const offer = O.offer = (text, show_, secs = 9, no = null, hello = false) => {
+    if (NOTE && text !== NOTE.text && !(NOTE.hello && !hello)) {              // (the same words again are about something newer: they take its place)
+      const same = turns.findIndex(t => t[0] === text); turns.splice(same < 0 ? turns.length : same, 1, [text, show_, secs, no, hello]); return;
+    }
     note.innerHTML = `<span>${E.esc(text)}</span>${show_ ? '<button type="button" class="btn go">Show me</button>' : ''}<button type="button" class="x" aria-label="Put away">✕</button>`;
-    NOTE = {until: G.t + (show_ ? secs : 4)};
+    NOTE = {text, until: G.t + (show_ ? secs : 4), hello: hello ? G.t + 1.5 : 0};
     if (show_) note.querySelector('.go').addEventListener('click', () => { unoffer(); show_(); });
     note.querySelector('.x').addEventListener('click', () => { unoffer(); if (no) no(); });
     show(note, true);
   };
-  const unoffer = () => { NOTE = null; show(note, false); };
-  E.on('came', () => { offer(`${name()}’s here`, O.onView() ? null : () => O.point(null, null, name())); NOTE.hello = G.t + 1.5; });
+  const unoffer = () => {
+    NOTE = null; show(note, false);
+    let t; while (!NOTE && (t = turns.shift())) if (!t[4] || (him.here && !O.onView())) offer(...t);
+  };
+  E.on('came', () => { offer(`${name()}’s here`, O.onView() ? null : () => O.point(null, null, name()), 9, null, true); });
 
   S.ticks.push(dt => {
     follow(dt); O.say(); placeArrow();

@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "",
-  "buildCommand": "python3 tools/app/build.py public",
+  "buildCommand": "if [ \"$VERCEL_ENV.$EB_COOP_PREVIEW\" = preview.1 ]; then python3 tools/app/coop.py public; else python3 tools/app/build.py public; fi",
   "outputDirectory": "public",
   "headers": [
     {"source": "/sw.js", "headers": [{"key": "Cache-Control", "value": "no-cache"}]}

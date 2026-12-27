@@ -33,6 +33,12 @@ for (const [k, [w, h]] of Object.entries(SIZES)) tests[`${k}: a finger on them, 
   await till(her.p, () => EBShared.parts.fishing.me.s === 'bite', null, 12000); await finger(her, 672, 520); is('a bite: anywhere will do', await till(her.p, () => EBShared.parts.fishing.me.s === 'reel', null, 4000)); await sleep(500); const b = await press(her, /Reel it in/); is('the button’s on the glass', b && b[1] + b[3] / 2 < h && b[0] > 0, b); is('landed', await till(her.p, () => EBShared.parts.fishing.landed === 1, null, 8000), await her.p.evaluate(() => [EBShared.parts.fishing.me, document.querySelector('#eb-reel').className, EBShared.parts.world.live(), document.querySelector('#bubble').textContent]));
 };
 Object.assign(tests, {
+  'nothing to tap is ever up in the corner, from the first picture on': async ({ctx, url, is}) => {
+    // (the practice ranch: no other phone, no help from the test)
+    const c = await ctx(), p = await c.newPage(); await p.addInitScript(() => { window.STRAY = []; const look = () => { const e = document.querySelector('#ebchip'); if (e && e.offsetWidth && !e.classList.contains('hide') && +getComputedStyle(e).opacity > .02) { const r = e.getBoundingClientRect(); if (r.top < 60) STRAY.push([Math.round(r.left), Math.round(r.top), e.textContent]); } requestAnimationFrame(look); }; requestAnimationFrame(look); });
+    await p.goto(url + 'our-ranch.html'); is('in, with nobody signing in', await till(p, () => window.EBShared && EBShared.ready, null, 25000)); await till(p, () => /Fetch/.test(document.querySelector('#ebchip').textContent), null, 9000); await sleep(1500);
+    is('never', await p.evaluate(() => STRAY.length === 0), await p.evaluate(() => STRAY.slice(0, 3))); is('and it says what it is', await till(p, () => /practice ranch/.test(document.querySelector('#bubble').textContent), null, 6000));
+  },
   'painted thirty times a second walking, twelve standing, ten behind a card, and the switch turns it off': async ({two, is}) => {
     const {her, alec} = await two(); await met(her, alec); await alec.p.evaluate(() => EBShared.parts.world.leave()); await alec.p.goto('about:blank'); await sleep(2500);
     await put(her, 240, 262); await still(her); await her.p.evaluate(() => { EBShared.parts.stage.unchip(); fx.puffs.length = fx.clouds.length = 0; }); await sleep(1500); const idle = await paints(her, 2500); is('standing', idle >= 9 && idle <= 14, idle);
@@ -48,4 +54,5 @@ Object.assign(tests, {
     await lock(alec.p); await sleep(400); const a = await alec.p.evaluate(() => [EBShared.parts.people.sent, EBShared.parts.world.polls]); await sleep(4000); is('off: nothing said, nothing asked', JSON.stringify(await alec.p.evaluate(() => [EBShared.parts.people.sent, EBShared.parts.world.polls])) === JSON.stringify(a), a);
   },
 });
+if (REAL) delete tests['nothing to tap is ever up in the corner, from the first picture on'];      // (that one's about the practice ranch)
 run(tests);

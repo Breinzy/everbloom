@@ -5,9 +5,9 @@
 #door img { width: min(100%, 300px); image-rendering: pixelated; }
 #door .card { position: static; width: 100%; padding: 16px 18px; opacity: 1; pointer-events: auto; }
 #door h1 { margin: 0 0 6px; font: 600 23px/27px 'Pixelify Sans', sans-serif; color: var(--rose); }
-#door p { margin: 0 0 10px; font: 700 15px/21px Nunito, sans-serif; color: var(--ink); }
-#door label { display: block; margin: 0 0 10px; font: 800 13px/18px Nunito, sans-serif; color: var(--soft); }
-#door input { display: block; width: 100%; margin-top: 3px; padding: 10px 12px; font: 700 16px/22px Nunito, sans-serif; color: var(--ink); background: var(--well); border: 2px solid var(--line); border-radius: 8px; }
+#door p { margin: 0 0 10px; font: 500 15px/21px Nunito, sans-serif; color: var(--ink); }
+#door label { display: block; margin: 0 0 10px; font: 600 13px/18px Nunito, sans-serif; color: var(--soft); }
+#door input { display: block; width: 100%; margin-top: 3px; padding: 10px 12px; font: 500 16px/22px Nunito, sans-serif; color: var(--ink); background: var(--well); border: 2px solid var(--line); border-radius: 8px; }
 #door .no { color: #a03048; min-height: 0; } #door .no:empty { display: none; }
 #door .row { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
 #door .wait { animation: ebwait 1.4s ease-in-out infinite alternate; } @keyframes ebwait { to { opacity: .55; } }

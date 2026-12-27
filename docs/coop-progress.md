@@ -67,11 +67,11 @@ No failures that were there before.
 | 7 · Decorate and sit together | done | (the same 10) | (the same 10) | not yet |
 | 8 · Go fishing together | done | fishing 7 (steps 8 and 9), all ok | fishing 7, all ok | not yet |
 | 9 · A reason to go back to the pond | done, without Pond Pairs or the kept picture | (the same 7) | (the same 7) | not yet |
-| 10 · Test, fix and freeze | next | | | |
+| 10 · Test, fix and freeze | done here; frozen for the release decision | isolation 7, story-boundary 2, mobile 6, and all the others again | story-boundary 2, mobile 5, and all the others again | **not yet: this is what's left** |
 
 "Real backend" means the same Supabase parts a hosted project has (Postgres 17, sign-in, the API and
 live channels), run on this computer from `supabase/migrations`. There's no hosted development project
-yet, and two phones need one.
+yet, and two phones need one: `docs/coop-setup.md`.
 
 ### What's kept where (step 2)
 
@@ -144,6 +144,74 @@ ranch's own, and the key changes whenever somebody comes in.
   ignored for a moment there now.
 - **Left out, as the brief allows:** Pond Pairs, and a kept picture of the first catch you both had a hand in.
 
+### Speed, taps and the last checks (step 10)
+
+- `game/coop/meter.js`: a speed meter, off unless it's switched on in Our Book under "This phone". One line at the
+  bottom: which build, paints a second and how many were wanted, the slowest twentieth of the gaps, messages out and
+  in. It keeps a line a minute for a quarter of an hour, in the same place, to read after a walk. Nothing's sent.
+- Battery saver starts on: 197 × 426 painted for a 393 × 852 screen; thirty a second walking, twelve standing, ten
+  behind a card, four at the gate, none with the screen off.
+- `tests/coop/mobile.js`: real taps at three screen sizes, one of them on its side; painting pace; ten locks and
+  unlocks. `tests/coop/story-boundary.js`: a rescue played through by hand in one story while the other person fishes.
+- `supabase/hosted.sql` (made by `tools/coop/hosted.mjs`) is the migrations in one file. It was run on an empty
+  database here, and every real-backend check passed on the result.
+- `vercel.json` builds the shared ranch only for a preview with `EB_COOP_PREVIEW=1`. With production's settings, and with
+  that switch left on by mistake, it still builds `40c1c682dd`. Also built from a clean copy with nothing installed.
+- **Found by a check:** the Fetch button sat on top of a ripe bed when the ball lay beside it; the buttons over people were
+  small on a small phone; the Fetch button showed for a moment in the top corner while the ranch was opening; and if
+  he turned up just as she came back, "Alec's here" went over "Your line's still in the pond" and she never saw it
+  again (once in a dozen runs on the real backend). Notes take turns now, and that one gives way.
+- The ranch can be shut from the database, and says so at the gate. Tried here: both put out, neither let back in, then open again.
+
+## Hand-back
+
+| | |
+|---|---|
+| Branch | `claude/sweet-clarke-yuftxa`. The candidate is its newest commit; the first seven letters of it are on the speed meter |
+| Preview | Vercel's preview for the branch, behind Vercel's login. What's on it goes by its Preview settings (`docs/coop-setup.md`): with none it's the solo game, with two it's the practice ranch for one person, with an online database it's the shared one |
+| Database changes, in order | `20261227010000_two_owners`, `20261227020000_yuukis_ball`, `20261227030000_one_harvest`, `20261227040000_plant_and_water`, `20261227050000_our_fishing_spot`, `20261227060000_fishing`. Never run on anything but a database on this computer |
+| Untouched | `main`, production, production settings, the Pages workflow, her save. The solo app from this branch is still `40c1c682dd` |
+
+### Sixty seconds, the two of you
+
+1. Both open it and tap **Our Ranch**. You're at the front door, side by side.
+2. Tap each other: **Wave**, and **Wave back**.
+3. Stand by the pink ball: **Bring it to…** Yuuki takes it over. Send it back.
+4. One picks the strawberries (the ripe bed); the other waters the one beside it.
+5. Walk down to Lily Pond. Tap the bench: **Get the kit**. The other taps the bundle to put it up.
+6. Tap a cushion each, and then the water. When a ripple shows, tap it to point it out. Whoever fishes there gets
+   what lives in it, with both your names in the book.
+
+### Checks, 27 December 2026
+
+| | Passed | Failed |
+|---|---|---|
+| Pretend ranch: isolation 7, presence 7, ball 7, garden 15, pond-build 10, fishing 7, story-boundary 2, mobile 6 | 61 | 0 |
+| Real backend, on this computer: access 7, presence 9, ball 7, garden 15, pond-build 10, fishing 7, story-boundary 2, mobile 5 | 62 | 0 |
+| The solo game on this branch: saves 18, transfer 8, app 5, opening 9, pictures 4, newcomers 6, puzzles 8, speed 5, stick 6, touch 9, leaf-touch 1, naming 6, roam 19 | 104 | 0 |
+
+**Not run, because it can't be from here:**
+
+- Anything on a real iPhone: no findings yet for speed, heat, battery or how it feels.
+- Two phones on two networks, and an online database.
+- The ten-minute walk, alone and together, with the meter on. The aim on her iPhone 15 is 28 to 30 a second walking,
+  p95 under 50 ms, and no falling off towards the end. Stop if the phone gets hot.
+- The first playtest: "Meet me by the garden", with nobody explaining.
+
+### Known limits
+
+- Always a sunny afternoon; one place; three crops, one thing to build, three fish. The way out of the ranch is closed.
+- The shared ranch needs signal. The solo game doesn't.
+- When somebody's signal drops, they're still seen for a few seconds before they fade.
+- One ranch to an account. Accounts are made by hand.
+- The practice ranch keeps nothing.
+- Left out, as the brief allows: Pond Pairs, and a kept picture of the first catch you both had a hand in.
+
+### If it goes wrong
+
+Shut the gate or go back to an earlier preview: both are in `docs/coop-setup.md`. Neither touches the live game.
+
 ## Next
 
-Step 10: painting pace on a phone, every check run again, the hosted project's setup, the hand-back.
+**Stop here.** What happens next is Alec's to say: the online database for two phones, then the first playtest, then
+whether any of it goes live. Sections 11 to 15 of the brief are for after that.

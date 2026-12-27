@@ -180,6 +180,7 @@
   // key: what it's about (the same one again only moves it); at: () → [x, y] in the world, or null to put it away; items: [label, what it does]
   S.chip = (key, at, items, secs = 0) => {
     if (CH && CH.key === key) { CH.until = secs ? G.t + secs : 0; CH.at = at; return; }
+    if (modal() || !at()) return;                                           // (nowhere to put it: not even for the moment it'd take to go)
     CH = {key, at, until: secs ? G.t + secs : 0};
     chip.innerHTML = items.map(([label], i) => `<button type="button" class="${i ? '' : 'first'}">${E.esc(label)}</button>`).join('');
     [...chip.children].forEach((b, i) => b.addEventListener('click', () => { const f = items[i][1]; if (items[i][2] !== 'stay') S.unchip(key); f(b); }));

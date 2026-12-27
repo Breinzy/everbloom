@@ -10,7 +10,8 @@ Without EB_COOP_PREVIEW=1 it does nothing. On a production build it stops, whate
 Where the ranch is comes from the environment (both are public by design, neither's a secret):
   EB_COOP_URL   the development project's address
   EB_COOP_KEY   its publishable key
---fake: no server, a pretend ranch in the page (for tests, and to look round alone).
+--fake, or EB_COOP_PRETEND=1: no server, a pretend ranch in the page (for tests, and to look
+round alone). It's gone when the page is.
 """
 import json
 import os
@@ -51,6 +52,11 @@ def page(index, config):
 def build(out, fake=False):
     if os.environ.get("VERCEL_ENV") == "production" or os.environ.get("VERCEL_TARGET_ENV") == "production":
         sys.exit("The shared ranch is a preview. It never goes in a production build.")
+    url, key = os.environ.get("EB_COOP_URL", ""), os.environ.get("EB_COOP_KEY", "")
+    if key and not key.startswith("sb_publishable_"):
+        sys.exit("EB_COOP_KEY isn't a publishable key, and nothing else belongs in a page")
+    if fake and (url or key) and not local(url):
+        sys.exit("A pretend ranch or a real one: take EB_COOP_PRETEND away, or EB_COOP_URL and EB_COOP_KEY")
     solo.build(out, page=True)
     to = os.path.join(out, "coop")
     os.makedirs(to)
@@ -68,10 +74,7 @@ def build(out, fake=False):
     open(os.path.join(to, "game.js"), "w", encoding="utf-8").write(game)
 
     config = {"build": commit(), "scripts": ["coop/game.js" if f == "game" else f + ".js" for f in order] + [f"coop/{f}.js" for f in OURS]}
-    url, key = os.environ.get("EB_COOP_URL", ""), os.environ.get("EB_COOP_KEY", "")
     front = ["boot"]
-    if key and not key.startswith("sb_publishable_"):
-        sys.exit("EB_COOP_KEY isn't a publishable key, and nothing else belongs in a page")
     if fake:
         config["fake"] = True
         front.append("fake")
@@ -87,6 +90,10 @@ def build(out, fake=False):
     solo_page = once(solo_page, '<script src="game.js"></script>', '<script src="coop/door.js"></script>\n<script src="game.js"></script>', "index.html")
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(solo_page)
     print(f"{out}: Our Ranch, " + ("pretend" if fake else "for " + url if url and key else "not set up: it'll say it's unavailable"))
+
+
+def local(url):
+    return re.match(r"https?://(127\.0\.0\.1|localhost)\b", url) is not None
 
 
 def commit():
@@ -114,4 +121,4 @@ if __name__ == "__main__":
         sys.exit(0)
     if not args:
         sys.exit("which folder?")
-    build(os.path.abspath(args[0]), "--fake" in sys.argv)
+    build(os.path.abspath(args[0]), "--fake" in sys.argv or os.environ.get("EB_COOP_PRETEND") == "1")

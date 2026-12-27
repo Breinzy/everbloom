@@ -66,6 +66,8 @@ run({
     const {her, alec, ranch} = await spot(two); await tap(her, ...MID); await line(her, 'wait'); await till(her.p, () => EBShared.parts.fishing.me.id); const c = await snap(her, 'cast'); is('the ranch has it', c && c.id);
     await tap(alec, 676, 490); await line(alec, 'wait'); await again(her);      // (not where she's sat in the way: that would be a tap on her)
     is('his isn’t bothered', await alec.p.evaluate(() => !!EBShared.parts.fishing.me)); is('hers is offered back', await till(her.p, () => /Your line’s still in the pond/.test(document.querySelector('#eb-note').textContent)));
+    // his turning up just then used to put his note over it, and hers was never seen again
+    await her.p.evaluate(() => EBShared.emit('came')); await sleep(400); is('and he can’t cover it by turning up', await her.p.evaluate(() => /Your line’s still in the pond/.test(document.querySelector('#eb-note').textContent)));
     await put(her, 648, 532); await tap(her, ...MID); is('the same line', await till(her.p, id => (EBShared.parts.fishing.me || {}).id === id, c.id, 9000)); await reel(her); is('and the same fish', await till(her.p, () => EBShared.parts.fishing.landed === 1)); is('that one', !!(await snap(her, 'guide'))[c.species]);
     await line(her, null); await tap(her, ...MID); await line(her, 'wait'); await till(her.p, () => (EBShared.parts.fishing.me || {}).id); await tap(her, 640, 545); is('a walk: the line’s in', await till(her.p, () => !witch.sit && !EBShared.parts.fishing.me) && await till(her.p, () => !EBShared.parts.world.snap.cast)); is('and only the one fish', await catches(ranch) === 1);
   },

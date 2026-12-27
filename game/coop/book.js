@@ -48,6 +48,8 @@
   const back = (f, t, secs) => { from = f; to = t; missed = owe = 0; clearTimeout(timer); due = secs ? G.t + secs : 0; };
   E.on('joined', got => back(got.snapshot.me.seen, got.snapshot.rev, E.ready ? 1 : 0));
   E.on('opened', () => { due = G.t + 1.6; });
+  // looking round alone, with no ranch behind it: so nobody takes it for the real one
+  if (E.config.fake && !window.ebBridge) E.on('opened', () => setTimeout(() => S.say('A practice ranch. It’s just me, and it’s forgotten once it’s closed.', 6), 3600));
   E.on('hidden', () => { away = Date.now(); });
   E.on('shown', () => { if (away && Date.now() - away > 60e3) back(W.snap.me.seen, 0, 1.5); });
   S.ticks.push(() => { if (due && G.t > due && !E.at && !sheetOpen() && !G.acting && !witch.moving && W.live()) { due = 0; B.since(); } });

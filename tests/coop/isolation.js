@@ -114,9 +114,9 @@ run({
     await p.close(); srv.close();
   },
   'half a ranch, or none, is never an empty new one': async ({ctx, url, is}) => {
-    for (const [what, how, door] of [['no answer', 'throw', 'trouble'], ['nothing in it', 'empty', 'trouble'], ['someone else', 'stranger', 'stranger']]) {
+    for (const [what, how, door] of [['no answer', 'throw', 'trouble'], ['nothing in it', 'empty', 'trouble'], ['someone else', 'stranger', 'stranger'], ['switched off', 'shut', 'shut']]) {
       const c = await ctx(), p = watch(await c.newPage());
-      await c.exposeBinding('ebBridge', async (_, w) => w === 'join' ? (how === 'throw' ? {code: 'offline'} : how === 'empty' ? {value: {seat: 'her'}} : {code: 'stranger'}) : {value: null});
+      await c.exposeBinding('ebBridge', async (_, w) => w === 'join' ? (how === 'throw' ? {code: 'offline'} : how === 'empty' ? {value: {seat: 'her'}} : {code: how}) : {value: null});
       await p.addInitScript(() => localStorage.setItem('ebranch.fake.user', '"her"'));
       await p.goto(url + 'our-ranch.html'); await at(p, door);
       is(what + ': the gate, and no game behind it', await p.evaluate(() => !window.EB && typeof save === 'undefined' && !EBShared.parts.world));
@@ -143,6 +143,14 @@ run({
   },
   'a production build won’t make one, and no flag means none': async ({is}) => {
     const a = build(['--fake'], {VERCEL_ENV: 'production'}); is('stops', a.code === 1 && /never goes in a production/.test(a.said) && !fs.existsSync(a.dir), a);
+    // what Vercel runs, word for word, set the ways it could be
+    const cmd = JSON.parse(fs.readFileSync(path.join(HERE, 'vercel.json'), 'utf8')).buildCommand, live = (/app build `(\w+)`/.exec(fs.readFileSync(path.join(HERE, 'docs/coop-progress.md'), 'utf8')) || [])[1];
+    const made = env => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ebvercel-')), r = spawnSync('sh', ['-c', cmd.replace(/\bpublic\b/g, dir + '/public').replace(/tools\/app/g, HERE + '/tools/app')], {encoding: 'utf8', env: {PATH: process.env.PATH, HOME: process.env.HOME, ...env}}); const has = f => fs.existsSync(path.join(dir, 'public', f)), o = {v: (/version (\w+)/.exec(r.stdout) || [])[1], ours: has('our-ranch.html'), fake: has('coop/fake.js'), worker: has('sw.js'), code: r.status}; fs.rmSync(dir, {recursive: true, force: true}); return o; };
+    for (const [what, env] of [['production', {VERCEL_ENV: 'production'}], ['production, with the switch left on', {VERCEL_ENV: 'production', EB_COOP_PREVIEW: '1', EB_COOP_PRETEND: '1'}], ['a preview with nothing set', {VERCEL_ENV: 'preview'}]]) { const o = made(env); is(what + ': the game as it’s live', o.code === 0 && o.v === live && !o.ours && !o.fake && o.worker, o); }
+    let o = made({VERCEL_ENV: 'preview', EB_COOP_PREVIEW: '1'}); is('a preview, switched on, with nowhere to go: the page that says so', o.code === 0 && o.ours && !o.fake && !o.worker, o);
+    o = made({VERCEL_ENV: 'preview', EB_COOP_PREVIEW: '1', EB_COOP_PRETEND: '1'}); is('and a pretend one', o.code === 0 && o.ours && o.fake && !o.worker, o);
+    o = made({VERCEL_ENV: 'preview', EB_COOP_PREVIEW: '1', EB_COOP_PRETEND: '1', EB_COOP_URL: 'https://x.example', EB_COOP_KEY: 'sb_publishable_x'}); is('never both', o.code !== 0 && !o.fake, o);
+    is('the file for the online project is up to date', spawnSync('node', [path.join(HERE, 'tools/coop/hosted.mjs'), '--check']).status === 0);
     const n = build(['--fake'], {EB_COOP_PREVIEW: ''}); is('does nothing', n.code === 0 && !fs.existsSync(n.dir), n);
   },
 }, 2);

@@ -6,7 +6,7 @@
 //                                                    a new ranch for two accounts that exist already
 //
 // It only works on a database on this computer. (The hosted development project is set up by its
-// owner, with supabase/hosted.sql: docs/coop-progress.md says how.)
+// owner, with supabase/hosted.sql: docs/coop-setup.md says how.)
 import {execFileSync} from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';

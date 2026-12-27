@@ -68,6 +68,7 @@ window.EBShared = (() => {
     unavailable: () => `<h1>Shared ranch unavailable</h1><p>This copy of the game isn’t set up for it. Your own ranch is just as you left it.</p><div class="row">${mine}</div>`,
     trouble: t => `<h1>Can’t reach the ranch</h1><p>${esc(t || 'It’s all safe, there’s just no answer. Is there any signal?')}</p><div class="row">${mine}<button type="button" class="btn" data-do="again">Try again</button></div>`,
     stranger: () => `<h1>Not on this ranch</h1><p>That account’s fine, but it isn’t one of the two who live here.</p><div class="row"><button type="button" class="btn ghost" data-do="out">Sign out</button>${mine}</div>`,
+    shut: () => `<h1>The gate’s shut for now</h1><p>Our Ranch is having a rest. Everything on it’s kept, and it’ll be here when it opens again.</p><div class="row">${mine}<button type="button" class="btn" data-do="again">Try again</button></div>`,
     taken: () => `<h1>You’re in somewhere else</h1><p>Our Ranch is open as you on another phone or tab. Everything you did here is kept.</p><div class="row">${mine}<button type="button" class="btn" data-do="again">Play here</button></div>`,
     update: () => `<h1>There’s a newer Everbloom</h1><p>The ranch has moved on a little. Load the new one and you’re back in.</p><div class="row">${mine}<button type="button" class="btn" data-do="reload">Get it</button></div>`,
     rest: () => `<h1>See you soon</h1><p>Our Ranch is saved. ${MINE}</p><div class="row"><button type="button" class="btn ghost" data-do="out">Sign out</button><button type="button" class="btn" data-do="again">Back to Our Ranch</button></div>`,
@@ -104,7 +105,7 @@ window.EBShared = (() => {
     try { await E.net.signIn(f.email.value.trim(), f.password.value); await open(); }
     catch (e) { if (E.at === 'hello') { no.textContent = e.code === 'wrong' ? 'That’s not it. Check the email and password.' : 'No answer just now. Try again in a moment.'; b.disabled = false; } }
   }
-  const FAR = {stranger: 'stranger', update: 'update', signed_out: 'hello'};
+  const FAR = {stranger: 'stranger', shut: 'shut', update: 'update', signed_out: 'hello'};
   // Sign in → the ranch, as it is this moment → the game. Coming back to a game that's already up
   // (after a rest, or another phone had it) only does the first two.
   let opening = null;

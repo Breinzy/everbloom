@@ -13,7 +13,7 @@
   W.now = () => Date.now() + W.off;                                         // the server's clock
   const soon = (p, secs) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(Object.assign(new Error('no answer'), {code: 'late'})), secs * 1000))]);
   // answers that are an answer, and not the signal dropping
-  const SAID = new Set(['taken', 'stranger', 'signed_out', 'update', 'bad_request', 'reused', 'broken']);
+  const SAID = new Set(['taken', 'stranger', 'signed_out', 'update', 'shut', 'bad_request', 'reused', 'broken']);
   const pendKey = () => `${W.world || 'home'}.${E.seat}.pending`;
   W.pending = () => E.keep.get(pendKey());
 
@@ -41,7 +41,7 @@
     if (W.left) return;
     if (SAID.has(e && e.code) && e.code !== 'bad_request' && e.code !== 'reused' && e.code !== 'broken') {
       W.stop();
-      E.door({taken: 'taken', update: 'update', stranger: 'stranger', signed_out: 'hello'}[e.code]);
+      E.door({taken: 'taken', update: 'update', stranger: 'stranger', shut: 'shut', signed_out: 'hello'}[e.code]);
       return;
     }
     W.lost = true; state();

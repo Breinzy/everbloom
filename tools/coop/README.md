@@ -6,6 +6,7 @@ The game itself needs none of this. It's for the shared ranch's private preview 
 |---|---|
 | `package.json`, `package-lock.json` | the few packages, at exact versions. `npm ci` in this folder; nothing global |
 | `bundle.mjs` | supabase-js in one file, for the preview (`tools/app/coop.py` runs it) |
+| `hosted.mjs` | joins `supabase/migrations` into `supabase/hosted.sql`, for the online project ([docs/coop-setup.md](../../docs/coop-setup.md)) |
 | `dev.mjs` | made-up people and ranches, in a database on this computer only |
 | `patches.mjs` | where Yuuki's ball can land, worked out from the map |
 

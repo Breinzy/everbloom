@@ -7,7 +7,7 @@
 // they open nothing by themselves. What anyone may do is settled in the database.
 (() => {
   const E = window.EBShared;
-  const KNOWN = new Set(['signed_out', 'stranger', 'taken', 'update', 'bad_request', 'reused', 'broken']);
+  const KNOWN = new Set(['signed_out', 'stranger', 'taken', 'update', 'shut', 'bad_request', 'reused', 'broken']);
   const oops = (code, why) => Object.assign(new Error(why || code), {code});
   E.realNet = config => {
     const sb = window.EB_SUPABASE.createClient(config.url, config.key, {
@@ -23,6 +23,7 @@
       if (!r.error) return r.data;
       const m = r.error.message || '';
       if (KNOWN.has(m)) throw oops(m);
+      if (r.status === 403 && /permission denied for function/.test(m)) throw oops('shut', m);      // signed in, and nobody's let in: it's been switched off (docs/coop-setup.md)
       if (r.status === 401 || r.status === 403 || /JWT/.test(m)) throw oops('signed_out', m);
       throw oops(r.status >= 400 && r.status < 500 ? 'broken' : 'offline', m);
     };
