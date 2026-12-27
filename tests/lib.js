@@ -9,7 +9,7 @@ const LATE = JSON.parse(fs.readFileSync(path.join(__dirname, 'late.json'), 'utf8
 const KEY = 'everbloom.save.v1', sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function serve(root = ROOT) {
-  const s = {down: false, log: []};
+  const s = {down: false, slow: {}, log: []};
   const srv = http.createServer((q, r) => {
     const p = decodeURIComponent(new URL(q.url, 'http://x').pathname);
     s.log.push(p);
@@ -17,7 +17,7 @@ function serve(root = ROOT) {
     let f = path.join(root, p);
     if (!f.startsWith(root)) { r.writeHead(403); r.end(); return; }
     if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
-    fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end('no'); return; } r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=0'}); r.end(b); });
+    setTimeout(() => fs.readFile(f, (e, b) => { if (e) { r.writeHead(404); r.end('no'); return; } r.writeHead(200, {'content-type': TYPES[path.extname(f)] || 'application/octet-stream', 'cache-control': 'max-age=0'}); r.end(b); }), s.slow[p] || 0);
   });
   return new Promise(ok => srv.listen(0, '127.0.0.1', () => { s.port = srv.address().port; s.url = `http://127.0.0.1:${s.port}/`; s.close = () => { srv.closeAllConnections(); srv.close(); }; ok(s); }));
 }
