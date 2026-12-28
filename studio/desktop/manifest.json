@@ -1,0 +1,29 @@
+{
+  "manifest_version": "0.3",
+  "name": "everbloom-studio",
+  "display_name": "EverBloom Studio",
+  "version": "1.0.0",
+  "description": "Run a compact creative review, remember choices privately, inspect EverBloom, preview the ranch and run selected checks. Extra tools are opt-in.",
+  "author": {"name": "EverBloom Studio"},
+  "server": {
+    "type": "node",
+    "entry_point": "server.cjs",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/server.cjs"],
+      "env": {
+        "EB_ROOT": "${user_config.repo}",
+        "EB_RUN": "${user_config.run_local}",
+        "EB_CODEX": "${user_config.codex}",
+        "EB_OPENAI": "${user_config.image_key}"
+      }
+    }
+  },
+  "compatibility": {"platforms":["win32","darwin"],"runtimes":{"node":">=18.0.0"}},
+  "user_config": {
+    "repo": {"type":"directory","title":"EverBloom checkout (optional)","description":"Select your trusted local everbloom folder containing game, tests and tools. Leave blank for design work.","required":false},
+    "run_local": {"type":"boolean","title":"Allow local test and export tools","description":"Opt in only for a trusted checkout. Running tests executes its code with your user permissions. Exports use your local Aseprite and Tiled apps.","default":false,"required":false},
+    "codex": {"type":"boolean","title":"Offer Codex review","description":"Optional. A review sends relevant project context to your signed-in Codex account and uses your quota. Keep tool approvals on.","default":false,"required":false},
+    "image_key": {"type":"string","title":"Optional OpenAI API key for billed concept art","description":"Leave blank to use ChatGPT manually. Each approved concept request generates one image with separate API billing.","required":false,"sensitive":true}
+  }
+}
