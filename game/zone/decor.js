@@ -210,7 +210,21 @@ function dcLay(zone) {
 function dcGnome(p) { const n = Math.floor(realNow() / 864e5) + Math.round(p.x); return [[-4, 3, -1, 4, 0][n % 5], 0, n % 2 > 0]; }
 
 const _homeLayersDC = homeLayers;
-homeLayers = function (zs) { zs.dcOn = null; _homeLayersDC(zs); if (save && DC.j && !G.intro) dcLay('home'); };
+homeLayers = function (zs) { zs.dcOn = null; _homeLayersDC(zs); if (save && DC.j && !G.intro) { dcByFire(zs); dcLay('home'); } };
+// room for the campfire: anything of hers that's where it goes hops to the nearest place that's free
+const EVE_ROUND = [EVE_PIT[0] - 54, EVE_PIT[1] - 48, EVE_PIT[0] + 40, EVE_PIT[1] + 10];
+function dcByFire(zs) {
+  if (!zs.props.some(p => p.eve)) return;
+  const [x0, y0, x1, y1] = EVE_ROUND, s = dcS();
+  let moved = 0;
+  for (const p of s.put.filter(p => p.z === 'home' && dcDef(p.i) && dcDef(p.i).k !== 'wall')) {
+    const w = dcSize(p.i)[0] / 2;
+    if (p.x + w <= x0 || p.x - w >= x1 || p.y <= y0 || p.y - 4 >= y1) continue;
+    const at = dcFind('home', p.i, p.x, p.y, null, {skip: p, clear: {list: [EVE_ROUND]}});
+    if (at) { p.x = at.x; p.y = at.y; moved++; }
+  }
+  if (moved) persist();
+}
 const _xmDressDC = xmDress;                                                 // (the tree goes up and comes down on the bare floor)
 xmDress = function () {
   const was = XM.key, zs = zones.cabin, on = zs && zs.dcOn, set = zs && zs.dcSet;
@@ -252,7 +266,7 @@ function dcKeep(zone, zs) {
   if (zone === 'cabin') for (const k in HABITS) for (const h of HABITS[k]) if (h.at && !h.perch && !h.dc) pt(h.at[0], h.at[1], 5);
   if (zone === 'home') {
     for (const b of Zz.farm.beds) { pt(b.stand[0], b.stand[1], 5); out.push([b.at[0] - 3, b.at[1] - 8, b.at[0] + 25, b.at[1] + 16]); }
-    out.push([436, 398, 542, 502], [400, 492, 494, 545], [XM_MAN[0] - 12, XM_MAN[1] - 8, XM_MAN[0] + 12, XM_MAN[1] + 6], [286, 196, 310, 214], [284, 246, 312, 268], [250, 196, 275, 210]);
+    out.push([436, 398, 542, 502], EVE_ROUND, [XM_MAN[0] - 12, XM_MAN[1] - 8, XM_MAN[0] + 12, XM_MAN[1] + 6], [286, 196, 310, 214], [284, 246, 312, 268], [250, 196, 275, 210]);
     for (const [k, P] of Object.entries(Zz.patches)) if (!save.habitats[k]) out.push(P.box);
   }
   return out;

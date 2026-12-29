@@ -23,7 +23,7 @@ const PERKS = {
 };
 const GIFT_AT = {fox: [306, 481], bunny: [366, 568], hedgehog: [641, 566], redpanda: [612, 424]};   // a step from each home, on open ground
 // where the fox might have buried something: open green, off the paths, clear of the homes
-const DIG_SPOTS = [[420, 318], [575, 322], [420, 525], [565, 520], [372, 510], [545, 545], [440, 410], [585, 405], [395, 455], [585, 470]];
+const DIG_SPOTS = [[420, 318], [575, 322], [420, 525], [612, 512], [372, 510], [440, 545], [440, 410], [585, 405], [395, 455], [585, 470]];
 
 // ------------------------------------------------------------------ the save
 const giftsOf = () => save.gifts || (save.gifts = {got: {}, dug: null, bedDay: null, bed: null, seen: {}});

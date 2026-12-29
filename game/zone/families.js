@@ -30,7 +30,7 @@ const KIN_PLURAL = {fox: 'Foxes', bunny: 'Bunnies', hedgehog: 'Hedgehogs', redpa
 const KIT_WORD = {fox: 'kit', bunny: 'kit', hedgehog: 'hoglet', redpanda: 'cub', fawn: 'fawn', owl: 'owlet', otter: 'pup'};
 const KIT_WORDS = {fox: 'kits', bunny: 'kits', hedgehog: 'hoglets', redpanda: 'cubs', fawn: 'fawns', owl: 'owlets', otter: 'pups'};
 const EGG_AT = [477, 481];                                       // the nest, tucked against the Everbloom's roots
-const KIT_AT = [[452, 500], [505, 497], [430, 474], [536, 503], [468, 512], [520, 452], [452, 456], [488, 508]];   // where the little ones play, round the tree
+const KIT_AT = [[452, 500], [505, 497], [428, 492], [541, 497], [468, 513], [436, 514], [410, 508], [492, 514]];   // where the little ones play: in front of the tree, with nothing in front of them
 const NIGHT_OWLS = new Set(['owl', 'hedgehog']);                // up all night, asleep all day
 const famAsleep = k => NIGHT_OWLS.has(k) ? !night() : night();
 const BARNYARD = [[652, 258], [694, 252], [738, 256], [628, 272], [670, 282], [712, 278], [648, 310], [690, 304], [620, 332], [752, 284], [606, 252], [640, 336]];

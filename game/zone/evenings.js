@@ -143,7 +143,7 @@ function eveCast(n, all) {
 }
 
 // ------------------------------------------------------------------ he asks her: his next call, like any other
-const EVE_PIT = [441, 536];                                                // the fire pit at the ranch: its middle, and where it stands
+const EVE_PIT = [556, 558];                                                // the fire pit at the ranch: its middle, and where it stands (off the path, and clear of the little ones round the tree)
 HEARD.eve = {t: 'A fire at the ranch tonight', say: ''};
 const eveIdea = () => ({key: 'eve', icon: 'campfire', text: 'A fire at the ranch tonight', zone: 'home', at: [EVE_PIT[0], EVE_PIT[1] - 8], who: 'eve',
   plain: 'At the ranch, by the Everbloom. Everybody’s coming. Tap the leaf whenever you’re ready.'});
@@ -575,10 +575,10 @@ homeLayers = function (zs) {
   const S = zs.Z.sprites, [cx, b] = EVE_PIT;
   if (!S.firepit) S.firepit = S.ev_pit;
   const lie = (sprite, x, y, base) => ({sprite, x, y, base, alpha: 1, eve: true});
-  zs.props = zs.props.concat(lie('ev_pit', cx - 23, b - 23, b), lie('ev_log', cx - 37, b - 47, b - 31), lie('ev_seat', cx + 34, b - 20, b - 10));
+  zs.props = zs.props.concat(lie('ev_pit', cx - 23, b - 23, b), lie('ev_log', cx - 37, b - 47, b - 31), lie('ev_seat', cx - 52, b - 20, b - 10));
   for (let gy = 0; gy < zs.GH; gy++) for (let gx = 0; gx < zs.GW; gx++) {
     const x = (gx + .5) * zs.C, y = (gy + .5) * zs.C;
-    if (Math.abs(x - cx) < 23 && y > b - 14 && y < b + 1 || Math.abs(x - cx) < 37 && y > b - 41 && y < b - 31 || Math.abs(x - cx - 43) < 9 && y > b - 15 && y < b - 9) zs.solid[gy * zs.GW + gx] = 1;
+    if (Math.abs(x - cx) < 23 && y > b - 14 && y < b + 1 || Math.abs(x - cx) < 37 && y > b - 41 && y < b - 31 || Math.abs(x - cx + 43) < 9 && y > b - 15 && y < b - 9) zs.solid[gy * zs.GW + gx] = 1;
   }
 };
 const evePit = () => G.zone === 'home' && props.find(p => p.eve && (p.sprite === 'ev_pit' || p.sprite === 'firepit'));
@@ -592,10 +592,15 @@ cabinItems = function (items, t) {
   p.sprite = lit ? 'firepit' : 'ev_pit';                                  // (by that name it glows and crackles: game.js, ambience.js)
   if (lit) items.push([p.base + .1, () => { ctx.save(); ctx.beginPath(); ctx.rect(p.x, p.y - 20, 46, 35); ctx.clip(); sprite('ev_ember', p.x + 14, p.y + 11); sprite('ev_fire' + Math.floor(t * 9) % 4, p.x + 8, p.y - 22); ctx.restore(); }]);
 };
+// an animal by the fire is who she's tapping, never the fire
+function eveInFront(x, y) {
+  const at = (ax, ay) => Math.abs(x - ax) < 12 && y > ay - 21 && y < ay + 4;
+  return [pup, tag.on ? tag : null].some(a => a && at(a.x, a.y)) || kinAll().some(K => (K.role === 'kit' || K.where === 'barn') && at(...kinPos(K)));
+}
 const _farmTapEv = farmTap;
 farmTap = function (x, y) {
   const [cx, b] = EVE_PIT;
-  if (evePit() && !modal() && Math.abs(x - cx) < 40 && y > b - 46 && y < b + 6) {
+  if (evePit() && !modal() && Math.abs(x - cx) < 25 && y > b - 28 && y < b + 5 && !eveInFront(x, y)) {   // the fire itself: not the log, nor the stump
     const s = nearestFree(cx, b + 9);
     const go = () => { witch.dir = 'up'; setTimeoutGame(eveSit, .15); };
     if (!s || Math.hypot(witch.x - s[0], witch.y - s[1]) < 4 || !walkTo(s[0], s[1], go)) go();
