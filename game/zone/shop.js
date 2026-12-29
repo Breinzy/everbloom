@@ -32,7 +32,8 @@ const DECOR = {
 const TANK_ROOM = 12;
 // everyday fish, for 'any fish' in a recipe (not the pretty ones, not the puffer, not the legends)
 const FOOD_FISH = FISH_IDS.filter(id => ['common', 'uncommon'].includes(FISH[id].rarity) && !['goldfish', 'shiner', 'puffer', 'seahorse', 'newt', 'clownfish', 'jelly'].includes(id));
-const priceOf = item => FISH[item] ? FISH[item].price : ITEMS[item] && ITEMS[item].kind === 'dish' ? DISHES.find(d => d.id === item).price : SELL[item] || 0;
+let haggle = p => p;                                                        // the cockatoo has a word with Felix (islanders.js)
+const priceOf = item => FISH[item] ? haggle(FISH[item].price) : ITEMS[item] && ITEMS[item].kind === 'dish' ? DISHES.find(d => d.id === item).price : SELL[item] || 0;
 const countOf = item => item === 'anyfish' ? FOOD_FISH.reduce((a, id) => a + (save.bag[id] || 0), 0) : save.bag[item] || 0;
 
 // what the folk think of fish and fish dishes

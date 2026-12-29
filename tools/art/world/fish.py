@@ -581,10 +581,14 @@ HAND.update({
 ORDER = ["minnow", "brooktrout", "chub", "bullhead", "loach", "rainbowtrout", "salmon", "crayfish", "grayling", "stormeel",
          "goldfish", "bluegill", "carp", "stickleback", "shiner", "catfish", "tench", "newt", "moonkoi", "rainbowkoi",
          "perch", "smelt", "bass", "pike", "kokanee", "glasschar", "sturgeon", "paddlefish", "mistwhisker", "frostfin",
-         "sardine", "mackerel", "flounder", "puffer", "clownfish", "squid", "jelly", "seahorse", "crab", "octopus", "starray", "sunmola"]
+         "sardine", "mackerel", "flounder", "puffer", "clownfish", "squid", "jelly", "seahorse", "crab", "octopus", "starray", "sunmola",
+         "damsel", "angelfish", "flyingfish", "parrotfish", "bluetang", "lionfish", "nautilus", "marlin"]        # these eight live round Coconut Island (islebits.py)
 
 
 def sprite(name):
+    from world import islebits
+    if name in islebits.ORDER:
+        return islebits.fish(name)
     if name in HAND:
         rows, p = HAND[name]
         return render(rows, p)

@@ -140,6 +140,7 @@ TOPS = {
     "foxsuit": T("....BBBC....", ".ABBWWWWBBC.", "..ABWWWWBC..", "..ABWWWWXC..", "..ABWWWWXC..", "..ABWWWWXC..", "..ABWWWWXC..", "..ABWWWWXC..", ".ABBWWWWXBC.", ".ABBBWWXBBC.", ".ABBBBBBBBC.", ".ABBBCCBBCC.", ".ABC....ABC."),
     "harvest": T("....eeee....", ".WWWeeeeWWX.", "..WBWWWWBX..", "..ABBVVBBC..", "..ABVBBVBC..", "..ABBVVBBC..", "..CCCCCCCC..", "..ABBBBBBC.."),
     "blossom": T("....eeee....", ".aaaaaaaaae.", "..TaaaaaaT..", "..ATVAATBC..", "..ABBTBBBC..", "..ABBBBVBC..", "..FFVFFTFF..", "..ABBBBBBC.."),
+    "hibiscus": T("....eeee....", ".aaTTaaaaae.", "..aaTTaaae..", "..AABTTUae..", "..ABBBBTTC..", "..ABBBBBCC..", "..TTFTTFTU..", "..ABBBBBBC.."),
     "rider": T("....WWWX....", ".ABTWVXTBBC.", "..ABTWTBBC..", "..ABBTBBBC..", "..ABBVCBBC..", "..ABBBCBBC..", "..ABBVCBBC..", "..ABBBCBBC.."),
 }
 # from behind, most are the same without whatever's down the front
@@ -198,6 +199,7 @@ CUTS = {
     "foxsuit": dict(legs="trousers", boot=3, sleeve="long", loose=True, tail=True),
     "harvest": dict(legs=None, boot=5, sleeve=3, loose=True, keys="WWX", skirt=dict(n=12, flare=.48, folds=5, trim=1), leaves=True),
     "blossom": dict(legs=None, boot=2, sleeve=0, skirt=dict(n=17, flare=.42, folds=6, trim=1), flowers=True, cape="TFI"),
+    "hibiscus": dict(legs=None, boot=2, sleeve=0, skirt=dict(n=13, flare=.5, folds=5, trim=1), flowers=True),
     "rider": dict(legs="second", boot=9, sleeve="long", loose=True, cuff=True, skirt=dict(n=6, flare=.32, folds=2, straight=1, trim=0)),
 }
 
@@ -506,6 +508,8 @@ HEADS = {
               "side": (["...V...V...V..V......", "....V.VV.V.VV.V..V...", "....VVVFVVVFVVV.V....", "...VTVVVTVVVTVVVV....", "...FVVTFVVTFVVTVF...."], 0, -1)},
     "blossom": {"front": ([".......TT...........", "...TT.TVVT.TT..TT...", "..TVVTTVVTTVVTTVVT..", "..TVVTFTTFTVVTTVVT..", "...TTF.FFF.TTF.TT..."], 0, -1),
                 "side": (["........TT...........", "....TT.TVVT.TT..TT...", "...TVVTTVVTTVVTTVVT..", "...TVVTFTTFTVVTTVVT..", "....TTF.FFF.TTF.TT..."], 0, -1)},
+    "hibiscus": {"front": (["............TT.TT...", "........II.TTTUTTT..", "......IIIIITTUVUTT..", ".........IITTVVUTT..", "..........TTTUTTU...", "...........TT.TU...."], 0, -1),
+                 "side": ([".............TT.TT...", ".........II.TTTUTTT..", ".......IIIIITTUVUTT..", "..........IITTVVUTT..", "...........TTTUTTU...", "............TT.TU...."], 0, -1)},
     "ridercap": {"front": (["........TT..........", "......FFIIII........", "....FFIIIIIIII......", "...FIIIIIIIIIIL.....", "...FIIIIIIIIIIL.....", "...IIIIIIIIIIIL.....", "...LLLLLLLLLLLLL....", "....KKKKKKKKKKK....."], 0, -4),
                  "side": ([".........TT..........", ".......FFIIII........", ".....FFIIIIIIII......", "....FIIIIIIIIIIL.....", "....FIIIIIIIIIIL.....", "....IIIIIIIIIIIL.....", "..LLLLLLLLLLLLLL.....", "KKKKKKKK............."], 0, -4)},
 }
@@ -592,6 +596,7 @@ FITS = {
     "foxsuit": ("Fox suit", "foxsuit", "foxhood", pal(((255, 184, 108), (246, 138, 62), (208, 96, 48)), boots=((112, 66, 66), (80, 44, 54)), I=(92, 50, 58))),
     "harvest": ("Harvest dress", "harvest", "wheat", pal(((236, 150, 88), (206, 106, 62), (160, 74, 56)), trim=((250, 206, 110), (212, 156, 66)), boots=TAN, V=(252, 214, 110), F=(136, 172, 88))),
     "blossom": ("Everbloom gown", "blossom", "blossom", pal(((226, 248, 226), (180, 224, 188), (130, 184, 156)), trim=((255, 206, 226), (240, 160, 194)), boots=((240, 160, 194), (200, 116, 160)), V=(255, 236, 150), F=(250, 170, 206), I=(222, 128, 178))),
+    "hibiscus": ("Hibiscus dress", "hibiscus", "hibiscus", pal(((150, 236, 224), (88, 206, 204), (54, 158, 176)), trim=((255, 150, 178), (232, 92, 140)), boots=TAN, V=(255, 232, 120), F=(255, 206, 220), I=(92, 178, 98))),
     "rider": ("Show jacket", "rider", "ridercap", pal(RED, second=((255, 252, 240), (238, 226, 210), (206, 190, 184)), trim=((255, 218, 104), (214, 156, 56)), boots=((84, 66, 88), (54, 42, 62)), V=(255, 218, 104), F=(112, 126, 190), I=(66, 78, 140))),
 }
 

@@ -131,7 +131,7 @@ function snowSprite(d, W0, [sx, sy, w, h], name, roofs) {
   }
 }
 // what's left as it is: anybody alive, what's planted, the lights
-const SNOW_NOT = /^(nf_|fox|bunny|hog|panda|dm_|goat|owl_|bed_|radish|carrot|strawberry|lavender|pumpkin|starlily|dewberry|honeymelon|moonbloom|sunflower|basket|petbed|cauldron|tracks|tag|cloud|patch|reeds|dm|swing|cu_|sg_|stag|bat|mole|axo|tort|leo|otter|dragon|fawn|xm_|ev_|bk|fd_)/;
+const SNOW_NOT = /^(nf_|fox|bunny|hog|panda|dm_|goat|owl_|bed_|radish|carrot|strawberry|lavender|pumpkin|starlily|dewberry|honeymelon|moonbloom|sunflower|basket|petbed|cauldron|tracks|tag|cloud|patch|reeds|dm|swing|cu_|sg_|stag|bat|mole|axo|tort|leo|otter|dragon|fawn|xm_|ev_|bk|fd_|il_)/;
 function snowSheet(img, sprites, overlays, roofs) {
   const [c, g] = snowCanvas(img), px = g.getImageData(0, 0, c.width, c.height), done = new Set();
   for (const [name, r] of Object.entries(sprites)) {

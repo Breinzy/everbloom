@@ -43,6 +43,7 @@ function pathStep(k) {
     if (!dogsCalling() || !nxReach(D.zone)) return null;
     return {key: 'dogcall:' + d, icon: `dog_${d}_teary`, text: `Find ${D.name}`, zone: D.zone, at: null, plain: D.lost};
   }
+  if (MF[k] && MF[k].isle) return isleIdea(k);                           // (islanders.js)
   if (MF[k]) {
     const F = MF[k];
     if (!mineOpen()) return null;

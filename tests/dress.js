@@ -50,7 +50,7 @@ run({
     is('and Queso can have one as well, for nothing', await main(p).then(s => [s.coins, s.dress.on.cat.head, s.dress.on.blonde.head].join()) === '300,witch,witch', (await main(p)).dress);
     await tap('[data-pick="flowers"]');
     is('not enough for the flower crown: it says how many more', await p.evaluate(() => $('#sheet-body [data-get]').disabled && /40 more coins/.test($('.dr-buy').innerText)), await p.evaluate(() => $('.dr-buy').innerText));
-    is('nothing but hats for them', await p.evaluate(() => HAT_IDS.every(id => /hat|beret|cap\b|crown|ears|leaf|bird|tiara|halo|antennae|flowerpot|wester|lamp|fish|antlers|eggshell|apple|balloon|camera|moon/i.test(wearName(id)))));
+    is('nothing but hats for them', await p.evaluate(() => HAT_IDS.every(id => /hat|beret|cap\b|crown|ears|leaf|bird|tiara|halo|antennae|flowerpot|wester|lamp|fish|antlers|eggshell|apple|balloon|camera|moon|banana/i.test(wearName(id)))));
     await p.reload(); await ready(p);
     is('still on after closing the game', await p.evaluate(() => save.dress.on.blonde.head) === 'witch');
     is('no errors', !p.errs.length, p.errs);

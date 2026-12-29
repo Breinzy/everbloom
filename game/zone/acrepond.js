@@ -15,7 +15,7 @@ const OWP_ROOM = 24, OWP_MID = [350, 487], OWP_R = [44, 29];
 const OWP = {fish: [], sig: '', crumbs: [], hop: 6, sel: null, feed: null};
 const pondS = () => { const a = acreS(), p = a.pond || (a.pond = {}); p.fish = p.fish || {}; p.small = p.small || {}; return p; };
 const pondCount = () => Object.values(pondS().fish).reduce((a, n) => a + n, 0);
-const pondLikes = id => !!FISH[id] && FISH[id].water !== 'sea';
+const pondLikes = id => !!FISH[id] && !['sea', 'isle'].includes(FISH[id].water);
 const pondPut = (id, n = 1) => { const f = pondS().fish; f[id] = (f[id] || 0) + n; };
 const pondOut = id => { const p = pondS(); if (!(p.fish[id] > 0)) return; if (--p.fish[id] <= 0) delete p.fish[id]; if (p.small[id]) { if (--p.small[id] <= 0) delete p.small[id]; } };
 

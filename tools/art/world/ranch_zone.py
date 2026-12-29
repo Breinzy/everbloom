@@ -674,6 +674,8 @@ def export(out, write, pack, glints, water_grid, butterflies, layers=True):
             json.dump(layer, f, separators=(",", ":"))
         print(f"  hab_{kind}: sheet {atlas.size}, {len(rects)} sprites, "
               f"{sum(len(p['slots']) for p in layer['patches'].values())} slots")
+    from world import islanders                  # and somewhere in them for the four from Coconut Island
+    islanders.slots(d)
     return zone
 
 

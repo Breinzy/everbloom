@@ -39,7 +39,7 @@
 
 const RM = {acc: 0, at: -9, kept: 0, again: 0};
 const resting = () => !!(save && save.leaf && save.leaf.rest) && !callNow();
-const homesUp = () => PATH.filter(pathDone).length + CAVERS.filter(k => rescued(k)).length;
+const homesUp = () => PATH.filter(pathDone).length + CAVERS.concat(ISLANDERS).filter(k => rescued(k)).length;
 
 // somebody's just come home: that's the start of it
 function restCheck() {
@@ -209,7 +209,7 @@ openTalk = function (n, said, mood) {
 };
 
 // ------------------------------------------------------------------ somewhere to go, if she'd like an idea
-const SPOTS_NEW = {lake: 'Water as far as you can see, and a boat that isn’t going anywhere.', ridge: 'Snow on the pines, and a very long way to look down.', cove: 'Sand, and shells, and somebody’s old lighthouse.',
+const SPOTS_NEW = {lake: 'Water as far as you can see, and a boat that isn’t going anywhere.', ridge: 'Snow on the pines, and a very long way to look down.', cove: 'Sand, and shells, and somebody’s old lighthouse.', island: 'Palm trees, a waterfall, and a lot of noise coming out of the bushes.',
   meadow: 'Poppies, right up to your elbows. And a swing.', whisperwood: 'Tall trees, and something rustling in every one of them.', town: 'Little roofs, and warm bread.',
   longacre: 'A gate in the trees, with a lane going through it. Brambles, mostly. But good earth under them.'};
 const _newIdeasRM = newIdeas;

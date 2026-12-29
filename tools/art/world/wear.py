@@ -477,6 +477,49 @@ kcaaakk.kk.
 .kbaaaaaabk
 ..kbbbbbbk.
 ...kkkkkk..""", 9),
+ "bananapeel": ("""
+......kk.....
+.....kttk....
+.....keak....
+....kcaabk...
+..kkkcaabkkk.
+.kccakcabkaak
+kcaawkabkwaak
+kcakwkabkwkak
+kaak.kaak.kak
+.kk...kk...k.""", 6),
+ "sailor": ("""
+....kkkkk....
+..kkcwwwWkk..
+.kcwwwwwwwWk.
+.kwwwwwwwwWk.
+kaaaaaaaaaabk
+kccccccccccak
+kwwwwwwwwwwWk
+.kkkkkkkkkkk.""", 6),
+ "crest": ("""
+..kk...kk....
+..kck..kck.kk
+...kck.kck.kk
+...kcakcakkck
+.kk.kcacakcak
+.kckkcaaakak.
+..kcacaaabak.
+...kaaaaabk..
+..kwwwwwwwWk.
+..kkkkkkkkkk.""", 8),
+ "seashell": ("""
+.....kkk.....
+...kkcackk...
+..kabcacbbk..
+.kcabcacbabk.
+kcacbcacbcabk
+kacabcacbacbk
+kcacacacacabk
+.kcabcacbabk.
+..kkbcacbkk..
+.kPbkkakkbPk.
+..kkkkkkkkk..""", 9),
 }
 # the same, for the small: babies, and heads seen from the side
 SMALL = {
@@ -824,8 +867,38 @@ kcaakk.k.
 .kaaaabk.
 ..kbbbk..
 ...kkk...""", 6),
+ "bananapeel": ("""
+....k....
+...ktk...
+..kcabk..
+.kkcabkk.
+kcakabkak
+kakwkwkak
+.k.kkk.k.""", 4),
+ "sailor": ("""
+...kkkk..
+.kkwwwWk.
+kwwwwwwWk
+kaaaaaabk
+kwwwwwwWk
+.kkkkkkk.""", 4),
+ "crest": ("""
+.kk..k...
+..kckck.k
+.k.kckckc
+.kckcacak
+..kcaaabk
+.kwwwwwWk
+.kkkkkkkk""", 5),
+ "seashell": ("""
+...kkk...
+.kkcackk.
+kabcacbbk
+kcacacabk
+.kbcacbk.
+kPbkakbPk
+.kkkkkkk.""", 5),
 }
-# the middle of the part her head goes in, where that isn't the middle of the picture: (big, small)
 MIDDLE = {"santa": (6, 4), "nightcap": (5, 4), "birdie": (5, 4), "leaf": (2, 1), "angler": (7, 5)}
 ROSE=C((240,104,150),(196,62,112),(255,176,204))
 RED=C((226,70,72),(172,40,58),(255,142,124))
@@ -883,6 +956,10 @@ VAR = {
  "balloon": [('', RED)],
  "camera": [('', {'a': (206, 74, 86), 'b': (156, 50, 74), 'c': (240, 132, 122)})],
  "crescent": [('', {'a': (255, 226, 128), 'b': (226, 172, 74), 'c': (255, 246, 200)})],
+ "bananapeel": [('', {'a': (255, 220, 84), 'b': (230, 176, 58), 'c': (255, 242, 160), 't': (140, 96, 60), 'e': (150, 190, 90), 'w': (255, 248, 222)})],
+ "sailor": [('', {'a': (70, 90, 160), 'b': (48, 62, 118), 'c': (104, 128, 200)})],
+ "crest": [('', {'a': (255, 214, 72), 'b': (232, 170, 50), 'c': (255, 240, 150)})],
+ "seashell": [('', {'a': (255, 176, 192), 'b': (232, 132, 160), 'c': (255, 222, 228), 'P': (214, 104, 142)})],
 }
 
 
@@ -923,6 +1000,7 @@ FRONT = {
     "nf_alpaca": 2, "nf_capybara": 3, "nf_capybara_bath": 3, "nf_kid": 3, "nf_corgi": 4, "nf_husky": 4, "nf_shiba": 4, "nf_cottontail": 6, "nf_sloth": 1, "nf_beagle": 1,
     "nf_dalmatian": 1, "nf_golden": 1, "nf_penguin": 1, "nf_hoglet": 2, "nf_seal": 1, "nf_duckling": 1,
     "fox": 5, "bunny": 6, "hog": 2, "panda": 3, "fawn": 3, "owl_band": 2, "owl": 2, "otter": 1, "bat": 4, "mole": 1, "axo": 1, "axo_float": 1, "tort": 9, "leo": 4,
+    "il_monkey": 1, "il_piglet": 3, "il_cockatoo": 6, "il_turtle": 6,
 }
 MOODS = ("open", "joy", "closed", "teary", "hoot")
 # everything else they do, one picture at a time: the head's middle, and the row a brim sits on
@@ -936,10 +1014,13 @@ OTHER = {
     "otter_swim0": (12, 1), "otter_swim1": (12, 1), "otter_shell": (9, 1), "otter_eat0": (9, 1), "otter_eat1": (9, 1), "otter_curl": (6, 3),
     "tort_walk_0": (21, 3), "tort_walk_1": (21, 3), "tort_walk_joy": (21, 3), "leo_run_0": (20, 3), "leo_run_1": (20, 3), "leo_run_joy": (20, 3),
     "leo_crouch_0": (21, 7), "leo_crouch_1": (21, 7), "leo_leap": (21, 3), "leo_curl": (7, 4),
+    "il_monkey_hang_0": (17, 9), "il_monkey_hang_1": (14, 9), "il_monkey_hang_2": (10, 9), "il_monkey_hang_joy": (14, 9), "il_monkey_hang_teary": (14, 9), "il_monkey_leap": (14, 3), "il_monkey_leap_joy": (14, 3),
+    "il_cockatoo_left": (13, 7), "il_cockatoo_left_o": (13, 7), "il_cockatoo_right": (19, 7), "il_cockatoo_right_o": (19, 7), "il_cockatoo_up": (16, 6), "il_cockatoo_up_o": (16, 6), "il_cockatoo_down": (16, 10), "il_cockatoo_down_o": (16, 10),
+    "il_cockatoo_fly_up": (17, 6), "il_cockatoo_fly_down": (17, 6), "il_piglet_run_0": (20, 4), "il_piglet_run_1": (20, 4), "il_piglet_run_joy": (20, 4), "il_turtle_swim_0": (21, 4), "il_turtle_swim_1": (21, 4), "il_turtle_swim_joy": (21, 4),
 }
 UPSIDE = {"bat_hang": (8, 18)}                                         # hanging by its feet: its hat stays on, all the same
 # heads too small for a grown-up's hat: the babies, and most of them side on. They have the small size
-LITTLE = re.compile(r"^(kit_|nf_duckling|roam_(fawn|bunny|fox|redpanda|otter|hedgehog)_(go|graze|swim)|leo_(run|crouch|leap)|tort|coat_bunny_sleep|bunny_loaf)")
+LITTLE = re.compile(r"^(kit_|nf_duckling|roam_(fawn|bunny|fox|redpanda|otter|hedgehog)_(go|graze|swim)|leo_(run|crouch|leap)|tort|coat_bunny_sleep|bunny_loaf|il_turtle|il_piglet_run)")
 
 
 def sheets():
@@ -947,7 +1028,7 @@ def sheets():
     at = json.load(open(os.path.join(ZONE, "zones", "home", "zone.json")))["sprites"]
     out = {n: (at[n][:4], "home") for n in at}
     imgs = {"home": Image.open(os.path.join(ZONE, "zones", "home", "atlas.png")).convert("RGBA")}
-    for f in ("fam", "roam", "minefriends", "brook", "fawn", "owl", "rescue"):
+    for f in ("fam", "roam", "minefriends", "brook", "fawn", "owl", "rescue", "islanders"):
         imgs[f] = Image.open(os.path.join(ZONE, "wild", f + ".png")).convert("RGBA")
         for n, r in json.load(open(os.path.join(ZONE, "wild", f + ".json"))).items():
             if isinstance(r, list) and len(r) >= 4:

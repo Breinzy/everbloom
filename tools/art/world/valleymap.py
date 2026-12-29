@@ -386,6 +386,29 @@ def draw():
     for x, y in ((128, 196), (150, 202), (134, 224)):
         stamp(px, GULL, {"o": (255, 255, 255)}, x, y)
 
+    # Coconut Island, a long way out: sand, jungle, a hill with a waterfall down it, a palm at each end
+    for y in range(150, 176):
+        for x in range(122, W - 5):
+            d = ell(x, y, 140.5, 164, 13.6, 7.4) + 1.3 * wob(x, y)
+            if d < 1.34:
+                px[x, y] = WATER[1] if d > 1 else SAND[2] if y > 164 and d > .86 else SAND[0] if (x * 7 + y * 3) % 9 else SAND[1]
+    jungle, (qx, qy) = puffs([(133, 161, 3.8), (147.5, 161.5, 3.8), (137, 158, 4.4), (144, 157.5, 4.6), (140.5, 154.5, 4.2), (140, 162, 3.4)], FOREST, FOREST_OUT, seed=31, ticks=0.05)
+    img.alpha_composite(jungle, (qx, qy))
+    px = img.load()
+    for y in range(155, 167):
+        for x in (140, 141):
+            px[x, y] = (236, 250, 250) if (x + y) % 3 else WATER[0]
+    for x in range(137, 145):
+        px[x, 167] = WATER[1] if x in (137, 144) else WATER[0]
+        px[x, 168] = WATER[1] if 137 < x < 144 else px[x, 168]
+    for x0, lean in ((131, -1), (150, 1)):
+        for k in range(6):
+            px[x0 + (lean if k > 2 else 0), 170 - k] = (150, 104, 78) if k % 2 else (120, 80, 64)
+        for dx, dy in ((0, -6), (-1, -6), (1, -6), (-2, -5), (2, -5), (-3, -4), (3, -4), (0, -7), (-1, -5), (1, -5), (-2, -4), (2, -4)):
+            px[x0 + lean + dx, 170 + dy] = FOREST[0] if dy < -5 else FOREST[1] if abs(dx) < 3 else FOREST[2]
+    for k, (x, y) in enumerate([(124, 199), (128, 195), (132, 190), (135, 185), (137, 180)]):
+        px[x, y] = px[x + 1, y] = WATER[0]
+
     # Clover Meadow: clover, flowers, and the bramble corner
     for k in range(180):
         x, y = rnd.randrange(6, 120), rnd.randrange(203, 234)

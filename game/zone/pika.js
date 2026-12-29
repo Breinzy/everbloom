@@ -30,7 +30,7 @@ const pikaIs = () => pup.key === 'blonde' ? pup : tag.on && tag.key === 'blonde'
 // (while nobody's calling it's somewhere to have a look round: roam.js; once the valley's all home it's the friends down the mine, if she's the sort who goes down there; if she never has, it's anything else first)
 const pikaGoal = () => rescueIdea() || resting() && roamIdeas()[0] || save.mine && save.mine.deepest > 0 && caveIdea() || nxAll()[0] || caveIdea() || null;
 // the next step for whoever the marker's up for: somebody down the mine, if that's who she chose; if not, whoever's next
-const goalFor = who => CAVERS.includes(who) ? caveIdea(who) : rescueIdea();
+const goalFor = who => CAVERS.includes(who) ? caveIdea(who) : ISLANDERS.includes(who) ? isleIdea(who) : rescueIdea();
 
 // ------------------------------------------------------------------ what she sees, in a few words
 const WHO_SEES = {

@@ -21,6 +21,7 @@ const MAP_PLACES = [
   {zone: 'home', entry: 'start', name: 'Everbloom Ranch', at: [91, 146], box: [4, 112, 120, 157]},
   {zone: 'town', entry: 'north', at: [66, 177], box: [4, 157, 116, 200]},
   {zone: 'cove', entry: 'boat', at: [140, 228], box: [118, 192, 156, 236]},
+  {zone: 'island', entry: 'boat', at: [132, 176], box: [122, 148, 156, 184]},
   {zone: 'meadow', entry: 'north', at: [74, 217], box: [4, 200, 118, 236]},
 ];
 const MAP_W = 160, MAP_H = 240;
@@ -34,10 +35,11 @@ function placeLock(p) {
   if (placeHere(p) || !zones[p.zone]) return null;
   const from = mapFrom();
   if (p.zone === from || nxRoute(from, p.zone)) return null;
-  const south = ['town', 'meadow', 'cove'].includes(p.zone), north = ['lake', 'ridge'].includes(p.zone);
+  const south = ['town', 'meadow', 'cove', 'island'].includes(p.zone), north = ['lake', 'ridge'].includes(p.zone);
   if (south && !save.rescued.includes('fox')) return 'Brambles block the lane south of the ranch, for now. Something small might find a way through…';
   if (north && !has('rod')) return 'Brambles block the trail north of Whisperwood. Bram the fisherman goes up that way. He might know how to get through.';
   if (p.zone === 'cove') return 'Gull Cove is across the water. Bram rows out there; once he’s lent you his rod, he’ll take you along.';
+  if (p.zone === 'island') return !has('rod') ? 'That’s a long way out to sea. You’d need to borrow a boat.' : 'Coconut Island’s a long row. Bram says he’ll show you the way once a few more animals are safely home.';
   return 'You can’t get there from here just yet.';
 }
 
@@ -73,7 +75,7 @@ function openMap() {
   mapGo();
   sizeMap();
   const here = MAP_PLACES.find(placeHere);
-  const where = here && ({cabin: 'at home in your cabin', home: 'at the ranch', ridge: 'up on Mistpine Ridge', cove: 'at Gull Cove', wanderfield: 'out in Wanderfield', longacre: 'out on the Long Acre'}[here.zone] || `in ${placeName(here)}`);
+  const where = here && ({cabin: 'at home in your cabin', home: 'at the ranch', ridge: 'up on Mistpine Ridge', cove: 'at Gull Cove', island: 'on Coconut Island', wanderfield: 'out in Wanderfield', longacre: 'out on the Long Acre'}[here.zone] || `in ${placeName(here)}`);
   if (inMine()) mapNote('You’re down in the mine, under Mistpine Ridge. Everything you’ve found comes with you.');
   else mapNote(`${here ? `You’re ${where}. ` : ''}Tap a place, and the paw prints will show you the way.`);
   show('#map', true);

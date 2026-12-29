@@ -1,7 +1,7 @@
 'use strict';
 // Fishing. Bram lends her his old rod; after that, tapping any water casts
-// a line into it. Which fish bite depends on the water (river, pond, lake or
-// sea), the time of day (morning, afternoon or night) and the weather. Six
+// a line into it. Which fish bite depends on the water (river, pond, lake, sea
+// or the warm water round Coconut Island), the time of day (morning, afternoon or night) and the weather. Six
 // specials only come out in one water, at one time, in one weather.
 //
 // A cast: she walks to the bank and casts where you tapped. The float bobs,
@@ -13,7 +13,7 @@
 // Loaded after weather.js.
 
 const WATERS = {r: 'river', p: 'pond', l: 'lake', s: 'sea'};
-const WATER_NAMES = {river: 'the river', pond: 'a pond', lake: 'the lake', sea: 'the sea'};
+const WATER_NAMES = {river: 'the river', pond: 'a pond', lake: 'the lake', sea: 'the sea', isle: 'Coconut Island'};      // (it's the same warm water all round the island, and in the lagoon: coconut.js)
 const RARITY = {common: {w: 10, taps: 6, stars: 1}, uncommon: {w: 4, taps: 8, stars: 2}, rare: {w: 1.6, taps: 11, stars: 3},
                 legendary: {w: 3, taps: 15, stars: 4}};
 // times: m morning, a afternoon, n night; weather: null for any
@@ -70,6 +70,16 @@ const FISH = {
                  note: 'Freckled with stars, like a little piece of the night.', hint: 'Felix heard it glides up at the cove on clear, starry nights.'},
   sunmola:      {name: 'Dawn sunfish', water: 'sea', times: 'm', weather: ['sunny'], rarity: 'legendary', size: [120, 240], price: 500, special: true,
                  note: 'A big, round, gentle sun of a fish.', hint: 'Bram says it basks at the cove on sunny mornings.'},
+  // the warm water round Coconut Island, and the lagoon in the middle of it
+  damsel:       {name: 'Damselfish', water: 'isle', times: 'man', rarity: 'common', size: [5, 10], price: 14, note: 'Two inches long, and it chased you off.'},
+  angelfish:    {name: 'Angelfish', water: 'isle', times: 'ma', rarity: 'common', size: [12, 28], price: 34, note: 'All stripes and streamers. It’s thin as a biscuit from the front.'},
+  flyingfish:   {name: 'Flying fish', water: 'isle', times: 'an', rarity: 'common', size: [18, 32], price: 30, note: 'It was in the air when you caught it. It counts.'},
+  parrotfish:   {name: 'Parrotfish', water: 'isle', times: 'm', weather: ['sunny', 'cloudy'], rarity: 'uncommon', size: [30, 60], price: 66, note: 'It eats rocks and it poos sand. That’s this whole beach, that is.'},
+  bluetang:     {name: 'Blue tang', water: 'isle', times: 'ma', weather: ['sunny'], rarity: 'uncommon', size: [12, 25], price: 72, note: 'It can’t remember what it came in here for.'},
+  lionfish:     {name: 'Lionfish', water: 'isle', times: 'n', rarity: 'uncommon', size: [20, 38], price: 88, note: 'Look, don’t touch. It knows it’s fabulous.'},
+  nautilus:     {name: 'Nautilus', water: 'isle', times: 'n', weather: ['cloudy', 'rain', 'fog'], rarity: 'rare', size: [12, 25], price: 160, note: 'It’s been making the same shell for five hundred million years. Why change?'},
+  marlin:       {name: 'Blue marlin', water: 'isle', times: 'a', weather: ['sunny'], rarity: 'legendary', size: [180, 360], price: 550, special: true,
+                 note: 'It’s longer than the Dumpling. Nobody’s going to believe you.', hint: 'Bram lost his best hat to one, off Coconut Island, one sunny afternoon.'},
 };
 const FISH_IDS = Object.keys(FISH);
 for (const [id, f] of Object.entries(FISH)) {
@@ -103,8 +113,8 @@ function weatherFishNow() {
   return FISH_IDS.filter(id => { const f = FISH[id]; return f.weather && (f.special || !f.weather.includes('sunny')) && f.times.includes(part) && f.weather.includes(w); });
 }
 // where each water is, nearest the ranch first
-const WATER_ZONES = {river: ['whisperwood', 'town', 'ridge'], pond: ['home', 'whisperwood', 'town', 'meadow', 'wanderfield'], lake: ['lake', 'ridge'], sea: ['cove']};
-const WATER_AT = {river: 'at the river', pond: 'at the ponds', lake: 'at the lake', sea: 'at the cove'};
+const WATER_ZONES = {river: ['whisperwood', 'town', 'ridge'], pond: ['home', 'whisperwood', 'town', 'meadow', 'wanderfield'], lake: ['lake', 'ridge'], sea: ['cove'], isle: ['island']};
+const WATER_AT = {river: 'at the river', pond: 'at the ponds', lake: 'at the lake', sea: 'at the cove', isle: 'at Coconut Island'};
 function pickFish(water) {
   const list = biteable(water);
   let r = rand() * list.reduce((a, id) => a + RARITY[FISH[id].rarity].w, 0);
@@ -116,7 +126,7 @@ function pickFish(water) {
 const waterAt = (x, y) => {
   if (!Z.water) return null;
   const row = Z.water[Math.floor(y / C)], ch = row && row[Math.floor(x / C)];
-  return ch && ch !== '.' ? WATERS[ch] : null;
+  return !ch || ch === '.' ? null : Z.id === 'island' ? 'isle' : WATERS[ch];
 };
 // the water under a tap, if it's water she can't walk on (not the dock or the bridge)
 const fishable = (x, y) => !free(x, y) && waterAt(x, y);
@@ -385,25 +395,24 @@ function fishLog(sel) {
     detail = `<div class="detail">${img('f_' + sel, Math.min(1, 96 / iconSize('f_' + sel)[0]), L ? '' : 'sil')}<div><b>${L ? f.name : '???'}</b>` +
       `<p>${L ? `${f.note} Caught ${L.n}, biggest ${L.big} cm.` : f.special ? f.hint : 'Not caught yet.'}</p><p class="uses">${whenLine(f)}</p></div></div>`;
   }
-  const groups = ['river', 'pond', 'lake', 'sea'].map(w => {
+  const groups = ['river', 'pond', 'lake', 'sea', 'isle'].map(w => {
     const ids = FISH_IDS.filter(id => FISH[id].water === w);
-    return `<h4>${w[0].toUpperCase() + w.slice(1)} <small>${ids.filter(caught).length} of ${ids.length}</small></h4><div class="slots">` +
+    return `<h4>${w === 'isle' ? WATER_NAMES.isle : cap(w)} <small>${ids.filter(caught).length} of ${ids.length}</small></h4><div class="slots">` +
       ids.map(id => `<button class="slot${id === sel ? ' on' : ''}${FISH[id].special ? ' gold' : ''}" data-fish="${id}">${img('f_' + id, Math.min(.75, 50 / iconSize('f_' + id)[0]), caught(id) ? '' : 'sil')}</button>`).join('') + '</div>';
   }).join('');
   return `<p class="lede">${n} of ${FISH_IDS.length} kinds caught. ${has('rod') ? 'Different fish bite in different water, at different times and in different weather.' : 'Bram the fisherman might lend you a rod.'}</p>${detail}${groups}`;
 }
 
-// the Dumpling: Bram lets her row it out to Gull Cove once she has his rod
+// the Dumpling: Bram lets her row it out to Gull Cove once she has his rod, and, later on, as far as
+// Coconut Island. Once there's more than one place to go, the boat asks (coconut.js)
+const BOAT_AT = {town: 'boat', cove: 'dumpling', island: 'dumpling'}, BOAT_SAY = {town: 'Back to Bramblebrook.', cove: 'Off to Gull Cove!', island: 'Off to Coconut Island!'};
 function boatTrip(s) {
-  if (s.id === 'boat' && G.zone === 'town' && has('rod') && zones.cove) {
-    bubble('Bram says I can borrow the Dumpling. Off to Gull Cove!', witch.x, witch.y - 60, 2.2);
-    setTimeoutGame(() => travel({to: 'cove', entry: 'boat'}), 1.4);
-    return true;
-  }
-  if (s.id === 'dumpling' && G.zone === 'cove') {
-    bubble('Back to Bramblebrook.', witch.x, witch.y - 60, 1.6);
-    setTimeoutGame(() => travel({to: 'town', entry: 'boat'}), 1.0);
-    return true;
-  }
-  return false;
+  if (s.id !== BOAT_AT[G.zone] || G.zone === 'town' && !has('rod') || !zones.cove) return false;
+  if (isleOpen()) boatSheet(); else rowTo(G.zone === 'town' ? 'cove' : 'town');
+  return true;
+}
+function rowTo(z) {
+  const first = z === 'cove' && !visitedOf().cove;
+  bubble(first ? 'Bram says I can borrow the Dumpling. Off to Gull Cove!' : BOAT_SAY[z], witch.x, witch.y - 60, first ? 2.2 : 1.6);
+  setTimeoutGame(() => travel({to: z, entry: 'boat'}), first ? 1.4 : 1);
 }

@@ -21,9 +21,10 @@
 
 const EVE_NEED = [3, 6, 9, 11, 13, 14];                                    // of the fourteen: the ones down the mine don't hurry it, or hold it up
 const CHAPTERS = ['Little Eyes in the Dark', 'Past the Brambles', 'The Quiet Woods', 'Lost and Found', 'Follow That Nose', 'The Last One Home'];
-const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+const NUM = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen', 'Twenty', 'Twenty-one', 'Twenty-two', 'Twenty-three', 'Twenty-four'];
 const eveHome = () => PATH.filter(pathDone).length;
-const eveGuests = () => eveHome() + CAVERS.filter(rescued).length;         // everybody she's brought home, wherever from
+const eveExtra = () => CAVERS.concat(ISLANDERS).filter(rescued);          // the ones from down the mine, and from the island
+const eveGuests = () => eveHome() + eveExtra().length;                     // everybody she's brought home, wherever from
 const eveTale = i => EVES[i].tale.map(p => typeof p === 'function' ? p() : p);
 function eveS() {
   if (!save.eve) {                                                        // a game from before the evenings: only the latest one's still to come
@@ -117,6 +118,10 @@ const EVE_WHO = {
   'dog:domino': {art: 'nf_dalmatian', at: [139, 221], voice: 'yip', nm: 'Domino', say: ['Domino has soot on her spots. Or spots on her soot.', 'Felix has brought her a very small, very smart bow tie. She’s eaten it.']},
   tortoise: {art: 'tort', at: [109, 220], voice: 'huff', nm: 'The tortoise', say: ['It’s been walking towards the fire since teatime. Nearly there!', 'It’s met everybody now. It started with nobody at all.']},
   snowleopard: {art: 'leo', at: [34, 221], voice: 'mrrp', nm: 'The snow leopard cub', say: ['It’s hiding behind its own tail. You’d never find it. (It’s right there.)', 'It’s never been this warm. It keeps checking that it’s allowed.']},
+  monkey: {art: 'il_monkey_hang', hang: 1, at: [58, 104], voice: 'eek', nm: 'The monkey', say: ['It’s hanging off the lights by one hand. It has a marshmallow in the other three.', 'It’s going through Alec’s hair. It’s found a twig.']},
+  piglet: {art: 'il_piglet', at: [84, 232], voice: 'oink', nm: 'The piglet', say: ['It’s had eleven marshmallows. It’s looking at yours.', 'It’s brought its own mud.']},
+  cockatoo: {art: 'il_cockatoo', at: [162, 84], perch: 1, voice: 'squawk', nm: 'The cockatoo', say: ['It’s doing the dance. Everybody’s being very polite about it.', '“Once upon a time,” it says. That’s all it knows so far.']},
+  turtle: {art: 'il_turtle', at: [15, 226], voice: 'huff', nm: 'The turtle', say: ['It’s facing away from the fire. It’ll work it out.', 'It’s walked here from the pond. It set off on Thursday.']},
   mari: {folk: true, at: [12, 137], say: ['“I used to see lights up here when I was little,” says Nora. “I’d forgotten that. Thank you.”']},
   theo: {folk: true, at: [141, 141], say: ['“Can we do this EVERY night?” says Theo. “Can I LIVE here?”']},
   rosie: {folk: true, at: [32, 134], say: ['“I’ve brought buns,” says Rosie. “I’ve brought all the buns.”']},
@@ -136,7 +141,7 @@ const EVE_YUM = [
 ];
 
 function eveCast(n, all) {
-  const up = PATH.filter((k, i) => all ? i < EVE_NEED[n] : pathDone(k)), last = up.length === PATH.length, home = up.concat(CAVERS.filter(rescued));
+  const up = PATH.filter((k, i) => all ? i < EVE_NEED[n] : pathDone(k)), last = up.length === PATH.length, home = up.concat(eveExtra());
   const folks = Object.keys(EVE_FOLK).filter(f => home.includes(EVE_FOLK[f])).concat(last ? ['pearl', 'ada', 'basil'] : []);
   return ['her', 'alec', 'dm', 'cat', 'grey', 'blonde'].concat(home.filter(k => EVE_WHO[k]), folks)
     .map((k, i) => ({k, W: EVE_WHO[k], hop: -9, joy: 0, blink: G.t + 1 + Math.random() * 4, ph: i * 1.7, x: EVE_WHO[k].at[0], y: EVE_WHO[k].at[1], next: G.t + 4 + Math.random() * 14, i: 0}));
@@ -210,7 +215,7 @@ JINGLES.chapter = [[64, 0, 2, .5], [71, .28, 2, .5], [76, .56, 2.6, .6], [80, .8
 const chapterName = n => n < 6 ? [`Chapter ${NUM[n + 1].toLowerCase()}`, CHAPTERS[n]] : ['And after that', 'Everybody Home'];
 
 // ------------------------------------------------------------------ the evening itself
-const EV = {on: null, town: null}, EV_SHEETS = ['hearth', 'closeup', 'fawn', 'owl', 'brook', 'minefriends', 'stag'];
+const EV = {on: null, town: null}, EV_SHEETS = ['hearth', 'closeup', 'fawn', 'owl', 'brook', 'minefriends', 'islanders', 'stag'];
 function eveArt() {
   hxArt(Z); fawnArt(Z); owlArt(Z); brookArt(Z); mfArt(Z); stagArt(Z); cuArt(Z);
   if (!Z.sprites.evg_open && zones.town) {                                // Pip lives in town, so his pictures do too
@@ -461,7 +466,7 @@ function eveBeast(c, t) {
   const E = EV.on, W = c.W, joy = G.t < c.joy, shut = G.t > c.blink && G.t < c.blink + .14 || E.step === 'tale' && Math.sin(t * .7 + c.ph) > .75;
   const S = m => Z.sprites[`${W.art}_${m}`] ? `${W.art}_${m}` : `${W.art}_open`, name = S(joy ? 'joy' : shut ? 'closed' : 'open'), r = Z.sprites[name];
   if (!r) return;
-  const k = clamp((G.t - c.hop) / .34, 0, 1), up = Math.round(Math.sin(k * Math.PI) * 4), hang = W.art === 'bat_hang', flip = c.x > 90;
+  const k = clamp((G.t - c.hop) / .34, 0, 1), up = Math.round(Math.sin(k * Math.PI) * 4), hang = W.art === 'bat_hang' || W.hang, flip = c.x > 90;
   if (W.tub) {                                                              // the axolotl, in its bucket: chin on the rim
     footShadow(c.x, c.y, 12, 1.8, 0, .2);
     ctx.save(); ctx.beginPath(); ctx.rect(c.x - 20, c.y - 40, 40, 29); ctx.clip(); evePut(name, c.x, c.y - 6 - up, flip); ctx.restore();

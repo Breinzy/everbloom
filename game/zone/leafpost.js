@@ -56,8 +56,8 @@ const HEARD = {
   snowleopard: {t: 'A very long tail', say: 'I’ve kept the deepest till last. Floor 47, where it’s all ice: a snow leopard cub, hiding. I think it wants to be found. They usually do.'},
 };
 const isDog = k => k.startsWith('dog:');
-const callZone = k => k === 'eve' ? 'home' : isDog(k) ? DOGS[k.slice(4)].zone : MF[k] ? 'mine' : k === 'otter' || k === 'dragon' ? 'town' : k === 'fox' || k === 'stag' || k === 'owl' ? 'whisperwood' : rescueZone(k);
-const callPlace = k => MF[k] ? `Hazel’s mine, floor ${MF[k].floor}` : nxPlace(callZone(k));
+const callZone = k => k === 'eve' ? 'home' : isDog(k) ? DOGS[k.slice(4)].zone : MF[k] ? MF[k].isle ? 'island' : 'mine' : k === 'otter' || k === 'dragon' ? 'town' : k === 'fox' || k === 'stag' || k === 'owl' ? 'whisperwood' : rescueZone(k);
+const callPlace = k => MF[k] && !MF[k].isle ? `Hazel’s mine, floor ${MF[k].floor}` : nxPlace(callZone(k));
 const callArt = (k, w, h) => fitImg(k === 'eve' ? 'campfire' : isDog(k) ? `dog_${k.slice(4)}_teary` : ITEMS[ANIMALS[k].icon] ? ITEMS[ANIMALS[k].icon].icon : ANIMALS[k].icon, w, h);
 
 // ------------------------------------------------------------------ who he's asked for, and who's next
@@ -131,7 +131,7 @@ function callTake(k) {
   else if (k === 'fox' && !save.tut.marked) { save.tut.marked = 1; persist(); goalCard(o, 9, 'Follow the marker', 'Tap the fox’s picture, and you’ll walk there.'); }      // the first one she's ever had
 }
 // place: whose little things go under it: where she is (the ones the leaf counts), or if it's not said, where she'd be going
-const IN_PLACE = {home: 'at the ranch', town: 'in Bramblebrook', whisperwood: 'in Whisperwood', meadow: 'in Clover Meadow', lake: 'at Lakeside', cove: 'at Gull Cove', ridge: 'on Mistpine Ridge', moonglade: 'in the Moonlit Glade', mine: 'in the mine'};
+const IN_PLACE = {home: 'at the ranch', town: 'in Bramblebrook', whisperwood: 'in Whisperwood', meadow: 'in Clover Meadow', lake: 'at Lakeside', cove: 'at Gull Cove', island: 'on Coconut Island', ridge: 'on Mistpine Ridge', moonglade: 'in the Moonlit Glade', mine: 'in the mine'};
 const hereHtml = z => LITTLE[z] ? littleHtml(z, `While you’re ${IN_PLACE[z]}`) : '';
 // brief: his first word about somebody. That's all it is: the little things can wait till she opens the leaf
 function callHtml(k, place, brief) {
@@ -279,6 +279,11 @@ const LITTLE = {
     fish: ['anyfish', 'Catch a fish in the sea'],
     pick: [['seashell', 'Find two things in the sand', 'find', 2]],
     find: [['bone', 'Ask the pups for today’s treasure', 'pup'], ['sun', 'Visit the lighthouse', 'look:lighthouse'], ['seaglass', 'Admire the sandcastle', 'look:sandcastle']],
+  },
+  island: {
+    fish: ['anyfish', 'Catch a fish off the island'],
+    pick: [['mango', 'Pick some fruit', 'fruit'], ['hibiscus', 'Find two things on the ground', 'find', 2]],
+    find: [['bone', 'Ask the pups for today’s treasure', 'pup'], ['sun', 'Have a word with the big stone face', 'look:ci_face'], ['heart', 'Lie in the hammock', 'look:ci_hammock'], ['coconut', 'Shake three palm trees', 'tree', 3], ['crab', 'Say hello to a crab', 'crab'], ['net', 'Have a look at two bugs', 'bug', 2]],
   },
   mine: {
     fish: null,

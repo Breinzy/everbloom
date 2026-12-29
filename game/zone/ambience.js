@@ -28,6 +28,7 @@ const AMB_PLACES = {
   longacre:    {wind: .45, leaves: .6, birds: ['warbler', 'teacher', 'chips', 'dove', 'lark'], spring: 'cuckoo', owl: .5, crickets: 1, frogs: .5, dusk: true, hoppers: .9, bees: true, cicadas: .7},
   lake:        {wind: .55, leaves: .5, birds: ['warbler', 'dove', 'chips', 'teacher'], crickets: .8, frogs: 1, owl: .3, dusk: true, hoppers: .5, bees: true, cicadas: .5},
   cove:        {wind: .8, leaves: .15, birds: ['gull', 'gull', 'gull', 'chips'], crickets: .3, foghorn: true, hoppers: .3},
+  island:      {wind: .55, leaves: .5, birds: ['gull', 'warbler', 'chips', 'dove'], crickets: .8, frogs: .4, dusk: true, hoppers: .3, cicadas: .5},
   ridge:       {wind: 1, leaves: .5, birds: ['chips', 'lark', 'chips'], crickets: .4, frogs: .3, hoppers: .4, crows: true},
   moonglade:   {wind: .25, leaves: .4, birds: ['warbler'], crickets: .5, twinkle: true, owl: .4},
   cabin:       {indoor: true, fire: [165, 86]},
@@ -119,7 +120,7 @@ function ambZone() {
   // the water on this map, by kind: a few points each, to find the nearest
   AMB.water = {};
   if (Z.water) for (let gy = 0; gy < Z.water.length; gy += 2) for (let gx = 0; gx < Z.water[gy].length; gx += 2) {
-    const k = {r: 'river', p: 'pond', l: 'lake', s: 'sea', m: 'moon'}[Z.water[gy][gx]];
+    const k = {r: 'river', p: 'pond', l: 'lake', s: 'sea', g: 'pond', m: 'moon'}[Z.water[gy][gx]];
     if (k) (AMB.water[k] = AMB.water[k] || []).push([gx * C + 1.5, gy * C + 1.5]);
   }
   // things that make a sound where they stand

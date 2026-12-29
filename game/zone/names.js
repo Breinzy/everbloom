@@ -32,6 +32,10 @@ Object.assign(KIN_NAMES, {
   mole: ['Digby', 'Velvet', 'Truffle', 'Spud', 'Pebble', 'Tunnel', 'Turnip', 'Mudpie', 'Doug', 'Clod', 'Potato', 'Whiskers'],
   axolotl: ['Bubblegum', 'Coral', 'Frilly', 'Peaches', 'Lotus', 'Guppy', 'Sherbet', 'Blossom', 'Noodle', 'Puddle', 'Wiggles', 'Taffy'],
   tortoise: ['Pebble', 'Shelly', 'Sheldon', 'Turbo', 'Moss', 'Marble', 'Acorn', 'Rocky', 'Dash', 'Cobble', 'Clover', 'Pancake'],
+  monkey: ['Coco', 'Biscuits', 'Monty', 'Figgy', 'Chips', 'Pickle', 'Mango', 'Rascal', 'Peanut', 'Swing', 'Bingo', 'Banjo'],
+  piglet: ['Truffles', 'Hamlet', 'Pudding', 'Dumpling', 'Pickles', 'Rosie', 'Turnip', 'Wellington', 'Muddy', 'Clover', 'Snuffles', 'Radish'],
+  cockatoo: ['Disco', 'Elvis', 'Ginger', 'Tango', 'Custard', 'Boogie', 'Rumba', 'Lemon', 'Mambo', 'Feathers', 'Jive', 'Groove'],
+  turtle: ['Shelby', 'Pebble', 'Compass', 'Nori', 'Bubbles', 'Atlas', 'Coral', 'Drift', 'Pickle', 'Squirt', 'Marina', 'Olive'],
   snowleopard: ['Frost', 'Misty', 'Pearl', 'Flurry', 'Luna', 'Ghost', 'Snowdrop', 'Willow', 'Smokey', 'Aurora', 'Pebbles', 'Echo'],
 });
 const TAKEN = ['Biscuit', 'Clementine', 'Juniper', 'Domino', 'Dragon', 'Pip', 'Yuuki', 'Pika', 'Queso'];

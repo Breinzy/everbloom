@@ -20,7 +20,7 @@
 
 const NB = {j: null, sheet: -1};
 artSheet('near', ['wild/near.png', 'wild/near.json'], (i, j) => { NB.sheet = SHEETS.push(i) - 1; NB.j = j; });
-const NEAR_ART = 'near fam minefriends';                                   // what artWait waits for
+const NEAR_ART = 'near fam minefriends islanders';                                   // what artWait waits for
 const nearReady = () => !!NB.j && famArt(Z) && mfArt(Z);
 ['ck_pet', 'ck_snack', 'ck_brush', 'ck_play', 'ck_bisc', 'heart'].forEach(giftImg);
 
@@ -29,7 +29,7 @@ const PETS = {grey: {kind: 'yuuki', name: 'Yuuki', she: 1}, blonde: {kind: 'pika
 const isKin = id => /^k\d+$/.test(id);
 const TOY = {cat: 'yarn', snowleopard: 'yarn', hedgehog: 'acorn', hoglet: 'acorn', mole: 'acorn', redpanda: 'apple', bunny: 'apple', cottontail: 'apple', fawn: 'apple',
   kid: 'apple', alpaca: 'apple', capybara: 'apple', tortoise: 'apple', sloth: 'apple', owl: 'feather', batpup: 'feather', penguin: 'snow', seal: 'snow', otter: 'shell',
-  axolotl: 'shell', duckling: 'shell'};
+  axolotl: 'shell', duckling: 'shell', monkey: 'apple', piglet: 'apple', cockatoo: 'feather', turtle: 'shell'};
 const TOY_WORD = {ball: 'ball', yarn: 'yarn', acorn: 'acorn', apple: 'apple', feather: 'feather', snow: 'snowball', shell: 'shell'};
 const say1 = {                                                       // each kind's own hello
   yap: () => rxSound('yap', {k: .8}), squeak: () => rxSound('squeak', {k: .9}), sniff: () => rxSound('sniff', {k: .8}), huff: () => rxSound('huff', {k: .7}), hoot: () => rxSound('hoot', {k: .8}),
@@ -43,9 +43,9 @@ const FACES = {fox: [9, 12], bunny: [9, 11], hedgehog: [8, 9], redpanda: [9, 12,
   'fox/b': [7, 9], 'bunny/b': [7, 8], 'hedgehog/b': [5, 7], 'redpanda/b': [7, 9], 'fawn/b': [5, 8], 'owl/b': [4, 6], 'otter/b': [5, 8],
   alpaca: [7, 11], capybara: [6, 13], kid: [6, 10], corgi: [9, 12], husky: [9, 12], shiba: [9, 12], cottontail: [9, 11], sloth: [7, 10], beagle: [6, 11], dalmatian: [6, 11], golden: [6, 11],
   penguin: [7, 9], hoglet: [8, 9], seal: [6, 8], duckling: [3, 4], batpup: [8, 10], mole: [6, 9], axolotl: [5, 7], tortoise: [11, 13], snowleopard: [6, 9, -3],
-  yuuki: [9, 11], pika: [9, 11], queso: [9, 11]};
-const MF_PIC = {batpup: 'bat_', mole: 'mole_', axolotl: 'axo_float_', tortoise: 'tort_', snowleopard: 'leo_'};
-const SLOW = new Set(['sloth', 'capybara', 'tortoise']);
+  yuuki: [9, 11], pika: [9, 11], queso: [9, 11], monkey: [5, 10, -1], piglet: [6, 10, -3], cockatoo: [10, 14, -1], turtle: [10, 13]};
+const MF_PIC = {batpup: 'bat_', mole: 'mole_', axolotl: 'axo_float_', tortoise: 'tort_', snowleopard: 'leo_', monkey: 'il_monkey_', piglet: 'il_piglet_', cockatoo: 'il_cockatoo_', turtle: 'il_turtle_'};
+const SLOW = new Set(['sloth', 'capybara', 'tortoise', 'turtle']);
 const COAT_OWN = new Set(['fox', 'bunny', 'hedgehog', 'redpanda', 'fawn', 'owl', 'otter']);
 function nearWho(id, over) {
   const w = {id, baby: false};
@@ -251,7 +251,7 @@ const ckDid = (w, what) => ckTrust(w)[what] === dayKey();
 const ckAll = w => CK_DO.every(d => ckDid(w, d));
 // its favourite spot, always the same: found by rubbing about
 const SPOTS = {ears: 'behind the ears', chin: 'under the chin', cheek: 'on the cheeks', tum: 'on the tummy', head: 'right on top of the head'};
-const spotFor = w => ({grey: 'tum', blonde: 'chin', cat: 'cheek', mole: 'head', tortoise: 'chin', axolotl: 'cheek', alpaca: 'chin'})[w.id] || Object.keys(SPOTS)[hashStr('spot:' + w.id) % 5];
+const spotFor = w => ({grey: 'tum', blonde: 'chin', cat: 'cheek', mole: 'head', tortoise: 'chin', axolotl: 'cheek', alpaca: 'chin', monkey: 'tum', piglet: 'ears', turtle: 'chin'})[w.id] || Object.keys(SPOTS)[hashStr('spot:' + w.id) % 5];
 function spotUnder(w, x, y) {
   const dx = Math.abs(x - CK.x - faceX(w)), v = y - (CK.y - w.h + 1), chin = Math.max(1, Math.min(3, (w.h - w.mouth - 2) / 2));
   if (v < w.eye - 2) return dx > w.half * .45 ? 'ears' : 'head';

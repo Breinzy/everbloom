@@ -20,15 +20,19 @@ Object.assign(ITEMS, {
   acorn: {name: 'Acorn', plural: 'Acorns', kind: 'found', icon: 'acorn', wild: 1, note: 'The squirrels missed a few. In the meadow and the woods.'},
   feather: {name: 'Feather', plural: 'Feathers', kind: 'found', icon: 'feather', wild: 1, note: 'Some bird left it behind. You never know where one will turn up.'},
   porcini: {name: 'Porcini', plural: 'Porcini', kind: 'found', icon: 'porcini', wild: 1, note: 'A fat brown mushroom, from the woods and the ridge. A cook\'s treasure.'},
+  coconut: {name: 'Coconut', plural: 'Coconuts', kind: 'found', icon: 'coconut', wild: 1, note: 'From the palms on Coconut Island. Mind your head.'},
+  mango: {name: 'Mango', plural: 'Mangoes', kind: 'found', icon: 'mango', wild: 1, note: 'Warm from the sun, and very drippy. They grow on Coconut Island.'},
+  banana: {name: 'Banana', plural: 'Bananas', kind: 'found', icon: 'banana', wild: 1, note: 'Picked on Coconut Island, before the monkeys got to them.'},
+  hibiscus: {name: 'Hibiscus', plural: 'Hibiscus', kind: 'found', icon: 'hibiscus', wild: 1, note: 'A big pink flower from Coconut Island. It goes behind your ear.'},
 });
 ITEMS.pinecone.note = 'Fallen from the pines at Lakeside and on the ridge. The red panda\'s favourite toy.';
 Object.assign(SELL, {apple: 10, pear: 12, plum: 12, peach: 14, daisy: 6, poppy: 8, bluebell: 9, snowdrop: 12, clover: 40,
-                     mint: 7, seashell: 10, seaglass: 35, acorn: 4, feather: 25, porcini: 14});
+                     mint: 7, seashell: 10, seaglass: 35, acorn: 4, feather: 25, porcini: 14, coconut: 22, mango: 26, banana: 18, hibiscus: 16});
 // what the folk make of them
 Object.entries({
-  rosie: [['apple'], ['pear', 'plum', 'peach']], bram: [['seaglass'], ['seashell', 'feather']],
-  june: [['poppy', 'bluebell', 'snowdrop'], ['daisy', 'clover']], theo: [['feather', 'clover'], ['acorn', 'seashell', 'apple']],
-  mari: [[], ['mint', 'porcini', 'daisy']], felix: [[], ['pear', 'plum', 'porcini', 'pinecone']],
+  rosie: [['apple', 'mango'], ['pear', 'plum', 'peach', 'banana']], bram: [['seaglass', 'coconut'], ['seashell', 'feather']],
+  june: [['poppy', 'bluebell', 'snowdrop', 'hibiscus'], ['daisy', 'clover']], theo: [['feather', 'clover', 'banana'], ['acorn', 'seashell', 'apple', 'coconut']],
+  mari: [[], ['mint', 'porcini', 'daisy', 'hibiscus']], felix: [[], ['pear', 'plum', 'porcini', 'pinecone', 'coconut', 'mango']],
 }).forEach(([k, [loves, likes]]) => { FOLK[k].loves.push(...loves); FOLK[k].likes.push(...likes); });
 
 // the first look at each
@@ -41,6 +45,8 @@ const FIND_LINE = {
   seashell: 'A pretty shell, half buried in the sand.', seaglass: 'A piece of sea glass, frosty green and smooth as a pebble.',
   acorn: 'Acorns in the grass. The squirrels missed these.', feather: 'A soft feather, dropped by some passing bird.',
   porcini: 'A fat porcini, hiding by the roots.', pinecone: 'A perfect pine cone, fresh from the branches.',
+  coconut: 'Two big coconuts, hanging right over your head. Best get them down before they come down.', mango: 'Mangoes! Soft and warm, and there’s no tidy way to eat one.',
+  banana: 'A bunch of little bananas, just the right yellow.', hibiscus: 'A pink flower as big as your hand.',
 };
 const LEAVE_LINE = ['Leaving it be.', 'Maybe later.', 'It looks happy where it is.'];
 
@@ -51,6 +57,8 @@ const FRUIT_TREES = {
   town: [['tree1205', 505, 'apple', [[22, 28], [44, 33], [35, 15], [6, 19], [18, 14]]], ['tree1209', 397, 'pear', [[10, 21], [44, 33], [32, 14], [21, 35], [30, 28]]],
          ['tree1212', 537, 'peach', [[30, 18], [12, 32], [40, 30], [14, 12], [4, 21]]]],
   whisperwood: [['tree315', 203, 'plum', [[28, 19], [45, 34], [6, 28], [13, 13], [21, 34]]], ['tree332', 140, 'plum', [[37, 19], [6, 30], [27, 36], [16, 14], [48, 31]]]],
+  island: [['ci_palm0', 90, 'coconut', [[22, 13], [28, 15], [18, 17]]], ['ci_palm2', 308, 'coconut', [[21, 13], [27, 15], [17, 17]]], ['ci_palm1', 160, 'coconut', [[22, 13], [28, 15], [18, 17]]],
+           ['ci_big2', 342, 'mango', [[8, 22], [20, 28], [32, 20], [26, 10]]], ['ci_nana0', 152, 'banana', [[0, 0], [0, 0], [0, 0]]], ['ci_nana1', 280, 'banana', [[0, 0], [0, 0], [0, 0]]], ['ci_nana0', 42, 'banana', [[0, 0], [0, 0], [0, 0]]]],
   lake: [['tree12', 188, 'plum', [[24, 32], [5, 17], [43, 22], [29, 13], [16, 23]]], ['tree13', 315, 'peach', [[26, 30], [8, 15], [35, 18], [13, 34], [23, 13]]]],
 };
 // what turns up on the ground where, how many a day, and how many in a find
@@ -64,6 +72,7 @@ const GROUND = {
   lake: {n: [3, 5], pool: [['mint', 4, 2], ['bluebell', 3, 2], ['daisy', 3, 2], ['pinecone', 2, 1], ['feather', 1, 1]]},
   ridge: {n: [3, 5], pool: [['snowdrop', 4, 1], ['pinecone', 4, 1], ['porcini', 2, 1], ['mint', 2, 2]]},
   cove: {n: [3, 5], sand: true, pool: [['seashell', 6, 1], ['seaglass', 2, 1], ['feather', 1, 1]]},
+  island: {n: [4, 6], pool: [['hibiscus', 5, 1], ['seashell', 4, 1], ['coconut', 3, 1], ['feather', 1, 1]]},
 };
 
 // the art, a little sheet of its own
@@ -92,7 +101,7 @@ function fruitTrees() {
   if (FG.treesOf !== props) {                       // the props change when a gate opens or a habitat goes in
     FG.treesOf = props;
     FG.trees = list.map(([sprite, x, fruit, at], i) => {
-      const p = props.find(p => p.sprite === sprite && p.x === x);
+      const p = props.find(p => (p.fruited || p.sprite) === sprite && p.x === x);
       return p && {p, fruit, at, key: `${Z.id}:t${i}`, w: Z.sprites[sprite][2]};
     }).filter(Boolean);
   }
@@ -111,6 +120,7 @@ function swayAt(p, fy, t) {
 function drawFruit(tr, t) {
   for (const [ax, ay] of tr.at) forageSprite(tr.fruit + '_f', tr.p.x + ax + swayAt(tr.p, ay + 2, t), tr.p.y + ay, tr.p.alpha);
 }
+let fruitMore = () => 0;                                                       // the monkey goes up after the awkward one (islanders.js)
 function fruitTap(x, y) {
   for (const tr of fruitTrees()) {
     const p = tr.p;
@@ -122,7 +132,7 @@ function fruitTap(x, y) {
       witch.dir = 'up';
       setTimeoutGame(() => {
         if (foraged(tr.key)) { bubble('Picked clean. There\'ll be more tomorrow.', witch.x, witch.y - 60, 2.6); return; }
-        const n = Math.min(3, tr.at.length);
+        const n = Math.min(3, tr.at.length) + fruitMore();
         openLoot({item: tr.fruit, n, at: [p.x + tr.w / 2, p.y + 24], text: FIND_LINE[tr.fruit], fruit: true,
           take() { forageSave().got.push(tr.key); persist(); }});
       }, .25);

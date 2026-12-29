@@ -1303,7 +1303,7 @@ def golden_beetle():
 
 GROUND_BUGS = {"snail", "pillbug", "hermit", "grasshopper", "chafer", "stagbeetle", "ladybird", "cricket", "rhino", "worm", "scarab", "skater", "mantis"}
 JARRED = ("cabbage", "brimstone", "hollyblue", "peacock", "paintedlady", "swallowtail", "apollo", "ladybird", "bumblebee", "grasshopper", "dragonfly", "chafer", "snail", "pillbug", "stickinsect", "hermit", "tigermoth",
-          "stagbeetle", "moonmoth", "admiral", "orangetip", "emperor", "hawkmoth", "cinnabar", "atlas", "frostmoth", "demoiselle", "skater", "cricket", "mantis", "cicada", "rhino", "worm", "leafinsect", "scarab")
+          "stagbeetle", "moonmoth", "admiral", "orangetip", "emperor", "hawkmoth", "cinnabar", "atlas", "frostmoth", "demoiselle", "skater", "cricket", "mantis", "cicada", "rhino", "worm", "leafinsect", "scarab", "morpho", "glasswing", "jewelbeetle", "weevil")
 
 
 def bug_hotel():

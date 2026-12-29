@@ -905,12 +905,13 @@ cabinTap = function (x, y) {
 // ------------------------------------------------------------------ the journal
 const _friendsHtmlMF = friendsHtml;
 friendsHtml = function () {
-  const rows = Object.keys(MF).filter(k => save.met.includes(k) || rescued(k)).map(k => {
+  const rows = isle => Object.keys(MF).filter(k => !MF[k].isle === !isle && (save.met.includes(k) || rescued(k))).map(k => {
     const A = ANIMALS[k], done = rescued(k);
     const line = done ? (givenName(k) ? kindName(k) + '. ' : '') + (mfSlot(k) ? MF[k].home : MF[k].wait) : MF[k].todo();
     return `<div class="friend"><div class="tile sm">${img(A.icon, .75)}</div><div><b>${done ? friendName(k) : A.name}</b>${done ? ` <span class="tag">Home</span><div class="hearts">${trustRow(trustOf(k).pts)}</div>` : ''}<small>${line}</small></div></div>`;
   }).join('');
-  return _friendsHtmlMF() + (rows ? `<h4>From the mine</h4>${rows}` : '');
+  const mine = rows(false), isle = rows(true);
+  return _friendsHtmlMF() + (mine ? `<h4>From the mine</h4>${mine}` : '') + (isle ? `<h4>From Coconut Island</h4>${isle}` : '');
 };
 
 // ------------------------------------------------------------------ what each gives back, at two hearts and at three
