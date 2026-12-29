@@ -25,6 +25,7 @@ const AMB_PLACES = {
   town:        {wind: .35, leaves: .3, birds: ['chips', 'chips', 'dove', 'warbler'], crickets: .6, frogs: .5, dusk: true, hoppers: .3, bees: true, cicadas: 1, crows: true},
   meadow:      {wind: .7, leaves: .3, birds: ['lark', 'lark', 'chips', 'dove'], crickets: 1.2, frogs: .7, dusk: true, hoppers: 1.2, bees: true, cicadas: .7, crows: true},
   wanderfield: {wind: .6, leaves: .5, birds: ['lark', 'warbler', 'chips', 'dove'], spring: 'cuckoo', owl: .8, crickets: 1.1, frogs: .9, dusk: true, hoppers: 1, bees: true, cicadas: .6},
+  longacre:    {wind: .45, leaves: .6, birds: ['warbler', 'teacher', 'chips', 'dove', 'lark'], spring: 'cuckoo', owl: .5, crickets: 1, frogs: .5, dusk: true, hoppers: .9, bees: true, cicadas: .7},
   lake:        {wind: .55, leaves: .5, birds: ['warbler', 'dove', 'chips', 'teacher'], crickets: .8, frogs: 1, owl: .3, dusk: true, hoppers: .5, bees: true, cicadas: .5},
   cove:        {wind: .8, leaves: .15, birds: ['gull', 'gull', 'gull', 'chips'], crickets: .3, foghorn: true, hoppers: .3},
   ridge:       {wind: 1, leaves: .5, birds: ['chips', 'lark', 'chips'], crickets: .4, frogs: .3, hoppers: .4, crows: true},

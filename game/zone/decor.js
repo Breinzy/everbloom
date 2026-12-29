@@ -81,7 +81,7 @@ const DCP = {
   bear: {t: 'Teddy bear', c: 35, at: 'in', k: 'small', x: 1, say: ['He’s been here longer than you have. He says you can stay.']},
 };
 const dcDef = id => DCP[id] || (/^photo\d$/.test(id) ? {t: `Photo ${+id[5] + 1}`, c: 0, at: 'in', k: 'wall', photo: +id[5]} : null);
-const dcFits = (id, zone) => { const d = dcDef(id); return !!d && (d.at === 'both' || d.at === (zone === 'cabin' ? 'in' : 'out')); };
+const dcFits = (id, zone) => { const d = dcDef(id); return !!d && !(zone === 'longacre' && d.k === 'wall') && (d.at === 'both' || d.at === (zone === 'cabin' ? 'in' : 'out')); };
 
 // what comes out of each moving box
 const DC_BOX = {1: ['books', 'candles', 'lamp'], 2: ['teaset', 'vase', 'cactus'], 3: ['beanbag', 'bunting', 'gnome']};
@@ -154,12 +154,13 @@ const dcHere = zone => dcS().put.filter(p => p.z === zone && dcUp(p) && dcDef(p.
 const dcOwn = zone => Object.entries(dcS().own).filter(([id, n]) => n > 0 && dcFits(id, zone));
 function dcGive(id, n = 1) { const s = dcS(); s.own[id] = (s.own[id] || 0) + n; s.on = 1; }
 const dcFx = (k, ...a) => { if (sfxOn() && FX[k]) FX[k](...a); };
-const dcHome = () => G.zone === 'home' || G.zone === 'cabin';
+const dcHome = () => ['home', 'cabin', 'longacre'].includes(G.zone);
 
 // ------------------------------------------------------------------ walls, tables and shelves
 // b: just in front of what's behind it, so it's drawn over that and under everybody
 function dcWalls(zone) {
   if (zone === 'cabin') return [{m: 'back', x0: 8, x1: 141, y0: 33, y1: 65, b: 83.4}, {m: 'chimney', x0: 142, x1: 187, y0: 31, y1: 57, b: 98.3}, {m: 'kitchen', x0: 8, x1: 149, y0: 198, y1: 231, b: 248.5}];
+  if (zone !== 'home') return [];                                          // (nothing to hang a wreath on)
   const P = zones.home.Z.props, barn = P.find(p => p.sprite === 'barn'), house = P.find(p => p.sprite === 'house');
   return [{m: 'barn', x0: barn.x + 16, x1: barn.x + 116, y0: barn.y + 66, y1: barn.y + 162, b: barn.base + .4, on: 'barn'},
           {m: 'house', x0: house.x + 4, x1: house.x + 149, y0: house.y + 55, y1: house.y + 96, b: house.base + .4, on: 'house'}];
@@ -217,7 +218,7 @@ const EVE_ROUND = [EVE_PIT[0] - 54, EVE_PIT[1] - 48, EVE_PIT[0] + 40, EVE_PIT[1]
 function dcByFire(zs) {
   const s = dcS();
   let moved = 0;
-  for (const R of [zs.props.some(p => p.eve) && EVE_ROUND, zs.props.some(p => p.glass) && GH_ROUND].filter(Boolean)) {
+  for (const R of [zs.props.some(p => p.eve) && EVE_ROUND, zs.props.some(p => p.glass) && GH_ROUND, zs.props.some(p => p.acre) && ACRE_ROUND].filter(Boolean)) {
     const [x0, y0, x1, y1] = R;
     for (const p of s.put.filter(p => p.z === 'home' && dcDef(p.i) && dcDef(p.i).k !== 'wall')) {
       const w = dcSize(p.i)[0] / 2;
@@ -267,6 +268,7 @@ function dcKeep(zone, zs) {
   for (const e of Object.values(Zz.entries || {})) { pt(e.witch[0], e.witch[1], 9); pt(e.pup[0], e.pup[1], 5); }
   for (const P of Object.values(ALEC_PLACES)) if (P.zone === zone) pt(P.stand[0], P.stand[1], 5);
   if (zone === 'cabin') for (const k in HABITS) for (const h of HABITS[k]) if (h.at && !h.perch && !h.dc) pt(h.at[0], h.at[1], 5);
+  if (zone === 'longacre') out.push([...Zz.bed.slice(0, 2).map(v => v - 6), Zz.bed[2] + 6, Zz.bed[3] + 6], [224, 0, 236, 680]);      // the bed, and the way through
   if (zone === 'home') {
     for (const b of Zz.farm.beds) { pt(b.stand[0], b.stand[1], 5); out.push([b.at[0] - 3, b.at[1] - 8, b.at[0] + 25, b.at[1] + 16]); }
     out.push([436, 398, 542, 502], EVE_ROUND, [XM_MAN[0] - 12, XM_MAN[1] - 8, XM_MAN[0] + 12, XM_MAN[1] + 6], [286, 196, 310, 214], [284, 246, 312, 268], [250, 196, 275, 210]);

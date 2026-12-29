@@ -210,7 +210,8 @@ openTalk = function (n, said, mood) {
 
 // ------------------------------------------------------------------ somewhere to go, if she'd like an idea
 const SPOTS_NEW = {lake: 'Water as far as you can see, and a boat that isn’t going anywhere.', ridge: 'Snow on the pines, and a very long way to look down.', cove: 'Sand, and shells, and somebody’s old lighthouse.',
-  meadow: 'Poppies, right up to your elbows. And a swing.', whisperwood: 'Tall trees, and something rustling in every one of them.', town: 'Little roofs, and warm bread.'};
+  meadow: 'Poppies, right up to your elbows. And a swing.', whisperwood: 'Tall trees, and something rustling in every one of them.', town: 'Little roofs, and warm bread.',
+  longacre: 'A gate in the trees, with a lane going through it. Brambles, mostly. But good earth under them.'};
 const _newIdeasRM = newIdeas;
 newIdeas = function () {
   const out = _newIdeasRM(), h = helloIdea();

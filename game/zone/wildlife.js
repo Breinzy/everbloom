@@ -59,8 +59,9 @@ const BUGS = {
   leafinsect: {n: 'Leaf insect', how: 'crawl', h: ANYTIME, wet: 'ok', c: 44, shy: 0, tree: 2.4, z: {}, say: 'It’s been a leaf all week. It had the whole tree fooled.'},
   scarab: {n: 'Golden scarab', how: 'crawl', h: SUNUP, wet: 'ok', c: 100, shy: 0, rare: 1, lit: '255,226,130', z: {cove: 6}, say: 'Gold all over, and up before anybody else. It’d rather you didn’t tell people.'},
 };
+for (const B of Object.values(BUGS)) if (B.z && B.z.home) B.z.longacre = B.z.home - .01;      // whatever comes to the ranch comes to the field behind it
 const BUG_IDS = Object.keys(BUGS);
-const ZONE_CALLED = {whisperwood: 'Whisperwood', meadow: 'Clover Meadow', lake: 'Lakeside', ridge: 'Mistpine Ridge', cove: 'Gull Cove', town: 'Bramblebrook', home: 'The ranch', wanderfield: 'Wanderfield', moonglade: 'The Moonlit Glade'};
+const ZONE_CALLED = {whisperwood: 'Whisperwood', meadow: 'Clover Meadow', lake: 'Lakeside', ridge: 'Mistpine Ridge', cove: 'Gull Cove', town: 'Bramblebrook', home: 'The ranch', wanderfield: 'Wanderfield', moonglade: 'The Moonlit Glade', longacre: 'The Long Acre'};
 const bugWhen = B => {
   const t = B.h === ANYTIME ? (B.wet === 'only' ? 'Only in the rain' : 'Any time') : B.h === NIGHTTIME ? (B.wet === 'only' ? 'Rainy nights' : 'Dry nights') : B.h === DAYTIME ? (B.wet ? 'In the daytime' : 'Fine days')
     : B.h === MORNING ? 'Fine mornings, before eleven' : B.h === MIDDAY ? 'The middle of a fine day' : B.h === EVENING ? 'From dusk' : B.h === DUSK ? 'Dusk, until ten' : B.h === LATE ? 'Very late at night' : 'Three to seven in the morning';
@@ -89,6 +90,7 @@ const LIFE = {
   wanderfield: {bugs: 10, flocks: 3, who: ['goldfinch', 'sparrow'], sq: 1, frogs: 1, tree: ['acorn', 'acorn', 'feather']},
   moonglade: {bugs: 6, flocks: 0, who: [], sq: 1, frogs: 0, tree: ['acorn', 'feather']},
   home: {bugs: 4, flocks: 2, who: ['robin', 'bluetit'], sq: 0, frogs: 0, tree: ['acorn', 'feather']},
+  longacre: {bugs: 9, flocks: 3, who: ['robin', 'bluetit', 'goldfinch'], sq: 1, frogs: 0, tree: ['acorn', 'feather']},
   town: {bugs: 6, flocks: 2, who: ['sparrow', 'robin'], sq: 1, frogs: 0, tree: ['acorn', 'feather']},
 };
 const WL = {img: null, j: null, bugs: [], birds: [], sqs: [], frogs: [], crabs: [], falls: [], flakes: [], gulls: [], water: null, bush: null, bushAt: 0, net: null, chase: null, card: null, deck: [], bdeck: [], bill: 0};

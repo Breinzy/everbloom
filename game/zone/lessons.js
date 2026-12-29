@@ -87,6 +87,7 @@ const HOWTO = [
     ['pot', 'Hazel’s cauldron', 'Cook treats for friends, two legs or four.'],
     ['mail', 'The mailbox', 'Letters and little parcels. Tap it when the flag’s up.'],
     ['fish', 'The aquarium', 'In the cabin. Fish you catch can live in it.'],
+    ['plot_flowers', 'The Long Acre', 'Hazel’s old land, through the gate behind the farmhouse. Buy it back a piece at a time: flowers, fruit trees, a pond of your own and a show ring.', () => acreOpen(), 'Once three friends are home.'],
   ]],
   ['Bramblebrook', [
     ['heart', 'The neighbours', 'Tap somebody to chat. A present a day, and you’ll be friends in no time.', () => rescued('fox'), 'Once the fox kit clears the path south.'],

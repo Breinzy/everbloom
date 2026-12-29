@@ -28,7 +28,7 @@ const WEAR = {
   halo: ['Halo', 800], tiara: ['Tiara', 950], crown: ['Crown', 1500],
 };
 // and the ones that are never in it: what for is in outfits.js
-const WEAR_WON = {angler: 'Angler’s hat', koi: 'A fish', flutter: 'Butterfly crown', lamp: 'Miner’s lamp', crystal: 'Crystal crown', antlers: 'Antlers', eggshell: 'Eggshell', starhat: 'Star hat', pumpkin: 'Pumpkin hat'};
+const WEAR_WON = {angler: 'Angler’s hat', koi: 'A fish', flutter: 'Butterfly crown', lamp: 'Miner’s lamp', crystal: 'Crystal crown', antlers: 'Antlers', eggshell: 'Eggshell', starhat: 'Star hat', pumpkin: 'Pumpkin hat', rider: 'Riding hat', goldapple: 'Golden apple', sunflower: 'Sunflower hat'};
 const WEAR_IDS = Object.keys(WEAR), HAT_IDS = Object.keys(WEAR_WON).concat(WEAR_IDS), wearName = id => WEAR_WON[id] || WEAR[id][0];
 const WEAR_FIRST = 14, WEAR_DAILY = 2;                                     // in the basket to begin with, and what's new each day
 const dressS = () => save.dress || (save.dress = {own: {}, on: {}, from: 0, seen: 0});
@@ -105,7 +105,7 @@ function dressCanvas(id, on, look = 'open') {                               // o
   const c = document.createElement('canvas'), g = c.getContext('2d');
   c.width = 90; c.height = 44;
   g.imageSmoothingEnabled = false;
-  g.drawImage(zones.home.base.ground, 280, 618, 90, 44, 0, 0, 90, 44);
+  g.drawImage((zones.home.base || zones.home).ground, 280, 618, 90, 44, 0, 0, 90, 44);                 // (a game opened somewhere else hasn't laid the ranch out yet)
   g.fillStyle = 'rgba(40,60,30,.22)'; g.fillRect(36, 39, 18, 2); g.fillRect(38, 38, 14, 4);
   g.translate(25, 0);
   if (PETS[id]) {
