@@ -211,17 +211,20 @@ function dcGnome(p) { const n = Math.floor(realNow() / 864e5) + Math.round(p.x);
 
 const _homeLayersDC = homeLayers;
 homeLayers = function (zs) { zs.dcOn = null; _homeLayersDC(zs); if (save && DC.j && !G.intro) { dcByFire(zs); dcLay('home'); } };
-// room for the campfire: anything of hers that's where it goes hops to the nearest place that's free
+// room for the campfire, and the Butterfly House: anything of hers that's where they go hops to the nearest place that's free
+const GH_ROUND = [248, 384, 344, 450];                                     // (glasshouse.js, and its doorstep)
 const EVE_ROUND = [EVE_PIT[0] - 54, EVE_PIT[1] - 48, EVE_PIT[0] + 40, EVE_PIT[1] + 10];
 function dcByFire(zs) {
-  if (!zs.props.some(p => p.eve)) return;
-  const [x0, y0, x1, y1] = EVE_ROUND, s = dcS();
+  const s = dcS();
   let moved = 0;
-  for (const p of s.put.filter(p => p.z === 'home' && dcDef(p.i) && dcDef(p.i).k !== 'wall')) {
-    const w = dcSize(p.i)[0] / 2;
-    if (p.x + w <= x0 || p.x - w >= x1 || p.y <= y0 || p.y - 4 >= y1) continue;
-    const at = dcFind('home', p.i, p.x, p.y, null, {skip: p, clear: {list: [EVE_ROUND]}});
-    if (at) { p.x = at.x; p.y = at.y; moved++; }
+  for (const R of [zs.props.some(p => p.eve) && EVE_ROUND, zs.props.some(p => p.glass) && GH_ROUND].filter(Boolean)) {
+    const [x0, y0, x1, y1] = R;
+    for (const p of s.put.filter(p => p.z === 'home' && dcDef(p.i) && dcDef(p.i).k !== 'wall')) {
+      const w = dcSize(p.i)[0] / 2;
+      if (p.x + w <= x0 || p.x - w >= x1 || p.y <= y0 || p.y - 4 >= y1) continue;
+      const at = dcFind('home', p.i, p.x, p.y, null, {skip: p, clear: {list: [R]}});
+      if (at) { p.x = at.x; p.y = at.y; moved++; }
+    }
   }
   if (moved) persist();
 }

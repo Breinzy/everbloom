@@ -23,6 +23,7 @@ A cosy pixel-art game for a phone: tend a garden, rescue shy animals, and give e
     node tests/campfire.js              # the campfire: off the path, hiding nobody, and only the fire asks about a fire
     node tests/dress.js                 # hats: Pearl’s letter and basket, the Dress button, and somewhere to put a hat on everybody
     node tests/outfits.js               # her own clothes, and the hats and outfits that have to be earned
+    node tests/glasshouse.js            # the Butterfly House: keeping bugs, jars, and the harder bugs and fish
     node tests/app.js                   # installs, plays without signal, updates as it opens
 
 The checks need Playwright. `python3 -m world.appicon` (from `tools/art/`) draws the icon again, and

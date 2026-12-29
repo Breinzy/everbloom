@@ -467,10 +467,121 @@ HAND = {
         "..22.......",
     ]), {"k": K, "e": K, "2": (246, 170, 72), "3": (255, 220, 140), "f": (255, 236, 180)}),
 }
-ORDER = ["minnow", "brooktrout", "chub", "loach", "rainbowtrout", "crayfish", "stormeel",
-         "goldfish", "bluegill", "carp", "shiner", "catfish", "tench", "rainbowkoi",
-         "perch", "smelt", "bass", "pike", "glasschar", "sturgeon", "mistwhisker", "frostfin",
-         "sardine", "mackerel", "flounder", "puffer", "seahorse", "crab", "starray", "sunmola"]
+
+# twelve more, for whoever's caught the easy ones
+SPECS.update({
+    "grayling": dict(L=13, TL=4, top=3, bot=2, TS=3, ph=1, snout=(1, 1), peak=.5, dorsal=(.2, .72, 5, .7), anal=(.15, .3, 1),
+                     marks=[("spot", [(.55, .2), (.68, .3), (.6, .5), (.75, .5)], "aaaa"), ("bar", .05, .5, .5, .62, "b")],
+                     pal=pal((96, 108, 142), (176, 184, 214), (240, 238, 244), (214, 222, 242), (178, 122, 206), fin_root=(136, 88, 170), tail=(150, 130, 180), a=(60, 60, 92), b=(224, 176, 214))),
+    "salmon": dict(L=16, TL=4, top=3, bot=3, TS=3, ph=1, snout=(1, 1), peak=.5, q=.7, dorsal=(.42, .6, 2), anal=(.16, .28, 1), fins=[(.12, -1, 1)], paint=[(1, 2, "k"), (2, 2, "k")],
+                   marks=[("spot", [(.2, .15), (.32, .3), (.45, .12), (.58, .28), (.7, .12)], "aaaaa"), ("bar", .05, .7, .5, .66, "b")],
+                   pal=pal((86, 104, 132), (204, 204, 216), (250, 240, 238), (228, 236, 244), (140, 140, 164), a=(58, 62, 88), b=(246, 160, 148))),
+    "stickleback": dict(L=9, TL=3, top=2, bot=2, TS=2, ph=1, snout=(1, 1), peak=.6, anal=(.2, .4, 1), fins=[(.3, -1, 2), (.48, -1, 2), (.66, -1, 2)],
+                        marks=[("bar", .5, 1, .55, 1, "b")],
+                        pal=pal((60, 128, 130), (120, 186, 170), (226, 236, 210), (176, 224, 206), (76, 120, 116), a=(44, 90, 100), b=(240, 92, 80))),
+    "moonkoi": dict(L=12, TL=8, top=3, bot=3, TS=5, ph=1, snout=(2, 2), peak=.5, dorsal=(.2, .66, 4, .35), anal=(.2, .5, 3, .3), fork=.6,
+                    marks=[("blob", .74, .1, 2.2, 2, "a"), ("blob", .3, .3, 1.4, 1.2, "b")],
+                    pal=pal((206, 206, 236), (250, 250, 255), (255, 255, 255), (255, 255, 255), (222, 224, 252), fin_root=(190, 192, 232), tail=(232, 232, 255), tail_root=(196, 198, 236), a=(255, 226, 140), b=(214, 214, 246))),
+    "kokanee": dict(L=13, TL=4, top=4, bot=3, TS=3, ph=1, snout=(1, 2), peak=.52, dorsal=(.35, .55, 2), anal=(.18, .32, 1), belly=.8,
+                    marks=[("bar", .74, 1, 0, 1, "g"), ("bar", .74, 1, .66, 1, "h")], paint=[(1, 2, "k")],
+                    pal=pal((186, 44, 58), (232, 72, 70), (250, 150, 120), (250, 122, 104), (206, 66, 66), tail=(120, 120, 84), tail_root=(168, 68, 66), g=(104, 142, 84), h=(206, 220, 160))),
+    "paddlefish": dict(L=14, TL=5, top=3, bot=2, TS=4, ph=1, snout=(2, 1), peak=.5, q=.55, dorsal=(.08, .24, 2), anal=(.08, .2, 1), fork=.4, eye=.88, eye_v=.4,
+                       after=[], pal=pal((84, 108, 128), (140, 168, 182), (222, 232, 232), (180, 206, 214), (104, 128, 148), a=(110, 138, 156))),
+    "clownfish": dict(L=14, TL=4, top=4, bot=4, TS=3, ph=2, snout=(2, 2), peak=.55, q=.6, dorsal=(.15, .72, 2, .3), anal=(.15, .4, 2), tail="round", gill_line=False, eye=.86, eye_v=.36,
+                      marks=[("bar", 0, .1, 0, 1, "w"), ("bar", .3, .36, 0, 1, "d"), ("bar", .36, .46, 0, 1, "w"), ("bar", .46, .52, 0, 1, "d"), ("bar", .62, .66, 0, 1, "d"), ("bar", .66, .76, 0, 1, "w")],
+                      pal=pal((236, 96, 40), (255, 138, 56), (255, 170, 88), (255, 176, 104), (255, 152, 70), fin_root=(214, 84, 44), w=(255, 252, 246), d=(92, 50, 58))),
+})
+
+
+def _paddle():                                                             # the same fish with a spoon on the front
+    s = SPECS["paddlefish"]
+    rows = [list(r) for r in body(s)]
+    w = max(len(r) for r in rows)
+    y = next(i for i, r in enumerate(rows) if "e" in r) + 1                # level with its eye
+    x0 = max(i for i, ch in enumerate(rows[y]) if ch != ".")
+    g = [r + ["."] * 10 for r in rows]
+    for x, up, dn in ((0, 0, 1), (1, 0, 1), (2, 0, 0), (3, 0, 0), (4, 0, 1), (5, 1, 1), (6, 1, 1), (7, 1, 1), (8, 0, 1)):
+        for yy in range(y - up, y + dn + 1):
+            g[yy][x0 + x] = "1" if yy == y - up else "2"
+    for yy in range(len(g)):
+        for x in range(len(g[0])):
+            if g[yy][x] == "." and x >= x0 - 1 and any(0 <= a < len(g[0]) and 0 <= b < len(g) and g[b][a] in "12" for a, b in ((x + 1, yy), (x - 1, yy), (x, yy + 1), (x, yy - 1))):
+                g[yy][x] = "k"
+    return trim(["".join(r) for r in g])
+
+
+HAND.update({
+    "bullhead": (outline([
+        "........ff..11111...",
+        "TT..ffffff11a1111e..",
+        "TTT1a11a111111a11k1.",
+        "TTT11a1111a111111111",
+        "TTT22222222222222mmm",
+        "TT....222222FF22222.",
+        "...........FFFF.....",
+        "............FF......",
+    ]), {"k": K, "e": EYE_W, "m": K, "1": (150, 118, 88), "2": (232, 212, 174), "a": (92, 68, 62), "f": (196, 162, 116), "F": (206, 172, 124), "T": (182, 146, 104)}),
+    "newt": (outline([
+        "........f.f.f.f.f......",
+        ".......fFfFfFfFfFf.....",
+        "TTT...11a111a111a1111..",
+        "tTTTT1111a111a11111e11.",
+        "..TTT22b22b22b22b2kk22m",
+        "....t.222222222222.222.",
+        "........1.......1......",
+        ".......1.1.....1.1.....",
+    ]), {"k": K, "e": EYE_W, "m": K, "1": (72, 74, 88), "2": (250, 156, 62), "a": (44, 44, 60), "b": (92, 56, 56), "f": (126, 132, 152), "F": (94, 98, 118), "T": (104, 108, 128), "t": (84, 86, 104)}),
+    "squid": (outline([
+        "........ff...........",
+        ".......fff...........",
+        "z.....111111111......",
+        ".zz.111111a1111111...",
+        "z.zzee1111111a111111.",
+        ".zzzkk22222222222222f",
+        "zz.zz2222b22222b2222.",
+        ".zz.222222222222222..",
+        "z.....2222222222.....",
+        ".......fff...........",
+        "........ff...........",
+    ]), {"k": K, "e": EYE_W, "1": (238, 132, 150), "2": (255, 190, 190), "a": (206, 90, 122), "b": (240, 150, 160), "f": (246, 158, 172), "z": (250, 170, 180)}),
+    "octopus": (outline([
+        "......11111......",
+        "....111111111....",
+        "...11a1111a111...",
+        "...11111111111...",
+        "...1ek111ek111...",
+        "...1kk111kk111...",
+        "...21p11111p12...",
+        "....222mm2222....",
+        "..22222222222222.",
+        ".22.22.222.22.22.",
+        "22..22..22..22.22",
+        "2..22...22...22.2",
+        ".2.2...22...2..22",
+        "..22....2.2.22...",
+        ".........22......",
+    ]), {"k": K, "e": EYE_W, "m": K, "1": (196, 110, 190), "2": (160, 78, 160), "a": (240, 176, 226), "p": (250, 150, 170)}),
+    "jelly": (outline([
+        "....44444....",
+        "..444444433..",
+        ".44433333333.",
+        ".43333333333.",
+        "4333e333e3333",
+        "3333k333k3333",
+        "3322p222p2233",
+        ".2.2.2.2.2.2.",
+        ".z.y.z.y.z.y.",
+        "z..y..z.y..z.",
+        "z.y..z..y..z.",
+        ".z.y.z.y..z..",
+        "...y..z.y....",
+        "..y...z......",
+    ]), {"k": K, "e": EYE_W, "4": (246, 238, 255), "3": (206, 196, 250), "2": (166, 150, 230), "p": (250, 170, 200), "z": (190, 176, 244), "y": (232, 214, 255)}),
+})
+ORDER = ["minnow", "brooktrout", "chub", "bullhead", "loach", "rainbowtrout", "salmon", "crayfish", "grayling", "stormeel",
+         "goldfish", "bluegill", "carp", "stickleback", "shiner", "catfish", "tench", "newt", "moonkoi", "rainbowkoi",
+         "perch", "smelt", "bass", "pike", "kokanee", "glasschar", "sturgeon", "paddlefish", "mistwhisker", "frostfin",
+         "sardine", "mackerel", "flounder", "puffer", "clownfish", "squid", "jelly", "seahorse", "crab", "octopus", "starray", "sunmola"]
 
 
 def sprite(name):
@@ -478,7 +589,7 @@ def sprite(name):
         rows, p = HAND[name]
         return render(rows, p)
     s = SPECS[name]
-    return render(body(s), s["pal"])
+    return render(_paddle() if name == "paddlefish" else body(s), s["pal"])
 
 
 def sheet(names, k=6):

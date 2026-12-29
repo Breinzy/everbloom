@@ -6,9 +6,9 @@
 //   squirrels  nibble, dig and dash up trees. One will swap a find for an acorn
 //   birds      peck about in twos and threes, and sing back if she whistles (tap one)
 //   frogs, crabs, gulls   by the water
-//   bugs       twenty kinds, by place, hour and weather. Tap one: she walks up, nets it (or picks it
-//              up), has a good look, and lets it go. Dr. Nora's counting them, and pays for each;
-//              every five kinds there's something for the ranch. All kept on the journal's Bugs page
+//   bugs       thirty-six kinds, by place, hour and weather. Tap one: she walks up, nets it (or picks it
+//              up), has a good look, and keeps it (glasshouse.js) or lets it go. Nora's counting them, and pays;
+//              every few kinds there's something for the ranch. All kept on the journal's Bugs page
 // None of it is needed for anything, nothing can be missed for good, and nothing gets hurt.
 // The art is wild/life.png (tools/art/world/bugs.py).
 // save.life: {bugs: {id: times seen}, day, shook: [trees today], once: {…today}, fed, paid: {5: 1…}}
@@ -18,7 +18,8 @@
 // how: flutter, dart (over water), crawl, hop, trunk (on a tree), glow
 // h: the hours it's about (past midnight runs on: 26 is 2 am); wet: 'only' in the rain, 'ok' in any weather, else dry days
 // z: where, and how often there; c: what Nora pays; shy: how many times it flits off first
-const DAYTIME = [6, 19], EVENING = [17, 25], NIGHTTIME = [19, 30], ANYTIME = [0, 30];
+// tree: only ever shaken out of one; low: on the water, not over it; lit: the glow it has after dark
+const DAYTIME = [6, 19], EVENING = [17, 25], NIGHTTIME = [19, 30], ANYTIME = [0, 30], MORNING = [6, 11], MIDDAY = [11, 16], DUSK = [17, 22], LATE = [21, 29], SUNUP = [3, 7];
 const BUGS = {
   cabbage: {n: 'Cabbage white', how: 'flutter', h: DAYTIME, c: 8, shy: 0, z: {meadow: 5, home: 5, town: 6, wanderfield: 4, lake: 2, whisperwood: 2}, say: 'It’s had a good look at your carrots, and it’ll be back.'},
   brimstone: {n: 'Brimstone', how: 'flutter', h: DAYTIME, c: 10, shy: 0, z: {whisperwood: 5, wanderfield: 3, lake: 3, meadow: 2}, say: 'Bright as butter. It sleeps in the ivy all winter, and it’s the first one up in spring.'},
@@ -39,22 +40,43 @@ const BUGS = {
   firefly: {n: 'Firefly', how: 'glow', h: NIGHTTIME, c: 15, shy: 0, z: {whisperwood: 7, lake: 6, meadow: 5, home: 4, wanderfield: 6, moonglade: 6, town: 3}, say: 'It was flashing at a friend across the way. You’ve interrupted.'},
   tigermoth: {n: 'Tiger moth', how: 'flutter', h: NIGHTTIME, c: 16, shy: 1, z: {whisperwood: 4, meadow: 4, town: 5, ridge: 6, cove: 6, wanderfield: 3, home: 3, lake: 3, moonglade: 2}, say: 'Dressed for a party, and it only goes out at night.'},
   stagbeetle: {n: 'Stag beetle', how: 'trunk', h: EVENING, wet: 'ok', c: 40, shy: 0, z: {whisperwood: 3, ridge: 1.5}, say: 'Enormous antlers, and very gentle. He mostly uses them for looking important.'},
-  moonmoth: {n: 'Moon moth', how: 'flutter', h: NIGHTTIME, c: 60, shy: 2, rare: 1, z: {whisperwood: .8, moonglade: 4, ridge: .8}, say: 'You could wait years to see one of these. It’s come to have a look at you, too.'},
+  moonmoth: {n: 'Moon moth', how: 'flutter', h: NIGHTTIME, c: 60, shy: 2, rare: 1, lit: '196,248,226', z: {whisperwood: .8, moonglade: 4, ridge: .8}, say: 'You could wait years to see one of these. It’s come to have a look at you, too.'},
+  // the harder ones: an hour of their own, or a bit of weather, or somebody who knows how to hide
+  admiral: {n: 'Red admiral', how: 'flutter', h: DAYTIME, c: 16, shy: 1, z: {town: 4, home: 3, lake: 2, meadow: 1}, say: 'It likes plums best once they’ve been on the ground a week. It’s flying a bit wonky.'},
+  orangetip: {n: 'Orange tip', how: 'flutter', h: MORNING, c: 22, shy: 1, z: {meadow: 5, whisperwood: 4, home: 2}, say: 'It looks like it’s had both wings in the marmalade.'},
+  emperor: {n: 'Purple emperor', how: 'flutter', h: MIDDAY, c: 60, shy: 2, rare: 1, z: {whisperwood: 2.6}, say: 'It lives at the very tops of the oaks. It comes down once a day, for a puddle.'},
+  hawkmoth: {n: 'Hummingbird hawk-moth', how: 'flutter', h: DUSK, c: 36, shy: 1, z: {town: 4, home: 3, cove: 3, meadow: 1.5}, say: 'Everybody thinks it’s a hummingbird. It’s stopped correcting them.'},
+  cinnabar: {n: 'Cinnabar moth', how: 'flutter', h: EVENING, c: 20, shy: 1, z: {wanderfield: 4, meadow: 3, cove: 3}, say: 'Red and black, so the birds know not to. It tastes awful, apparently.'},
+  atlas: {n: 'Atlas moth', how: 'flutter', h: NIGHTTIME, wet: 'only', c: 75, shy: 1, rare: 1, z: {moonglade: 4, whisperwood: 2.4, lake: 1.2}, say: 'Bigger than your hand, and out in the rain without a coat.'},
+  frostmoth: {n: 'Frost moth', how: 'flutter', h: SUNUP, wet: 'ok', c: 80, shy: 2, rare: 1, lit: '196,222,255', z: {ridge: 6}, say: 'A snowflake on every wing. It’s gone by the time the sun’s up.'},
+  demoiselle: {n: 'Demoiselle', how: 'dart', h: MORNING, c: 34, shy: 1, z: {whisperwood: 4, lake: 4, wanderfield: 1}, say: 'It’s like a dragonfly, only dressed for dinner.'},
+  skater: {n: 'Pond skater', how: 'dart', low: 1, h: DAYTIME, c: 14, shy: 1, z: {lake: 5, whisperwood: 2, meadow: 2, wanderfield: 2}, say: 'It walks about on top of the water. It’s never once looked down.'},
+  cricket: {n: 'Cricket', how: 'hop', h: NIGHTTIME, c: 14, shy: 2, z: {meadow: 4, wanderfield: 4, town: 3, home: 3, cove: 2}, say: 'He only knows the one song. He’s very good at it.'},
+  mantis: {n: 'Praying mantis', how: 'crawl', h: DAYTIME, c: 38, shy: 0, z: {wanderfield: 2, meadow: 1.4, cove: 1.2}, say: 'It turned its head right round to look at you. Now it’s thinking about it.'},
+  cicada: {n: 'Cicada', how: 'trunk', h: MIDDAY, c: 34, shy: 0, z: {wanderfield: 3, town: 3, cove: 3}, say: 'Seventeen years underground, and it’s come up shouting.'},
+  rhino: {n: 'Rhinoceros beetle', how: 'trunk', h: LATE, wet: 'ok', c: 50, shy: 0, z: {whisperwood: 2.4, ridge: 2, moonglade: 2}, say: 'He can lift a hundred times what he weighs. He’d rather have a sit down.'},
+  worm: {n: 'Earthworm', how: 'crawl', h: ANYTIME, wet: 'only', c: 10, shy: 0, z: {home: 5, meadow: 4, town: 4, whisperwood: 3, lake: 3, wanderfield: 3}, say: 'It came up to see what all the pattering was about.'},
+  leafinsect: {n: 'Leaf insect', how: 'crawl', h: ANYTIME, wet: 'ok', c: 44, shy: 0, tree: 2.4, z: {}, say: 'It’s been a leaf all week. It had the whole tree fooled.'},
+  scarab: {n: 'Golden scarab', how: 'crawl', h: SUNUP, wet: 'ok', c: 100, shy: 0, rare: 1, lit: '255,226,130', z: {cove: 6}, say: 'Gold all over, and up before anybody else. It’d rather you didn’t tell people.'},
 };
 const BUG_IDS = Object.keys(BUGS);
 const ZONE_CALLED = {whisperwood: 'Whisperwood', meadow: 'Clover Meadow', lake: 'Lakeside', ridge: 'Mistpine Ridge', cove: 'Gull Cove', town: 'Bramblebrook', home: 'The ranch', wanderfield: 'Wanderfield', moonglade: 'The Moonlit Glade'};
 const bugWhen = B => {
-  const t = B.h === DAYTIME ? (B.wet ? 'In the daytime' : 'Fine days') : B.h === EVENING ? 'From dusk' : B.h === NIGHTTIME ? 'Dry nights' : B.wet === 'only' ? 'Only in the rain' : 'Any time';
+  const t = B.h === ANYTIME ? (B.wet === 'only' ? 'Only in the rain' : 'Any time') : B.h === NIGHTTIME ? (B.wet === 'only' ? 'Rainy nights' : 'Dry nights') : B.h === DAYTIME ? (B.wet ? 'In the daytime' : 'Fine days')
+    : B.h === MORNING ? 'Fine mornings, before eleven' : B.h === MIDDAY ? 'The middle of a fine day' : B.h === EVENING ? 'From dusk' : B.h === DUSK ? 'Dusk, until ten' : B.h === LATE ? 'Very late at night' : 'Three to seven in the morning';
   const at = Object.entries(B.z).sort((a, b) => b[1] - a[1]).map(e => ZONE_CALLED[e[0]]);
-  return B.tree && !at.length ? `${t}. Hides up in the trees: give them a shake` : `${t}. ${at.slice(0, 3).join(', ')}${at.length > 3 ? ' and more' : ''}`;
+  return B.tree && !at.length ? `${t}. Hides up in the trees. Give them a shake` : `${t}. ${at.slice(0, 3).join(', ')}${at.length > 3 ? ' and more' : ''}`;
 };
 // what Nora sends, for how many kinds (they're decorations: decor.js)
-const BUG_GIFTS = {5: 'bugpic', 10: 'jar', 15: 'hotel', 20: 'buddleia'};
+const BUG_GIFTS = {5: 'bugpic', 10: 'jar', 15: 'hotel', 20: 'buddleia', 28: 'mobile', 36: 'goldbug'};
+const kindsOf = n => n === BUG_IDS.length ? 'Every last kind' : `${NUM[n] || {20: 'Twenty', 28: 'Twenty-eight'}[n] || n} kinds`;
 Object.assign(DCP, {
   bugpic: {t: 'Butterflies', c: 0, won: 5, at: 'in', k: 'wall', say: ['Painted, not pinned. Nora was very firm about that.']},
   jar: {t: 'Firefly jar', c: 0, won: 10, at: 'in', k: 'small', n: 2, p: 1.1, g: [[8, 12, 26, .5]], say: ['There’s no lid on it. They just like it in there.']},
   hotel: {t: 'Bug hotel', c: 0, won: 15, at: 'out', k: 'stand', foot: [[-14, 14]], d: 7, say: ['Fully booked. There’s a ladybird on reception.', 'Somebody’s snoring on the second floor.']},
   buddleia: {t: 'Butterfly bush', c: 0, won: 20, at: 'out', k: 'stand', foot: [[-15, 15]], d: 8, say: ['On a fine day you can hardly see it for butterflies.']},
+  mobile: {t: 'Butterfly mobile', c: 0, won: 28, at: 'in', k: 'wall', n: 2, p: 1.6, say: ['Nora made it herself. One of them’s on upside down.', 'It turns round whenever anybody opens the door.']},
+  goldbug: {t: 'Golden beetle', c: 0, won: 36, at: 'out', k: 'stand', foot: [[-14, 14]], d: 7, say: ['Awarded for services to beetles.', 'It’s real gold paint.']},
 });
 
 // ------------------------------------------------------------------ who lives where
@@ -589,7 +611,7 @@ function lfBug(id, x, y) {
   return b;
 }
 function bugIn(hid) {
-  const guests = G.zone === 'home' ? BUG_IDS.filter(id => bugSeen(id) && ['flutter', 'crawl'].includes(BUGS[id].how) && id !== 'hermit' && id !== 'apollo') : [];
+  const guests = G.zone === 'home' ? BUG_IDS.filter(id => bugSeen(id) && ['flutter', 'crawl'].includes(BUGS[id].how) && !['hermit', 'apollo', 'frostmoth', 'scarab'].includes(id)) : [];
   const wt = id => (BUGS[id].z[G.zone] || (guests.includes(id) ? 1 : 0)) * (bugSeen(id) ? 1 : 2) / (1 + WL.bugs.filter(b => b.id === id).length) ** (id === 'firefly' ? .25 : 2);
   const pool = BUG_IDS.filter(id => bugAbout(id) && wt(id) > 0);
   if (!pool.length || lfSnowy()) return;
@@ -604,48 +626,49 @@ function bugIn(hid) {
   if (at) lfBug(id, at[0], at[1]);
 }
 const bugRoom = () => Math.round(lifeRoom(LIFE[G.zone].bugs) * (lfHour() >= 19 || lfHour() < 6 ? wetOut() ? .8 : 1.5 : 1));
-function bugTick(dt) {
+function bugMove(b, dt) {
   const quiet = quietMotion.matches ? .5 : 1;
-  for (const b of WL.bugs) {
-    b.t += dt;
-    if (b.held) continue;
-    if (WL.net && WL.net.b === b) { const [nx, ny] = netAt(WL.net), k = Math.min(1, dt * 11); b.x += (nx - b.x) * k; b.y += (witch.y + 1 - b.y) * k; b.z += (witch.y + 1 - ny - 3 - b.z) * k; continue; }
-    if (b.free) {                                          // let go: up, round, and away
-      const k = G.t - b.free;
-      if (b.B.how === 'crawl' || b.B.how === 'hop' || b.B.how === 'trunk') { if (k > 1.4) { b.x += (b.flip ? -1 : 1) * 14 * dt; } if (k > 5 || !inView(b.x, b.y, 12)) b.gone = true; continue; }
-      b.x += Math.sin(k * 3.2) * 34 * dt + (b.flip ? -20 : 20) * dt; b.z += (10 + k * 22) * dt; if (k > 4) b.gone = true; continue;
-    }
-    if (b.fall) { b.vz = (b.vz || 0) + 260 * dt; b.z -= b.vz * dt; const low = ['flutter', 'glow'].includes(b.B.how) ? 9 : 0; if (b.z <= low) { b.z = low; b.fall = false; b.at = G.t + 2; } continue; }
-    const chased = WL.chase && WL.chase.b === b, how = b.B.how;
-    if (how === 'trunk') { b.up = 3 + Math.sin(b.t * .35) * 3; continue; }
-    if (b.jump) { const j = b.jump; j.k += dt / .34; const k = Math.min(1, j.k); b.x = j.x0 + (j.x1 - j.x0) * k; b.y = j.y0 + (j.y1 - j.y0) * k; b.z = Math.sin(k * Math.PI) * 13; if (k >= 1) { b.jump = null; b.z = 0; b.at = G.t + 1.6 + Math.random() * 3; } continue; }
-    if (b.dart) {                                          // off she goes: a quick dash to somewhere new
-      const [tx, ty] = b.dart, d = Math.hypot(tx - b.x, ty - b.y), v = 88 * dt;
-      b.flip = tx < b.x;
-      if (d <= v) { b.dart = null; b.hx = tx; b.hy = ty; b.tx = tx; b.ty = ty; b.at = G.t + 1.5; } else { b.x += (tx - b.x) / d * v; b.y += (ty - b.y) / d * v; b.z = Math.min(22, b.z + 40 * dt); }
-      continue;
-    }
-    if (how === 'hop') { if (G.t > b.at && !chased) { const a = Math.random() * 6.28, x1 = b.hx + Math.cos(a) * 16, y1 = b.hy + Math.sin(a) * 10; b.at = G.t + 2; if (b.at && lfReach(x1, y1)) { b.flip = x1 < b.x; b.jump = {x0: b.x, y0: b.y, x1, y1, k: 0}; if (inView(b.x, b.y, 0) && Math.random() < .4) lfFx('grasshopper', {x: b.x, y: b.y, k: .7}); } } continue; }
-    if (how === 'crawl') {
-      if (b.st === 'rest' ? G.t > b.at : Math.hypot(b.tx - b.x, b.ty - b.y) < 1) {
-        if (b.st === 'rest') { b.st = 'go'; const a = Math.random() * 6.28; b.tx = b.hx + Math.cos(a) * 13; b.ty = b.hy + Math.sin(a) * 7; if (!lfReach(b.tx, b.ty)) { b.tx = b.hx; b.ty = b.hy; } } else { b.st = 'rest'; b.at = G.t + 1 + Math.random() * 3; }
-      }
-      b.tuck = (b.id === 'pillbug' || b.id === 'hermit') && Math.hypot(witch.x - b.x, witch.y - b.y) < 34;
-      if (b.st === 'go' && !b.tuck && !chased) { const d = Math.hypot(b.tx - b.x, b.ty - b.y) || 1, v = (b.id === 'snail' ? 2.2 : 5.5) * dt; b.x += (b.tx - b.x) / d * Math.min(v, d); b.y += (b.ty - b.y) / d * Math.min(v, d); if (Math.abs(b.tx - b.x) > .5) b.flip = b.tx < b.x; }
-      continue;
-    }
-    // on the wing: a wander round home, now and then a sit down
-    const R0 = how === 'dart' ? 20 : 24, want = b.st === 'rest' ? 0 : how === 'dart' ? 9 + Math.sin(b.t * 2) * 2 : 11 + Math.sin(b.t * 1.7) * 4;
-    b.z += (want - b.z) * Math.min(1, dt * 3);
-    if (G.t > b.at) {
-      const sit = how === 'flutter' && b.id !== 'bumblebee' && b.st !== 'rest' && (Math.random() < .3 || (chased && G.t - WL.chase.t > 2.6));
-      if (sit && lfReach(b.x, b.y)) { b.st = 'rest'; b.at = G.t + (chased ? 9 : 2.4 + Math.random() * 3); }
-      else { b.st = 'go'; const a = Math.random() * 6.28, r = R0 * (.3 + Math.random() * .7); b.tx = b.hx + Math.cos(a) * r; b.ty = b.hy + Math.sin(a) * r * .6; b.at = G.t + (how === 'dart' ? .7 + Math.random() * 1.6 : 1.2 + Math.random() * 1.6); }
-    }
-    if (b.st === 'rest') continue;
-    const d = Math.hypot(b.tx - b.x, b.ty - b.y), v = Math.min(d, (how === 'dart' ? 70 : how === 'glow' ? 10 : 17) * quiet * (chased ? .5 : 1) * dt);
-    if (d > .5) { b.x += (b.tx - b.x) / d * v; b.y += (b.ty - b.y) / d * v; if (Math.abs(b.tx - b.x) > 2) b.flip = b.tx < b.x; }
+  b.t += dt;
+  if (b.held) return;
+  if (WL.net && WL.net.b === b) { const [nx, ny] = netAt(WL.net), k = Math.min(1, dt * 11); b.x += (nx - b.x) * k; b.y += (witch.y + 1 - b.y) * k; b.z += (witch.y + 1 - ny - 3 - b.z) * k; return; }
+  if (b.free) {                                          // let go: up, round, and away
+    const k = G.t - b.free;
+    if (b.B.how === 'crawl' || b.B.how === 'hop' || b.B.how === 'trunk') { if (k > 1.4) { b.x += (b.flip ? -1 : 1) * 14 * dt; } if (k > 5 || !inView(b.x, b.y, 12)) b.gone = true; return; }
+    b.x += Math.sin(k * 3.2) * 34 * dt + (b.flip ? -20 : 20) * dt; b.z += (10 + k * 22) * dt; if (k > 4) b.gone = true; return;
   }
+  if (b.fall) { b.vz = (b.vz || 0) + 260 * dt; b.z -= b.vz * dt; const low = ['flutter', 'glow'].includes(b.B.how) ? 9 : 0; if (b.z <= low) { b.z = low; b.fall = false; b.at = G.t + 2; } return; }
+  const chased = WL.chase && WL.chase.b === b, how = b.B.how;
+  if (how === 'trunk') { b.up = 3 + Math.sin(b.t * .35) * 3; return; }
+  if (b.jump) { const j = b.jump; j.k += dt / .34; const k = Math.min(1, j.k); b.x = j.x0 + (j.x1 - j.x0) * k; b.y = j.y0 + (j.y1 - j.y0) * k; b.z = Math.sin(k * Math.PI) * 13; if (k >= 1) { b.jump = null; b.z = 0; b.at = G.t + 1.6 + Math.random() * 3; } return; }
+  if (b.dart) {                                          // off she goes: a quick dash to somewhere new
+    const [tx, ty] = b.dart, d = Math.hypot(tx - b.x, ty - b.y), v = 88 * dt;
+    b.flip = tx < b.x;
+    if (d <= v) { b.dart = null; b.hx = tx; b.hy = ty; b.tx = tx; b.ty = ty; b.at = G.t + 1.5; } else { b.x += (tx - b.x) / d * v; b.y += (ty - b.y) / d * v; b.z = Math.min(22, b.z + 40 * dt); }
+    return;
+  }
+  if (how === 'hop') { if (G.t > b.at && !chased) { const a = Math.random() * 6.28, x1 = b.hx + Math.cos(a) * 16, y1 = b.hy + Math.sin(a) * 10; b.at = G.t + 2; if (b.at && lfReach(x1, y1)) { b.flip = x1 < b.x; b.jump = {x0: b.x, y0: b.y, x1, y1, k: 0}; if (inView(b.x, b.y, 0) && Math.random() < .4) lfFx('grasshopper', {x: b.x, y: b.y, k: .7}); } } return; }
+  if (how === 'crawl') {
+    if (b.st === 'rest' ? G.t > b.at : Math.hypot(b.tx - b.x, b.ty - b.y) < 1) {
+      if (b.st === 'rest') { b.st = 'go'; const a = Math.random() * 6.28; b.tx = b.hx + Math.cos(a) * 13; b.ty = b.hy + Math.sin(a) * 7; if (!lfReach(b.tx, b.ty)) { b.tx = b.hx; b.ty = b.hy; } } else { b.st = 'rest'; b.at = G.t + 1 + Math.random() * 3; }
+    }
+    b.tuck = (b.id === 'pillbug' || b.id === 'hermit') && Math.hypot(witch.x - b.x, witch.y - b.y) < 34;
+    if (b.st === 'go' && !b.tuck && !chased) { const d = Math.hypot(b.tx - b.x, b.ty - b.y) || 1, v = (b.id === 'snail' ? 2.2 : 5.5) * dt; b.x += (b.tx - b.x) / d * Math.min(v, d); b.y += (b.ty - b.y) / d * Math.min(v, d); if (Math.abs(b.tx - b.x) > .5) b.flip = b.tx < b.x; }
+    return;
+  }
+  // on the wing: a wander round home, now and then a sit down
+  const R0 = how === 'dart' ? 20 : 24, want = b.st === 'rest' ? 0 : b.B.low ? 0 : how === 'dart' ? 9 + Math.sin(b.t * 2) * 2 : 11 + Math.sin(b.t * 1.7) * 4;
+  b.z += (want - b.z) * Math.min(1, dt * 3);
+  if (G.t > b.at) {
+    const sit = how === 'flutter' && b.id !== 'bumblebee' && b.st !== 'rest' && (Math.random() < .3 || (chased && G.t - WL.chase.t > 2.6));
+    if (sit && lfReach(b.x, b.y)) { b.st = 'rest'; b.at = G.t + (chased ? 9 : 2.4 + Math.random() * 3); }
+    else { b.st = 'go'; const a = Math.random() * 6.28, r = R0 * (.3 + Math.random() * .7); b.tx = b.hx + Math.cos(a) * r; b.ty = b.hy + Math.sin(a) * r * .6; b.at = G.t + (how === 'dart' ? .7 + Math.random() * 1.6 : 1.2 + Math.random() * 1.6); }
+  }
+  if (b.st === 'rest') return;
+  const d = Math.hypot(b.tx - b.x, b.ty - b.y), v = Math.min(d, (how === 'dart' ? 70 : how === 'glow' ? 10 : 17) * quiet * (chased ? .5 : 1) * dt);
+  if (d > .5) { b.x += (b.tx - b.x) / d * v; b.y += (b.ty - b.y) / d * v; if (Math.abs(b.tx - b.x) > 2) b.flip = b.tx < b.x; }
+}
+function bugTick(dt) {
+  for (const b of WL.bugs) bugMove(b, dt);
   // who's out of season goes, once nobody's looking; and somebody new turns up
   WL.bugs = WL.bugs.filter(b => !b.gone && !(!b.stay && !b.free && !b.held && !inView(b.x, b.y, 24) && (!bugAbout(b.id) || lfSnowy())));
   if (G.t > (WL.nextIn || 0)) { WL.nextIn = G.t + 2.5; if (WL.bugs.length < bugRoom()) bugIn(true); }
@@ -660,7 +683,7 @@ function drawBug(b, t) {
     for (let i = 0; i < 12; i++) { const a = i / 12 * 6.283; dot(x + Math.cos(a) * (6 + k * 6), y - 3 + Math.sin(a) * (5 + k * 5), '#fffbe0'); } ctx.globalAlpha = 1;
   }
   const f = b.id === 'pillbug' && b.tuck ? 'pillball' : b.id === 'hermit' && b.tuck ? 'hermit2' : B.how === 'flutter' && b.id !== 'bumblebee' ? b.id + (b.st === 'rest' && !b.free ? (Math.sin(b.t * 2.2) > .3 ? 1 : 2) : [0, 1][Math.floor(b.t * 9) % 2])
-    : b.id === 'bumblebee' || b.id === 'dragonfly' ? b.id + Math.floor(b.t * 16) % 2 : B.how === 'glow' ? 'firefly0' : B.how === 'hop' ? 'grasshopper' + (b.jump ? 1 : 0) : b.id + (b.st === 'go' || b.free ? Math.floor(b.t * (b.id === 'snail' ? 1.6 : 5)) % 2 : 0);
+    : b.id === 'bumblebee' || B.how === 'dart' ? b.id + Math.floor(b.t * (B.low ? 2.5 : 16)) % 2 : B.how === 'glow' ? 'firefly0' : B.how === 'hop' ? b.id + (b.jump ? 1 : 0) : b.id + (b.st === 'go' || b.free ? Math.floor(b.t * (b.id === 'snail' ? 1.6 : 5)) % 2 : 0);
   lifeSprite(f, x, y, b.flip && B.how !== 'dart' && B.how !== 'trunk');
 }
 // what shines after dark: over the night, not under it
@@ -668,17 +691,20 @@ const _drawGlimmersLF = drawGlimmers;
 drawGlimmers = function () {
   _drawGlimmersLF();
   if (!lfOut() || (typeof CU !== 'undefined' && CU.live)) return;
+  bugGlow(WL.bugs);
+};
+function bugGlow(list) {
   const dark = skyNow().n;
-  for (const b of WL.bugs) {
-    if (b.held || b.free > 0 && G.t - b.free > 3 || !inView(b.x, b.y, 20) || (b.B.how !== 'glow' && b.id !== 'moonmoth')) continue;
-    const on = b.id === 'moonmoth' ? .55 : .16 + .84 * Math.max(0, Math.sin(b.t * 1.7) * .75 + .25) ** .8, x = b.x + (b.flip ? 3 : -3) * (b.id === 'firefly' ? 1 : 0), y = b.y - b.z - 3;
+  for (const b of list) {
+    if (b.held || b.free > 0 && G.t - b.free > 3 || !inView(b.x, b.y, 20) || (b.B.how !== 'glow' && !b.B.lit)) continue;
+    const on = b.B.lit ? .55 : .16 + .84 * Math.max(0, Math.sin(b.t * 1.7) * .75 + .25) ** .8, x = b.x + (b.flip ? 3 : -3) * (b.id === 'firefly' ? 1 : 0), y = b.y - b.z - 3;
     if (on <= .02) continue;
-    const r = b.id === 'moonmoth' ? 17 : 15, g = ctx.createRadialGradient(x, y, 0, x, y, r), c = b.id === 'moonmoth' ? '196,248,226' : '246,255,150';
+    const r = b.B.lit ? 17 : 15, g = ctx.createRadialGradient(x, y, 0, x, y, r), c = b.B.lit || '246,255,150';
     g.addColorStop(0, `rgba(${c},${.8 * on * (.4 + dark * .6)})`); g.addColorStop(1, `rgba(${c},0)`);
     ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
     if (b.id === 'firefly') { dot(x, y + 1, '#fffde0'); dot(x + 1, y + 1, '#f8ff9a'); dot(x, y + 2, '#f8ff9a'); }
   }
-};
+}
 
 // ------------------------------------------------------------------ having a look at one
 const isHand = b => ['crawl', 'hop', 'trunk'].includes(b.B.how) && !b.dart;
@@ -759,8 +785,8 @@ function drawNet(s) {
 #bug .when { justify-content: center; margin: 8px 0 12px; }
 #bug .row { justify-content: space-between; }
 #bug-coins { display: inline-flex; align-items: center; gap: 4px; font: 500 15.5px/20px Nunito, system-ui, sans-serif; color: var(--ink); }
-.bugpay { display: flex; gap: 8px; margin: 2px 0 6px; }
-.bugpay div { flex: 1; min-width: 0; padding: 5px 2px 6px; border: 2px dashed var(--hair); border-radius: 12px; text-align: center; font: 400 12px/14px Nunito, sans-serif; color: var(--muted); }
+.bugpay { display: flex; gap: 5px; margin: 8px 0 6px; }
+.bugpay div { flex: 1; min-width: 0; padding: 5px 2px 6px; border: 2px dashed var(--hair); border-radius: 12px; text-align: center; font: 400 11px/13px Nunito, sans-serif; letter-spacing: -.2px; color: var(--muted); }
 .bugpay div.on { border-style: solid; border-color: #e0b040; background: #fff7dc; color: var(--ink); }
 .bugpay canvas, .bugpay img { display: block; margin: 0 auto 3px; height: 34px; width: auto; }
 .bugpay div:not(.on) canvas { filter: brightness(0) opacity(.28); }`;
@@ -781,7 +807,7 @@ function bugCard(b) {
   });
   const [w, h] = iconSize('bug_' + id), k = Math.min(1.5, 236 / w, 168 / h);
   $('#bug-pic').innerHTML = img('bug_' + id, k < 1 ? .75 : k >= 1.25 ? 1.25 : 1);
-  $('#bug').classList.toggle('dark', B.h === NIGHTTIME || night());
+  $('#bug').classList.toggle('dark', B.h[0] >= 19 || B.h === SUNUP || night());
   $('#bug-kicker').textContent = first ? `New! Number ${WL.card.n} of ${BUG_IDS.length}` : `Seen ${L.bugs[id]} times`;
   $('#bug-title').textContent = B.n;
   $('#bug-text').textContent = B.say;
@@ -806,8 +832,8 @@ function closeBug() {
   if (!c.first && Math.random() < .5) bubble(oneOf(['Bye! Mind the birds.', 'Off you go!', 'See you again!']), witch.x, witch.y - 60, 2, '');
   const prize = c.prize;
   if (prize) {
-    setTimeoutGame(() => { toast(`From Nora: ${lc(DCP[prize].t) === 'butterflies' ? 'a butterfly painting' : 'a ' + lc(DCP[prize].t)}!`, `${c.n === 20 ? "Every last kind" : NUM[c.n] + " kinds"} for her list. It’s in with your decorations: tap the paintbrush ${DCP[prize].at === 'in' ? 'in the cabin' : 'at the ranch'}.`, 'heart'); lfFx('hearts'); }, 1.1);
-  } else if (c.first) setTimeoutGame(() => { if (modal()) return; const next = [5, 10, 15, 20].find(n => n > c.n); toast(`${b.B.n}: in your journal`, next ? `${c.n} of ${BUG_IDS.length}. ${next - c.n === 1 ? 'One more kind' : `${NUM[next - c.n] || next - c.n} more kinds`}, and Nora’s got something for you.` : `${c.n} of ${BUG_IDS.length}.`, 'bug_' + b.id); }, .9);
+    setTimeoutGame(() => { toast(`From Nora: ${lc(DCP[prize].t) === 'butterflies' ? 'a butterfly painting' : 'a ' + lc(DCP[prize].t)}!`, `${kindsOf(c.n)} for her list. It’s in with your decorations: tap the paintbrush ${DCP[prize].at === 'in' ? 'in the cabin' : 'at the ranch'}.`, 'heart'); lfFx('hearts'); }, 1.1);
+  } else if (c.first) setTimeoutGame(() => { if (modal()) return; const next = Object.keys(BUG_GIFTS).map(Number).find(n => n > c.n); toast(`${b.B.n}: in your journal`, next ? `${c.n} of ${BUG_IDS.length}. ${next - c.n === 1 ? 'One more kind' : `${NUM[next - c.n] || next - c.n} more kinds`}, and Nora’s got something for you.` : `${c.n} of ${BUG_IDS.length}.`, 'bug_' + b.id); }, .9);
   persist();
 }
 
@@ -818,9 +844,9 @@ function bugLog(sel) {
   const pic = (id, w, h) => fitImg('bug_' + id, w, h).replace('class=""', bugSeen(id) ? 'class=""' : 'class="sil"');
   const detail = sel ? `<div class="detail">${pic(sel, 92, 78)}<div><b>${bugSeen(sel) ? BUGS[sel].n : '???'}</b><p>${bugSeen(sel) ? `${BUGS[sel].say} Seen ${L.bugs[sel] === 1 ? 'once' : `${L.bugs[sel]} times`}.` : 'Not spotted yet.'}</p><p class="uses">${bugWhen(BUGS[sel])}.</p></div></div>` : '';
   const group = (t, ids) => `<h4>${t} <small>${ids.filter(bugSeen).length} of ${ids.length}</small></h4><div class="slots">` + ids.map(id => `<button class="slot${id === sel ? ' on' : ''}${BUGS[id].rare ? ' gold' : ''}" data-bug="${id}" aria-label="${bugSeen(id) ? BUGS[id].n : 'Not spotted yet'}">${pic(id, 48, 44)}</button>`).join('') + '</div>';
-  const how = h => BUG_IDS.filter(id => h.includes(BUGS[id].h));
+  const how = f => BUG_IDS.filter(id => f(BUGS[id].h[0]));
   const pay = '<div class="bugpay">' + Object.entries(BUG_GIFTS).map(([k, id]) => `<div class="${n >= k ? 'on' : ''}">${typeof dcPic === 'function' && DC.j ? dcPic(id) : ''}${n >= k ? DCP[id].t : `${k} kinds`}</div>`).join('') + '</div>';
-  return `<p class="lede">${n} of ${BUG_IDS.length} kinds spotted. Dr. Nora pays for every one, and sends you something for every five.</p>${detail}${pay}${group('By day', how([DAYTIME]))}${group('At night', how([EVENING, NIGHTTIME]))}${group('Any time', how([ANYTIME]))}`;
+  return `<p class="lede">${n} of ${BUG_IDS.length} kinds spotted. Dr. Nora pays for every one, and sends you something every so often.</p>${detail}${pay}${group('By day', how(h => h && h < 17))}${group('At night', how(h => h >= 17))}${group('Any time', how(h => !h))}`;
 }
 const _openJournalLF = openJournal;
 openJournal = function (tab = 'next', sel) {
@@ -967,7 +993,7 @@ LESSONS.splice(LESSONS.findIndex(L => L.k === 'bag'), 0,
   {k: 'shake', pic: 'acorn', t: 'Shake a tree', say: 'Tap any tree. You never know what’s up there.', max: 2, secs: 9,
     at: () => { const p = nearestLife(lfTrees().filter(p => standBy(p) && inView(lfMid(p), p.base, -24)), witch.x, witch.y, 120, p => [lfMid(p), p.base]); return p && [lfMid(p), p.base - 34]; }, when: () => wildHere() && G.zone !== 'cove' && G.t - G.enteredAt > 26 && idleFor(1.5) && !lfQuiet(), done: () => !!save.tut.shook});
 HOWTO.find(e => e[0] === 'Out and about')[1].splice(2, 0,
-  ['net', 'Bugs', 'Tap one for a closer look, then let it go. Twenty kinds, by place, weather and time of day. Dr. Nora pays for every one.'],
+  ['net', 'Bugs', 'Tap one for a closer look, then keep it for the Butterfly House or let it go. There are thirty-six kinds, by place, weather and time of day. Dr. Nora pays for every one.'],
   ['acorn', 'Trees and bushes', 'Tap a tree to shake it: every one has something new each day. If a bush is rustling, somebody’s in it.'],
   ['squirrel', 'Squirrels', 'Bring one an acorn, and it’ll swap you for something it dug up. Don’t run!']);
 LITTLE.whisperwood.find.push(['acorn', 'Shake three trees', 'tree', 3], ['net', 'Have a look at two bugs', 'bug', 2], ['squirrel', 'Swap an acorn with a squirrel', 'squirrel'], ['leaf', 'See who’s in a rustling bush', 'rustle']);

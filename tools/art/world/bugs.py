@@ -554,7 +554,8 @@ BIG = dict(cabbage=cabbage, brimstone=brimstone, hollyblue=hollyblue, peacock=pe
 
 
 def big():
-    return {"b_" + k: f() for k, f in BIG.items()}
+    from world import morebugs
+    return {"b_" + k: f() for k, f in {**BIG, **morebugs.BIG}.items()}
 
 
 # ------------------------------------------------------------------ out in the world: tiny
@@ -575,11 +576,16 @@ FLIES = {                                                                  # A t
 
 
 def flier(k):
-    A, B, C, body, ink = FLIES[k]
+    from world import morebugs
+    A, B, C, body, ink = {**FLIES, **morebugs.FLIES}[k]
     pal = {"A": A, "B": B, "C": C, "k": body}
     out = []
     for f in (OPEN, HALF, SHUT):
         f = list(f)
+        if k == "hawkmoth" and f is not SHUT:                              # narrow wings, held back, and a fan of a tail
+            f = (["A.......A", "AA.....AA", ".AAAkAAA.", "..CAkAC..", "...CkC...", "....k....", "...BkB..."] if f[0] == OPEN[0] else ["..A...A..", "..AA.AA..", "...AkA...", "..CCkCC..", "...CkC...", "....k....", "...BkB..."])
+        if k == "atlas" and f is not SHUT:
+            f = (["BA.........AB", ".AAA.....AAA.", ".AAAAA.AAAAA.", "..AABAkABAA..", "...AAAkAAA...", "..CCCAkACCC..", "..CCBCkCBCC..", "..CCC...CCC..", "...B.....B..."] if f[0] == OPEN[0] else ["..A.......A..", "..AA.....AA..", "..AAA...AAA..", "...ABAkABA...", "...AAAkAAA...", "...CCAkACC...", "...CBCkCBC...", "...CC...CC...", "............."])
         if k in ("moonmoth", "swallowtail") and f is not SHUT:
             f += [f[-1].replace("C", ".").replace("B", "C")] * (2 if k == "moonmoth" else 1)
         im = rows(f, pal)
@@ -810,10 +816,12 @@ def pond():
 
 def small():
     o = {}
-    for k in FLIES:
+    from world import morebugs
+    for k in (*FLIES, *morebugs.FLIES):
         for i, im in enumerate(flier(k)):
             o[f"{k}{i}"] = im
     o.update(crawlers())
+    o.update(morebugs.crawlers())
     return o
 
 
@@ -839,8 +847,12 @@ def main():
     if "--look" in sys.argv:
         i = sys.argv.index("--look")
         which = sys.argv[i + 2] if len(sys.argv) > i + 2 else "big"
-        sp = {"big": big, "tiny": small, "beasts": beasts}[which]()
-        look(sp, sys.argv[i + 1], z={"big": 6, "tiny": 7, "beasts": 7}[which])
+        if which.startswith("more"):
+            from world import morebugs
+            sp = {k: f() for k, f in morebugs.BIG.items()} if which == "more" else {k: im for k, im in small().items() if k[:-1] in morebugs.BIG}
+        else:
+            sp = {"big": big, "tiny": small, "beasts": beasts}[which]()
+        look(sp, sys.argv[i + 1], z={"big": 6, "more": 6}.get(which, 7))
         return
     sp = {**big(), **small(), **beasts()}
     S, rects = pack(sp)
