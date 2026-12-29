@@ -65,6 +65,7 @@ function openDev() {
     `<h4>Evenings by the fire (only a look: nothing’s saved)</h4><div class="devrow">${EVES.map((e, i) => b('eve' + i, `${i + 1}`)).join('')}</div>` +
     `<h4>Decorating</h4><div class="devrow">${b('decor', 'One of everything')}${b('present', 'A present')}</div>` +
     `<h4>The woods</h4><div class="devrow">${b('wlbush', 'Rustle a bush')}${b('wlbugs', 'A bug right here')}${b('wlkinds', '+5 kinds of bug')}${b('wlacorn', '5 acorns')}</div>` +
+    `<h4>Dressing up</h4><div class="devrow">${b('dressall', 'Every hat and outfit')}${b('dressnone', 'None of them')}</div>` +
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
     `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('mineore', 'Ore for a pickaxe')}${b('minehurt', 'Down to 1 heart')}</div>` +
     `<h4>Eggs</h4><div class="devrow">${b('famready', 'Friends ready')}${b('fambirth', 'Hatch the egg')}${b('famgrow', 'Little ones +1 day')}</div>` +
@@ -103,6 +104,8 @@ function devDo(id, el) {
   if (id === 'wlbush') { closeSheet(); WL.bush = null; WL.bushAt = 0; return; }
   if (id === 'wlacorn') { gain('acorn', 5); forageSave().ever.acorn = 1; return done('Five acorns', 'The squirrels will be pleased.', 'acorn'); }
   if (id === 'wlkinds') { const L = lifeS(); BUG_IDS.filter(k => !L.bugs[k]).slice(0, 5).forEach(k => { L.bugs[k] = 1; }); for (const n in BUG_GIFTS) if (bugKinds() >= n && !L.paid[n]) { L.paid[n] = 1; dcGive(BUG_GIFTS[n]); } persist(); return done(`${bugKinds()} kinds of bug`, 'See the journal’s Bugs page. Nora’s thank-yous are with the decorations.', 'net'); }
+  if (id === 'dressall') { for (const h of HAT_IDS) dressGet(h); for (const f of FIT_ALL) fitGet(f); delete fitS().news; persist(); return done('Everything', 'In Pearl’s basket, or tap Get changed in the bag.', 'ck_dress'); }
+  if (id === 'dressnone') { delete save.dress; delete save.fit; const m = mailOf(); m.read = m.read.filter(x => x !== 'wear'); persist(); return done('None of them', 'Pearl’s letter’s on its way again.', 'mail'); }
   if (id === 'wlbugs') {
     closeSheet();
     if (!lfOut()) { toast('Outside first', 'Try it in Whisperwood.', 'net'); return; }

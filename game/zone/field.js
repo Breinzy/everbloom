@@ -240,7 +240,7 @@ function fCut(name, x, base, rows, flip) {                                // onl
   ctx.save();
   if (flip) { ctx.translate(X + w, Y); ctx.scale(-1, 1); ctx.drawImage(sheetOf(r), sx, sy, w, n, 0, 0, w, n); }
   else { ctx.translate(X, Y); ctx.drawImage(sheetOf(r), sx, sy, w, n, 0, 0, w, n); }
-  if (n > 5) wearDraw(ctx, wearOf(name), {...dressSpot(name), n: n > h - 3 && dressSpot(name).n});
+  if (n > 5) wearDraw(ctx, wearOf(name), dressSpot(name));
   ctx.restore();
 }
 // a step or two of anybody's walk: x, y at its feet; fast when it's running
