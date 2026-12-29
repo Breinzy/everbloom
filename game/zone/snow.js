@@ -174,7 +174,7 @@ function snowOn(on) {
   refreshHome();
 }
 // the rest of the valley: each place's white pictures are painted the first time she's there, and kept
-const SNOW_OUT = new Set(['whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'moonglade', 'wanderfield']), SNOW_KEPT = new Map();
+const SNOW_OUT = new Set(['whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'moonglade', 'wanderfield', 'longacre']), SNOW_KEPT = new Map();
 const SNOW_LIVE = /^(hen|duck|cat\d|gull|treat_|tart|frog|blanket|picnic|yarn|snowman|wheel|sails|jflowers|planter|flowers|berry|pick)/;      // nobody and nothing that moves, or that she's come for
 function snowKeep(img, paint) {
   if (!SNOW_KEPT.has(img)) SNOW_KEPT.set(img, paint(img));

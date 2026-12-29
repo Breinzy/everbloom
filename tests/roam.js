@@ -193,7 +193,7 @@ const list = {
   },
   'looking for a pointy hat: the marker goes right to him, one place at a time, and never back and forth': async t => {
     const {is} = t, p = await start(t, ['fox', 'bunny', 'hedgehog'], 'home', {knows: 1, rest: {s: 0, n: 0}}); await hush(p);
-    await p.evaluate(() => { save.gnomes = ['burdock']; for (const z of ['home', 'whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove']) visitedOf()[z] = 1; gain('rod', 1); Object.assign(famS(), {told: 1, tale: 1}); leafS().wel = 2; for (const k of FOLK_KEYS) Object.assign(friend(k), {met: true, n: 1}); persist(); });
+    await p.evaluate(() => { save.gnomes = ['burdock']; for (const z of ['home', 'whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'longacre']) visitedOf()[z] = 1; gain('rod', 1); Object.assign(famS(), {told: 1, tale: 1}); leafS().wel = 2; for (const k of FOLK_KEYS) Object.assign(friend(k), {met: true, n: 1}); persist(); });
     // asked for off her leaf, and from then on only ever a tap on the marker
     const r = await p.evaluate(async () => {
       const been = [G.zone], found = [], bad = [], nap = ms => new Promise(r => setTimeout(r, ms)), t0 = performance.now(); let asked = 0;

@@ -396,6 +396,39 @@ kcaabaaabaabk
 kcaabaaabaabk
 .kaabaaabaak.
 ..kkkkkkkkk..""", 7),
+ "rider": ("""
+.....kkk.....
+...kkcaakk...
+..kcaaaaabk..
+.kcaakkkaabk.
+.kaakywykaak.
+kcaakwyykaabk
+kcaaakykaaabk
+kkkkkrkRkkkkk
+.kccaaaaabbk.
+..kkkkkkkkk..""", 7),
+ "goldapple": ("""
+.......kk.
+...kkkkgGk
+..kekkGGk.
+.kkkekkkk.
+kcaakaaabk
+kcwaaaaabk
+kcaaaaaabk
+kaaaaaaabk
+.kaaaaabk.
+..kkkkkk..""", 8),
+ "sunflower": ("""
+..kkk.kkk.kkk..
+.kcaakcaakcaak.
+.kaaackkkaaabk.
+kkkakeEeEkaakkk
+kcakeEeeeEkabbk
+kcakeeeEeekaabk
+kkkbkeEeekbbkkk
+.kaabkkkkkaabk.
+.kbbbkabbkbbbk.
+..kkkkkkkkkkk..""", 8),
 }
 # the same, for the small: babies, and heads seen from the side
 SMALL = {
@@ -680,6 +713,32 @@ kcabaabak
 kcabaabak
 kaabaabak
 .kkkkkkk.""", 5),
+ "rider": ("""
+...kkk...
+.kkcaakk.
+.kakkkak.
+kcakykabk
+kaakkkabk
+kkkkrkkkk
+.kcaaabk.
+..kkkkk..""", 5),
+ "goldapple": ("""
+....kk..
+.kkkgGk.
+kcakkkk.
+kcwaaabk
+kaaaaabk
+.kaaabk.
+..kkkk..""", 5),
+ "sunflower": ("""
+.kkk.kkk.
+kcaakaabk
+kakkkkkak
+kkkeEekkk
+kckEeEkbk
+kakkkkkbk
+kabbkbbbk
+.kkkkkkk.""", 6),
 }
 # the middle of the part her head goes in, where that isn't the middle of the picture: (big, small)
 MIDDLE = {"santa": (6, 4), "nightcap": (5, 4), "birdie": (5, 4), "leaf": (2, 1), "angler": (7, 5)}
@@ -732,6 +791,9 @@ VAR = {
  "eggshell": [('', {'a': (250, 240, 220), 'b': (216, 198, 182), 'c': (255, 253, 246), 'p': (150, 200, 170)})],
  "starhat": [('', {'a': (72, 72, 150), 'b': (48, 46, 108), 'c': (116, 120, 206)})],
  "pumpkin": [('', {'a': (244, 146, 56), 'b': (204, 100, 40), 'c': (255, 194, 110)})],
+ "rider": [('', {'a': (62, 76, 138), 'b': (42, 52, 104), 'c': (108, 126, 192)})],
+ "goldapple": [('', {'a': (255, 206, 72), 'b': (222, 152, 44), 'c': (255, 236, 146)})],
+ "sunflower": [('', {'a': (255, 206, 66), 'b': (232, 154, 44), 'c': (255, 236, 140), 'e': (120, 74, 48), 'E': (166, 106, 60)})],
 }
 
 
