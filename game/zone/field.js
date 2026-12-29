@@ -239,7 +239,8 @@ function fCut(name, x, base, rows, flip) {                                // onl
   const [sx, sy, w, h] = r, n = Math.min(h, Math.round(rows)), X = Math.round(x - w / 2), Y = Math.round(base - n + 1);
   ctx.save();
   if (flip) { ctx.translate(X + w, Y); ctx.scale(-1, 1); ctx.drawImage(sheetOf(r), sx, sy, w, n, 0, 0, w, n); }
-  else ctx.drawImage(sheetOf(r), sx, sy, w, n, X, Y, w, n);
+  else { ctx.translate(X, Y); ctx.drawImage(sheetOf(r), sx, sy, w, n, 0, 0, w, n); }
+  if (n > 5) wearDraw(ctx, wearOf(name), {...dressSpot(name), n: n > h - 3 && dressSpot(name).n});
   ctx.restore();
 }
 // a step or two of anybody's walk: x, y at its feet; fast when it's running
@@ -289,7 +290,7 @@ wildItems = function (items, t) {
   _wildItemsField(items, t);
   if (!save || !here() || !fieldArt(Z)) return;
   const at = hiding && (FD.list.find(A => A.K.id === hiding) || {});            // she's down beside one: it's drawn close up, and nobody stands in front of it
-  for (const A of FD.list) if (inView(A.x, A.y - 12, 40) && !(at && (A.K.id === hiding || (Math.abs(A.x - at.x) < 24 && A.y > at.y - 6 && A.y < at.y + 24)))) items.push([fBase(A), () => fDraw(A, t)]);
+  for (const A of FD.list) if (inView(A.x, A.y - 12, 40) && !(at && (A.K.id === hiding || (Math.abs(A.x - at.x) < 24 && A.y > at.y - 6 && A.y < at.y + 24)))) items.push([fBase(A), () => wearer(A.K.id, () => fDraw(A, t))]);
   const p = props.find(p => p.basket), n = fieldFinds();
   if (p) {
     p.sprite = p.basket[n > 7 ? 2 : n ? 1 : 0];

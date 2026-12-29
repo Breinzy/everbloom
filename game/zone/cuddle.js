@@ -96,11 +96,22 @@ function nearDraw(w, x, y, p = {}, t = G.t) {
     const key = w.id, A = P.pets[key].anims, anim = p.act && A[p.act] ? p.act : PET_DO[key][m], n = A[anim].frames.length, [ax, ay] = P.feet, [cw, ch] = P.cell;
     const f = anim === 'down_bark' || anim === 'down_spaz' ? 0 : Math.floor(t * (n > 2 ? 5 : 3)) % n, busy = !/idle|love|blep/.test(anim);
     nearRows(petFrame(key, anim, f), [0, 0, cw, ch], x - (p.flip ? cw - ax : ax), y - ay - (p.hop || 0), 12, 18, busy ? 0 : lean, busy || dip > 0 ? 0 : dip, p.flip);
+    nearWear(w, petSpot(key, anim, f), x - (p.flip ? cw - ax : ax), y - ay - (p.hop || 0), cw, busy ? 0 : lean, busy || dip > 0 ? 0 : dip, p.flip);
     return;
   }
-  const r = Z.sprites[w.pic + ({love: 'joy', rub: 'joy', joy: 'joy', bite: 'joy', chew: 'closed', closed: 'closed'}[m] || 'open')], bob = w.wet ? Math.round(Math.sin(t * 1.6) * .7) : 0;
+  const name = w.pic + ({love: 'joy', rub: 'joy', joy: 'joy', bite: 'joy', chew: 'closed', closed: 'closed'}[m] || 'open'), r = Z.sprites[name], bob = w.wet ? Math.round(Math.sin(t * 1.6) * .7) : 0;
   const cut = Math.min(w.h - 3, w.mouth + 3);
   nearRows(sheetOf(r), r, Math.round(x - w.w / 2), Math.round(y - w.h + 1) + bob - (p.hop || 0), Math.max(2, w.eye - 2), cut, lean, w.wet ? 0 : dip, p.flip);
+  nearWear(w, dressSpot(name), Math.round(x - w.w / 2), Math.round(y - w.h + 1) + bob - (p.hop || 0), w.w, lean, w.wet ? 0 : dip, p.flip);
+}
+// and what it's wearing, going where its head goes (dress.js)
+function nearWear(w, spot, X, Y, W, lean, dip, flip) {
+  const on = wearing(w.id);
+  if (!on || !spot) return;
+  ctx.save(); ctx.translate(bq(flip ? X + W : X), bq(Y));
+  if (flip) { ctx.scale(-1, 1); lean = -lean; }
+  wearDraw(ctx, on, spot, 0, 0, lean, dip, Math.sign(lean));
+  ctx.restore();
 }
 const nearShadow = (w, x, y, p = {}) => { if (!w.wet) footShadow(x, y, Math.max(5, w.half * (p.hop > 1 ? .8 : 1)), 1.8, 0, p.hop > 1 ? .15 : .22); };
 // one of the little things, from its top left
@@ -357,14 +368,18 @@ function ckTools() {
   const C = CK, w = C.w, fam = !w.pet && !w.kin && FAM_KINDS.includes(w.id);
   const tools = [{k: 'pet', label: 'Pet', icon: 'ck_pet', done: ckDid(w, 'pet')}, {k: 'fed', label: 'Snack', icon: 'ck_snack', done: ckDid(w, 'fed')},
     {k: 'brush', label: 'Brush', icon: 'ck_brush', done: ckDid(w, 'brush')}, {k: 'play', label: 'Play', icon: 'ck_play', done: ckDid(w, 'play')}];
+  if (DR.j && dressS().from) tools.push({k: 'dress', label: 'Dress', icon: 'ck_dress'});
   if (w.id === 'owl' && memOf('owl') && memOf('owl').song) tools.push({k: 'song', label: 'Song', icon: 'ck_song'});
   if (fam && !eggOf() && canTreat(w.id)) tools.push({k: 'treat', label: 'Egg', icon: 'ck_egg', go: true});
   const mv = kinMove(w);                                                       // home to the ranch, or back to run about in the field (field.js)
   if (mv) tools.push(mv);
   for (const o of tools) o.on = o.k === C.tool;
-  ckPanel({hearts: ckRow(w), tools, tray: C.tool === 'fed' && !(C.food && C.food.eat) ? ckTray() : null});
+  ckPanel({hearts: ckRow(w), tools, tray: C.tool === 'fed' && !(C.food && C.food.eat) ? ckTray() : C.tool === 'dress' ? dressTray(w) : null});
   if (C.new) { const im = $('#cu-hearts').querySelectorAll('img')[C.new - 1]; if (im) im.classList.add('new'); C.new = 0; }
   $('#cu-tools').querySelectorAll('[data-ck]').forEach(el => el.addEventListener('click', () => { if (CK) ckTool(el.dataset.ck); }));
+  $('#cu-tray').querySelectorAll('[data-wear]').forEach(el => el.addEventListener('click', () => { if (CK) dressTap(el.dataset.wear); }));
+  const more = $('#cu-tray').querySelector('[data-basket]');
+  if (more) more.addEventListener('click', () => { if (!CK) return; const id = DR.back = CK.w.id; CK.after = () => openBasket(id); mgAbort(); });
   $('#cu-tray').querySelectorAll('[data-food]').forEach(el => el.addEventListener('click', () => { if (CK) ckHold(el.dataset.food); }));
 }
 $('#cu-hearts').addEventListener('click', () => {                            // what its hearts bring
@@ -394,7 +409,7 @@ function ckSay() {
   const fresh = C.tool === 'pet' && !ckDid(w, 'pet');
   const line = {
     pet: tr.spot ? `${cap(he)} loves a rub ${spot}.` : fresh ? `Rub ${w.pet ? w.name : 'it'} gently. Everybody has a favourite spot…` : `Where’s ${his} favourite spot? You haven’t found it yet.`,
-    fed: '',
+    fed: '', dress: '',
     brush: C.tangles.length ? `Somebody’s been rolling in things. Brush ${him} off!` : 'Not a leaf left. So soft!',
     play: `Tap the ${TOY_WORD[toyOf(w)]} to throw it, and tap again when it comes back.${tr.rally > 4 ? ` Your best: ${tr.rally} in a row.` : ''}`,
   }[C.tool];

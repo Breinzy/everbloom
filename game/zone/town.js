@@ -595,7 +595,7 @@ function closeTalk() {
 }
 $('#talk-bye').addEventListener('click', closeTalk);
 $('#talk-gift').addEventListener('click', () => { if (G.talk) openGifts(G.talk.key); });
-$('#talk-shop').addEventListener('click', () => { if (G.talk) { show('#talk', false); openShop('sell', false, false); } });
+$('#talk-shop').addEventListener('click', () => { if (G.talk) { show('#talk', false); if (G.talk.key === 'pearl') openBasket(); else openShop('sell', false, false); } });
 
 // ------------------------------------------------------------------ gifts: one a day each, from the bag
 function openGifts(k) {
