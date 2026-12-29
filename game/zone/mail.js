@@ -121,7 +121,7 @@ function openMail() {
   const gifts = g.length ? `<div class="need"><span class="ics">${g.map(([item]) => img(item === 'coins' ? 'coin' : ITEMS[item].icon, .6)).join('')}</span>` +
     `<div style="flex: 1">${listAnd(g.map(([item, n]) => item === 'coins' ? `${n} coins` : `${n} ${lc(itemName(item, n))}`))}` +
     `<small>${coin && g.length === 1 ? 'Into your purse.' : 'Into your bag.'}</small></div></div>` : L.wear ? `<div class="need"><span class="ics">${L.wear.map(id => wearImg(id, 30, 26)).join('')}</span>` +
-    `<div style="flex: 1">${listAnd(L.wear.map(id => 'a ' + lc(WEAR[id][0])))}<small>For any of the animals to wear.</small></div></div>` : '';
+    `<div style="flex: 1">${cap(listAnd(L.wear.map(id => 'a ' + lc(wearName(id)))))}, for any of the animals.${L.fit ? `<small>And ${lc(fitName(L.fit))}, for you.</small>` : ''}</div>${L.fit ? herPic(L.fit) : ''}</div>` : '';
   $('#gift .kicker').textContent = 'In the mailbox';
   $('#gift-icon').innerHTML = fitImg('mail', 60, 50);
   $('#gift-title').textContent = `A letter from ${L.from}`;
@@ -142,6 +142,7 @@ $('#gift-ok').addEventListener('click', () => {
   if (!m.read.includes(id)) m.read.push(id);
   for (const [item, n] of Object.entries(L.gifts || {})) item === 'coins' ? coins(n, wx, wy) : gain(item, n, wx, wy);
   for (const id of L.wear || []) dressGet(id);
+  if (L.fit) fitGet(L.fit);
   persist();
   if (m.box.length) setTimeoutGame(openMail, 1.4);
 });

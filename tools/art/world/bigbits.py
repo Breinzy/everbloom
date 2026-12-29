@@ -199,12 +199,11 @@ def tool_play():
     return im
 
 
-BOW = ["ppp.......ppp", "pwpPP...PPpwp", "pppPPq.qPPppp", "pppPPqPqPPppp", "pppPqpPPqPppp", "pppPqPPqqPppp", "ppPPqqqqqPPpp", "PPPq.PqP.qPPP", "qqq.PPqPP.qqq", "...PPq.qPP...", "...Pq...qP..."]
-
-
 def tool_dress():
-    """a bow, for dressing up"""
-    return outline(rows(BOW))
+    """a straw hat with a ribbon, for dressing up"""
+    return outline(rows([
+        "......yyyyY......", ".....yyYYYYY.....", "....yyYYYYYYo....", "....yYYYYYYoo....", "....rwrrrrrrR....", "....rrrrrrrRR....",
+        ".yyyYYYYYYYYYYoo.", "yyYYYYYYYYYYYYYoo", ".oYYYYYYYYYYYooo.", "...ooooooooooo..."]))
 
 
 def tool_egg():

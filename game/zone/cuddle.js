@@ -110,7 +110,7 @@ function nearWear(w, spot, X, Y, W, lean, dip, flip) {
   if (!on || !spot) return;
   ctx.save(); ctx.translate(bq(flip ? X + W : X), bq(Y));
   if (flip) { ctx.scale(-1, 1); lean = -lean; }
-  wearDraw(ctx, on, spot, 0, 0, lean, dip, Math.sign(lean));
+  wearDraw(ctx, on, spot, 0, 0, lean, dip);
   ctx.restore();
 }
 const nearShadow = (w, x, y, p = {}) => { if (!w.wet) footShadow(x, y, Math.max(5, w.half * (p.hop > 1 ? .8 : 1)), 1.8, 0, p.hop > 1 ? .15 : .22); };

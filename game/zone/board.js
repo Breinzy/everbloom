@@ -135,7 +135,7 @@ function boardGive() {
   if (!bdCan(b)) return;
   const F = FOLK[b.k], f = friend(b.k), before = heartsOf(f.pts);
   const [bx, by] = BOARD.at;
-  together(() => { take(b.item, b.n); b.done = true; f.pts += 3; coins(b.coins, bx + 6, by + 4, .5); });
+  together(() => { take(b.item, b.n); b.done = true; save.helped = (save.helped || 0) + 1; f.pts += 3; coins(b.coins, bx + 6, by + 4, .5); });
   for (let i = 0; i < 3; i++) hearts.push({x: bx - 4 + i * 4, y: by - 14, t: G.t + i * .15});
   bubble(`Tucked under the board for ${F.name}.`, witch.x, witch.y - 60, 2.8);
   setTimeoutGame(() => toast('Help wanted: done!', `+${b.coins} coins. ${F.name} ♥ ${heartsOf(f.pts)}.`, 'coin'), 1);

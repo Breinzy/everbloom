@@ -1,39 +1,36 @@
 'use strict';
-// Dressing up. Hats and bows, scarves and bow ties, and glasses, for every animal she
-// has: the pets, everybody at the ranch, and all the little ones. Pearl knits them.
+// Hats, for every animal she has: the pets, everybody at the ranch, and all the little
+// ones. Pearl knits them.
 //   Dress   on an animal's own screen (cuddle.js): everything she has, a tap to put it on
 //   Pearl's basket   where they come from: at her rocker in town, or from the Dress tray,
 //           wherever she is. She tries a thing on somebody first, then buys it.
-// Once she has a thing, anybody can wear it, as many as she likes at once: Pearl makes
+// Once she has a hat, anybody can wear it, as many as she likes at once: Pearl makes
 // one in every size. There's a bit more in the basket every day, and nothing ever goes.
+// Some can't be bought at all: those are for doing something (outfits.js, which also has
+// the clothes she can wear herself, on the basket's other pages).
 //
 // They're one small picture each, laid over the animal's own (wild/wear.png, from
-// tools/art/world/wear.py, which also says where the head, neck and eyes are on every
+// tools/art/world/wear.py, which also says where the middle of the head is on every
 // picture there is), so a hat walks, naps and hangs upside down with whoever's in it.
-//   save.dress: {own: {id: 1}, on: {animal: {head, neck, eyes}}, from: the first day, seen: how many she's looked through}
+// Small heads have a small one, drawn for them.
+//   save.dress: {own: {id: 1}, on: {animal: {head: id}}, from: the first day, seen: how many she's looked through}
 // Loaded after names.js; shares the page's globals.
 
-const DR = {j: null, sheet: -1, who: null, spots: new Map(), names: new Map(), at: 'grey', tab: 'head', pick: null, pics: {}};
+const DR = {j: null, sheet: -1, who: null, spots: new Map(), names: new Map(), at: 'grey', tab: 'hats', pick: null, pics: {}};
 artSheet('wear', ['wild/wear.png', 'wild/wear.json'], (i, j) => { DR.sheet = SHEETS.push(i) - 1; DR.j = j; DR.spots.clear(); });
 // [what it's called, what Pearl asks for it]; in the order they turn up in her basket
 const WEAR = {
-  bow_red: ['Red bow', 90], beanie_mustard: ['Bobble hat', 160], bandana_red: ['Red bandana', 90], straw: ['Straw hat', 220], bowtie_sky: ['Blue bow tie', 90], round_red: ['Red specs', 180],
-  daisy_white: ['Daisy', 80], beret_red: ['Beret', 200], scarf_red: ['Stripy scarf', 150], bow_sky: ['Blue bow', 90], santa: ['Father Christmas hat', 240], ears: ['Bunny ears', 220],
-  witch: ['Witch’s hat', 380], bell_red: ['Collar and bell', 130], party_pink: ['Party hat', 140], flowers: ['Flower crown', 300], shades: ['Sunglasses', 350], tophat: ['Top hat', 420],
-  toadstool: ['Toadstool cap', 280], beanie_teal: ['Teal bobble hat', 160], bow_lemon: ['Yellow bow', 90], frog: ['Frog hat', 320], leaf: ['A leaf', 60], bandana_sky: ['Blue bandana', 90],
-  acorn: ['Acorn cap', 150], hearts: ['Heart glasses', 300], cowboy: ['Cowboy hat', 320], scarf_rose: ['Pink scarf', 150], nightcap: ['Nightcap', 240], bow_rose: ['Pink bow', 90],
-  pirate: ['Pirate hat', 450], lei: ['Flower necklace', 200], chef: ['Chef’s hat', 260], daisy_pink: ['Pink daisy', 80], bowtie_red: ['Red bow tie', 90], rain: ['Sou’wester', 240],
-  strawb: ['Strawberry hat', 360], party_blue: ['Blue party hat', 140], round_teal: ['Teal specs', 180], birdie: ['A small bird', 600], beanie_lilac: ['Lilac bobble hat', 160], bandana_mint: ['Green bandana', 90],
-  propeller: ['Propeller cap', 420], bow_mint: ['Green bow', 90], scarf_teal: ['Teal scarf', 150], cupcake: ['Cupcake hat', 480], bell_sky: ['Blue collar and bell', 130], stars: ['Star glasses', 300],
-  flowerpot: ['Flowerpot', 380], beret_ink: ['Black beret', 200], bowtie_lemon: ['Yellow bow tie', 90], daisy_sun: ['Sunflower', 120], boppers: ['Bobbly antennae', 300], medal: ['Medal', 400],
-  beanie_red: ['Red bobble hat', 160], party_green: ['Green party hat', 140], gold: ['Gold specs', 500], bow_lilac: ['Lilac bow', 90], bandana_mustard: ['Yellow bandana', 90], pearls: ['Pearl necklace', 650],
-  bowtie_ink: ['Black bow tie', 120], halo: ['Halo', 750], tiara: ['Tiara', 900], crown: ['Crown', 1500],
+  beanie_mustard: ['Bobble hat', 180], party_blue: ['Party hat', 150], straw: ['Straw hat', 220], beret_red: ['Beret', 220], ears: ['Bunny ears', 260], leaf: ['A leaf', 60],
+  toadstool: ['Toadstool cap', 300], beanie_teal: ['Teal bobble hat', 180], flowers: ['Flower crown', 340], cowboy: ['Cowboy hat', 340], santa: ['Father Christmas hat', 240], frog: ['Frog hat', 360],
+  witch: ['Witch’s hat', 400], acorn: ['Acorn cap', 160], party_pink: ['Pink party hat', 150], tophat: ['Top hat', 450], rain: ['Sou’wester', 280], strawb: ['Strawberry hat', 380],
+  chef: ['Chef’s hat', 300], beanie_lilac: ['Lilac bobble hat', 180], pirate: ['Pirate hat', 480], nightcap: ['Nightcap', 260], birdie: ['A small bird', 600], propeller: ['Propeller cap', 450],
+  cupcake: ['Cupcake hat', 500], flowerpot: ['Flowerpot', 400], beret_ink: ['Black beret', 220], boppers: ['Bobbly antennae', 320], beanie_red: ['Red bobble hat', 180], party_green: ['Green party hat', 150],
+  halo: ['Halo', 800], tiara: ['Tiara', 950], crown: ['Crown', 1500],
 };
-const WEAR_IDS = Object.keys(WEAR), WEAR_NECK = /^(bowtie|bandana|scarf|bell|pearls|medal|lei)/, WEAR_EYES = /^(round|shades|hearts|stars|gold)/;
-const wearSlot = id => WEAR_NECK.test(id) ? 'neck' : WEAR_EYES.test(id) ? 'eyes' : 'head';
-const WEAR_TABS = [['head', 'Hats', 'bow_red'], ['neck', 'Scarves', 'scarf_red'], ['eyes', 'Glasses', 'hearts']];
-const WEAR_BRIDGE = {round_red: '#e24648', round_teal: '#46aaaa', shades: '#3e2638', hearts: '#3e2638', stars: '#3e2638', gold: '#ffd254'};      // what joins one lens to the other
-const WEAR_FIRST = 18, WEAR_DAILY = 2;                                     // in the basket to begin with, and what's new each day
+// and the ones that are never in it: what for is in outfits.js
+const WEAR_WON = {angler: 'Angler’s hat', koi: 'A fish', flutter: 'Butterfly crown', lamp: 'Miner’s lamp', crystal: 'Crystal crown', antlers: 'Antlers', eggshell: 'Eggshell', starhat: 'Star hat', pumpkin: 'Pumpkin hat'};
+const WEAR_IDS = Object.keys(WEAR), HAT_IDS = Object.keys(WEAR_WON).concat(WEAR_IDS), wearName = id => WEAR_WON[id] || WEAR[id][0];
+const WEAR_FIRST = 14, WEAR_DAILY = 2;                                     // in the basket to begin with, and what's new each day
 const dressS = () => save.dress || (save.dress = {own: {}, on: {}, from: 0, seen: 0});
 const hasWear = id => !!(save.dress && save.dress.own[id]);
 const dressDay = () => Math.floor((realNow() - DAWN) / 864e5);               // whole days, turning over when hers do
@@ -60,27 +57,19 @@ const wearOf = name => {
   const o = dressOwner(name), on = o && save.dress.on[o];
   return on && dressSpot(name) ? on : null;
 };
-let wearPut = (g, id, x, y, up) => {
-  const r = DR.j.pics['w_' + id];
+let wearPut = (g, pic, x, y, up) => {
+  const r = DR.j.pics[pic];
   if (!r) return;
   if (!up) { g.drawImage(SHEETS[DR.sheet], r[0], r[1], r[2], r[3], x, y, r[2], r[3]); return; }
   g.save(); g.translate(x, y + r[3]); g.scale(1, -1); g.drawImage(SHEETS[DR.sheet], r[0], r[1], r[2], r[3], 0, 0, r[2], r[3]); g.restore();
 };
-// what it has on, over a picture whose top left corner is (x, y); hx, hy: its head's moved that much, ex: its eyes
-function wearDraw(g, on, s, x = 0, y = 0, hx = 0, hy = 0, ex = hx) {
-  if (!on || !s || !DR.j) return;
-  const P = DR.j.pics;
-  if (on.neck && s.n && P['w_' + on.neck]) wearPut(g, on.neck, x + s.n[0] - (P['w_' + on.neck][2] >> 1), y + s.n[1]);
-  if (on.eyes && s.e) {
-    const [[a, b], [c]] = s.e;
-    g.fillStyle = WEAR_BRIDGE[on.eyes] || '#3e2638';
-    if (c - a > 5) g.fillRect(x + a + 3 + ex, y + b + hy, c - a - 5, 1);
-    for (const [u, v] of s.e) wearPut(g, on.eyes, x + u - 2 + ex, y + v - 1 + hy);
-  }
-  if (on.head && s.h && P['w_' + on.head]) {
-    const r = P['w_' + on.head], row = DR.j.row[on.head];
-    wearPut(g, on.head, x + s.h[0] - (r[2] >> 1) + hx, y + s.h[1] + hy - (s.v ? r[3] - 1 - row : row), s.v);
-  }
+// what it has on, over a picture whose top left corner is (x, y); hx, hy: its head's moved that much
+// (a spot: h, the middle of its head and the row a brim sits on; s, it's a small one; v, it's upside down)
+function wearDraw(g, on, s, x = 0, y = 0, hx = 0, hy = 0) {
+  const id = on && on.head;
+  if (!id || !s || !s.h || !DR.j || !DR.j.fit[id]) return;
+  const [row, mid] = DR.j.fit[id][s.s ? 1 : 0], pic = (s.s ? 's_' : 'w_') + id;
+  wearPut(g, pic, x + s.h[0] - mid + hx, y + s.h[1] + hy - (s.v ? DR.j.pics[pic][3] - 1 - row : row), s.v);
 }
 const _spriteDR = sprite;
 sprite = function (name, x, y, alpha = 1) {
@@ -131,37 +120,35 @@ function dressCanvas(id, on, look = 'open') {                               // o
   g.drawImage(im, r[0], r[1], r[2], r[3], x, y, r[2], r[3]); wearDraw(g, on, dressSpot(name), x, y);
   return c;
 }
-// a thing by itself, for a button (as big as fits, in whole pixels)
+// a hat by itself, for a button (as big as fits, in whole pixels)
 function wearImg(id, w, h) {
   if (!DR.j) return '';
-  const r = DR.j.pics['w_' + id], two = wearSlot(id) === 'eyes', W = two ? 11 : r[2];
+  const r = DR.j.pics['w_' + id];
   if (!DR.pics[id]) {
-    const c = document.createElement('canvas'), g = c.getContext('2d');
-    c.width = W; c.height = r[3];
-    if (two) { g.fillStyle = WEAR_BRIDGE[id]; g.fillRect(5, 1, 1, 1); wearPut(g, id, 0, 0); wearPut(g, id, 6, 0); } else wearPut(g, id, 0, 0);
+    const c = document.createElement('canvas');
+    c.width = r[2]; c.height = r[3];
+    wearPut(c.getContext('2d'), 'w_' + id, 0, 0);
     DR.pics[id] = c.toDataURL();
   }
-  const k = Math.max(1, Math.min(4, Math.floor(Math.min(w / W, h / r[3]) * 2) / 2));
-  return `<img src="${DR.pics[id]}" alt="" width="${W * k}" height="${r[3] * k}" style="image-rendering: pixelated">`;
+  const k = Math.max(1, Math.min(4, Math.floor(Math.min(w / r[2], h / r[3]) * 2) / 2));
+  return `<img src="${DR.pics[id]}" alt="" width="${r[2] * k}" height="${r[3] * k}" style="image-rendering: pixelated">`;
 }
 
 // ------------------------------------------------------------------ putting it on, and taking it off
 function dressPut(who, id) {                                                // the same again takes it off
-  const S = dressS(), on = S.on[who] || (S.on[who] = {}), slot = wearSlot(id), off = on[slot] === id;
-  if (off) delete on[slot]; else on[slot] = id;
-  if (!Object.keys(on).length) delete S.on[who];
-  if (!off) { S.worn = S.worn || {}; S.worn[who] = 1; }
+  const S = dressS(), off = !!S.on[who] && S.on[who].head === id;
+  if (off) delete S.on[who]; else S.on[who] = {head: id};
   persist();
   return !off;
 }
-const dressNews = () => { const S = save.dress; return !!S && S.from > 0 && inBasket().length > S.seen; };
+const dressNews = () => { const S = save.dress; return !!S && S.from > 0 && inBasket().length + inWardrobe().length > S.seen; };
 // the tray on an animal's own screen: what she has, and the basket at the end of it
 function dressTray(w) {
-  const on = wearing(w.id) || {}, own = WEAR_IDS.filter(hasWear).sort((a, b) => 'hne'.indexOf(wearSlot(a)[0]) - 'hne'.indexOf(wearSlot(b)[0]));
-  return own.map(id => `<button type="button" data-wear="${id}" class="${on[wearSlot(id)] === id ? 'on' : ''}" aria-label="${WEAR[id][0]}">${wearImg(id, 38, 36)}</button>`).join('') +
+  const on = wearing(w.id) || {};
+  return HAT_IDS.filter(hasWear).map(id => `<button type="button" data-wear="${id}" class="${on.head === id ? 'on' : ''}" aria-label="${wearName(id)}">${wearImg(id, 38, 36)}</button>`).join('') +
     `<button type="button" data-basket class="more" aria-label="Pearl’s basket"><span>${dressNews() ? 'New!' : 'More'}</span></button>`;
 }
-const DRESS_SAY = ['%n has a look at %r. Very smart.', '%n is going to wear it to bed.', '%n turns round, slowly, so you can see the back.', '%n thinks everybody should see this.', 'It suits %n. It really does.'];
+const DRESS_SAY = ['%n has a look at %r. Very smart.', '%n is going to wear it to bed.', '%n won’t be taking that off again.', '%n turns round, slowly, so you can see the back.', '%n thinks everybody should see this.', 'It suits %n. It really does.'];
 function dressTap(id) {
   const C = CK, w = C.w, put = dressPut(w.id, id), [, him] = pron(w);
   C.touched = G.t; C.did = 1;
@@ -189,50 +176,67 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 .dr-grid button.on { border-color: var(--line); background: var(--blush); }
 .dr-grid button img { margin: auto; } .dr-grid small { font: 500 12.5px/15px Nunito, system-ui, sans-serif; color: var(--soft); white-space: nowrap; } .dr-grid small img { display: inline-block; margin: 0 2px -2px 0; }
 .dr-grid button.short small { color: #b08f86; } .dr-grid i { position: absolute; left: 5px; top: 3px; font: 500 11px/14px Nunito, system-ui, sans-serif; color: var(--rose); }
+.dr-fits { grid-template-columns: repeat(3, 1fr); } .dr-fits button { height: 134px; }
+.dr-tops { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; overflow-x: auto; } .dr-tops span { flex: none; font: 500 13px/16px Nunito, system-ui, sans-serif; color: var(--muted); }
+.dr-tops button { flex: none; min-width: 50px; padding: 0 7px; height: 46px; display: grid; place-items: center; border: 2px solid var(--hair); border-radius: 12px; background: var(--well); font: 500 12.5px/15px Nunito, system-ui, sans-serif; color: var(--soft); cursor: pointer; } .dr-tops button.on { border-color: var(--line); background: var(--blush); }
+.bagfit { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 10px; font: 500 14px/18px Nunito, system-ui, sans-serif; color: var(--muted); }
+.dr-won { margin: 8px 0 74px; } .dr-won section { margin: 0 0 8px; padding: 8px 10px 10px; border: 2px solid var(--hair); border-radius: 14px; background: var(--well); } .dr-won h5 { display: flex; justify-content: space-between; gap: 8px; margin: 0 0 6px; font: 500 14.5px/18px Nunito, system-ui, sans-serif; color: var(--ink); } .dr-won h5 span { flex: none; color: var(--muted); }
+.dr-won .steps { display: flex; gap: 8px; } .dr-won .steps button { flex: 1; min-width: 0; height: 96px; padding: 0 0 4px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; border: 2px solid var(--hair); border-radius: 12px; background: var(--paper); cursor: pointer; }
+.dr-won .steps button.on { border-color: var(--line); background: var(--blush); } .dr-won .steps img { margin: auto; } .dr-won .steps small { font: 500 12.5px/15px Nunito, system-ui, sans-serif; color: var(--soft); } .dr-won .steps button.got small { color: var(--rose); }
+.dr-won .bar { height: 8px; margin: 0 0 8px; border: 2px solid var(--line); border-radius: 6px; background: var(--paper); overflow: hidden; } .dr-won .bar i { display: block; height: 100%; background: #f2a3b5; }
 .dr-buy { position: sticky; bottom: -2px; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 14px; background: var(--paper); box-shadow: var(--lift); }
 .dr-buy div { flex: 1; min-width: 0; font: 500 15px/18px Nunito, system-ui, sans-serif; } .dr-buy small { display: block; font: 400 12.5px/16px Nunito, system-ui, sans-serif; color: var(--muted); } .dr-buy .btn { flex: none; white-space: nowrap; }
 </style>`);
 // everybody who'd wear one: her own three, then whoever's come home, then the little ones
 const dressFolk = () => ['grey', 'blonde', 'cat'].concat(ranchFriends().filter(k => PETS[k] || CARE[k] || NC[k] || MF[k]), kinAll().filter(K => K.name && rescued(K.kind)).map(K => K.id));
 const dressCalled = id => PETS[id] ? PETS[id].name : isKin(id) ? kinOf(id).name : givenName(id) || cap(theName(id));
-function openBasket(who, keep) {
-  if (!DR.j) { artWait('wear', () => openBasket(who, keep), () => true); return; }
+// Three pages: hats, for the animals; clothes, for her; and the ones that have to be earned.
+// Whatever's tapped goes on whoever's standing at the top, to see. (keep: it's open already)
+function openBasket(who, keep, tab) {
+  if (!DR.j || !FT.j) { artWait(DR.j ? 'fits' : 'wear', () => openBasket(who, keep, tab), () => true); return; }
   const S = dressS(), folk = dressFolk();
   if (!S.from) { S.from = dressDay(); persist(); }
   if (who && folk.includes(who)) DR.at = who;
   if (!folk.includes(DR.at)) DR.at = 'grey';
-  if (!keep) DR.pick = null;
-  const all = inBasket(), fresh = keep ? DR.fresh : S.seen ? all.slice(S.seen) : [];
-  DR.fresh = fresh;
-  if (S.seen !== all.length) { S.seen = all.length; persist(); }
-  if (!keep && fresh.length) DR.tab = wearSlot(fresh[0]);
-  const list = all.filter(id => wearSlot(id) === DR.tab), on = Object.assign({}, wearing(DR.at));
-  list.sort((a, b) => fresh.includes(b) - fresh.includes(a));
-  if (DR.pick) on[wearSlot(DR.pick)] = DR.pick;
-  const p = DR.pick, mine = p && hasWear(p), worn = p && (wearing(DR.at) || {})[wearSlot(p)] === p, poor = p && !mine && (save.coins || 0) < WEAR[p][1], name = dressCalled(DR.at);
-  const buy = !p ? `<div>Tap something to try it on ${name}.<small>${all.length < WEAR_IDS.length ? 'She’s always knitting: there’s more in here tomorrow.' : 'That’s everything she knows how to make.'}</small></div>`
-    : `<div>${WEAR[p][0]}<small>${mine ? 'Yours, in everybody’s size.' : poor ? `${WEAR[p][1] - (save.coins || 0)} more coins.` : 'One of these fits everybody.'}</small></div>` +
-      (mine ? `<button class="btn sm${worn ? ' ghost' : ''}" data-put>${worn ? 'Take it off' : 'Put it on'}</button>` : `<button class="btn sm" data-get${poor ? ' disabled' : ''}>${img('coin', .4)} ${WEAR[p][1]}</button>`);
+  if (!keep) { DR.pick = null; FT.turn = 0; }
+  const hats = inBasket(), fits = inWardrobe(), n = hats.length + fits.length;
+  if (!keep) DR.fresh = S.seen && n > S.seen ? hats.slice(S.hats || 0).concat(fits.slice(S.fits || 0).map(f => 'f_' + f)) : [];
+  if (S.seen !== n) { S.seen = n; S.hats = hats.length; S.fits = fits.length; persist(); }
+  if (tab || !keep) DR.tab = tab || (DR.fresh.length && DR.fresh.every(f => f.startsWith('f_')) ? 'fits' : 'hats');
+  const fresh = DR.fresh, first = (a, b) => fresh.includes(b) - fresh.includes(a), purse = save.coins || 0;
+  const p = DR.pick, fit = p && p.startsWith('f_') ? p.slice(2) : null, hat = p && !fit ? p : null, her = DR.tab === 'fits' || !!fit;
+  const name = her ? 'You' : dressCalled(DR.at), price = hat ? (WEAR[hat] || [])[1] : fit ? (FITS[fit] || [])[1] : 0, mine = hat ? hasWear(hat) : fit ? hasFit(fit) : false;
+  const worn = hat ? (wearing(DR.at) || {}).head === hat : fit ? fitNow() === fit : false, short = price - purse;
+  // the bar along the bottom: what it is, and what can be done about it
+  const more = hats.length < WEAR_IDS.length || fits.length < FIT_IDS.length;
+  const bar = !p ? `<div>${DR.tab === 'won' ? 'You can’t buy these. Tap one to see it on.' : `Tap something to try it on${her ? '' : ' ' + name}.`}<small>${DR.tab === 'won' ? 'Pearl makes one up when it’s earned, and not before.' : more ? 'She’s always sewing: there’s more in here tomorrow.' : 'That’s everything she knows how to make.'}</small></div>`
+    : `<div>${hat ? wearName(hat) : fitName(fit)}<small>${mine ? hat ? 'Yours, in everybody’s size.' : worn ? 'You’ve got it on.' : 'Yours.' : !price ? wonHow(p) : short > 0 ? `${short} more coins.` : hat ? 'One of these fits everybody.' : FITS[fit][2] || 'Made to measure.'}</small></div>` +
+      (mine ? `<button class="btn sm${worn ? ' ghost' : ''}" data-put>${worn ? 'Take it off' : 'Put it on'}</button>` : price ? `<button class="btn sm" data-get${short > 0 ? ' disabled' : ''}>${img('coin', .4)} ${price}</button>` : '');
+  const tag = (id, own, cost) => `<small>${own ? 'Yours' : cost ? `${img('coin', .3)}${cost}` : ''}</small>`, neu = id => fresh.includes(id) ? '<i>New</i>' : '';
+  const page = DR.tab === 'hats' ? `<div class="dr-grid">${hats.slice().sort(first).map(id => `<button type="button" data-pick="${id}" class="${p === id ? 'on' : ''}${hasWear(id) || purse >= WEAR[id][1] ? '' : ' short'}" aria-label="${wearName(id)}">${neu(id)}${wearImg(id, 58, 46)}${tag(id, hasWear(id), WEAR[id][1])}</button>`).join('')}</div>`
+    : DR.tab === 'fits' ? fitsPage(p, fits.slice().sort((a, b) => first('f_' + a, 'f_' + b)), neu, tag, purse) : wonPage(p);
   const top = keep ? $('#sheet-body').scrollTop : 0;
-  openSheet('basket', `Pearl’s basket <small class="purse-sm">${img('coin', .4)} ${save.coins || 0}</small>`, null,
-    `<div class="dr-stage"><b>${name}</b><button type="button" data-turn="-1" aria-label="Somebody else">‹</button><button type="button" data-turn="1" aria-label="Somebody else">›</button></div>` +
-    `<div class="tabs">${WEAR_TABS.map(([k, t]) => `<button class="tabbtn${DR.tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>` +
-    `<div class="dr-grid">${list.map(id => `<button type="button" data-wear="${id}" class="${p === id ? 'on' : ''}${hasWear(id) || (save.coins || 0) >= WEAR[id][1] ? '' : ' short'}" aria-label="${WEAR[id][0]}">` +
-      `${fresh.includes(id) ? '<i>New</i>' : ''}${wearImg(id, 58, 46)}<small>${hasWear(id) ? 'Yours' : `${img('coin', .3)}${WEAR[id][1]}`}</small></button>`).join('')}</div><div class="dr-buy">${buy}</div>`);
-  const b = $('#sheet-body');
+  openSheet('basket', `Pearl’s basket <small class="purse-sm">${img('coin', .4)} ${purse}</small>`, null,
+    `<div class="dr-stage"><b>${name}</b><button type="button" data-turn="-1" aria-label="${her ? 'Turn round' : 'Somebody else'}">‹</button><button type="button" data-turn="1" aria-label="${her ? 'Turn round' : 'Somebody else'}">›</button></div>` +
+    `<div class="tabs">${[['hats', 'Hats'], ['fits', 'Your clothes'], ['won', 'Special']].map(([k, t]) => `<button class="tabbtn${DR.tab === k ? ' on' : ''}" data-tab="${k}">${t}</button>`).join('')}</div>` + page + `<div class="dr-buy">${bar}</div>`);
+  const b = $('#sheet-body'), all = (sel, f) => b.querySelectorAll(sel).forEach(el => el.addEventListener('click', () => f(el.dataset)));
   b.scrollTop = top;
-  const c = dressCanvas(DR.at, on, keep === 'hop' ? 'joy' : 'open');
-  b.querySelector('.dr-stage').prepend(c);
-  b.querySelectorAll('[data-turn]').forEach(el => el.addEventListener('click', () => { const i = folk.indexOf(DR.at); DR.at = folk[(i + +el.dataset.turn + folk.length) % folk.length]; rxSound('boop', {k: .4}); openBasket(null, 'turn'); }));
-  b.querySelectorAll('[data-tab]').forEach(el => el.addEventListener('click', () => { DR.tab = el.dataset.tab; DR.pick = null; openBasket(null, 'tab'); $('#sheet-body').scrollTop = 0; }));
-  b.querySelectorAll('[data-wear]').forEach(el => el.addEventListener('click', () => { DR.pick = DR.pick === el.dataset.wear ? null : el.dataset.wear; rxSound('boop', {k: .5}); openBasket(null, 'pick'); }));
-  const get = b.querySelector('[data-get]'), put = b.querySelector('[data-put]');
-  if (get) get.addEventListener('click', () => {
-    if (hasWear(p) || (save.coins || 0) < WEAR[p][1]) return;
-    together(() => { coins(-WEAR[p][1]); dressGet(p); if ((wearing(DR.at) || {})[wearSlot(p)] !== p) dressPut(DR.at, p); });
+  b.querySelector('.dr-stage').prepend(her ? herCanvas(fit, fit ? undefined : null) : dressCanvas(DR.at, hat ? {head: hat} : wearing(DR.at), keep === 'hop' ? 'joy' : 'open'));
+  all('[data-turn]', d => {
+    rxSound('boop', {k: .4});
+    if (her) FT.turn = (FT.turn + +d.turn + 4) % 4; else DR.at = folk[(folk.indexOf(DR.at) + +d.turn + folk.length) % folk.length];
+    openBasket(null, 'turn');
+  });
+  all('[data-tab]', d => { DR.pick = null; openBasket(null, 'tab', d.tab); $('#sheet-body').scrollTop = 0; });
+  all('[data-pick]', d => { DR.pick = DR.pick === d.pick ? null : d.pick; rxSound('boop', {k: .5}); openBasket(null, 'pick'); });
+  all('[data-top]', d => { fitS().hat = d.top; persist(); rxSound('pop', {k: .6}); DR.pick = null; openBasket(null, 'pick'); });
+  all('[data-own]', () => { fitPut(null); rxSound('pop', {k: .7}); DR.pick = null; openBasket(null, 'pick'); });
+  all('[data-get]', () => {
+    if (mine || !price || (hat ? hasWear(hat) : hasFit(fit)) || (save.coins || 0) < price) return;
+    together(() => { coins(-price); if (hat) { dressGet(hat); if (!worn) dressPut(DR.at, hat); } else { fitGet(fit); fitPut(fit); } });
     rxSound('sparkle', {k: .8}); openBasket(null, 'hop');
   });
-  if (put) put.addEventListener('click', () => { const did = dressPut(DR.at, p); rxSound(did ? 'pop' : 'boop', {k: .7}); DR.pick = did ? p : null; openBasket(null, did ? 'hop' : 'pick'); });
+  all('[data-put]', () => { const did = hat ? dressPut(DR.at, hat) : fitPut(worn ? null : fit); rxSound(did ? 'pop' : 'boop', {k: .7}); DR.pick = did ? p : null; openBasket(null, did ? 'hop' : 'pick'); });
 }
 // back to whoever she was sitting with, or to Pearl
 const _closeSheetDR = closeSheet;
@@ -257,18 +261,18 @@ $('#talk-shop').addEventListener('click', e => {                             // 
   e.stopImmediatePropagation();
   show('#talk', false); openBasket();
 }, true);
-// The first two are a present, and come with a letter that says what they're for: once
-// there's a few of them home, or straight away for a game that's long past that.
-MAIL.wear = {from: 'Pearl', icon: 'heart', wear: ['bow_red', 'beanie_mustard'], after: () => false,
-  text: 'Pearl here, dear. I’ve knitted for everybody in Bramblebrook twice over, so I’ve started on your animals.\n\nHere’s a bow and a bobble hat to begin with. One size fits all of them, from the hedgehog up. ' +
-        'Sit down with anybody you like and you’ll see a button for dressing up.',
-  ps: 'P.S. There’s more in my basket. Rummage any time: Felix brings it over, so you needn’t come all the way into town.'};
+// The first two are a present, and so are the dungarees. They come with a letter that says what they're
+// for: once there's a few of them home, or straight away for a game that's long past that.
+MAIL.wear = {from: 'Pearl', icon: 'heart', wear: ['beanie_mustard', 'party_blue'], fit: 'dungarees', after: () => false,
+  text: 'Pearl here, dear. I’ve run out of people to knit for, so I’ve started on your animals.\n\nSit down with any of them and there’s a button for dressing up. One size fits all, from the hedgehog up.\n\n' +
+        'The dungarees are for you. There’s more in my basket, any time you like.',
+  ps: 'P.S. Your own things are on the hooks by the cabin door.'};
 let dressTickAt = 0;
 function dressTick(dt) {
   if (!save || G.intro || (dressTickAt -= dt) > 0) return;
   dressTickAt = 1.5;
   const m = mailOf();
-  if (dressS().from || m.box.includes('wear') || m.read.includes('wear') || save.rescued.length < 3) return;
+  if (m.box.includes('wear') || m.read.includes('wear') || save.rescued.length < 3) return;
   m.box.push('wear'); persist();
 }
 const _cabinTickDR = cabinTick;
