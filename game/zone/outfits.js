@@ -134,7 +134,7 @@ function fitsPage(p, fits, neu, tag, purse) {
 
 // ------------------------------------------------------------------ what can't be bought: what she has to do, how far along she is, and what it gets her
 // t: what to do, for so many; d: what she did; steps: [how many, what for] (f_: an outfit, else a hat)
-const NIGHT_FISH = FISH_IDS.filter(f => FISH[f].times === 'n'), NIGHT_BUGS = BUG_IDS.filter(b => BUGS[b].h === NIGHTTIME || BUGS[b].h === EVENING);
+const NIGHT_FISH = FISH_IDS.filter(f => FISH[f].times === 'n'), NIGHT_BUGS = BUG_IDS.filter(b => [NIGHTTIME, EVENING, LATE].includes(BUGS[b].h));
 const FEATS = [
   {k: 'bugs', unit: 'kinds of bug', t: n => `Catch ${n} kinds of bug`, d: n => `catching ${n} kinds of bug`, have: () => bugKinds(), steps: [[8, 'flutter'], [18, 'f_butterfly']]},
   {k: 'fish', unit: 'kinds of fish', t: n => `Catch ${n} kinds of fish`, d: n => `catching ${n} kinds of fish`, have: () => FISH_IDS.filter(caught).length, steps: [[14, 'angler']]},

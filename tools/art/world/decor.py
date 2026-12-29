@@ -1228,6 +1228,84 @@ def firefly_jar(f):
     return im
 
 
+def bug_jar(k):
+    """One of the bugs she's caught, in a big jar with a twig, some moss and a cloth lid (so it can breathe)."""
+    from world import bugs as BG
+    s = Sprite(23, 27)
+    G = [(240, 252, 252), (218, 240, 244), (190, 220, 230)]
+    ink = (96, 120, 134)
+    s.part(lambda x, y: 1 <= x <= 21 and 7 <= y <= 25 and not (x in (1, 21) and y in (7, 8, 25)), lambda x, y: G[0] if x + (y - 7) * .35 < 9 else G[1] if x < 17 else G[2], ink)
+    for x in range(3, 20):                                                                  # moss, and a bit of a mound
+        top = 22 - (1 if 5 < x < 12 else 0) + (1 if x in (3, 19) else 0)
+        for y in range(top, 25):
+            s.put(x, y, LEAF[0] if y == top and x % 3 else LEAF[1] if y < 24 else LEAF[2])
+    im = s.img
+    how = "ground" if k in GROUND_BUGS else "twig"
+    if how == "twig":                                                                       # a twig to sit on
+        for x, y in ((5, 21), (6, 20), (7, 19), (8, 18), (9, 17), (10, 16), (11, 15), (12, 14), (13, 13), (14, 12), (15, 11), (10, 17), (11, 18), (12, 18)):
+            im.putpixel((x, y), rgba(WOOD[2])); im.putpixel((x, y + 1), rgba(WOOD_OUT))
+        for x, y in ((16, 10), (17, 10), (16, 11), (17, 11), (13, 17), (14, 17), (13, 18)):
+            im.putpixel((x, y), rgba(LEAF[0] if x % 2 else LEAF[1]))
+    tiny = BG.small()
+    b = tiny[{"stagbeetle": "stagbeetle0"}.get(k, k + "0")]
+    if how == "ground":
+        im.alpha_composite(b, (11 - b.width // 2, 24 - b.height))
+    else:
+        im.alpha_composite(b, (max(2, 11 - b.width // 2), max(8, 15 - b.height // 2)))
+    for y in range(10, 20):                                                                 # the shine on the glass, over everything
+        im.putpixel((3, y), (255, 255, 255, 235))
+    im.putpixel((4, 10), (255, 255, 255, 235)); im.putpixel((19, 20), (255, 255, 255, 190)); im.putpixel((19, 21), (255, 255, 255, 190))
+    L = Sprite(23, 27)                                                                      # the cloth, tied on with string
+    C = [(255, 246, 240), (240, 150, 160), (214, 104, 124)]
+    L.part(lambda x, y: (3 <= x <= 19 and 1 <= y <= 5 and not (x in (3, 19) and y == 1)) or (2 <= x <= 20 and y in (7, 8) and (x + y) % 4), lambda x, y: C[2] if (x // 2 + y // 2) % 2 and y > 5 else C[1] if (x // 2 + y // 2) % 2 else C[0], (150, 74, 96))
+    im.alpha_composite(L.img)
+    for x in range(3, 20):
+        im.putpixel((x, 6), rgba((232, 196, 120) if x % 2 else (196, 150, 84)))
+    return im
+
+
+def mobile(f):
+    """Paper butterflies on threads, turning in the warm air. She sent the instructions as well."""
+    im = new(36, 34)
+    s = Sprite(36, 34)
+    s.box(3, 4, 32, 6, lambda x, y: WOOD[1] if y < 5 else WOOD[2], WOOD_OUT)
+    im.alpha_composite(s.img)
+    for y in range(0, 4):
+        im.putpixel((17, y), rgba((206, 186, 170))); im.putpixel((18, y), rgba((206, 186, 170)))
+    P = [((255, 176, 196), (232, 112, 150)), ((255, 226, 130), (236, 176, 74)), ((170, 206, 255), (108, 150, 236)), ((196, 236, 176), (120, 188, 124))]
+    for i, (x, y) in enumerate(((6, 13), (14, 22), (23, 15), (30, 24))):
+        for yy in range(7, y - 1):
+            im.putpixel((x, yy), rgba((214, 196, 180)))
+        a, b = P[i]
+        wide = (i + f) % 2 == 0
+        shape = ["aa.aa", "aaBaa", "aaBaa", ".bBb.", "bb.bb"] if wide else [".a.a.", ".aBa.", ".aBa.", ".bBb.", ".b.b."]
+        for r, row in enumerate(shape):
+            for c, ch in enumerate(row):
+                if ch != "." and 0 <= x - 2 + c < 36:
+                    im.putpixel((x - 2 + c, y - 1 + r), rgba(a if ch == "a" else b if ch == "b" else (94, 62, 80)))
+    return im
+
+
+def golden_beetle():
+    """For finding every last one: a beetle on a plinth, very pleased with itself."""
+    from world import morebugs
+    im = new(40, 46)
+    s = Sprite(40, 46)
+    s.box(6, 40, 33, 45, lambda x, y: STONE[1] if y < 42 else STONE[2], STONE_OUT)
+    s.box(10, 33, 29, 40, lambda x, y: STONE[0] if x < 15 else STONE[1] if x < 25 else STONE[2], STONE_OUT)
+    for x in range(14, 26):
+        s.put(x, 36, GOLD[1]); s.put(x, 37, GOLD[2])
+    im.alpha_composite(s.img)
+    b = morebugs.scarab()
+    im.alpha_composite(b, (1, 0))
+    return im
+
+
+GROUND_BUGS = {"snail", "pillbug", "hermit", "grasshopper", "chafer", "stagbeetle", "ladybird", "cricket", "rhino", "worm", "scarab", "skater", "mantis"}
+JARRED = ("cabbage", "brimstone", "hollyblue", "peacock", "paintedlady", "swallowtail", "apollo", "ladybird", "bumblebee", "grasshopper", "dragonfly", "chafer", "snail", "pillbug", "stickinsect", "hermit", "tigermoth",
+          "stagbeetle", "moonmoth", "admiral", "orangetip", "emperor", "hawkmoth", "cinnabar", "atlas", "frostmoth", "demoiselle", "skater", "cricket", "mantis", "cicada", "rhino", "worm", "leafinsect", "scarab")
+
+
 def bug_hotel():
     """Three floors, a roof, and something for everybody: canes, bark, pine cones, moss."""
     s = Sprite(35, 43)
@@ -1289,17 +1367,20 @@ def butterfly_bush():
 
 OUT = {"bench": bench, "swing": (swing, (-1, 0, 1)), "lights": (lights, (0, 1)), "gnome": gnome, "pinwheel": (pinwheel, (0, 1, 2)), "birdbath": birdbath, "bird": (bird, (0, 1)), "fountain": (fountain, (0, 1, 2)),
        "barrel": barrel, "tulips": tulips, "arch": arch, "picnic": picnic, "stones": stones, "toadstools": toadstools, "flamingo": flamingo, "picket": picket, "well": well, "tent": tent,
-       "hotel": bug_hotel, "buddleia": butterfly_bush}
+       "hotel": bug_hotel, "buddleia": butterfly_bush, "goldbug": golden_beetle}
 IN = {"monstera": monstera, "cactus": cactus, "lamp": lamp, "rug_heart": rug_heart, "rug_cloud": rug_cloud, "beanbag": beanbag, "cattree": cattree, "gramophone": gramophone, "books": books, "candles": candles,
       "vase": vase, "teaset": teaset, "fairy": (fairy, (0, 1)), "bunting": bunting, "moon": painting_moon, "fox": painting_fox, "mirror": mirror, "shelf": shelf, "hanging": hanging, "photo": photo_frame,
-      "bugpic": bug_picture, "jar": (firefly_jar, (0, 1))}
+      "bugpic": bug_picture, "jar": (firefly_jar, (0, 1)), "mobile": (mobile, (0, 1))}
 XMAS = {"candy": candy, "reindeer": (reindeer, (0, 1)), "snowlan": snow_lantern, "potfir": (potted_fir, (0, 1)), "sleigh": sleigh, "wreath": big_wreath, "star": paper_star, "chain": paper_chain, "ginger": gingerbread,
         "nut": nutcracker, "cocoa": cocoa, "advent": advent, "garland": (garland, (0, 1)), "gifts": gift_pile, "bear": snowglow}
 
 
+JARS = {"jar_" + k: (lambda k=k: bug_jar(k)) for k in JARRED}
+
+
 def sprites(*sets):
     out = {}
-    for d in sets or (OUT, IN, XMAS, VALLEY, GNOMES):
+    for d in sets or (OUT, IN, XMAS, VALLEY, GNOMES, JARS):
         for k, v in d.items():
             if isinstance(v, tuple):
                 for i, a in enumerate(v[1]):
@@ -1328,7 +1409,7 @@ def pack(sp, width=512):
 def main():
     if "--look" in sys.argv:
         i = sys.argv.index("--look")
-        which = {"in": IN, "out": OUT, "xmas": XMAS, "valley": VALLEY, "gnomes": GNOMES}.get(sys.argv[i + 2] if len(sys.argv) > i + 2 else "", None)
+        which = {"in": IN, "out": OUT, "xmas": XMAS, "valley": VALLEY, "gnomes": GNOMES, "jars": JARS}.get(sys.argv[i + 2] if len(sys.argv) > i + 2 else "", None)
         sp = sprites(which) if which else sprites()
         z, W = 6, 1500
         rowsz, x, y, sh = [], 8, 8, 0

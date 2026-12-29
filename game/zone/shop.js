@@ -31,7 +31,7 @@ const DECOR = {
 };
 const TANK_ROOM = 12;
 // everyday fish, for 'any fish' in a recipe (not the pretty ones, not the puffer, not the legends)
-const FOOD_FISH = FISH_IDS.filter(id => ['common', 'uncommon'].includes(FISH[id].rarity) && !['goldfish', 'shiner', 'puffer', 'seahorse'].includes(id));
+const FOOD_FISH = FISH_IDS.filter(id => ['common', 'uncommon'].includes(FISH[id].rarity) && !['goldfish', 'shiner', 'puffer', 'seahorse', 'newt', 'clownfish', 'jelly'].includes(id));
 const priceOf = item => FISH[item] ? FISH[item].price : ITEMS[item] && ITEMS[item].kind === 'dish' ? DISHES.find(d => d.id === item).price : SELL[item] || 0;
 const countOf = item => item === 'anyfish' ? FOOD_FISH.reduce((a, id) => a + (save.bag[id] || 0), 0) : save.bag[item] || 0;
 
@@ -206,11 +206,11 @@ function tankFish() {
 }
 function swim(dt) {
   for (const s of swimmers) {
-    const f = FISH[s.id], slow = ['seahorse', 'sunmola', 'starray', 'flounder', 'crab', 'crayfish'].includes(s.id) ? .45 : 1;
+    const f = FISH[s.id], slow = ['seahorse', 'sunmola', 'starray', 'flounder', 'crab', 'crayfish', 'bullhead', 'newt', 'moonkoi', 'jelly', 'octopus'].includes(s.id) ? .45 : 1;
     s.x += s.vx * slow * dt;
     if (s.x < s.w / 2 + 2 || s.x > TW - s.w / 2 - 2) { s.vx = -s.vx; s.x = clamp(s.x, s.w / 2 + 2, TW - s.w / 2 - 2); }
     if (rand() < dt * .15) s.ty = 10 + rand() * (TH - 34);
-    if (['crab', 'crayfish', 'flounder'].includes(s.id)) s.ty = TH - 14 - s.h / 2;          // bottom dwellers
+    if (['crab', 'crayfish', 'flounder', 'bullhead', 'octopus'].includes(s.id)) s.ty = TH - 14 - s.h / 2;          // bottom dwellers
     s.y += (s.ty - s.y) * Math.min(1, dt * .6);
     if (rand() < dt * .08) s.vx = -s.vx;
     s.ph += dt * (f.special ? 5 : 8);
