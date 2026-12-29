@@ -21,7 +21,7 @@ SELL.truffle = 45;
 const PUPS = {grey: 'Yuuki', blonde: 'Pika'};
 const PP = {digging: null, sniff: null, clods: [], pops: [], bone: 0};
 function pupsOf() { return save.pups || (save.pups = {dug: {}, sniffed: {}, holes: {}, digs: 0, sniffs: 0}); }
-const OUTDOORS = ['home', 'whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'wanderfield', 'longacre'];
+const OUTDOORS = ['home', 'whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'wanderfield', 'longacre', 'island'];
 const outdoors = (id = G.zone) => OUTDOORS.includes(id);
 function pawLabel() {
   const b = $('#sniff');
@@ -115,7 +115,7 @@ function buriedFind(id) {
 function hiddenFind(id) {
   const r = hashStr(`hfind:${dayKey()}:${id}`) % 100;
   if (r < 12) return {item: 'shiny', n: 1, line: 'Pika found something shiny in the grass, and sits beside it, very proud.'};
-  if (id === 'town' || id === 'cove') {
+  if (id === 'town' || id === 'cove' || id === 'island') {
     const n = 10 + hashStr(`hcoins:${dayKey()}:${id}`) % 21;
     return {coins: n, line: `Pika sniffed out ${n} coins someone dropped. Elegant and useful.`};
   }

@@ -59,7 +59,7 @@ run({
   'every kind at once: all in, all standing somewhere sensible, all drawn': async t => {
     const p = await go(t), {is} = t;
     await inside(p, await p.evaluate(() => Object.fromEntries(BUG_IDS.map(k => [k, 1]))));
-    is('all thirty-six', await p.evaluate(() => BUG_IDS.length === 36 && BH.bugs.length === 36), await p.evaluate(() => BH.bugs.length));
+    is('all forty', await p.evaluate(() => BUG_IDS.length === 40 && BH.bugs.length === 40), await p.evaluate(() => BH.bugs.length));
     const bad = await p.evaluate(() => { const out = []; for (const id of BUG_IDS) for (const n of [id + '0', 'b_' + id]) if (!WL.j[n] && !(id === 'firefly')) out.push(n); for (const id of BUG_IDS) { if (!DCP[jarOf(id)]) out.push('no jar: ' + id); else if (!DC.j['d_' + jarOf(id)] && !DC.j['d_' + jarOf(id) + '0']) out.push('no picture of a jar: ' + id); if (!iconSize('bug_' + id)) out.push('no icon ' + id); if (!bugWhen(BUGS[id]) || /undefined/.test(bugWhen(BUGS[id]))) out.push('when? ' + id); } return out; });
     is('a picture for everything', !bad.length, bad);
     await p.evaluate(() => { for (let i = 0; i < 900; i++) { G.t += .05; glassTick(.05); } });
@@ -109,13 +109,13 @@ run({
       const out = [], about = id => { const hours = []; for (let h = 0; h < 24; h++) { const B = BUGS[id]; if (h >= B.h[0] && h < B.h[1] || h + 24 >= B.h[0] && h + 24 < B.h[1]) hours.push(h); } return hours; };
       for (const id of BUG_IDS) { if (!about(id).length) out.push('never: ' + id); if (!BUGS[id].tree && !Object.keys(BUGS[id].z).length) out.push('nowhere: ' + id); for (const z in BUGS[id].z) if (!zones[z]) out.push('no such place: ' + z); }
       for (const id of FISH_IDS) { const f = FISH[id]; if (!fishRects[id]) out.push('no picture: ' + id); if (f.weather && f.weather.some(w => !WEATHERS[w])) out.push('no such weather: ' + id); }
-      for (const w of ['river', 'pond', 'lake', 'sea']) for (const t of 'man') for (const s of ['sunny', 'cloudy', 'fog', 'rain', 'storm']) if (FISH_IDS.filter(i => FISH[i].water === w && FISH[i].times.includes(t) && (!FISH[i].weather || FISH[i].weather.includes(s))).length < 2) out.push(`hardly anything: ${w} ${t} ${s}`);
+      for (const w of ['river', 'pond', 'lake', 'sea', 'isle']) for (const t of 'man') for (const s of ['sunny', 'cloudy', 'fog', 'rain', 'storm']) if (FISH_IDS.filter(i => FISH[i].water === w && FISH[i].times.includes(t) && (!FISH[i].weather || FISH[i].weather.includes(s))).length < 2) out.push(`hardly anything: ${w} ${t} ${s}`);
       if (about('scarab').join() !== '3,4,5,6' || about('emperor').join() !== '11,12,13,14,15') out.push('hours');
       return out;
     });
     is('somewhere, some time, for every one', !bad.length, bad);
     await p.evaluate(() => { for (const k of BUG_IDS) lifeS().bugs[k] = 1; delete lifeS().bugs.atlas; openJournal('bugs', 'scarab'); });
-    is('the journal’s page', /35 of 36/.test(await p.evaluate(() => $('#sheet-body').innerText)) && /Three to seven in the morning/.test(await p.evaluate(() => $('#sheet-body').innerText)), await p.evaluate(() => $('#sheet-body').innerText.slice(0, 300)));
+    is('the journal’s page', /39 of 40/.test(await p.evaluate(() => $('#sheet-body').innerText)) && /Three to seven in the morning/.test(await p.evaluate(() => $('#sheet-body').innerText)), await p.evaluate(() => $('#sheet-body').innerText.slice(0, 300)));
     await p.evaluate(() => { closeSheet(); const b = lfBug('atlas', witch.x + 10, witch.y); b.held = true; bugCard(b); $('#bug-keep').click(); });
     is('and the last one gets her Nora’s golden beetle', await p.evaluate(() => (dcS().own.goldbug || 0)) === 1 && await p.waitForFunction(() => /golden beetle/.test($('#toast').innerText) && /Every last kind/.test($('#toast').innerText), null, {timeout: 6000}).then(() => 1, () => 0));
     is('no errors', !p.errs.length, p.errs);

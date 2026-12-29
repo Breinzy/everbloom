@@ -26,6 +26,7 @@ A cosy pixel-art game for a phone: tend a garden, rescue shy animals, and give e
     node tests/glasshouse.js            # the Butterfly House: keeping bugs, jars, and the harder bugs and fish
     node tests/longacre.js              # the Long Acre: the gate, buying land, the flower field, the orchard, the pond and the show ring
     node tests/rooms.js                 # the four rooms on the farmhouse: the plans, the doors, bath time, the balloons, photographs and the telescope
+    node tests/island.js                # Coconut Island: rowing there, the four animals and their games, golden shells and prizes
     node tests/app.js                   # installs, plays without signal, updates as it opens
 
 The checks need Playwright. `python3 -m world.appicon` (from `tools/art/`) draws the icon again, and

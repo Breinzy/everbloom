@@ -526,7 +526,24 @@ def flower_cart():
     return s.img
 
 
-VALLEY = {"fairydoor": fairy_door, "mushlamp": toadstool_lamp, "skep": (skep, (0, 1, 2)), "rug_daisy": rug_daisy, "streetlamp": street_lamp, "cuckoo": (cuckoo, (-1, 0, 1, 2)),
+def stone_head():
+    """The big stone face off Coconut Island, only this one'll go in a flower bed."""
+    from world.coconut import face
+    im = face()
+    for x in range(im.width):                              # (without the sand it's standing in)
+        for y in range(im.height - 6, im.height):
+            if im.getpixel((x, y))[1] > 170:
+                im.putpixel((x, y), (0, 0, 0, 0))
+    return im.crop(im.getbbox())
+
+
+def hammock():
+    from world.habitats import hammock as h
+    im = h()
+    return im.crop(im.getbbox())
+
+
+VALLEY = {"stonehead": stone_head, "hammock": hammock, "fairydoor": fairy_door, "mushlamp": toadstool_lamp, "skep": (skep, (0, 1, 2)), "rug_daisy": rug_daisy, "streetlamp": street_lamp, "cuckoo": (cuckoo, (-1, 0, 1, 2)),
           "boat": flower_boat, "fishbowl": (fishbowl, (0, 1, 2)), "moonlamp": moon_lamp, "telescope": telescope, "shipbottle": ship_bottle, "lighthouse": (lighthouse, (0, 1, 2, 3)),
           "crystals": (crystals, (0, 1)), "minecart": flower_cart}
 

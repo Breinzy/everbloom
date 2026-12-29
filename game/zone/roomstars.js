@@ -26,6 +26,7 @@ const SKY_TALE = {
   fox: 'Always just behind the barn roof, watching.', bunny: 'Up first, and gone by midnight.', hedgehog: 'It curls up when there’s cloud about.', otter: 'On its back, the lazy thing.', fawn: 'You have to be quiet to see this one.',
   redpanda: 'It’s never where you left it.', goat: 'As high as it’ll go, of course.', owl: 'It was looking at you first.', dragon: 'The two bright ones are the ears.', grey: 'She’s chasing the one next to her. She won’t catch it.', blonde: 'The brightest one up there. She knows.',
   cat: 'Asleep. Even up there.', batpup: 'Upside down, if you ask Queso.', mole: 'Hard to spot. It prefers it that way.', axolotl: 'It’s smiling. They always are.', tortoise: 'It takes all night to get across.', snowleopard: 'Only comes out when it’s cold.',
+  monkey: 'Hanging off the one next to it, by one hand.', piglet: 'Going round the Pole Star. That’s twice now.', cockatoo: 'It twinkles in time. Watch.', turtle: 'Heading for the sea. It’ll be there by morning.',
 };
 const skyTale = id => SKY_TALE[id] || (isKin(id) && SKY_TALE[kinOf(id).kind]) || 'Not in any of the books. It should be.';
 

@@ -554,8 +554,8 @@ BIG = dict(cabbage=cabbage, brimstone=brimstone, hollyblue=hollyblue, peacock=pe
 
 
 def big():
-    from world import morebugs
-    return {"b_" + k: f() for k, f in {**BIG, **morebugs.BIG}.items()}
+    from world import islebits, morebugs
+    return {"b_" + k: f() for k, f in {**BIG, **morebugs.BIG, **islebits.BUGS}.items()}
 
 
 # ------------------------------------------------------------------ out in the world: tiny
@@ -576,8 +576,8 @@ FLIES = {                                                                  # A t
 
 
 def flier(k):
-    from world import morebugs
-    A, B, C, body, ink = {**FLIES, **morebugs.FLIES}[k]
+    from world import islebits, morebugs
+    A, B, C, body, ink = {**FLIES, **morebugs.FLIES, **islebits.FLIES}[k]
     pal = {"A": A, "B": B, "C": C, "k": body}
     out = []
     for f in (OPEN, HALF, SHUT):
@@ -816,12 +816,13 @@ def pond():
 
 def small():
     o = {}
-    from world import morebugs
-    for k in (*FLIES, *morebugs.FLIES):
+    from world import islebits, morebugs
+    for k in (*FLIES, *morebugs.FLIES, *islebits.FLIES):
         for i, im in enumerate(flier(k)):
             o[f"{k}{i}"] = im
     o.update(crawlers())
     o.update(morebugs.crawlers())
+    o.update(islebits.crawlers())
     return o
 
 

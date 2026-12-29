@@ -31,12 +31,14 @@ Object.assign(DCP, {
   moonlamp: {t: 'Moon lamp', c: 0, won: 'ridge', at: 'in', k: 'small', g: [[9, 13, 30, .5], [17, 11, 9, .5]], about: 'Fast asleep, and glowing.', say: ['He’s asleep. Shh.', 'The little star turns, whenever somebody walks past.']},
   lighthouse: {t: 'Lighthouse', c: 0, won: 'cove', at: 'out', k: 'stand', n: 4, p: .5, foot: [[-12, 12]], d: 7, g: [[16, 11, 46, .4], [16, 11, 18, .55]], about: 'As tall as you are, and it works.', say: ['Round it goes. No ships yet.', 'If there’s ever a flood, you’ll be ready.', 'You sat and watched it go round for an hour last night. So did Pika.']},
   shipbottle: {t: 'Ship in a bottle', c: 0, won: 'cove', at: 'in', k: 'small', about: 'Nobody knows how it got in there.', say: ['Her sails are up. She’s going nowhere, very fast.', 'If you hold it to your ear you can hear the sea. Or possibly your ear.']},
+  stonehead: {t: 'Big stone face', c: 0, won: 'island', at: 'out', k: 'stand', foot: [[-14, 14]], d: 8, about: 'A smaller one of the big one. It’s got the same look on its face.', say: ['It’s remembered something embarrassing.', 'It’s judging the vegetables.', 'You’ve told it a secret. It’ll never tell.']},
+  hammock: {t: 'Hammock', c: 0, won: 'island', at: 'out', k: 'stand', foot: [[-19, -15], [15, 19]], d: 6, about: 'Two posts, and a very long afternoon.', say: ['You were only going to lie down for a minute.', 'Yuuki’s in it already. She doesn’t know how to get out.']},
   crystals: {t: 'Crystals', c: 0, won: 'mine', at: 'both', k: 'stand', n: 2, p: 1.1, foot: [[-13, 13]], d: 6, g: [[16, 13, 30, .45], [16, 13, 13, .4]], glow: '#c9a2ff', about: 'From right down in the Crystal Caves. They hum if you tap them.'},
   minecart: {t: 'Flower cart', c: 0, won: 'mine', at: 'out', k: 'stand', foot: [[-15, 15]], d: 8, about: 'It used to carry coal. It says this is much nicer.', say: ['It smells of daisies, and just a little of coal.', 'The wheels still turn. The goat found that out.']},
 });
-const PR_KEEP = {whisperwood: ['fairydoor', 'mushlamp'], meadow: ['skep', 'rug_daisy'], town: ['streetlamp', 'cuckoo'], lake: ['boat', 'fishbowl'], ridge: ['telescope', 'moonlamp'], cove: ['lighthouse', 'shipbottle'], mine: ['crystals', 'minecart']};
+const PR_KEEP = {whisperwood: ['fairydoor', 'mushlamp'], meadow: ['skep', 'rug_daisy'], town: ['streetlamp', 'cuckoo'], lake: ['boat', 'fishbowl'], ridge: ['telescope', 'moonlamp'], cove: ['lighthouse', 'shipbottle'], island: ['stonehead', 'hammock'], mine: ['crystals', 'minecart']};
 const PR_ALL = Object.values(PR_KEEP).flat();
-const PR_BASKET = {whisperwood: ['plum', 3], meadow: ['apple', 3], town: ['peach', 3], lake: ['mint', 3], ridge: ['honey', 2], cove: ['seaglass', 3], mine: ['geode', 1]};
+const PR_BASKET = {whisperwood: ['plum', 3], meadow: ['apple', 3], town: ['peach', 3], lake: ['mint', 3], ridge: ['honey', 2], cove: ['seaglass', 3], island: ['mango', 3], mine: ['geode', 1]};
 const PR_COINS = 50;
 const PRS = {z: null, open: false, t: 0};
 
@@ -168,7 +170,7 @@ bindUpNext = function () {
   $('#sheet-body').querySelectorAll('[data-prs]').forEach(b => b.addEventListener('click', () => {
     const id = b.dataset.prs, z = DCP[id].won;
     $('#sheet-body').querySelectorAll('[data-prs]').forEach(q => q.classList.toggle('sel', q === b));
-    $('#prsay').innerHTML = `<b>${DCP[id].t}.</b> ${prHas(id) ? `From ${prPlace(z)}. ${DCP[id].about}` : `Do all three little things ${z === 'mine' ? 'in' : z === 'cove' || z === 'lake' ? 'at' : z === 'ridge' ? 'on' : 'in'} ${prPlace(z)}${PR_KEEP[z].indexOf(id) > prKept(z) ? ', on two different days' : ''}.`}`;
+    $('#prsay').innerHTML = `<b>${DCP[id].t}.</b> ${prHas(id) ? `From ${prPlace(z)}. ${DCP[id].about}` : `Do all three little things ${z === 'mine' ? 'in' : z === 'cove' || z === 'lake' ? 'at' : z === 'ridge' || z === 'island' ? 'on' : 'in'} ${prPlace(z)}${PR_KEEP[z].indexOf(id) > prKept(z) ? ', on two different days' : ''}.`}`;
   }));
 };
 

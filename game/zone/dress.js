@@ -28,7 +28,7 @@ const WEAR = {
   halo: ['Halo', 800], tiara: ['Tiara', 950], crown: ['Crown', 1500],
 };
 // and the ones that are never in it: what for is in outfits.js
-const WEAR_WON = {angler: 'Angler’s hat', koi: 'A fish', flutter: 'Butterfly crown', lamp: 'Miner’s lamp', crystal: 'Crystal crown', antlers: 'Antlers', eggshell: 'Eggshell', starhat: 'Star hat', pumpkin: 'Pumpkin hat', rider: 'Riding hat', goldapple: 'Golden apple', sunflower: 'Sunflower hat', showercap: 'Shower cap', balloon: 'Balloon', camera: 'Camera', crescent: 'The moon'};
+const WEAR_WON = {angler: 'Angler’s hat', koi: 'A fish', flutter: 'Butterfly crown', lamp: 'Miner’s lamp', crystal: 'Crystal crown', antlers: 'Antlers', eggshell: 'Eggshell', starhat: 'Star hat', pumpkin: 'Pumpkin hat', rider: 'Riding hat', goldapple: 'Golden apple', sunflower: 'Sunflower hat', showercap: 'Shower cap', balloon: 'Balloon', camera: 'Camera', crescent: 'The moon', bananapeel: 'Banana skin', sailor: 'Sailor hat', crest: 'Feather crown', seashell: 'Seashell hat'};
 const WEAR_IDS = Object.keys(WEAR), HAT_IDS = Object.keys(WEAR_WON).concat(WEAR_IDS), wearName = id => WEAR_WON[id] || WEAR[id][0];
 const WEAR_FIRST = 14, WEAR_DAILY = 2;                                     // in the basket to begin with, and what's new each day
 const dressS = () => save.dress || (save.dress = {own: {}, on: {}, from: 0, seen: 0});
@@ -48,7 +48,7 @@ const dressSpot = name => {
 // (the little ones share a coat between them, so whoever's drawing one says which it is: wearer())
 function dressOwner(name) {
   let o = DR.names.get(name);
-  if (o === undefined) { const p = name.split('_'); o = /^(coat|kit|roam)$/.test(p[0]) ? '' : p[0] === 'nf' ? p[1] : DR_ART[p[0]] || null; DR.names.set(name, o); }
+  if (o === undefined) { const p = name.split('_'); o = /^(coat|kit|roam)$/.test(p[0]) ? '' : p[0] === 'nf' || p[0] === 'il' ? p[1] : DR_ART[p[0]] || null; DR.names.set(name, o); }
   return o === '' ? DR.who : o;
 }
 function wearer(id, draw) { const was = DR.who; DR.who = id; draw(); DR.who = was; }

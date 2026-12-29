@@ -612,6 +612,7 @@ function hintFor() {
   if (Z.id === 'town') return ['Tap someone to say hello.<br>Gifts make friends faster.'];
   if (Z.id === 'lake') return ['Tap the lake to cast.<br>Fog and snow bring rare fish.'];
   if (Z.id === 'cove') return ['Tap the sea to cast.<br>The Dumpling rows you home.'];
+  if (Z.id === 'island') return ['Tap anybody who looks like they need you.<br>The Dumpling rows you home.'];
   return wildHint() || [''];
 }
 // A place's how-to shows the first two times she comes; the story's next step

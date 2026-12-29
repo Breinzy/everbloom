@@ -6,7 +6,7 @@
 //   squirrels  nibble, dig and dash up trees. One will swap a find for an acorn
 //   birds      peck about in twos and threes, and sing back if she whistles (tap one)
 //   frogs, crabs, gulls   by the water
-//   bugs       thirty-six kinds, by place, hour and weather. Tap one: she walks up, nets it (or picks it
+//   bugs       forty kinds, by place, hour and weather. Tap one: she walks up, nets it (or picks it
 //              up), has a good look, and keeps it (glasshouse.js) or lets it go. Nora's counting them, and pays;
 //              every few kinds there's something for the ranch. All kept on the journal's Bugs page
 // None of it is needed for anything, nothing can be missed for good, and nothing gets hurt.
@@ -25,43 +25,48 @@ const BUGS = {
   brimstone: {n: 'Brimstone', how: 'flutter', h: DAYTIME, c: 10, shy: 0, z: {whisperwood: 5, wanderfield: 3, lake: 3, meadow: 2}, say: 'Bright as butter. It sleeps in the ivy all winter, and it’s the first one up in spring.'},
   hollyblue: {n: 'Holly blue', how: 'flutter', h: DAYTIME, c: 14, shy: 1, z: {whisperwood: 4, town: 2, lake: 2, home: 1}, say: 'A little scrap of sky that came loose.'},
   peacock: {n: 'Peacock butterfly', how: 'flutter', h: DAYTIME, c: 18, shy: 1, z: {meadow: 3, whisperwood: 2, wanderfield: 2, home: 1}, say: 'Four big eyes, to give the birds a fright. It hisses, too. Nobody’s scared.'},
-  paintedlady: {n: 'Painted lady', how: 'flutter', h: DAYTIME, c: 16, shy: 1, z: {cove: 6, meadow: 1, wanderfield: 2}, say: 'It flew here all the way from Africa. It’s just stopping for a snack.'},
+  paintedlady: {n: 'Painted lady', how: 'flutter', h: DAYTIME, c: 16, shy: 1, z: {cove: 6, meadow: 1, wanderfield: 2, island: 2}, say: 'It flew here all the way from Africa. It’s just stopping for a snack.'},
   swallowtail: {n: 'Swallowtail', how: 'flutter', h: DAYTIME, c: 45, shy: 2, rare: 1, z: {meadow: 1.2, wanderfield: 1}, say: 'The biggest butterfly in the valley, and it knows it.'},
   apollo: {n: 'Apollo', how: 'flutter', h: DAYTIME, c: 38, shy: 1, z: {ridge: 4}, say: 'A mountain butterfly, as furry as a mitten. It only lives up high.'},
-  ladybird: {n: 'Ladybird', how: 'crawl', h: DAYTIME, wet: 'ok', c: 10, shy: 0, z: {meadow: 4, home: 4, town: 4, lake: 2, whisperwood: 2, wanderfield: 2, ridge: 2, cove: 1}, say: 'Seven spots, counting the ones round the back.'},
+  ladybird: {n: 'Ladybird', how: 'crawl', h: DAYTIME, wet: 'ok', c: 10, shy: 0, z: {meadow: 4, home: 4, town: 4, lake: 2, whisperwood: 2, wanderfield: 2, ridge: 2, cove: 1, island: 1}, say: 'Seven spots, counting the ones round the back.'},
   bumblebee: {n: 'Bumblebee', how: 'flutter', h: DAYTIME, c: 8, shy: 0, z: {meadow: 4, home: 4, ridge: 4, cove: 3, town: 2, wanderfield: 3}, say: 'Much too round to fly. Nobody’s told it.'},
   grasshopper: {n: 'Grasshopper', how: 'hop', h: DAYTIME, c: 12, shy: 2, z: {meadow: 4, wanderfield: 4, cove: 3, ridge: 2}, say: 'All knees. It’s already thinking about leaving.'},
   dragonfly: {n: 'Dragonfly', how: 'dart', h: DAYTIME, c: 24, shy: 1, z: {lake: 7, whisperwood: 3, meadow: 2, wanderfield: 2}, say: 'It can fly backwards. It’d like you to notice.'},
   chafer: {n: 'Rose chafer', how: 'crawl', h: DAYTIME, c: 22, shy: 0, z: {town: 3, home: 2, lake: 3, wanderfield: 1}, say: 'Shiny as a sweet wrapper. It was asleep in a flower.'},
-  snail: {n: 'Snail', how: 'crawl', h: ANYTIME, wet: 'only', c: 8, shy: 0, z: {whisperwood: 5, lake: 5, meadow: 5, home: 5, town: 5, wanderfield: 5, ridge: 4, cove: 3, moonglade: 4}, say: 'It’s on its way somewhere. It’ll let you know when it gets there.'},
+  snail: {n: 'Snail', how: 'crawl', h: ANYTIME, wet: 'only', c: 8, shy: 0, z: {whisperwood: 5, lake: 5, meadow: 5, home: 5, town: 5, wanderfield: 5, ridge: 4, cove: 3, moonglade: 4, island: 4}, say: 'It’s on its way somewhere. It’ll let you know when it gets there.'},
   pillbug: {n: 'Pill bug', how: 'crawl', h: ANYTIME, wet: 'ok', c: 8, shy: 0, z: {whisperwood: 2, ridge: 3, lake: 1, moonglade: 1}, say: 'Give it a second. It’ll unroll once it thinks you’ve gone.'},
   stickinsect: {n: 'Stick insect', how: 'crawl', h: ANYTIME, wet: 'ok', c: 30, shy: 0, tree: 4, z: {}, say: 'You looked at a twig for a whole minute. Then the twig blinked.'},
-  hermit: {n: 'Hermit crab', how: 'crawl', h: ANYTIME, wet: 'ok', c: 14, shy: 0, z: {cove: 6}, say: 'It’s moved house four times this year. This one’s got a sea view.'},
+  hermit: {n: 'Hermit crab', how: 'crawl', h: ANYTIME, wet: 'ok', c: 14, shy: 0, z: {cove: 6, island: 4}, say: 'It’s moved house four times this year. This one’s got a sea view.'},
   firefly: {n: 'Firefly', how: 'glow', h: NIGHTTIME, c: 15, shy: 0, z: {whisperwood: 7, lake: 6, meadow: 5, home: 4, wanderfield: 6, moonglade: 6, town: 3}, say: 'It was flashing at a friend across the way. You’ve interrupted.'},
-  tigermoth: {n: 'Tiger moth', how: 'flutter', h: NIGHTTIME, c: 16, shy: 1, z: {whisperwood: 4, meadow: 4, town: 5, ridge: 6, cove: 6, wanderfield: 3, home: 3, lake: 3, moonglade: 2}, say: 'Dressed for a party, and it only goes out at night.'},
+  tigermoth: {n: 'Tiger moth', how: 'flutter', h: NIGHTTIME, c: 16, shy: 1, z: {whisperwood: 4, meadow: 4, town: 5, ridge: 6, cove: 6, wanderfield: 3, home: 3, lake: 3, moonglade: 2, island: 4}, say: 'Dressed for a party, and it only goes out at night.'},
   stagbeetle: {n: 'Stag beetle', how: 'trunk', h: EVENING, wet: 'ok', c: 40, shy: 0, z: {whisperwood: 3, ridge: 1.5}, say: 'Enormous antlers, and very gentle. He mostly uses them for looking important.'},
   moonmoth: {n: 'Moon moth', how: 'flutter', h: NIGHTTIME, c: 60, shy: 2, rare: 1, lit: '196,248,226', z: {whisperwood: .8, moonglade: 4, ridge: .8}, say: 'You could wait years to see one of these. It’s come to have a look at you, too.'},
   // the harder ones: an hour of their own, or a bit of weather, or somebody who knows how to hide
   admiral: {n: 'Red admiral', how: 'flutter', h: DAYTIME, c: 16, shy: 1, z: {town: 4, home: 3, lake: 2, meadow: 1}, say: 'It likes plums best once they’ve been on the ground a week. It’s flying a bit wonky.'},
   orangetip: {n: 'Orange tip', how: 'flutter', h: MORNING, c: 22, shy: 1, z: {meadow: 5, whisperwood: 4, home: 2}, say: 'It looks like it’s had both wings in the marmalade.'},
   emperor: {n: 'Purple emperor', how: 'flutter', h: MIDDAY, c: 60, shy: 2, rare: 1, z: {whisperwood: 2.6}, say: 'It lives at the very tops of the oaks. It comes down once a day, for a puddle.'},
-  hawkmoth: {n: 'Hummingbird hawk-moth', how: 'flutter', h: DUSK, c: 36, shy: 1, z: {town: 4, home: 3, cove: 3, meadow: 1.5}, say: 'Everybody thinks it’s a hummingbird. It’s stopped correcting them.'},
+  hawkmoth: {n: 'Hummingbird hawk-moth', how: 'flutter', h: DUSK, c: 36, shy: 1, z: {town: 4, home: 3, cove: 3, meadow: 1.5, island: 2}, say: 'Everybody thinks it’s a hummingbird. It’s stopped correcting them.'},
   cinnabar: {n: 'Cinnabar moth', how: 'flutter', h: EVENING, c: 20, shy: 1, z: {wanderfield: 4, meadow: 3, cove: 3}, say: 'Red and black, so the birds know not to. It tastes awful, apparently.'},
   atlas: {n: 'Atlas moth', how: 'flutter', h: NIGHTTIME, wet: 'only', c: 75, shy: 1, rare: 1, z: {moonglade: 4, whisperwood: 2.4, lake: 1.2}, say: 'Bigger than your hand, and out in the rain without a coat.'},
   frostmoth: {n: 'Frost moth', how: 'flutter', h: SUNUP, wet: 'ok', c: 80, shy: 2, rare: 1, lit: '196,222,255', z: {ridge: 6}, say: 'A snowflake on every wing. It’s gone by the time the sun’s up.'},
   demoiselle: {n: 'Demoiselle', how: 'dart', h: MORNING, c: 34, shy: 1, z: {whisperwood: 4, lake: 4, wanderfield: 1}, say: 'It’s like a dragonfly, only dressed for dinner.'},
   skater: {n: 'Pond skater', how: 'dart', low: 1, h: DAYTIME, c: 14, shy: 1, z: {lake: 5, whisperwood: 2, meadow: 2, wanderfield: 2}, say: 'It walks about on top of the water. It’s never once looked down.'},
-  cricket: {n: 'Cricket', how: 'hop', h: NIGHTTIME, c: 14, shy: 2, z: {meadow: 4, wanderfield: 4, town: 3, home: 3, cove: 2}, say: 'He only knows the one song. He’s very good at it.'},
-  mantis: {n: 'Praying mantis', how: 'crawl', h: DAYTIME, c: 38, shy: 0, z: {wanderfield: 2, meadow: 1.4, cove: 1.2}, say: 'It turned its head right round to look at you. Now it’s thinking about it.'},
+  cricket: {n: 'Cricket', how: 'hop', h: NIGHTTIME, c: 14, shy: 2, z: {meadow: 4, wanderfield: 4, town: 3, home: 3, cove: 2, island: 3}, say: 'He only knows the one song. He’s very good at it.'},
+  mantis: {n: 'Praying mantis', how: 'crawl', h: DAYTIME, c: 38, shy: 0, z: {wanderfield: 2, meadow: 1.4, cove: 1.2, island: 1.4}, say: 'It turned its head right round to look at you. Now it’s thinking about it.'},
   cicada: {n: 'Cicada', how: 'trunk', h: MIDDAY, c: 34, shy: 0, z: {wanderfield: 3, town: 3, cove: 3}, say: 'Seventeen years underground, and it’s come up shouting.'},
   rhino: {n: 'Rhinoceros beetle', how: 'trunk', h: LATE, wet: 'ok', c: 50, shy: 0, z: {whisperwood: 2.4, ridge: 2, moonglade: 2}, say: 'He can lift a hundred times what he weighs. He’d rather have a sit down.'},
   worm: {n: 'Earthworm', how: 'crawl', h: ANYTIME, wet: 'only', c: 10, shy: 0, z: {home: 5, meadow: 4, town: 4, whisperwood: 3, lake: 3, wanderfield: 3}, say: 'It came up to see what all the pattering was about.'},
   leafinsect: {n: 'Leaf insect', how: 'crawl', h: ANYTIME, wet: 'ok', c: 44, shy: 0, tree: 2.4, z: {}, say: 'It’s been a leaf all week. It had the whole tree fooled.'},
   scarab: {n: 'Golden scarab', how: 'crawl', h: SUNUP, wet: 'ok', c: 100, shy: 0, rare: 1, lit: '255,226,130', z: {cove: 6}, say: 'Gold all over, and up before anybody else. It’d rather you didn’t tell people.'},
+  // and the ones that only live on Coconut Island
+  morpho: {n: 'Blue morpho', how: 'flutter', h: DAYTIME, c: 70, shy: 2, rare: 1, z: {island: 3}, say: 'It’s plain brown underneath. Then it opens its wings and shows off.'},
+  glasswing: {n: 'Glasswing', how: 'flutter', h: DAYTIME, c: 42, shy: 1, z: {island: 4}, say: 'You can see right through it. It’s got nothing to hide.'},
+  jewelbeetle: {n: 'Jewel beetle', how: 'trunk', h: DAYTIME, wet: 'ok', c: 48, shy: 0, z: {island: 4}, say: 'Green, then blue, then gold. It can’t decide what to wear.'},
+  weevil: {n: 'Palm weevil', how: 'crawl', h: ANYTIME, wet: 'ok', c: 26, shy: 0, z: {island: 5}, say: 'The front third of it is nose.'},
 };
 for (const B of Object.values(BUGS)) if (B.z && B.z.home) B.z.longacre = B.z.home - .01;      // whatever comes to the ranch comes to the field behind it
 const BUG_IDS = Object.keys(BUGS);
-const ZONE_CALLED = {whisperwood: 'Whisperwood', meadow: 'Clover Meadow', lake: 'Lakeside', ridge: 'Mistpine Ridge', cove: 'Gull Cove', town: 'Bramblebrook', home: 'The ranch', wanderfield: 'Wanderfield', moonglade: 'The Moonlit Glade', longacre: 'The Long Acre'};
+const ZONE_CALLED = {whisperwood: 'Whisperwood', meadow: 'Clover Meadow', lake: 'Lakeside', ridge: 'Mistpine Ridge', cove: 'Gull Cove', town: 'Bramblebrook', home: 'The ranch', wanderfield: 'Wanderfield', moonglade: 'The Moonlit Glade', longacre: 'The Long Acre', island: 'Coconut Island'};
 const bugWhen = B => {
   const t = B.h === ANYTIME ? (B.wet === 'only' ? 'Only in the rain' : 'Any time') : B.h === NIGHTTIME ? (B.wet === 'only' ? 'Rainy nights' : 'Dry nights') : B.h === DAYTIME ? (B.wet ? 'In the daytime' : 'Fine days')
     : B.h === MORNING ? 'Fine mornings, before eleven' : B.h === MIDDAY ? 'The middle of a fine day' : B.h === EVENING ? 'From dusk' : B.h === DUSK ? 'Dusk, until ten' : B.h === LATE ? 'Very late at night' : 'Three to seven in the morning';
@@ -69,15 +74,15 @@ const bugWhen = B => {
   return B.tree && !at.length ? `${t}. Hides up in the trees. Give them a shake` : `${t}. ${at.slice(0, 3).join(', ')}${at.length > 3 ? ' and more' : ''}`;
 };
 // what Nora sends, for how many kinds (they're decorations: decor.js)
-const BUG_GIFTS = {5: 'bugpic', 10: 'jar', 15: 'hotel', 20: 'buddleia', 28: 'mobile', 36: 'goldbug'};
-const kindsOf = n => n === BUG_IDS.length ? 'Every last kind' : `${NUM[n] || {20: 'Twenty', 28: 'Twenty-eight'}[n] || n} kinds`;
+const BUG_GIFTS = {5: 'bugpic', 10: 'jar', 15: 'hotel', 20: 'buddleia', 28: 'mobile', 40: 'goldbug'};
+const kindsOf = n => n === BUG_IDS.length ? 'Every last kind' : `${NUM[n] || {20: 'Twenty', 28: 'Twenty-eight', 40: 'Forty'}[n] || n} kinds`;
 Object.assign(DCP, {
   bugpic: {t: 'Butterflies', c: 0, won: 5, at: 'in', k: 'wall', say: ['Painted, not pinned. Nora was very firm about that.']},
   jar: {t: 'Firefly jar', c: 0, won: 10, at: 'in', k: 'small', n: 2, p: 1.1, g: [[8, 12, 26, .5]], say: ['There’s no lid on it. They just like it in there.']},
   hotel: {t: 'Bug hotel', c: 0, won: 15, at: 'out', k: 'stand', foot: [[-14, 14]], d: 7, say: ['Fully booked. There’s a ladybird on reception.', 'Somebody’s snoring on the second floor.']},
   buddleia: {t: 'Butterfly bush', c: 0, won: 20, at: 'out', k: 'stand', foot: [[-15, 15]], d: 8, say: ['On a fine day you can hardly see it for butterflies.']},
   mobile: {t: 'Butterfly mobile', c: 0, won: 28, at: 'in', k: 'wall', n: 2, p: 1.6, say: ['Nora made it herself. One of them’s on upside down.', 'It turns round whenever anybody opens the door.']},
-  goldbug: {t: 'Golden beetle', c: 0, won: 36, at: 'out', k: 'stand', foot: [[-14, 14]], d: 7, say: ['Awarded for services to beetles.', 'It’s real gold paint.']},
+  goldbug: {t: 'Golden beetle', c: 0, won: 40, at: 'out', k: 'stand', foot: [[-14, 14]], d: 7, say: ['Awarded for services to beetles.', 'It’s real gold paint.']},
 });
 
 // ------------------------------------------------------------------ who lives where
@@ -92,6 +97,7 @@ const LIFE = {
   home: {bugs: 4, flocks: 2, who: ['robin', 'bluetit'], sq: 0, frogs: 0, tree: ['acorn', 'feather']},
   longacre: {bugs: 9, flocks: 3, who: ['robin', 'bluetit', 'goldfinch'], sq: 1, frogs: 0, tree: ['acorn', 'feather']},
   town: {bugs: 6, flocks: 2, who: ['sparrow', 'robin'], sq: 1, frogs: 0, tree: ['acorn', 'feather']},
+  island: {bugs: 12, flocks: 0, who: [], sq: 0, frogs: 1, crabs: 4, tree: ['coconut', 'coconut', 'coconut', 'feather']},
 };
 const WL = {img: null, j: null, bugs: [], birds: [], sqs: [], frogs: [], crabs: [], falls: [], flakes: [], gulls: [], water: null, bush: null, bushAt: 0, net: null, chase: null, card: null, deck: [], bdeck: [], bill: 0};
 artSheet('life', ['wild/life.png', 'wild/life.json'], (i, j) => { WL.img = i; WL.j = j; });
@@ -164,7 +170,7 @@ function lfShore() {
 const lfBank = (hid, apart = [], gap = 50) => { const L = lfShore(); for (let k = 0; k < 30 && L.length; k++) { const s = L[lfDraw(L)]; if ((!hid || !inView(s[0], s[1], 16)) && !apart.some(e => Math.hypot(e.x - s[0], e.y - s[1]) < gap)) return s; } return null; };
 
 // ------------------------------------------------------------------ the trees
-const isTree = p => p.fade && !p.gone && /^(tree|pine|spine|blossom|bloom|old)/.test(p.sprite) && Z.sprites[p.sprite][2] > 16;
+const isTree = p => p.fade && !p.gone && /^(tree|pine|spine|blossom|bloom|old|ci_palm|ci_big)/.test(p.sprite) && Z.sprites[p.sprite][2] > 16;
 const lfMid = p => p.x + Z.sprites[p.sprite][2] / 2;
 const treeKey = p => `${G.zone}:${p.sprite}:${Math.round(p.x)}`;
 // beside the trunk, so it's still there to see: her own side of it first
@@ -233,11 +239,12 @@ function shakeOut(p) {
   if (again) { if (Math.random() < .5) mine(oneOf(SAY_AGAIN)); return; }
   L.shook.push(key); did('tree');                                         // (three trees means three of them, not one three times)
   if (lfSnowOn(p) && Math.random() < .55) { for (let i = 0; i < 16; i++) WL.flakes.push({x: witch.x - 8 + Math.random() * 16, y: witch.y - 70 - Math.random() * 14, v: 60 + Math.random() * 50, to: witch.y - 50 + Math.random() * 48, t: 0}); lfFx('shush', {}); mine(oneOf(SAY_SNOW)); return; }
-  const what = !L.ever ? 'item' : L.shook.length > 16 ? ['none', 'none', 'birds', 'item'][lfDraw(4)] : lfDeal(WL.deck, TREE_DECK);
+  let what = !L.ever ? 'item' : L.shook.length > 16 ? ['none', 'none', 'birds', 'item'][lfDraw(4)] : lfDeal(WL.deck, TREE_DECK);
   L.ever = 1;
+  if (what === 'cross' && !LIFE[G.zone].sq) what = 'birds';
   const side = witch.x < cx ? 1 : -1, at = [cx + side * 5, p.base + 5];
   if (what === 'item') {
-    const list = LIFE[G.zone].tree, item = p.petals ? 'feather' : /pine|spine/.test(p.sprite) ? (Math.random() < .8 ? 'pinecone' : 'feather') : L.shook.length === 1 && !save.forage?.ever?.acorn ? 'acorn' : list[lfDraw(list)];
+    const list = LIFE[G.zone].tree, item = p.petals ? 'feather' : /pine|spine/.test(p.sprite) ? (Math.random() < .8 ? 'pinecone' : 'feather') : L.shook.length === 1 && !save.forage?.ever?.acorn && G.zone !== 'island' ? 'acorn' : list[lfDraw(list)];
     const bonk = item !== 'feather' && Math.random() < .3;                      // on the way down it finds her head
     lfFall(item, bonk ? witch.x : at[0], p.y + h * .45, bonk ? witch.y + 3 : at[1], bonk);
   } else if (what === 'birds') {
@@ -247,7 +254,7 @@ function shakeOut(p) {
     mine(oneOf(SAY_BIRDS));
     if (Math.random() < .35) lfFall('feather', at[0], p.y + h * .4, at[1]);
   } else if (what === 'bug') {
-    const pool = BUG_IDS.filter(id => (BUGS[id].tree && /^tree/.test(p.sprite)) || (bugAbout(id) && BUGS[id].z[G.zone] && BUGS[id].how !== 'dart' && BUGS[id].how !== 'trunk'));
+    const pool = BUG_IDS.filter(id => (BUGS[id].tree && /^(tree|ci_big)/.test(p.sprite)) || (bugAbout(id) && BUGS[id].z[G.zone] && BUGS[id].how !== 'dart' && BUGS[id].how !== 'trunk'));
     const id = pickBy(pool, id => (BUGS[id].tree || 1.4) * (bugSeen(id) ? 1 : 2.4)) || 'ladybird', b = lfBug(id, at[0] + side * 4, at[1] + 2);
     Object.assign(b, {z: h * .5, fall: true, ring: G.t + 5, shy: 0, stay: G.t + 40});
     mine('Oh! Somebody’s fallen out!');
@@ -304,7 +311,7 @@ function fallTick(dt) {
 }
 
 // ------------------------------------------------------------------ the bush that rustles
-const BUSHY = /^(bush|bigfern|fern|reeds|tallf|bgrass)\d*$/;
+const BUSHY = /^(bush|bigfern|fern|reeds|tallf|bgrass|ci_hib|ci_leaf)\d*$/;
 const bushMid = p => p.x + Z.sprites[p.sprite][2] / 2;
 const bushStand = p => { const cx = bushMid(p), w = Z.sprites[p.sprite][2] / 2, n = witch.x < cx ? -1 : 1; return lfStand([[cx + n * (w + 8), p.base + 1], [cx - n * (w + 8), p.base + 1], [cx + n * (w + 4), p.base + 6], [cx, p.base + 7], [cx, p.base + 12], [cx, p.base - 12]]); };
 function bushPick() {
@@ -343,7 +350,7 @@ function bushOut(p) {
   let what = lfDeal(WL.bdeck, BUSH_DECK);
   if (what === 'pup' && !(pup.key === 'grey' && pup.mode === 'follow' && !ballOn())) what = 'mouse';
   if (what === 'bug' && !BUG_IDS.some(id => bugAbout(id) && BUGS[id].z[G.zone])) what = 'pick';
-  if (G.zone === 'cove' && (what === 'squirrel' || what === 'frog' || what === 'mouse')) what = 'crab';
+  if (LIFE[G.zone].crabs && (what === 'squirrel' || what === 'frog' || what === 'mouse')) what = 'crab';
   // what it is, and what she gets for it, is settled now; it comes out in a moment
   const later = f => setTimeoutGame(f, .4), put = (item, n, secs) => { lfKeep(item, n); setTimeoutGame(() => lfLand(item, n, cx, p.base), secs); };
   if (what === 'feather') {
@@ -591,9 +598,9 @@ function waveCrab(c) {
 }
 function drawCrab(c, t) { footShadow(q(c.x), q(c.y) + 1, 9, 1.8, 0, .2); const go = c.st === 'run' || c.st === 'walk'; lifeSprite(c.st === 'wave' ? (Math.floor(t * 5) % 2 ? 'crab2' : 'crab0') : go ? `crab${Math.floor(t * (c.st === 'run' ? 16 : 8)) % 2}` : 'crab0', c.x, c.y); }
 function gullTick() {                                      // the gulls on the sand mind their own business, up to a point
-  if (G.zone !== 'cove') return;
+  if (!LIFE[G.zone] || !LIFE[G.zone].crabs) return;
   for (const p of props) {
-    if (!/^gull/.test(p.sprite)) continue;
+    if (!/^(ci_)?gull/.test(p.sprite)) continue;
     const cx = p.x + Z.sprites[p.sprite][2] / 2;
     if (p.gone) { if (p.back && G.t > p.back && !inView(cx, p.base, 20)) { p.gone = false; p.back = 0; } continue; }
     if (Math.hypot(witch.x - cx, witch.y - p.base) > (witch.run ? 60 : 32) && Math.hypot(pup.x - cx, pup.y - p.base) > 20) continue;
@@ -613,7 +620,7 @@ function lfBug(id, x, y) {
   return b;
 }
 function bugIn(hid) {
-  const guests = G.zone === 'home' ? BUG_IDS.filter(id => bugSeen(id) && ['flutter', 'crawl'].includes(BUGS[id].how) && !['hermit', 'apollo', 'frostmoth', 'scarab'].includes(id)) : [];
+  const guests = G.zone === 'home' ? BUG_IDS.filter(id => bugSeen(id) && ['flutter', 'crawl'].includes(BUGS[id].how) && !['hermit', 'apollo', 'frostmoth', 'scarab', 'morpho', 'glasswing', 'weevil'].includes(id)) : [];
   const wt = id => (BUGS[id].z[G.zone] || (guests.includes(id) ? 1 : 0)) * (bugSeen(id) ? 1 : 2) / (1 + WL.bugs.filter(b => b.id === id).length) ** (id === 'firefly' ? .25 : 2);
   const pool = BUG_IDS.filter(id => bugAbout(id) && wt(id) > 0);
   if (!pool.length || lfSnowy()) return;
@@ -973,7 +980,7 @@ cabinTap = function (x, y) { return _cabinTapLF(x, y) || lifeTap(x, y); };
 const helpUnder = (x, y) => {
   if (G.zone === 'moonglade' && !rescued('stag') && (stoneAt(x, y) >= 0 || Math.hypot(x - stagHome()[0], y - stagHome()[1] + 16) < 18)) return true;
   const on = o => { const at = o && o.zone === G.zone && o.at && nxAt(o); return !!at && Math.abs(x - at[0]) < 18 && y > at[1] - 32 && y < at[1] + 10; };
-  return on(pathIdea()) || PATH.concat(CAVERS).some(k => !pathDone(k) && on(pathStep(k)));
+  return on(pathIdea()) || PATH.concat(CAVERS, ISLANDERS).some(k => !pathDone(k) && on(pathStep(k)));
 };
 const _tapWorldLF = tapWorld;
 tapWorld = function (x, y) {
@@ -995,7 +1002,7 @@ LESSONS.splice(LESSONS.findIndex(L => L.k === 'bag'), 0,
   {k: 'shake', pic: 'acorn', t: 'Shake a tree', say: 'Tap any tree. You never know what’s up there.', max: 2, secs: 9,
     at: () => { const p = nearestLife(lfTrees().filter(p => standBy(p) && inView(lfMid(p), p.base, -24)), witch.x, witch.y, 120, p => [lfMid(p), p.base]); return p && [lfMid(p), p.base - 34]; }, when: () => wildHere() && G.zone !== 'cove' && G.t - G.enteredAt > 26 && idleFor(1.5) && !lfQuiet(), done: () => !!save.tut.shook});
 HOWTO.find(e => e[0] === 'Out and about')[1].splice(2, 0,
-  ['net', 'Bugs', 'Tap one for a closer look, then keep it for the Butterfly House or let it go. There are thirty-six kinds, by place, weather and time of day. Dr. Nora pays for every one.'],
+  ['net', 'Bugs', 'Tap one for a closer look, then keep it for the Butterfly House or let it go. There are forty kinds, by place, weather and time of day. Dr. Nora pays for every one.'],
   ['acorn', 'Trees and bushes', 'Tap a tree to shake it: every one has something new each day. If a bush is rustling, somebody’s in it.'],
   ['squirrel', 'Squirrels', 'Bring one an acorn, and it’ll swap you for something it dug up. Don’t run!']);
 LITTLE.whisperwood.find.push(['acorn', 'Shake three trees', 'tree', 3], ['net', 'Have a look at two bugs', 'bug', 2], ['squirrel', 'Swap an acorn with a squirrel', 'squirrel'], ['leaf', 'See who’s in a rustling bush', 'rustle']);

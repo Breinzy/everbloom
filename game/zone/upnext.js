@@ -16,6 +16,7 @@ let pairOK = (a, b) => {
   if (p === 'home-town') return save.rescued.includes('fox');       // the brambles on the south lane
   if (p === 'lake-whisperwood' || p === 'cove-town') return has('rod');
   if (p === 'home-wanderfield') return fieldOpen();                 // the old gate at the top of the ranch (field.js)
+  if (p === 'island-town' || p === 'cove-island') return isleOpen();        // a longer row than the cove (coconut.js)
   if (p === 'home-longacre') return acreOpen();                     // the gate behind the farmhouse (acre.js)
   return true;
 };
@@ -25,8 +26,8 @@ function nxLinks(id) {
   for (const e of Zs.exits || []) out.push({to: e.to, exit: e, size: Zs.size});
   for (const s of Zs.spots) {
     if (s.go) out.push({to: s.go.to, spot: s});
-    if (s.id === 'boat' && id === 'town') out.push({to: 'cove', spot: s});
-    if (s.id === 'dumpling' && id === 'cove') out.push({to: 'town', spot: s});
+    if (s.id === 'boat' && id === 'town') out.push({to: 'cove', spot: s}, {to: 'island', spot: s});
+    if (s.id === 'dumpling') out.push({to: 'town', spot: s}, {to: id === 'cove' ? 'island' : 'cove', spot: s});
   }
   return out.filter(l => l.to !== 'flat' && zones[l.to] && pairOK(id, l.to));
 }
@@ -206,10 +207,11 @@ const AREA_IDEA = {
   lake: ['Find the lake', 'The trail past Whisperwood leads north to Lakeside.'],
   ridge: ['Climb Mistpine Ridge', 'Up the path east of the lake.'],
   cove: ['Row out to Gull Cove', 'Tap Bram\'s boat, the Dumpling, at the jetty in Bramblebrook.'],
+  island: ['Row out to Coconut Island', 'It’s past Gull Cove. Tap Bram’s boat, the Dumpling, at the jetty in Bramblebrook.'],
 };
 function newIdeas() {
   const out = [], vis = visitedOf(), add = o => { if (o && nxReach(o.zone)) out.push(o); };
-  for (const id of ['whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove']) {
+  for (const id of ['whisperwood', 'town', 'meadow', 'lake', 'ridge', 'cove', 'island']) {
     if (vis[id] || !nxReach(id)) continue;
     add({key: 'go:' + id, icon: 'arrow', text: AREA_IDEA[id][0], zone: id, at: null, plain: AREA_IDEA[id][1]});
   }

@@ -787,7 +787,7 @@ function musicWanted() {
   const d = new Date(clockNow()), hour = d.getHours() + d.getMinutes() / 60;
   if (hour >= 1 && hour < 5) return null;                          // the small hours: just the crickets
   if (id === 'moonglade' || skyNow().n > .6) return 'starlight';
-  return {home: 'waltz', glasshouse: 'waltz', longacre: 'waltz', wanderfield: 'waltz', town: 'bramble', meadow: 'bramble'}[id] || 'wood';
+  return {home: 'waltz', glasshouse: 'waltz', longacre: 'waltz', wanderfield: 'waltz', town: 'bramble', meadow: 'bramble', island: 'bramble'}[id] || 'wood';
 }
 SND.tick(() => {
   if (!SND.live) return;

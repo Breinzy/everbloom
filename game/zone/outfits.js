@@ -25,7 +25,7 @@ const FITS = {
   sundress_sky: ['Blue sundress', 700, 'With a hat to match.'], jumper_rose: ['Pink jumper', 800, 'With a beret, and white tights.'], coat_forest: ['Green winter coat', 1200, 'Lined, with a bobble hat.'],
   party_lilac: ['Lilac party dress', 1600, 'Three layers. It swishes.'],
 };
-const FIT_WON = {dungarees: 'Dungarees', butterfly: 'Butterfly dress', captain: 'Captain’s coat', crystal: 'Crystal gown', moon: 'Moonlight robe', foxsuit: 'Fox suit', harvest: 'Harvest dress', blossom: 'Everbloom gown', rider: 'Show jacket'};
+const FIT_WON = {dungarees: 'Dungarees', butterfly: 'Butterfly dress', captain: 'Captain’s coat', crystal: 'Crystal gown', moon: 'Moonlight robe', foxsuit: 'Fox suit', harvest: 'Harvest dress', blossom: 'Everbloom gown', rider: 'Show jacket', hibiscus: 'Hibiscus dress'};
 const FIT_IDS = Object.keys(FITS), fitName = id => FIT_WON[id] || FITS[id][0], FIT_ALL = Object.keys(FIT_WON).concat(FIT_IDS);
 const FIT_FIRST = 7, FIT_DAILY = 1;
 const fitS = () => save.fit || (save.fit = {own: {}, on: null});
@@ -152,6 +152,9 @@ const FEATS = [
   {k: 'balloons', unit: 'taps', t: n => `Get to ${n} with the balloons in the playroom`, d: n => `getting to ${n} with the balloons`, have: () => balloonBest(), steps: [[100, 'balloon']]},
   {k: 'snap', unit: 'photographs', t: n => `Take ${n} photographs with three stars`, d: n => `taking ${n} three-star photographs`, have: () => snapThree(), steps: [[12, 'camera']]},
   {k: 'sky', unit: 'in the stars', t: n => `Find ${n} friends through the telescope`, d: n => `finding ${n} friends in the stars`, have: () => skyCount(), steps: [[10, 'crescent']]},
+  ...[['monkey', 'vines', 'bananapeel'], ['piglet', 'raft', 'sailor'], ['cockatoo', 'dance', 'crest'], ['turtle', 'hatch', 'seashell']].map(([a, k, hat]) => (   // Coconut Island's golden shells: a hat for each of its games
+    {k, unit: 'golden shells', t: n => `Win ${n} golden shells ${rescued(a) ? ISLE_AT[a] : 'on Coconut Island'}`, d: n => `winning ${n} golden shells ${ISLE_AT[a]}`, have: () => shellsOf(a), steps: [[6, hat]]})),
+  {k: 'shells', unit: 'golden shells', t: n => `Win ${n} of the 36 golden shells on Coconut Island`, d: n => `winning ${n} golden shells`, have: () => shellsAll(), steps: [[30, 'f_hibiscus']]},
   {k: 'stag', unit: '', t: () => rescued('stag') ? 'Bring the white stag home' : 'Find somebody with antlers like these', d: () => 'bringing the white stag home', have: () => rescued('stag') ? 1 : 0, steps: [[1, 'antlers']]},
 ];
 const wonHas = p => p.startsWith('f_') ? hasFit(p.slice(2)) : hasWear(p), wonName = p => p.startsWith('f_') ? fitName(p.slice(2)) : wearName(p);

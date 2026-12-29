@@ -33,7 +33,8 @@ const HAB_KINDS = Object.keys(HAB);
 const ROOM = {glade: 3, pond: 2, pups: 4, paddock: 3, frost: 2, sunny: 1, grotto: 0};     // homes in one habitat, for newcomers
 // the friends from the mine (minefriends.js), and the habitat each would love: each has its
 // own place in that habitat's art, apart from the newcomers'. Till it has one, it waits in the cabin.
-const MINE_HAB = {batpup: 'grotto', mole: 'grotto', axolotl: 'pond', tortoise: 'sunny', snowleopard: 'frost'};
+const MINE_HAB = {batpup: 'grotto', mole: 'grotto', axolotl: 'pond', tortoise: 'sunny', snowleopard: 'frost',
+  monkey: 'sunny', cockatoo: 'sunny', piglet: 'paddock', turtle: 'pond'};                 // (and the four from Coconut Island: islanders.js)
 const mineFriends = () => Object.keys(MINE_HAB).filter(k => save.rescued.includes(k));
 const TRUST = [2, 5, 9, 14, 20];                                              // care for each heart
 const WOOD = 20;                                                              // what the trees leave behind, each time they move over
@@ -478,7 +479,7 @@ function meetNewcomer(w) {
 const TRUST_LINES = ['Still a little shy with you.', 'Happy to see you.', 'Comes running when it sees you.', 'Thinks you\'re wonderful.',
                      'Adores you.', 'Would follow you anywhere.'];
 let perkLine = (k, n) => '';            // what a new heart brings (gifts.js)
-const isFood = item => { const I = ITEMS[item]; return I && (['harvest', 'dish', 'lure'].includes(I.kind) || ['berries', 'honey', 'apple', 'pear', 'plum', 'peach', 'truffle'].includes(item) || FOOD_FISH.includes(item)); };
+const isFood = item => { const I = ITEMS[item]; return I && (['harvest', 'dish', 'lure'].includes(I.kind) || ['berries', 'honey', 'apple', 'pear', 'plum', 'peach', 'truffle', 'coconut', 'mango', 'banana'].includes(item) || FOOD_FISH.includes(item)); };
 const favOf = k => (CARE[k] || NC[k]).fav;
 let loves = (k, item) => favOf(k).includes(item) || (favOf(k).includes('anyfish') && FOOD_FISH.includes(item));
 function takeFood(item, n) {
