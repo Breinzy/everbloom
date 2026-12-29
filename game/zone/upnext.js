@@ -11,7 +11,7 @@
 // Loaded after quirks.js; shares the page's globals.
 
 // ------------------------------------------------------------------ getting about: which way out of here leads there
-const pairOK = (a, b) => {
+let pairOK = (a, b) => {
   const p = [a, b].sort().join('-');
   if (p === 'home-town') return save.rescued.includes('fox');       // the brambles on the south lane
   if (p === 'lake-whisperwood' || p === 'cove-town') return has('rod');

@@ -80,8 +80,9 @@ const DCP = {
   cocoa: {t: 'Cocoa', c: 20, at: 'in', k: 'small', x: 1, say: ['One with marshmallows, one with nearly all the marshmallows.']},
   bear: {t: 'Teddy bear', c: 35, at: 'in', k: 'small', x: 1, say: ['He’s been here longer than you have. He says you can stay.']},
 };
-const dcDef = id => DCP[id] || (/^photo\d$/.test(id) ? {t: `Photo ${+id[5] + 1}`, c: 0, at: 'in', k: 'wall', photo: +id[5]} : null);
-const dcFits = (id, zone) => { const d = dcDef(id); return !!d && !(zone === 'longacre' && d.k === 'wall') && (d.at === 'both' || d.at === (zone === 'cabin' ? 'in' : 'out')); };
+const dcDef = id => DCP[id] || (/^photo\d$/.test(id) ? {t: `Photo ${+id[5] + 1}`, c: 0, at: 'in', k: 'wall', photo: +id[5]} : /^shot\d\d?$/.test(id) ? {t: 'Your photo', c: 0, at: 'in', k: 'wall', shot: +id.slice(4)} : null);      // (shots: hers, from the studio: roomstudio.js)
+const dcFits = (id, zone) => { const d = dcDef(id); return !!d && !(zone === 'longacre' && d.k === 'wall') && (d.at === 'both' || d.at === (dcIn(zone) ? 'in' : 'out')); };
+const dcIn = zone => zone === 'cabin' || !!ROOMS[zone];                       // indoors: the farmhouse, and the rooms she's had put on it (rooms.js)
 
 // what comes out of each moving box
 const DC_BOX = {1: ['books', 'candles', 'lamp'], 2: ['teaset', 'vase', 'cactus'], 3: ['beanbag', 'bunting', 'gnome']};
@@ -98,10 +99,10 @@ const DC_XMAS = [
 const DC = {j: null, img: null, at: {}, sig: null, tab: 'mine', hold: null, sel: null, pick: null, pan: null, tile: null, cx: 0, cy: 0, tray: 100, acc: 0, wake: 0, notes: [], thumbs: {}, bird: null, ph: null};
 artSheet('decor', ['wild/decor.png', 'wild/decor.json'], (i, j) => {
   DC.at.plain = SHEETS.push(i) - 1;
-  // the photographs: six frames, filled in as the pictures load
+  // the photographs: six frames, and sixteen for the studio's, filled in as the pictures load
   const c = document.createElement('canvas'), [fx, fy, w, h] = j.d_photo;
-  c.width = 6 * w; c.height = h;
-  for (let n = 0; n < 6; n++) c.getContext('2d').drawImage(i, fx, fy, w, h, n * w, 0, w, h);
+  c.width = 22 * w; c.height = h;
+  for (let n = 0; n < 22; n++) c.getContext('2d').drawImage(i, fx, fy, w, h, n * w, 0, w, h);
   DC.ph = {c, sheet: SHEETS.push(c) - 1, w, h, got: {}};
   DC.img = i; DC.j = j;
 });
@@ -113,7 +114,7 @@ function dcArt(zs) {                                                       // th
   if (zs.dcSheet === S) return;
   zs.dcSheet = S;
   for (const [n, r] of both) zs.Z.sprites[n] = [...r, S];
-  for (let n = 0; n < 6; n++) zs.Z.sprites['d_photo' + n] = zs.Z.sprites['d_photo' + n + '_f'] = [n * DC.ph.w, 0, DC.ph.w, DC.ph.h, DC.ph.sheet];
+  for (let n = 0; n < 22; n++) { const k = n < 6 ? 'd_photo' + n : 'd_shot' + (n - 6); zs.Z.sprites[k] = zs.Z.sprites[k + '_f'] = [n * DC.ph.w, 0, DC.ph.w, DC.ph.h, DC.ph.sheet]; }
 }
 function dcPhotos() {                                                      // each evening's photograph, made small enough for its frame
   if (!DC.ph) return;
@@ -133,16 +134,27 @@ function dcPhotos() {                                                      // ea
     };
     im.src = src;
   }
+  for (let n = 0; n < 16; n++) {                                          // and hers, off the middle of each
+    const src = !DC.ph.got[n + 6] && Store.photo(8 + n);
+    if (!src) continue;
+    DC.ph.got[n + 6] = 1;
+    const im = new Image();
+    im.onload = () => { const g = DC.ph.c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(im, 1, 15, 76, 55, (n + 6) * DC.ph.w + 3, 3, 18, 13); delete DC.thumbs['shot' + n]; };
+    im.src = src;
+  }
 }
+function shotFresh(n) { if (DC.ph) { delete DC.ph.got[n + 6]; delete DC.thumbs['shot' + n]; dcPhotos(); } }      // a new one in that place
 const dcName = (id, frame) => { const d = dcDef(id); return 'd_' + id + (d.n ? frame || 0 : ''); };
-const dcSize = id => { const r = /^photo/.test(id) ? DC.j.d_photo : DC.j[dcName(id)]; return [r[2], r[3]]; };
+const dcShot = id => /^photo/.test(id) ? +id[5] : /^shot\d/.test(id) ? 6 + +id.slice(4) : -1;                   // which frame it's in, if it's a photograph
+const dcSize = id => { const r = dcShot(id) >= 0 ? DC.j.d_photo : DC.j[dcName(id)]; return [r[2], r[3]]; };
 function dcThumb(id) {                                                     // for the cards: a photograph's own is made here, once it's in its frame
-  if (!/^photo/.test(id)) return icoURL('dc_' + dcName(id).slice(2));
-  if (!DC.ph.got[id[5]]) return icoURL('dc_photo');
+  const ph = dcShot(id);
+  if (ph < 0) return icoURL('dc_' + dcName(id).slice(2));
+  if (!DC.ph.got[ph]) return icoURL('dc_photo');
   if (DC.thumbs[id]) return DC.thumbs[id];
   const c = document.createElement('canvas'), [w, h] = dcSize(id);
   c.width = w; c.height = h;
-  c.getContext('2d').drawImage(DC.ph.c, +id[5] * DC.ph.w, 0, w, h, 0, 0, w, h);
+  c.getContext('2d').drawImage(DC.ph.c, ph * DC.ph.w, 0, w, h, 0, 0, w, h);
   return (DC.thumbs[id] = c.toDataURL());
 }
 const dcPic = (id, box = 64) => { const [w, h] = dcSize(id), k = w * 2 <= box + 10 && h * 2 <= box + 10 ? 2 : 1; return `<img src="${dcThumb(id)}" alt="" width="${w * k}" height="${h * k}">`; };
@@ -154,12 +166,13 @@ const dcHere = zone => dcS().put.filter(p => p.z === zone && dcUp(p) && dcDef(p.
 const dcOwn = zone => Object.entries(dcS().own).filter(([id, n]) => n > 0 && dcFits(id, zone));
 function dcGive(id, n = 1) { const s = dcS(); s.own[id] = (s.own[id] || 0) + n; s.on = 1; }
 const dcFx = (k, ...a) => { if (sfxOn() && FX[k]) FX[k](...a); };
-const dcHome = () => ['home', 'cabin', 'longacre'].includes(G.zone);
+const dcHome = () => ['home', 'longacre'].includes(G.zone) || dcIn(G.zone);
 
 // ------------------------------------------------------------------ walls, tables and shelves
 // b: just in front of what's behind it, so it's drawn over that and under everybody
 function dcWalls(zone) {
   if (zone === 'cabin') return [{m: 'back', x0: 8, x1: 141, y0: 33, y1: 65, b: 83.4}, {m: 'chimney', x0: 142, x1: 187, y0: 31, y1: 57, b: 98.3}, {m: 'kitchen', x0: 8, x1: 149, y0: 198, y1: 231, b: 248.5}];
+  if (ROOMS[zone]) { const [x0, x1, y0, y1] = zones[zone].Z.wall; return [{m: 'back', x0, x1, y0, y1, b: 83.4}]; }
   if (zone !== 'home') return [];                                          // (nothing to hang a wreath on)
   const P = zones.home.Z.props, barn = P.find(p => p.sprite === 'barn'), house = P.find(p => p.sprite === 'house');
   return [{m: 'barn', x0: barn.x + 16, x1: barn.x + 116, y0: barn.y + 66, y1: barn.y + 162, b: barn.base + .4, on: 'barn'},
@@ -215,15 +228,16 @@ homeLayers = function (zs) { zs.dcOn = null; _homeLayersDC(zs); if (save && DC.j
 // room for the campfire, and the Butterfly House: anything of hers that's where they go hops to the nearest place that's free
 const GH_ROUND = [248, 384, 344, 450];                                     // (glasshouse.js, and its doorstep)
 const EVE_ROUND = [EVE_PIT[0] - 54, EVE_PIT[1] - 48, EVE_PIT[0] + 40, EVE_PIT[1] + 10];
-function dcByFire(zs) {
+function dcByFire(zs) { dcMakeWay('home', [zs.props.some(p => p.eve) && EVE_ROUND, zs.props.some(p => p.glass) && GH_ROUND, zs.props.some(p => p.acre) && ACRE_ROUND].filter(Boolean)); }
+function dcMakeWay(zone, rects) {
   const s = dcS();
   let moved = 0;
-  for (const R of [zs.props.some(p => p.eve) && EVE_ROUND, zs.props.some(p => p.glass) && GH_ROUND, zs.props.some(p => p.acre) && ACRE_ROUND].filter(Boolean)) {
+  for (const R of rects) {
     const [x0, y0, x1, y1] = R;
-    for (const p of s.put.filter(p => p.z === 'home' && dcDef(p.i) && dcDef(p.i).k !== 'wall')) {
+    for (const p of s.put.filter(p => p.z === zone && dcDef(p.i) && dcDef(p.i).k !== 'wall' && !p.m)) {
       const w = dcSize(p.i)[0] / 2;
       if (p.x + w <= x0 || p.x - w >= x1 || p.y <= y0 || p.y - 4 >= y1) continue;
-      const at = dcFind('home', p.i, p.x, p.y, null, {skip: p, clear: {list: [R]}});
+      const at = dcFind(zone, p.i, p.x, p.y, null, {skip: p, clear: {list: [R]}});
       if (at) { p.x = at.x; p.y = at.y; moved++; }
     }
   }
@@ -508,7 +522,7 @@ function dcInfo(text) {
   if (id) {
     const d = DCP[id], short = d.c - (save.coins || 0), has1 = dcS().put.filter(p => p.i === id).length + (dcS().own[id] || 0);
     el.innerHTML = `<p><b>${d.t}</b>${short > 0 ? `<br>${short} more coin${short > 1 ? 's' : ''}, and it’s yours.` : has1 ? `<br>You’ve got ${has1 > 1 ? NUM[has1] ? NUM[has1].toLowerCase() : has1 : 'one'} already.` : ''}</p><button type="button" class="btn sm" data-dcbuy="${id}"${short > 0 ? ' disabled style="opacity:.45"' : ''}>Buy ${d.c}</button>`;
-  } else if (DC.tab === 'shop') el.innerHTML = `<p>Tap something to see it. Felix sends it straight up${G.zone === 'cabin' ? ', and there’s more for outside when you’re outside' : ', and there’s more for the cabin when you’re indoors'}.</p>`;
+  } else if (DC.tab === 'shop') el.innerHTML = `<p>Tap something to see it. Felix sends it straight up${dcIn(G.zone) ? ', and there’s more for outside when you’re outside' : ', and there’s more for the cabin when you’re indoors'}.</p>`;
   else el.innerHTML = `<p>${dcOwn(G.zone).length ? 'Tap something to put it out. Drag it anywhere.' : dcHere(G.zone).length ? 'Everything’s out! Drag things about, or tap one to put it away.' : 'Nothing in here yet. Have a look in Felix’s shop.'}</p>`;
 }
 function dcBuy(id) {
@@ -777,6 +791,7 @@ musicWanted = function () { return G.record && G.zone === 'cabin' && dcHere('cab
 function dcUse(p) {
   const d = dcDef(p.i);
   if (d.photo !== undefined) { openPhoto(d.photo); return; }
+  if (d.shot !== undefined) { shotTap(d.shot); return; }
   if (p.i === 'gramophone') {
     if (SND.mode !== 'all') { say('The music’s off. It’s the button in the corner, when you want it.', 3); return; }
     const i = DC_TUNES.findIndex(q => q[0] === G.record) + 1;

@@ -429,6 +429,54 @@ kkkbkeEeekbbkkk
 .kaabkkkkkaabk.
 .kbbbkabbkbbbk.
 ..kkkkkkkkkkk..""", 8),
+ "showercap": ("""
+....kkkkk....
+..kkcaawakk..
+.kcawaaaaabk.
+.kaaaaawaabk.
+kcaaaaaaaaabk
+kawaaawaaawbk
+kkbbbbbbbbbkk
+kwWwwWwwWwwWk
+.kk.kk.kk.kk.""", 7),
+ "balloon": ("""
+...kkkkk...
+..kccaabk..
+.kcwcaaabk.
+.kccaaaabk.
+.kcaaaaabk.
+.kaaaaabbk.
+..kaaabbk..
+...kabbk...
+....kbk....
+.....w.....
+....w......
+.....w.....
+...kkkkk...
+..kyyyyyk..
+...kkkkk...""", 13),
+ "camera": ("""
+....kkkkk....
+.kk.kwwWk....
+kyykkkkkkkkk.
+kkkkkkkkkkrkk
+kcaaakkkaaabk
+kcaakwtTkaabk
+kaaaktTTkaabk
+kbbbbkkkbbbbk
+.kkkkkkkkkkk.""", 7),
+ "crescent": ("""
+...kkkkk...
+..kcccakk..
+.kccakk....
+.kcak...k..
+kccak..kyk.
+kcaak...k..
+kcaaakk.kk.
+.kaaaaakabk
+.kbaaaaaabk
+..kbbbbbbk.
+...kkkkkk..""", 9),
 }
 # the same, for the small: babies, and heads seen from the side
 SMALL = {
@@ -739,6 +787,43 @@ kckEeEkbk
 kakkkkkbk
 kabbkbbbk
 .kkkkkkk.""", 6),
+ "showercap": ("""
+...kkk...
+.kkcwakk.
+kcaaaaabk
+kawaawabk
+kbbbbbbbk
+kwWwwWwwk
+.kk.k.kk.""", 5),
+ "balloon": ("""
+..kkkk..
+.kcwabk.
+.kcaabk.
+.kaaabk.
+..kabk..
+...kk...
+...w....
+....w...
+..kkkk..
+.kyyyyk.
+..kkkk..""", 9),
+ "camera": ("""
+...kkk...
+.kkkwkkk.
+kkkkkkkrk
+kcakkkabk
+kaktwTkbk
+kbktTTkbk
+.kkkkkkk.""", 5),
+ "crescent": ("""
+..kkkk...
+.kccak...
+kcak...k.
+kcak..kyk
+kcaakk.k.
+.kaaaabk.
+..kbbbk..
+...kkk...""", 6),
 }
 # the middle of the part her head goes in, where that isn't the middle of the picture: (big, small)
 MIDDLE = {"santa": (6, 4), "nightcap": (5, 4), "birdie": (5, 4), "leaf": (2, 1), "angler": (7, 5)}
@@ -794,6 +879,10 @@ VAR = {
  "rider": [('', {'a': (62, 76, 138), 'b': (42, 52, 104), 'c': (108, 126, 192)})],
  "goldapple": [('', {'a': (255, 206, 72), 'b': (222, 152, 44), 'c': (255, 236, 146)})],
  "sunflower": [('', {'a': (255, 206, 66), 'b': (232, 154, 44), 'c': (255, 236, 140), 'e': (120, 74, 48), 'E': (166, 106, 60)})],
+ "showercap": [('', {'a': (126, 206, 226), 'b': (78, 156, 190), 'c': (196, 238, 246)})],
+ "balloon": [('', RED)],
+ "camera": [('', {'a': (206, 74, 86), 'b': (156, 50, 74), 'c': (240, 132, 122)})],
+ "crescent": [('', {'a': (255, 226, 128), 'b': (226, 172, 74), 'c': (255, 246, 200)})],
 }
 
 

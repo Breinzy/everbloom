@@ -89,7 +89,7 @@ function ready(key) {
   return true;
 }
 function yuukiAsk() {
-  if (G.zone === 'cabin') { pawSay('Nothing to dig up in here. (Please don’t dig the rug.)'); return; }
+  if (dcIn(G.zone)) { pawSay('Nothing to dig up in here. (Please don’t dig the rug.)'); return; }
   if (!ready('grey')) return;
   if (mineDig()) return;                                               // down the mine (mine.js)
   if (lostNeeding('grey') && dogPaw()) return;                         // a neighbour's dog, stuck fast (lostdogs.js)

@@ -354,7 +354,7 @@ openMap = function () {
 // ------------------------------------------------------------------ Yuuki's half of the paw: anything to find round here
 // what's buried, she digs up; what's hidden, Pika's nose finds. Once a day each, in every place.
 yuukiAsk = function () {
-  if (G.zone === 'cabin') { pawSay('Nothing to dig up in here. (Please don’t dig the rug.)'); return; }
+  if (dcIn(G.zone)) { pawSay('Nothing to dig up in here. (Please don’t dig the rug.)'); return; }
   if (!mm() && !lostNeeding('grey') && !buriedToday() && hiddenToday()) {
     if (ready('blonde') && pikaSniff()) { pawSay('Yuuki digs, and digs… nothing. Pika sighs, and puts her nose to the ground.', 3); return; }
     return;
