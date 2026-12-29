@@ -27,7 +27,7 @@ let ICO = {};
 const icoURL = name => ICO[name] ? 'data:image/png;base64,' + ICO[name] : `icons/${name}.png`;
 let ICON_SIZES = {};                       // icon art sizes at 4x (icons/sizes.json), so the UI can show them at a clean 3x. Here, not in farm.js: on a slow
                                            // connection the sizes can arrive before the later scripts do
-const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade', 'wanderfield', 'glasshouse', 'longacre'];
+const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade', 'wanderfield', 'glasshouse', 'longacre', 'bath', 'playroom', 'dressing', 'attic'];
 const zones = {};                          // id -> everything loaded and set up for that zone
 // What the screen shows, in art pixels (2 CSS px each). The game was drawn for a
 // 390×844 phone (195×422); a wider or taller screen sees more of the world around

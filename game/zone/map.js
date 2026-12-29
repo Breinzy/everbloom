@@ -25,7 +25,7 @@ const MAP_PLACES = [
 ];
 const MAP_W = 160, MAP_H = 240;
 const placeName = p => p.name || (zones[p.zone] ? zones[p.zone].Z.name : p.zone);
-const placeHere = p => p.zone === (['glasshouse', 'longacre'].includes(G.zone) ? 'home' : G.zone);   // (the Butterfly House and the Long Acre are at the ranch)
+const placeHere = p => p.zone === (['glasshouse', 'longacre'].includes(G.zone) || inRoom() ? 'home' : G.zone);   // (the Butterfly House, the Long Acre and the farmhouse's other rooms are at the ranch)
 const inMine = () => G.zone === 'mine';
 const mapFrom = () => inMine() ? 'ridge' : Z.id;           // the mine's way out is the cave mouth on the ridge
 
@@ -57,7 +57,7 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #map-go .btn { display: inline-flex; align-items: center; gap: 7px; }
 </style>`);
 $('#map-note').insertAdjacentHTML('afterend', '<div id="map-go"></div>');
-const atHome = () => ['home', 'cabin', 'glasshouse', 'longacre'].includes(G.zone);
+const atHome = () => ['home', 'cabin', 'glasshouse', 'longacre'].includes(G.zone) || inRoom();
 function mapGo() {
   $('#map-go').innerHTML = (inMine() ? '<button type="button" class="btn ghost" id="map-leave">Climb out</button>' : '') + (atHome() ? '' : '<button type="button" class="btn" id="map-home">Go home</button>');
   if ($('#map-leave')) $('#map-leave').addEventListener('click', leaveMine);

@@ -590,7 +590,9 @@ function indoorSky() {
   for (const p of props) {
     if (!p.glow) continue;
     if (p.night && !night()) continue;                       // the lamp's off by day
+    if (Z.lit) { ctx.save(); ctx.beginPath(); ctx.rect(...Z.lit); ctx.clip(); }                      // (a room's light stops at its walls)
     for (const [x, y, r, a, col] of p.glow) glow(x, y, r, a * (p.anim ? k * flick : Math.min(1, n * 1.4)), col);
+    if (Z.lit) ctx.restore();
   }
   const pn = Z.pane;
   if (pn && n < .9 && !dull) glow((pn[0] + pn[2]) / 2, (pn[1] + pn[3]) / 2 + 6, 40, .1 * (1 - n), '255,246,220');   // daylight from the window

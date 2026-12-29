@@ -195,7 +195,7 @@ function ringHome() {                                                        // 
   const s = SR.s, r = ringRank(s);
   s.over = s.t; s.rank = r;
   for (const c of s.crowd) if (Math.abs(c.x - s.end) < 170) c.joy = s.t + 6;
-  cuHow(r === 3 ? s.down ? 'Just the one down. That’s a gold!' : 'A clear round! That’s a gold!' : r === 2 ? `Silver! Only ${NUM[s.down] || s.down} down.` : 'Round in one piece! A bronze.');
+  cuHow(r === 3 ? s.down ? 'Just the one down. That’s a gold!' : 'A clear round! That’s a gold!' : r === 2 ? `Silver! Only ${lc(NUM[s.down] || String(s.down))} down.` : 'Round in one piece! A bronze.');
   setTimeoutGame(() => {
     if (SR.s !== s) return;
     if (sfxOn()) FX.jingle(r === 3 ? 'legend' : r === 2 ? 'fish' : 'item');

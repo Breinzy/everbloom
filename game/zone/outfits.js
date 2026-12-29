@@ -148,6 +148,10 @@ const FEATS = [
   {k: 'ring', unit: 'golds', t: n => `Win ${n} gold rosettes at your own show ring`, d: n => `winning ${n} golds at the show ring`, have: () => ringGolds(), steps: [[3, 'rider'], [10, 'f_rider']]},
   {k: 'fruit', unit: 'caught', t: n => `Catch ${n} in one go in your own orchard`, d: n => `catching ${n} in one go in the orchard`, have: () => (save.acre && save.acre.fruit && save.acre.fruit.best) || 0, steps: [[60, 'goldapple']]},
   {k: 'field', unit: 'pictures', t: n => `Grow ${n} different pictures in your own flower field`, d: n => `growing ${n} pictures in the flower field`, have: () => Object.keys((save.acre && save.acre.pics) || {}).length, steps: [[8, 'sunflower']]},
+  {k: 'bath', unit: 'bathed', t: n => `Give ${n} different animals a bath`, d: n => `giving ${n} animals a bath`, have: () => bathed(), steps: [[10, 'showercap']]},
+  {k: 'balloons', unit: 'taps', t: n => `Get to ${n} with the balloons in the playroom`, d: n => `getting to ${n} with the balloons`, have: () => balloonBest(), steps: [[100, 'balloon']]},
+  {k: 'snap', unit: 'photographs', t: n => `Take ${n} photographs with three stars`, d: n => `taking ${n} three-star photographs`, have: () => snapThree(), steps: [[12, 'camera']]},
+  {k: 'sky', unit: 'in the stars', t: n => `Find ${n} friends through the telescope`, d: n => `finding ${n} friends in the stars`, have: () => skyCount(), steps: [[10, 'crescent']]},
   {k: 'stag', unit: '', t: () => rescued('stag') ? 'Bring the white stag home' : 'Find somebody with antlers like these', d: () => 'bringing the white stag home', have: () => rescued('stag') ? 1 : 0, steps: [[1, 'antlers']]},
 ];
 const wonHas = p => p.startsWith('f_') ? hasFit(p.slice(2)) : hasWear(p), wonName = p => p.startsWith('f_') ? fitName(p.slice(2)) : wearName(p);

@@ -88,6 +88,7 @@ const HOWTO = [
     ['mail', 'The mailbox', 'Letters and little parcels. Tap it when the flag’s up.'],
     ['fish', 'The aquarium', 'In the cabin. Fish you catch can live in it.'],
     ['plot_flowers', 'The Long Acre', 'Hazel’s old land, through the gate behind the farmhouse. Buy it back a piece at a time: flowers, fruit trees, a pond of your own and a show ring.', () => acreOpen(), 'Once three friends are home.'],
+    ['room_attic', 'More rooms', 'Alec’s chalked four doors on the farmhouse walls: a bathroom, a playroom, a dressing room and the attic. Tap the blue plan by one to see it, and he’ll build it when you’ve got the coins.', () => save.rooms && save.rooms.told, 'Once four friends are home.'],
   ]],
   ['Bramblebrook', [
     ['heart', 'The neighbours', 'Tap somebody to chat. A present a day, and you’ll be friends in no time.', () => rescued('fox'), 'Once the fox kit clears the path south.'],
