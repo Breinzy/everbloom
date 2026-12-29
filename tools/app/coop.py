@@ -28,7 +28,7 @@ COOP = os.path.join(HERE, "..", "..", "game", "coop")
 SOLO = ["game", "audio", "farm", "weather", "fish", "ball", "stick", "sfx", "ambience", "music"]
 OURS = ["world", "stage", "people", "dogs", "garden", "book", "pond", "fishing", "meter"]
 # the one change to a solo script, made in a copy: only the home map's loaded
-PATCH = [("const ZONE_IDS = ['home', 'whisperwood', 'town', 'lake', 'cove', 'meadow', 'ridge', 'cabin', 'flat', 'moonglade', 'wanderfield'];", "const ZONE_IDS = ['home'];")]
+PATCH = [(r"const ZONE_IDS = \[[^\]]*\];", "const ZONE_IDS = ['home'];")]
 
 
 def once(text, old, new, what):
@@ -70,7 +70,7 @@ def build(out, fake=False):
             shutil.copy(os.path.join(COOP, f), to)
     game = open(os.path.join(out, "game.js"), encoding="utf-8").read()
     for old, new in PATCH:
-        game = once(game, old, new, "game.js")
+        game = once_like(game, old, new, "game.js")
     open(os.path.join(to, "game.js"), "w", encoding="utf-8").write(game)
 
     config = {"build": commit(), "scripts": ["coop/game.js" if f == "game" else f + ".js" for f in order] + [f"coop/{f}.js" for f in OURS]}
@@ -90,6 +90,12 @@ def build(out, fake=False):
     solo_page = once(solo_page, '<script src="game.js"></script>', '<script src="coop/door.js"></script>\n<script src="game.js"></script>', "index.html")
     open(os.path.join(out, "index.html"), "w", encoding="utf-8").write(solo_page)
     print(f"{out}: Our Ranch, " + ("pretend" if fake else "for " + url if url and key else "not set up: it'll say it's unavailable"))
+
+
+def once_like(text, pattern, new, what):                      # (the list of places grows with the game)
+    if len(re.findall(pattern, text)) != 1:
+        sys.exit(f"{what} has changed: expected once: {pattern}")
+    return re.sub(pattern, lambda _: new, text)
 
 
 def local(url):

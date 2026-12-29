@@ -19,7 +19,7 @@
   for (const f of ['homeLayers', 'ranchTick', 'townItems', 'wildItems', 'cabinItems', 'introItems', 'mineItems', 'ranchItems', 'packItems', 'packTick', 'folkTick', 'cabinTick', 'aquariumTick',
     'quirkTick', 'mineTick', 'mgTick', 'introTick', 'drawFalls', 'drawSteam', 'drawWildFx', 'drawMineFx', 'drawPaneFx', 'drawMist', 'drawVeil', 'drawDrive', 'drawHomeTank', 'drawQuirkFx',
     'cuFadeOut', 'purse', 'releaseFolk', 'closeTalk', 'stars', 'keepOffer', 'closeLoot', 'dcDown', 'indoorSky', 'caveSky', 'beginStory', 'storyTap', 'foxGame', 'openCare', 'cabinEntered',
-    'quirkEntered', 'townEntered', 'wildEntered', 'did']) g[f] = none;
+    'quirkEntered', 'townEntered', 'wildEntered', 'did', 'petWear']) g[f] = none;
   for (const f of ['mineTap', 'arrowTap', 'onArrow', 'townTap', 'aquariumTap', 'wildTap', 'ranchTap', 'cabinTap', 'pupTap', 'mgPointer', 'caveMouth', 'wildSniff', 'snowHere', 'rescued']) g[f] = no;
   Object.assign(g, {pupIdle: () => 'down_idle', howFar: () => 9, ranchFriends: () => [], signLine: () => '', totalHearts: () => 0, wildHint: () => null, priceOf: () => 0, kitchenHtml: () => '',
     friend: () => ({}), cap: s => s[0].toUpperCase() + s.slice(1), hashStr: s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }});
