@@ -482,7 +482,7 @@ function closeSheet() {
   if ((was === 'gift' || was === 'shop') && G.talk) show('#talk', true);      // back to the chat
   if ((was === 'journal' || was === 'bag') && G.talk && !uiOn('#talk')) closeTalk();   // she'd looked away: the chat's over
 }
-$('#sheet-x').addEventListener('click', closeSheet);
+$('#sheet-x').addEventListener('click', () => closeSheet());
 function openSeeds(i) {
   const seeds = Object.keys(CROPS).filter(c => has('seed_' + c));
   if (!seeds.length) { sayAt(i, 'No seeds left! Harvests give seeds back, and new friends bring new kinds.', 3.4); return; }

@@ -454,7 +454,7 @@ function evePetDraw(c, t) {
   const A = P.pets[c.k].anims, joy = G.t < c.joy, anim = joy ? 'down_happy' : 'down_idle', F = A[anim], i = Math.floor(t * (joy ? 8 : 2.4) + c.ph) % F.frames.length, [ax, ay] = P.feet;
   const k = clamp((G.t - c.hop) / .34, 0, 1), up = Math.round(Math.sin(k * Math.PI) * 4);
   if (c.k !== 'cat') footShadow(c.x, c.y, 10, 1.8, 0, .2);
-  ctx.drawImage(petFrame(c.k, anim, i), c.x - ax, c.y - ay - up);
+  ctx.drawImage(petFrame(c.k, anim, i), c.x - ax, c.y - ay - up); petWear(ctx, c.k, anim, i, c.x - ax, c.y - ay - up);
   c.top = c.y - 21; c.hw = 11;
 }
 function eveBeast(c, t) {

@@ -199,6 +199,14 @@ def tool_play():
     return im
 
 
+BOW = ["ppp.......ppp", "pwpPP...PPpwp", "pppPPq.qPPppp", "pppPPqPqPPppp", "pppPqpPPqPppp", "pppPqPPqqPppp", "ppPPqqqqqPPpp", "PPPq.PqP.qPPP", "qqq.PPqPP.qqq", "...PPq.qPP...", "...Pq...qP..."]
+
+
+def tool_dress():
+    """a bow, for dressing up"""
+    return outline(rows(BOW))
+
+
 def tool_egg():
     """An egg in petals, and a heart over it."""
     from world import eggs
@@ -225,7 +233,7 @@ def tool_song():
     return outline(rows(["....vvvvvvv..", "....vvvvvvv..", "....vVVVVVv..", "....V.....V..", "....V.....V..", "....V.....V..", ".vvvV..vvvV..", "vvwvV.vvwvV..", "vvvVV.vvvVV..", ".VVV...VVV..."]))
 
 
-TOOLS = dict(ck_song=tool_song, ck_pet=tool_pet, ck_snack=tool_snack, ck_brush=tool_brush, ck_play=tool_play, ck_egg=tool_egg, ck_home=tool_home, ck_wave=tool_wave,
+TOOLS = dict(ck_song=tool_song, ck_pet=tool_pet, ck_snack=tool_snack, ck_brush=tool_brush, ck_play=tool_play, ck_dress=tool_dress, ck_egg=tool_egg, ck_home=tool_home, ck_wave=tool_wave,
              ck_bisc=lambda: outline(rows(BISCUIT)))
 
 if __name__ == "__main__":

@@ -906,6 +906,7 @@ function drawActor(a, img, human = false) {
   ctx.translate(q(a.x) + (flip && !human ? 1 : 0), q(a.y) - Math.round(a.hy || 0));
   ctx.scale((flip ? -1 : 1) * (1 - stretch * .72), 1 + stretch);
   ctx.drawImage(img, -ax, -ay);
+  if (!human) petWear(ctx, a.key, a.anim, a.fi, -ax, -ay);                 // (what she's put on them: dress.js)
   ctx.restore();
 }
 function drawWitch() {

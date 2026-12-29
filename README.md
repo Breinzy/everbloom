@@ -21,6 +21,7 @@ A cosy pixel-art game for a phone: tend a garden, rescue shy animals, and give e
     node tests/view.js                  # whatever the view turns to, it comes back to her
     node tests/picks.js                 # her pickaxe, and the better ones made at the benches in the mine
     node tests/campfire.js              # the campfire: off the path, hiding nobody, and only the fire asks about a fire
+    node tests/dress.js                 # hats and bows: Pearl’s letter and basket, the Dress button, and somewhere to put a hat on everybody
     node tests/app.js                   # installs, plays without signal, updates as it opens
 
 The checks need Playwright. `python3 -m world.appicon` (from `tools/art/`) draws the icon again, and

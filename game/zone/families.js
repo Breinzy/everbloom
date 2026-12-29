@@ -343,14 +343,14 @@ function famItems(items, t) {
       if (f >= 1) delete FAM_.walk[K.id];
       if (f < 0) continue;
       const {p, left} = famAlong(go, f);
-      items.push([p[1], () => { if (go.wait) feetFlip(`coat_${K.kind}_${K.coat}_joy`, p[0], p[1], false); else roamStep(K.kind, K.coat, p[0], p[1], left, t, true); }]);
+      items.push([p[1], () => { wearer(K.id, () => { if (go.wait) feetFlip(`coat_${K.kind}_${K.coat}_joy`, p[0], p[1], false); else roamStep(K.kind, K.coat, p[0], p[1], left, t, true); }); }]);
       continue;
     }
     if (K.role !== 'kit' && (K.where !== 'barn' || dark)) continue;          // out in the field, in town, or in the barn, asleep in the hay
     const [px, py] = kinPos(K, t), kit = K.role === 'kit', sleepy = famAsleep(K.kind), blink = (t + K.id.length * .7) % 3.8 < .15, joy = K.joy > G.t;
     const flip = Math.floor(t / 5.5 + K.id.length) % 2 === 0, name = `${kit ? 'kit' : 'coat'}_${K.kind}_${K.coat}_${sleepy && kit || blink ? 'closed' : joy ? 'joy' : 'open'}`;
     const hop = joy || (kit && !sleepy && (t * 1.6 + K.id.length) % 1 < .5) ? Math.round(Math.abs(Math.sin(t * 9)) * (joy ? 2 : 1)) : 0;
-    items.push([py, () => feetFlip(name, px, py - hop, flip)]);
+    items.push([py, () => wearer(K.id, () => feetFlip(name, px, py - hop, flip))]);
   }
 }
 const _wildItemsFam = wildItems;
