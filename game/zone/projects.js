@@ -209,7 +209,7 @@ function pjPearl() {
   const hats = PEARL_FIRST.concat(rescued('stag') ? 'antlers' : []);
   openSheet('fluff', 'For them, and for you', 'fluff', `<div class="pjgift">${hats.map(id => wearImg(id, 58, 46)).join('')}${herPic('dungarees')}</div>` +
     `<p>“Lovely stuff, this. I’ve had a bit of a run at it.” ${hats.length > 2 ? 'Three hats' : 'Two hats'} for the animals, and dungarees for you.</p><p>Sit with any of them and there’s a button for dressing up. Your own things are on the hooks by the cabin door.</p>` +
-    '<div class="orrow"><button type="button" class="btn ghost" data-no>Lovely</button><button type="button" class="btn" data-shop>See her basket</button></div>');
+    '<div class="orrow"><button type="button" class="btn ghost" data-no>Close</button><button type="button" class="btn" data-shop>See her basket</button></div>');
   if (sfxOn()) FX.jingle('item');
   $('#sheet-body [data-no]').addEventListener('click', () => closeSheet());
   $('#sheet-body [data-shop]').addEventListener('click', () => { closeSheet(); openBasket(); });

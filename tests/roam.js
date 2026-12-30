@@ -148,7 +148,7 @@ const list = {
   },
   'looking at the leaf, over and over, never makes anybody wait': async t => {
     const {is} = t, p = await start(t, ['fox', 'bunny'], 'home', {rest: {s: 0, n: 0}}); await p.evaluate(() => { LEAF.due = 0; });
-    const look = () => p.evaluate(() => { leafOpen(); const b = [...$('#dm-btns').children].map(b => b.textContent).join(); [...$('#dm-btns').children].find(b => b.textContent === 'Lovely').click(); return b; }), R = () => p.evaluate(() => ({...save.leaf.rest, cue_: $('#leaf').classList.contains('cue')}));
+    const look = () => p.evaluate(() => { leafOpen(); const b = [...$('#dm-btns').children].map(b => b.textContent).join(); [...$('#dm-btns').children].find(b => b.textContent === 'Close').click(); return b; }), R = () => p.evaluate(() => ({...save.leaf.rest, cue_: $('#leaf').classList.contains('cue')}));
     is('half a minute', await skip(p, () => save.leaf.rest.s > 33) > 0); is('Who’s next? is on it', /Who’s next/.test(await look()));
     is('and a while later it glints', await skip(p, () => save.leaf.rest.cue, 100) > 0, await R()); let r = await R(); is('not straight after she’s looked', r.cue >= 78 && r.cue < 140, r); await skip(p, () => 0, 1); is('there', (await R()).cue_); await look(); await skip(p, () => 0, 1); is('a look, and it stops', !(await R()).cue_);
     is('and again', await skip(p, () => save.leaf.rest.s > 142, 90) >= 0); await look(); is('nobody yet', await p.evaluate(() => resting() && !restOver(save.leaf.rest))); await skip(p, () => save.leaf.rest.s > 149, 20); await look();
