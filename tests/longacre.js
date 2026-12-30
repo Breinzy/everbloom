@@ -1,5 +1,5 @@
 // The Long Acre, behind the farmhouse: the gate, buying a piece of it back, the flower field, the
-// orchard, her own pond and the show ring.
+// orchard and the show ring. (The tea garden has its own: teagarden.js)
 //   node tests/longacre.js [part of a name]
 const {run, start, ready, sleep, main} = require('./lib');
 const go = async (t, got = [], more = {}, zone = 'longacre', opts = {}) => {
@@ -88,27 +88,6 @@ run({
     await p.evaluate(() => closeSheet()); await round({apple: 12}); await p.evaluate(() => closeSheet());
     const n = (await main(p)).bag.apple; await round({apple: 12, gold: 1});
     is('the third’s for fun', (await main(p)).bag.apple === n);
-    is('no errors', !p.errs.length, p.errs);
-  },
-  'her own pond: in they go, fed, a little one in the morning, and out again on a line': async t => {
-    const p = await go(t, ['pond']), {is} = t;
-    await p.evaluate(() => { gain('minnow', 3); gain('perch', 1); gain('sardine', 1); openPond(); }); await sleep(200);
-    is('fresh water only', await p.evaluate(() => [...document.querySelectorAll('#sheet-body [data-put]')].map(e => e.dataset.put).sort().join()) === 'minnow,perch');
-    await p.evaluate(() => { for (let i = 0; i < 6; i++) $('#sheet-body [data-put=minnow]') && $('#sheet-body [data-put=minnow]').click(); $('#sheet-body [data-put=perch]').click(); });
-    let m = await main(p);
-    is('out of the bag, into the pond, and saved', m.acre.pond.fish.minnow === 3 && m.acre.pond.fish.perch === 1 && !m.bag.minnow && !m.bag.perch, m.acre.pond);
-    await p.evaluate(() => { closeSheet(); openFeed(); }); await sleep(400);
-    await p.evaluate(() => { window.fd = setInterval(() => { if (mgOn('feed')) feedTap(OWP_MID[0] + Math.random() * 40 - 20, OWP_MID[1] + Math.random() * 20 - 10); }, 500); });
-    is('all fed, and it closes by itself', await until(p, () => !MG && pondS().fed === dayKey(), null, 25000));
-    await p.evaluate(() => { clearInterval(window.fd); Math._r = Math.random; Math.random = () => .1; pondS().day = 'yesterday'; pondS().fed = 'yesterday'; pondNew(); Math.random = Math._r; });
-    is('and there’s a little one', await p.evaluate(() => pondCount() === 5 && Object.keys(pondS().small).length === 1));
-    is('what bites is what she put in', await p.evaluate(() => { for (let i = 0; i < 60; i++) if (!pondS().fish[pickFish('pond')]) return false; return true; }));
-    await p.evaluate(() => { CAST = {state: 'card', fish: 'perch', size: 20, x: OWP_MID[0], y: OWP_MID[1], from0: OWP_MID.slice()}; openCatch(); closeCatch(true); });
-    m = await main(p);
-    is('kept: out of the pond, in the bag', !m.acre.pond.fish.perch && m.bag.perch === 1);
-    await p.evaluate(() => { CAST = {state: 'card', fish: 'minnow', size: 4, x: OWP_MID[0], y: OWP_MID[1], from0: OWP_MID.slice()}; window.was = pondS().fish.minnow; openCatch(); closeCatch(false); });
-    is('let go: still in the pond', await p.evaluate(() => pondS().fish.minnow === window.was && !has('minnow')));
-    is('anywhere else, it’s as it always was', await p.evaluate(() => { const z = G.zone; G.zone = 'town'; const f = pickFish('river'); G.zone = z; return !!FISH[f] && FISH[f].water === 'river'; }));
     is('no errors', !p.errs.length, p.errs);
   },
   'the show ring: waits for her first tap, a clear round’s a gold, and it pays once': async t => {

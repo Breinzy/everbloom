@@ -35,7 +35,7 @@ const PROJ = {
   playroom: {room: 1, from: 'Alec', n: 8, unit: 'in a row', what: 'Get eight in a row at catch', on: 'rally', best: 1, done: 'Eight in a row!', next: 'Tap Alec’s plan, by the farmhouse wall.'},
   orchard: {plot: 1, from: 'Ada', n: 20, unit: 'pieces of fruit', what: 'Pick twenty pieces of fruit off the trees', on: 'gain', ok: i => TREE_FRUIT.includes(i), done: 'That’s twenty!', next: 'Tap the signpost on the Long Acre.'},
   dressing: {room: 1, from: 'Pearl', n: 8, unit: 'hats', what: 'Have eight hats of your own', have: wornKinds, done: 'That’s eight hats!', next: 'Tap Alec’s plan, by the farmhouse wall.'},
-  pond: {plot: 1, from: 'Bram', n: 5, unit: 'pond fish', what: 'Catch five fish out of the ponds', on: 'fish', ok: i => FISH[i].water === 'pond', done: 'That’s five!', next: 'Tap the signpost on the Long Acre.'},
+  tea: {plot: 1, from: 'Rosie', n: 3, unit: 'cooked', what: 'Cook three things in Hazel’s cauldron', on: 'cook', done: 'That’s three, and nothing burnt!', next: 'Tap the signpost on the Long Acre.'},
   attic: {room: 1, from: 'Theo', n: 10, unit: 'quartz', what: 'Find ten quartz, for the lens', item: 'quartz', done: 'That’s enough quartz!', next: 'Tap Alec’s plan, by the farmhouse wall.'},
   ring: {plot: 1, from: 'Nora', n: 8, unit: 'played with', what: 'Play with eight different animals', on: 'play', kinds: 1, done: 'That’s eight of them!', next: 'Tap the signpost on the Long Acre.'},
 };
@@ -99,7 +99,7 @@ function pjTick(dt) {
 const pjTitle = k => pjOf(k).t;
 
 // ------------------------------------------------------------------ what counts, and where it happens
-const _bugCardPJ = bugCard, _gainPJ = gain, _ckDonePJ = ckDone, _ckToyTickPJ = ckToyTick, _openCatchPJ = openCatch, _closeCatchPJ = closeCatch;
+const _bugCardPJ = bugCard, _gainPJ = gain, _ckDonePJ = ckDone, _ckToyTickPJ = ckToyTick, _openCatchPJ = openCatch, _closeCatchPJ = closeCatch, _cauldronMakePJ = cauldronMake;
 bugCard = function (b) { _bugCardPJ(b); pjOn('bug', b.id); };
 gain = function (item, n = 1, ...at) { const r = _gainPJ(item, n, ...at); if (n > 0) pjOn('gain', item, n); return r; };
 ckDone = function (what, ...a) { const w = CK.w; if (what === 'brush' || what === 'play') pjOn(what, w.kin ? 'kin' + w.id : w.id); return _ckDonePJ(what, ...a); };
@@ -109,6 +109,7 @@ openCatch = function () {
   _openCatchPJ();
   pjOn('fish', id); mapFish(FISH[id].water);
 };
+cauldronMake = function (id, then) { _cauldronMakePJ(id, then); pjOn('cook', id); };
 closeCatch = function (keep) {
   _closeCatchPJ(keep);
   if (!PJ.piece || CAST) return;
@@ -248,7 +249,7 @@ function pjWay(k) {
   if (k === 'flowers') return o('Pick some wild flowers, for seed', flowerWay(), null, 'Daisies, poppies, bluebells and snowdrops all count. They’re in the grass, somewhere new every day.');
   if (k === 'orchard') { const w = fruitWay(); return w ? o(`Pick some ${lc(itemName(w.fruit, 2))}, for Ada`, w.zone, w.at, 'Tap a tree with fruit on it. They’re all full again every morning.') : null; }
   if (k === 'dressing') return scheduled('pearl') ? o('See what hats Pearl’s got', 'town', folkSpot('pearl'), 'Tap Pearl, in Bramblebrook, and have a look in her basket.') : null;
-  if (k === 'pond') return o('Fish in a pond, for Bram', pjZones(WATER_ZONES.pond).sort((a, b) => (b === Z.id) - (a === Z.id))[0], null, 'There are ponds at home, in Whisperwood, in town and in Clover Meadow.');
+  if (k === 'tea') return o('Cook something, for Rosie', 'home', [zones.home.Z.cauldron.bubble[0], zones.home.Z.cauldron.bubble[1] - 6], 'Tap the cauldron by the farmhouse. A dish or a treat, it all counts, and it says what each one needs.');
   return null;
 }
 
@@ -352,9 +353,9 @@ Object.assign(MAIL, {
   pj_dressing: {from: 'Pearl', icon: 'room_dressing', after: () => false,
     text: 'Pearl here, dear. Alec tells me there’s room for a dressing room. He wasn’t sure till I showed him where the mirrors go.\n\nThere’s no sense building one for a couple of hats, though. Get yourself up to eight and he’ll start. It’s 2,400 coins, with the mirrors.',
     ps: 'P.S. I may know somebody who sells hats.'},
-  pj_pond: {from: 'Bram', icon: 'plot_pond', after: () => false,
-    text: 'It’s Bram. There’s a pond on your Long Acre, under the weed. I’d clear it for you, if I knew what it wanted in it.\n\nCatch me five fish out of the ponds, and I’ll have a think. Then it’s 3,500 to Felix.',
-    ps: 'P.S. They’ll live there. I won’t be round with a rod.'},
+  pj_tea: {from: 'Rosie', icon: 'plot_tea', after: () => false,
+    text: 'Rosie here, up to my elbows. Did you know there was a tea garden on your Long Acre? Hazel ran it on Sundays. The chairs are still in there, under the brambles.\n\nI’d come. So would everybody. Cook me three things in that cauldron first, so I know you won’t poison us. Then it’s 3,500 to Felix.',
+    ps: 'P.S. You’ll want a waiter. You’ve got a whole ranch of them.'},
   pj_attic: {from: 'Theo', icon: 'room_attic', after: () => false,
     text: 'THERE IS A TELESCOPE IN YOUR LOFT. Alec let me look. It was under a sheet.\n\nIt hasn’t got any glass in the end. Mum says you can make one out of quartz, if you have ten. Can you get ten?\n\nAlec says it’s 3,200 coins to do the floor. I have got four.',
     ps: 'P.S. from Theo.'},

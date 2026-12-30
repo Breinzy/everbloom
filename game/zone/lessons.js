@@ -88,7 +88,7 @@ const HOWTO = [
     ['mail', 'The mailbox', 'Letters and little parcels. Tap it when the flag’s up.'],
     ['fish', 'The aquarium', 'In the cabin. Fish you catch can live in it.'],
     ['glasshouse3', 'The Butterfly House', 'Catch a bug and you can keep it. It’ll be flying about in there next time you look in.', () => glassOpen(), 'It’s the old glasshouse, by the garden. It wants mending.'],
-    ['plot_flowers', 'The Long Acre', 'Hazel’s old land, through the gate behind the farmhouse. Buy it back a piece at a time: flowers, fruit trees, a pond of your own and a show ring.', () => acreOpen(), 'Felix will write, when it’s time.'],
+    ['plot_flowers', 'The Long Acre', 'Hazel’s old land, through the gate behind the farmhouse. Buy it back a piece at a time: flowers, fruit trees, a tea garden and a show ring.', () => acreOpen(), 'Felix will write, when it’s time.'],
     ['room_attic', 'More rooms', 'Alec’s got plans for a bathroom, a playroom, a dressing room and the attic, one at a time. Tap the blue plan on the farmhouse wall to see what it wants.', () => roomsOpen(), 'Alec will write, when he’s had an idea.'],
   ]],
   ['Bramblebrook', [

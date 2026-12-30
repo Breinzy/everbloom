@@ -26,7 +26,7 @@ const FITS = {
   sundress_sky: ['Blue sundress', 700, 'With a hat to match.'], jumper_rose: ['Pink jumper', 800, 'With a beret, and white tights.'], coat_forest: ['Green winter coat', 1200, 'Lined, with a bobble hat.'],
   party_lilac: ['Lilac party dress', 1600, 'Three layers. It swishes.'],
 };
-const FIT_WON = {dungarees: 'Dungarees', butterfly: 'Butterfly dress', captain: 'Captain’s coat', crystal: 'Crystal gown', moon: 'Moonlight robe', foxsuit: 'Fox suit', harvest: 'Harvest dress', blossom: 'Everbloom gown', rider: 'Show jacket', hibiscus: 'Hibiscus dress'};
+const FIT_WON = {dungarees: 'Dungarees', butterfly: 'Butterfly dress', captain: 'Captain’s coat', crystal: 'Crystal gown', moon: 'Moonlight robe', foxsuit: 'Fox suit', harvest: 'Harvest dress', blossom: 'Everbloom gown', rider: 'Show jacket', china: 'Tea dress', hibiscus: 'Hibiscus dress'};
 const FIT_IDS = Object.keys(FITS), fitName = id => FIT_WON[id] || FITS[id][0], FIT_ALL = Object.keys(FIT_WON).concat(FIT_IDS);
 const FIT_FIRST = 7, FIT_DAILY = 1;
 const fitS = () => save.fit || (save.fit = {own: {}, on: null});
@@ -155,6 +155,7 @@ const FEATS = [
   {k: 'tree', get unit() { return treeDone() ? 'hatched' : 'bundles'; }, t: n => treeDone() ? `Hatch ${n} more eggs at the Everbloom` : 'Fill every bundle at the Everbloom', d: n => treeDone() ? `hatching ${n} eggs at the Everbloom` : 'filling every bundle at the Everbloom',
     have: () => save.bundles || save.bloom ? Object.keys(BUNDLES).filter(bundleDone).length : 0, got: () => treeDone() ? eggsOut() - featBase('eggs') : FEATS.find(f => f.k === 'tree').have(), get steps() { return [[treeDone() ? 8 : Object.keys(BUNDLES).length, 'f_blossom']]; }},
   {k: 'ring', unit: 'golds', t: n => `Win ${n} gold rosettes at your own show ring`, d: n => `winning ${n} golds at the show ring`, have: () => ringGolds(), steps: [[3, 'rider'], [10, 'f_rider']]},
+  {k: 'tea', unit: 'cups', t: n => `Win ${n === 9 ? 'all nine' : n} cups at your own tea garden`, d: n => `winning ${n === 9 ? 'all nine' : n} cups at the tea garden`, have: () => teaCups(), steps: [[4, 'teapot'], [9, 'f_china']]},
   {k: 'fruit', unit: 'caught', t: n => `Catch ${n} in one go in your own orchard`, d: n => `catching ${n} in one go in the orchard`, have: () => (save.acre && save.acre.fruit && save.acre.fruit.best) || 0, steps: [[60, 'goldapple']]},
   {k: 'field', unit: 'pictures', t: n => `Grow ${n} different pictures in your own flower field`, d: n => `growing ${n} pictures in the flower field`, have: () => Object.keys((save.acre && save.acre.pics) || {}).length, steps: [[8, 'sunflower']]},
   {k: 'bath', unit: 'bathed', t: n => `Give ${n} different animals a bath`, d: n => `giving ${n} animals a bath`, have: () => bathed(), steps: [[10, 'showercap']]},

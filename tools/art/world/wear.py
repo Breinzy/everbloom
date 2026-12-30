@@ -439,6 +439,17 @@ kawaaawaaawbk
 kkbbbbbbbbbkk
 kwWwwWwwWwwWk
 .kk.kk.kk.kk.""", 7),
+ "teapot": ("""
+.......k.......
+......kyk......
+....kkkkkkk....
+.k.kcaaaaabkkk.
+kakkcwaaaabkkak
+kakcaapapaabk.k
+kaacaapppaabk.k
+.kaaaaapaaabkak
+..kkaaaaaabbkk.
+...kkkkkkkkk...""", 8),
  "balloon": ("""
 ...kkkkk...
 ..kccaabk..
@@ -838,6 +849,13 @@ kawaawabk
 kbbbbbbbk
 kwWwwWwwk
 .kk.k.kk.""", 5),
+ "teapot": ("""
+....kyk....
+...kkkkk...
+kkkcaaabkkk
+kakcwpabkak
+.kkaaaabkk.
+...kkkkk...""", 5),
  "balloon": ("""
 ..kkkk..
 .kcwabk.
@@ -953,6 +971,7 @@ VAR = {
  "goldapple": [('', {'a': (255, 206, 72), 'b': (222, 152, 44), 'c': (255, 236, 146)})],
  "sunflower": [('', {'a': (255, 206, 66), 'b': (232, 154, 44), 'c': (255, 236, 140), 'e': (120, 74, 48), 'E': (166, 106, 60)})],
  "showercap": [('', {'a': (126, 206, 226), 'b': (78, 156, 190), 'c': (196, 238, 246)})],
+ "teapot": [('', {'a': (255, 176, 200), 'b': (232, 128, 164), 'c': (255, 222, 232), 'p': (214, 70, 116)})],
  "balloon": [('', RED)],
  "camera": [('', {'a': (206, 74, 86), 'b': (156, 50, 74), 'c': (240, 132, 122)})],
  "crescent": [('', {'a': (255, 226, 128), 'b': (226, 172, 74), 'c': (255, 246, 200)})],
