@@ -114,7 +114,7 @@ closeCatch = function (keep) {
   if (!PJ.piece || CAST) return;
   const w = PJ.piece;
   PJ.piece = null;
-  setTimeoutGame(() => { if (!modal()) openMap(w); }, .5);
+  setTimeoutGame(() => { if (!modal()) openOldMap(w); }, .5);
 };
 
 // ------------------------------------------------------------------ Bram's map
@@ -131,7 +131,7 @@ function mapFish(w) {
   persist();
 }
 const mapPic = fresh => { const M = mapS(); return `<div class="pjmap">${MAP_WATERS.map((w, i) => `<img src="${icoURL('oldmap' + i)}" alt="" class="${M.got.includes(w) ? '' : 'no'}${fresh === w ? ' new' : ''}">`).join('')}</div>`; };
-function openMap(fresh) {
+function openOldMap(fresh) {
   const M = mapS(), whole = M.whole;
   openSheet('proj', fresh ? whole ? 'That’s all of it!' : 'It’s a bit of the map!' : 'Bram’s map', null, mapPic(fresh) +
     `<p>${whole ? 'An island, a palm tree, and a big red cross. The Dumpling knows the way now. Next time you’re at the jetty, tell her where to.' : fresh ? 'There was something wrapped round its tail. Bram will be pleased.' : 'It’s in three bits, and the fish have got them. Catch three in each, and see what comes up.'}</p>` +
@@ -269,7 +269,7 @@ function pjHtml() {
 }
 function pjTap(k) {
   const o = k === 'mail' && nxAll().find(o => o.key === 'mail');
-  if (o) { goalSet(o); goalCard(o, 6, 'There’s a letter', 'It’s in the mailbox, by the farmhouse steps.'); } else if (k === 'map') openMap(); else if (PROJ[k]) openProj(k);
+  if (o) { goalSet(o); goalCard(o, 6, 'There’s a letter', 'It’s in the mailbox, by the farmhouse steps.'); } else if (k === 'map') openOldMap(); else if (PROJ[k]) openProj(k);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-pj]');
