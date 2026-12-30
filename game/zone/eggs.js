@@ -30,38 +30,40 @@ const SUP_AT = [449, 488], SUP_ROUND = [2, 3, 4], SUP_COL = ['pink', 'gold', 'bl
 const SUP_SLOT = [[9, 21], [23, 19], [13, 34], [27, 33]];
 const supLine = x => { const u = ((x - TR.live[0]) / TR.live[2] % 1 + 1) % 1; return TR.live[1] + 3 + 4 * 6 * u * (1 - u); };      // the string: from one side to the other, and on past the edges
 const supBulb = i => { const x = TR.live[0] + (i + .5) / SUP_LIGHTS * TR.live[2]; return [x, supLine(x) + 1]; };
-function treat(k) {
-  if (!canTreat(k) || eggOf() || MG) return;
-  if (!nearReady()) { artWait(NEAR_ART, () => treat(k), () => true); return; }
+function treat(k, by) {                                                     // by: one of the grown ones of that kind, instead of the friend she rescued
+  if (!(by ? canParent(by) : canTreat(k)) || eggOf() || MG) return;
+  if (!nearReady()) { artWait(NEAR_ART, () => treat(k, by), () => true); return; }
   PART.length = GLINTS.length = 0;
-  TS = {k, a: nearWho(k), A: nearPose(), s: 'choose', food: null, lit: 0, litAt: [], round: -1, halves: [], whole: [], grab: null, sel: null, t: G.t, glow: .3};
+  TS = {k, by, jar: null, a: nearWho(by || k), A: nearPose(), s: 'choose', food: null, lit: 0, litAt: [], round: -1, halves: [], whole: [], grab: null, sel: null, t: G.t, glow: .3};
   TS.A.flip = true;
-  mgStart({k: 'treat', cu: {live: TR.live, hide: ['egg', 'stag', k], dusk: .7, place: 'Under the Everbloom', panel: 196}, how: '',
+  mgStart({k: 'treat', cu: {live: TR.live, hide: ['egg', 'stag', k, by], dusk: .7, place: 'Under the Everbloom', panel: 196}, how: '',
     items: treatItems, fx: treatFx, tick: treatTick, tap: supTap, drag: supDrag, drop: supDrop, abort: treatLeave});
   treatChoose();
 }
 function treatChoose() {
   const S = TS, list = [{i: 'biscuit'}].concat(foodsInBag(S.a)), i = S.food, fav = i && loves(S.k, i), dish = i && isDish(i), first = !famS().eggs;      // (the very first egg's a quick one, whatever they share)
   const top = $('#cu-tray').scrollLeft;
-  ckPanel({tray: list.map(o => foodChip(o, o.i === i)).join(''), form: `<button class="btn" id="sp-serve"${i ? '' : ' disabled'}>${i ? 'Share it' : 'Tap something tasty'}</button>`});
+  ckPanel({tray: list.map(o => foodChip(o, o.i === i)).join(''), form: `${jarRow(S)}<button class="btn" id="sp-serve"${i ? '' : ' disabled'}>${i ? 'Share it' : 'Tap something tasty'}</button>`});
   $('#cu-card').classList.add('both');
   $('#cu-tray').scrollLeft = top;
-  cuHow(!i ? `What will you share? Anything will do. ${first ? 'H' : 'A favourite hatches sooner, and h'}ome cooking helps with rare coats.`
+  cuHow(S.jar && !(i && S.jarAt < S.foodAt) ? jarSay(S) : !i ? `What will you share? Anything will do. ${first ? 'H' : 'A favourite hatches sooner, and h'}ome cooking helps with rare coats.${skyHint(S)}`
     : fav && dish ? `You cooked it, and it’s a favourite! ${first ? 'Your first egg takes about ten minutes, and it might be a rare one.' : 'A quick egg, and maybe a rare one.'}` : dish ? 'You cooked it yourself! A rare coat is likelier.'
     : fav ? first ? 'A favourite! Your first egg takes about ten minutes.' : 'Oh, look at that face. A favourite! This one will hatch sooner.' : i === 'biscuit' ? 'Simple, sweet, and just enough for two.' : `${cap(itemName(i, 1))} for two. That’ll do very nicely.`);
   $('#cu-tray').querySelectorAll('[data-food]').forEach(el => el.addEventListener('click', () => {
     if (!TS || TS.s !== 'choose') return;
-    S.food = el.dataset.food; giftImg(foodIcon(S.food)); rxSound('pop', {k: .6});
+    S.food = el.dataset.food; S.foodAt = G.t; giftImg(foodIcon(S.food)); rxSound('pop', {k: .6});
     feel(S.A, loves(S.k, S.food) ? 'wow' : 'joy', .8); jump(S.A);
     treatChoose();
   }));
+  jarTaps(S);
   $('#sp-serve').addEventListener('click', treatServe);
 }
 function treatServe() {
   const S = TS;
   if (!S || S.s !== 'choose' || !S.food) return;
   S.s = 'eat'; S.eat = G.t + .3; S.bites = 0;
-  ckPanel({}); cuHow('A bite for you, a bite for me…');
+  if (S.jar) { S.eat += 1.6; jarOpen(S); } else cuHow('A bite for you, a bite for me…');
+  ckPanel({});
 }
 // every lantern's lit, so it's settled: the treat's gone from her bag, and there's an egg, all saved at once
 function treatLay(S) {
@@ -72,7 +74,8 @@ function treatLay(S) {
       take(i, 1);
       if (loves(S.k, i)) { const T = trustOf(S.k); (T.fav = T.fav || {})[FOOD_FISH.includes(i) && favOf(S.k).includes('anyfish') ? 'anyfish' : i] = 1; }
     }
-    S.egg = layEgg(S.k, i);
+    if (S.jar) take('jar_' + S.jar, 1);
+    S.egg = layEgg(S.k, i, {jar: S.jar, by: S.by});
   });
 }
 function supRound() {
@@ -139,7 +142,7 @@ function supFinale() {
     cuHow(`An egg! ${S.first ? 'Right there in the roots. It’ll hatch in about ten minutes, all by itself.' : `It’ll hatch in about ${aboutH(S.egg.need)}, all by itself.`}`);
     ckPanel({form: ckBtns([['sp-done', 'Leave it to dream', 1], ['sp-egg', 'Take a closer look']])});
     $('#sp-done').addEventListener('click', () => { mgEnd(); TS = null; });
-    $('#sp-egg').addEventListener('click', () => { mgEnd(); TS = null; eggSit(); });
+    $('#sp-egg').addEventListener('click', () => { mgEnd(); TS = null; eggSit(0); });
   }, 2);
 }
 function treatLeave() {
@@ -147,7 +150,7 @@ function treatLeave() {
   TS = null; PART.length = GLINTS.length = 0;
   if (!S || S.s === 'egg' || S.lit < SUP_LIGHTS) return;                   // she's seen the egg already; or it wasn't finished, so it never happened
   treatLay(S);
-  setTimeoutGame(() => toast('An egg!', `It’s tucked in the roots of the Everbloom. Ready in about ${aboutH(eggLeft())}.`, `egg_${S.k}_${S.egg.coat}`), .5);
+  setTimeoutGame(() => toast('An egg!', `It’s tucked in the roots of the Everbloom. Ready in about ${aboutH(eggLeft(S.egg))}.`, `egg_${S.k}_${S.egg.coat}`), .5);
 }
 function treatTick(dt) {
   const S = TS;
@@ -218,6 +221,7 @@ function treatFx(t) {
     if (on) cuGlow(x, y + 3, done ? 11 : 9, (done ? .34 : .38) + .06 * Math.sin(t * 3 + i), '255,206,130', true);
     nb(on ? 'nb_bulb_on' : 'nb_bulb', Math.round(x) - 2, Math.round(y));
   }
+  if (S.jar && S.s !== 'choose') jarSky(S, t);
   for (const q of S.petals || []) dot(Math.round(q.x + Math.sin(t * 1.4 + q.ph) * 3), Math.round(q.y), q.c);
   drawParts();
   if (S.s === 'love') for (let i = 0; i < SUP_LIGHTS; i++) {              // the light, bead by bead, down into the hollow
@@ -244,26 +248,33 @@ function treatFx(t) {
 }
 
 // ------------------------------------------------------------------ the egg, up close, in its nest
-const EGG_X = EGG_AT[0], EGG_Y = EGG_AT[1], WARM_EVERY = 3 * 3600e3, WARM_BY = 45 * 60;      // a good cuddle every three hours hatches it 45 minutes sooner
+const WARM_EVERY = 3600e3, WARM_BY = 20 * 60;                            // a good cuddle every hour hatches it twenty minutes sooner
+let EGG_X, EGG_Y, EGG_VIEW, PETAL_AT, KIT_Y, EGG_SPOT = 0;                // whichever of them she's at: the hollow, or one of the straw nests
+function eggLook(i) {
+  EGG_SPOT = i; [EGG_X, EGG_Y] = eggAtSpot(i);
+  EGG_VIEW = [EGG_X - 24, EGG_Y - 41, 48, 56]; KIT_Y = EGG_Y - 8;           // (a little one stands in its nest, up to its middle)
+  PETAL_AT = [[-10, -9], [-2, -7], [8, -9], [-6, -14], [5, -14], [-1, -20]].map(([x, y]) => [EGG_X + x, EGG_Y + y]);
+}
+eggLook(0);
 const EGG_HIDE = ['egg', 'stag'];                                        // (and he can stand somewhere else for a minute)
-const EGG_VIEW = [EGG_X - 24, EGG_Y - 41, 48, 56];
 // rocking: its top goes furthest, and its foot stays where it is
 function drawEgg(e, dx = 0, o = {}) {
   const r = Z.sprites[`egg_${e.k}_${e.coat}`], c = o.crack && NB.j['nb_crack' + o.crack], lean = Math.max(-2, Math.min(2, Math.round(dx))), y = EGG_Y - 22 - (o.hop || 0);
   nearRows(sheetOf(r), r, EGG_X - 7, y, 5, 11, lean, 0);
   if (c) nearRows(SHEETS[NB.sheet], c, EGG_X - 7, y, 5, 11, lean, 0);
 }
-const nestFront = () => sprite('eggnest_front', EGG_X - 13, EGG_Y - 12);
+const nestFront = () => sprite(EGG_SPOT ? 'basket_front' : 'eggnest_front', EGG_X - 13, EGG_Y - 12);
 const shellLine = e => {
   const C = coatOf(e.k, e.coat), was = coatFound(e.k, e.coat);
   return C.tier === 'bloom' ? 'The tree’s own flowers, on the shell. Oh! You know what that means.' : C.tier === 'sky' ? `It was laid under ${SKY_WORD[C.sky] || 'an odd sky'}, and it shows.`
     : C.tier === 'rare' ? 'Little gold glints. There’s something rare in there!' : was ? 'The colours of the shell say who’s inside. Can you guess?' : 'You’ve never seen a shell like that. Who could it be?';
 };
 let ES = null;
-function eggSit() {
-  const e = eggOf();
+function eggSit(i = 0) {
+  const e = eggIn(i);
   if (!e || !e.coat || MG) return;
-  if (!nearReady()) { artWait(NEAR_ART, eggSit, () => true); return; }
+  if (!nearReady()) { artWait(NEAR_ART, () => eggSit(i), () => true); return; }
+  eggLook(i);
   PART.length = GLINTS.length = 0;
   ES = {e, heat: 0, rock: 0, knocks: 0, knockT: 0, back: [], t: G.t, said: 0};
   mgStart({k: 'egg', cu: {live: EGG_VIEW, hide: EGG_HIDE, dusk: .35, place: '', panel: 178}, how: `${shellLine(e)} Rub it warm, or knock and listen.`,
@@ -276,7 +287,7 @@ function eggSit() {
 }
 const onEgg = (x, y) => ((x - EGG_X) / 11) ** 2 + ((y - EGG_Y + 14) / 12) ** 2 < 1;
 function eggPanel() {
-  $('#cu-place').textContent = eggReady() ? 'Any moment now!' : `Hatches in ${span(eggLeft())}`;
+  $('#cu-place').textContent = eggDone(ES.e) ? 'Any moment now!' : `Hatches in ${span(eggLeft(ES.e))}`;
   ckPanel({hearts: ''});
 }
 function eggRub(x, y, d) {
@@ -301,14 +312,14 @@ function eggKnock() {
 function eggSitTick(dt) {
   const S = ES;
   if (!S) return;
-  if (eggReady()) { const e = S.e; ES = null; mgEnd(); hatchScene(); return; }                       // it's time!
+  if (eggDone(S.e)) { const i = EGG_SPOT; ES = null; mgEnd(); hatchScene(null, i); return; }                       // it's time!
   if (!MGP) { S.heat = Math.max(0, S.heat - dt * .05); S.rock *= .9; }
   if (S.knocks && G.t - S.knockT > .8) { const n = S.knocks; S.knocks = 0; S.back = Array.from({length: n}, (_, i) => G.t + .15 + i * .3); S.n = n; S.reply = 1; }
   if (S.back.length && G.t > S.back[0]) {
     S.back.shift(); S.jig = G.t; rxSound('tick', {k: .7}); rxSound('squeak', {k: .15}); toss({x: EGG_X + (Math.random() - .5) * 13, y: EGG_Y - 22, vx: 0, vy: -8, g: 0, life: .7, c: '#fff3c4'});
     if (!S.back.length) cuHow(S.n > 1 ? `${cap(NUMS[S.n])} knocks, and ${NUMS[S.n]} back! Somebody’s listening.` : 'Tap… Something in there tapped right back!');
   }
-  if (Math.floor(G.t) !== S.sec) { S.sec = Math.floor(G.t); $('#cu-place').textContent = `Hatches in ${span(eggLeft())}`; }
+  if (Math.floor(G.t) !== S.sec) { S.sec = Math.floor(G.t); $('#cu-place').textContent = `Hatches in ${span(eggLeft(S.e))}`; }
 }
 const NUMS = ['no', 'one', 'two', 'three', 'four', 'five'];
 function eggItems(items) {
@@ -329,12 +340,12 @@ function eggFx() {
 
 // ------------------------------------------------------------------ out it comes
 let HS = null;
-const PETAL_AT = [[-10, -9], [-2, -7], [8, -9], [-6, -14], [5, -14], [-1, -20]].map(([x, y]) => [EGG_X + x, EGG_Y + y]);
-const KIT_Y = EGG_Y - 8;                                                   // stood in its nest, up to its middle
-function hatchScene(named) {                                             // named: a little one already out, still waiting for its name
-  const e = eggOf();
+function hatchScene(named, i = readySpot() || 0) {                       // named: a little one already out, still waiting for its name
+  if (named) i = 0;
+  const e = eggIn(i);
   if ((!named && (!e || !e.coat)) || MG) return;
-  if (!nearReady()) { artWait(NEAR_ART, () => hatchScene(named), () => true); return; }
+  if (!nearReady()) { artWait(NEAR_ART, () => hatchScene(named, i), () => true); return; }
+  eggLook(i);
   PART.length = GLINTS.length = 0;
   HS = {e, t: G.t, s: named ? 'name' : 'petals', petals: named ? [] : PETAL_AT.map(([x, y], i) => ({x, y, hp: 6, pic: 'nb_petals' + i % 4, shake: 0})), crack: 0, rock: 0, nextRock: G.t + 1};
   if (named) { HS.K = named; HS.w = nearWho(named.id); HS.P = nearPose(); }
@@ -370,7 +381,7 @@ function hatchTouch(x, y, d, tap) {
   else hatchPop();
 }
 function hatchPop() {
-  const S = HS, e = S.e, K = S.K = hatchEgg(), C = coatOf(K.kind, K.coat);
+  const S = HS, e = S.e, K = S.K = hatchEgg(EGG_SPOT), C = coatOf(K.kind, K.coat);
   S.s = 'pop'; S.popT = G.t; S.w = nearWho(K.id); S.P = nearPose(); S.cap = {on: true, x: 0, y: 0};
   FAM_.nap = G.t + 60;
   for (let i = 0; i < 12; i++) toss({x: EGG_X + (Math.random() - .5) * 14, y: EGG_Y - 14, vx: (Math.random() - .5) * 56, vy: -36 - Math.random() * 20, g: 110, life: .9, c: ['#fff6e2', '#e8cebe', '#ffd9a0'][i % 3]});
@@ -399,7 +410,7 @@ function hatchName() {
     setTimeoutGame(() => {
       if (HS !== S) return;
       HS = null; mgEnd();
-      setTimeoutGame(() => toast(`Welcome, ${name}!`, famS().n > 1 ? `Playing by the tree till it’s big. ${foundLine(K.kind)}` : 'It’ll play by the tree for three days, till it’s big. Tap it for a cuddle.', `kit_${K.kind}_${K.coat}`), .5);
+      setTimeoutGame(() => toast(`Welcome, ${name}!`, famS().n > 1 ? `Playing by the tree till it’s big. ${foundLine(K.kind)}` : 'It’ll play by the tree till it’s big, this time tomorrow. Tap it for a cuddle.', `kit_${K.kind}_${K.coat}`), .5);
     }, 1.8);
   });
 }

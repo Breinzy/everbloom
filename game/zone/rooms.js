@@ -1,6 +1,7 @@
 'use strict';
 // Four more rooms on the farmhouse. Alec's been round with the tape measure: there's a door chalked
-// on the wall wherever one could go, and she picks which he builds, when she's got the coins.
+// on the wall wherever one could go, and he builds it out of what she brings him: wood, stone, a bit
+// from the mine, and some coins for his trouble (materials.js).
 //
 //   The bathroom       a big bath, and somebody muddy to put in it                      (roombath.js)
 //   The playroom       balloons to keep up, with whoever's about                        (roomplay.js)
@@ -14,10 +15,10 @@
 // The art: tools/art/world/rooms.py. Loaded after acrering.js and before decor.js.
 
 const ROOMS = {
-  bath: {t: 'The Bathroom', c: 1000, say: 'A big bath with feet on it, and hot water that nearly always works. Somebody’s muddy every day.', next: 'Tap the bath, and see who needs one.'},
-  playroom: {t: 'The Playroom', c: 1800, say: 'A tent, a ball pit, and a tower for Queso to look down on everybody from. And balloons.', next: 'Tap the balloons, and don’t let one touch the floor.'},
-  dressing: {t: 'The Dressing Room', c: 2400, say: 'Somewhere for all those hats. And a studio, for taking everybody’s picture in them.', next: 'Tap the camera, and get somebody to sit still.'},
-  attic: {t: 'The Attic', c: 3200, say: 'There’s a telescope up there under a sheet. Hazel’s, I should think. It only wants a dust.', next: 'Tap the telescope, and have a look.'},
+  bath: {t: 'The Bathroom', c: 400, mat: {wood: 20, stone: 20}, say: 'A big bath with feet on it, and hot water that nearly always works. Somebody’s muddy every day.', next: 'Tap the bath, and see who needs one.'},
+  playroom: {t: 'The Playroom', c: 700, mat: {wood: 40, stone: 15}, say: 'A tent, a ball pit, and a tower for Queso to look down on everybody from. And balloons.', next: 'Tap the balloons, and don’t let one touch the floor.'},
+  dressing: {t: 'The Dressing Room', c: 900, mat: {wood: 40, stone: 25, quartz: 5}, say: 'Somewhere for all those hats. And a studio, for taking everybody’s picture in them.', next: 'Tap the camera, and get somebody to sit still.'},
+  attic: {t: 'The Attic', c: 1200, mat: {wood: 60, stone: 40}, say: 'There’s a telescope up there under a sheet. Hazel’s, I should think. It only wants a dust.', next: 'Tap the telescope, and have a look.'},
 };
 const ROOM_IDS = Object.keys(ROOMS), ROOM_FROM = 4;                         // (with everything open: how many she's rescued before he gets his chalk out)
 // where each one's door goes in the farmhouse: the picture's corner, and which wall
@@ -87,25 +88,26 @@ function roomPic(id, w = 195, h = 126) {                                     // 
   return (HSE.pics[id] = c.toDataURL());
 }
 function openPlans(id) {
-  const have = save.coins || 0, left = ROOM_IDS.filter(k => !roomMine(k) && pjOffered(k));
+  const left = ROOM_IDS.filter(k => !roomMine(k) && pjOffered(k));
   if (!left.includes(id)) id = left[0];
   if (!id) return;
-  const R = ROOMS[id], short = R.c - have, can = pjCan(id);
+  const R = ROOMS[id], can = pjCan(id), short = pjShort(id);
   openSheet('plans', 'Alec’s plans', 'room_' + id, (left.length > 1 ? `<div class="tabs rmtabs">${left.map(k => `<button type="button" class="tabbtn${k === id ? ' on' : ''}" data-plan="${k}" aria-label="${ROOMS[k].t}">${fitImg('room_' + k, 28, 26)}</button>`).join('')}</div>` : '') +
-    `<img class="plotpic" src="${roomPic(id)}" alt=""><h3 class="rmname">${R.t}</h3><p>${R.say}</p>${can ? '' : pjJob(id)}` +
-    `<div class="row plotrow"><button type="button" class="btn ghost" data-no>Not yet</button><button type="button" class="btn" data-buy${short > 0 || !can ? ' disabled' : ''}>${img('coin', .4)} ${R.c.toLocaleString('en-GB')}</button></div>` +
-    (short > 0 && can ? `<p class="uses plotshort">${short.toLocaleString('en-GB')} more coins, and he’ll get his drill out.</p>` : ''));
+    `<img class="plotpic" src="${roomPic(id)}" alt=""><h3 class="rmname">${R.t}</h3><p>${R.say}</p>${can ? '' : pjJob(id)}${matTiles(ROOMS[id].mat)}` +
+    `<div class="row plotrow"><button type="button" class="btn ghost" data-no>Not yet</button><button type="button" class="btn" data-buy${short.length || !can ? ' disabled' : ''}>Build it, ${img('coin', .4)} ${matN(R.c)}</button></div>` +
+    (short.length && can ? `<p class="uses plotshort">${cap(matList(short))} to go, and he’ll get his drill out.</p>` : ''));
   const B = $('#sheet-body');
   B.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => { lfFx('tick'); openPlans(b.dataset.plan); }));
   B.querySelector('[data-no]').addEventListener('click', () => closeSheet());
+  matTap(B);
   B.querySelector('[data-buy]').addEventListener('click', () => roomBuy(id));
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
 #sheet-body .rmtabs .tabbtn { display: inline-flex; align-items: center; justify-content: center; padding: 6px 0; } #sheet-body .rmname { margin: 2px 0 4px; } #sheet-body .rmname + p { margin-bottom: 10px; }
 </style>`);
 function roomBuy(id) {
-  if (roomMine(id) || !pjCan(id) || (save.coins || 0) < ROOMS[id].c || HSE.build || G.zone !== 'cabin') return;
-  together(() => { coins(-ROOMS[id].c); roomS().got[id] = dayKey(); pjFinish(id); });      // (hers from this moment, whatever happens to the show)
+  if (roomMine(id) || !pjCan(id) || pjShort(id).length || HSE.build || G.zone !== 'cabin') return;
+  together(() => { coins(-ROOMS[id].c); matTake(ROOMS[id].mat); roomS().got[id] = dayKey(); pjFinish(id); });      // (hers from this moment, whatever happens to the show)
   closeSheet(); lfFx('coins');
   const D = ROOM_DOOR[id], mid = D.side === 'up' ? [182, 232] : [D.side === 'left' ? 10 : 185, D.y + 17];
   HSE.build = {id, t: G.t}; G.busy = true; G.camFocus = [97, clamp(mid[1], 150, 300)];
@@ -206,8 +208,8 @@ newIdeas = (was => () => {
   const out = was();
   if (!roomsOpen() || !zones.cabin || !nxReach('cabin')) return out;
   const k = ROOM_IDS.find(k => !roomMine(k) && pjCan(k)), D = k && ROOM_DOOR[k];
-  if (k && (save.coins || 0) >= ROOMS[k].c) out.unshift({key: 'room:' + k, icon: 'room_' + k, text: `Build ${lc(ROOMS[k].t)}`, zone: 'cabin',
-    at: D.side === 'up' ? [182, 236] : [D.side === 'left' ? 13 : 182, D.y + 16], plain: `It’s ${ROOMS[k].c.toLocaleString('en-GB')} coins, and you’ve got them. Tap its blue plan, by the farmhouse wall.`});
+  if (k && !pjShort(k).length) out.unshift({key: 'room:' + k, icon: 'room_' + k, text: `Build ${lc(ROOMS[k].t)}`, zone: 'cabin',
+    at: D.side === 'up' ? [182, 236] : [D.side === 'left' ? 13 : 182, D.y + 16], plain: 'You’ve got everything it wants. Tap its blue plan, by the farmhouse wall.'});
   return out;
 })(newIdeas);
 

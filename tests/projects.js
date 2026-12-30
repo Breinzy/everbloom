@@ -7,6 +7,7 @@ const go = async (t, more = {}, zone = 'home', homes = FAR) => {
   const p = await start(t, homes, zone, {knows: 1, proj: null});
   await p.waitForFunction(() => BH.j && AC.j && HSE.j && DR.j && FT.j && WL.img, null, {timeout: 9000});
   await p.evaluate(more => {
+    for (const k in BUILD) BUILD[k].when = () => false;                      // (the nests and the bell have tests of their own: nests.js, herd.js)
     // everybody's got a home already, and the lost dogs are found
     for (const kind of new Set(save.rescued.map(k => MINE_HAB[k]).filter(Boolean))) if (!builtKinds().has(kind)) save.habitats[freePatches()[0]] = kind;
     HC.next = null; save.dogs = Object.fromEntries(DOG_KEYS.map(k => [k, 'home'])); refreshHome();
@@ -40,7 +41,7 @@ run({
     await p.evaluate(() => closeSheet());
     is('in the journal, too, and up next', await p.evaluate(() => { openJournal('next'); const ok = /old glasshouse/.test($('#sheet').innerText); closeSheet(); return ok && nxAll().some(o => o.key === 'pj:glass') && nxAll().some(o => o.key === 'pj:map'); }));
     await p.reload(); await ready(p); await sleep(1500);
-    is('no letter twice', await p.evaluate(() => { PJ.at = 0; pjTick(9); return !mailOf().box.length && pjNow().k === 'glass'; }));
+    is('no letter twice', await p.evaluate(() => { PJ.at = 0; pjTick(9); return !mailOf().box.some(k => k === 'glass' || k === 'isle') && pjNow().k === 'glass'; }));
     is('no errors', !p.errs.length, p.errs);
   },
   'the glasshouse: nine kinds, a bit more glass for every three, and everybody’s waiting inside': async t => {
@@ -98,16 +99,17 @@ run({
   },
   'the rooms: one plan at a time, something to find, then a price': async t => {
     const p = await go(t, {}, 'cabin'), {is} = t;
-    await on(p, 'bath'); await p.evaluate(() => { save.bag.copper = 4; save.coins = 900; useZone('cabin'); });
+    await on(p, 'bath'); await p.evaluate(() => { Object.assign(save.bag, {copper: 4, wood: 24, stone: 5}); save.coins = 300; useZone('cabin'); });
     is('only the one plan', await p.evaluate(() => props.filter(p => /^plan_/.test(p.sprite)).map(p => p.sprite).join()) === 'plan_bath');
     is('what it wants is on it, and it can’t be bought', await p.evaluate(() => { openPlans('bath'); const ok = /4 of 10/.test($('#sheet').innerText) && $('#sheet-body [data-buy]').disabled; closeSheet(); roomBuy('bath'); return ok && !roomMine('bath'); }));
     await p.evaluate(() => { gain('copper', 7); PJ.at = 0; pjTick(9); });
-    is('ten, but not the coins: it says how many to go', await p.evaluate(() => { openProj('bath'); const s = $('#sheet').innerText; closeSheet(); roomBuy('bath'); return /100 to go/.test(s) && !roomMine('bath'); }));
-    await p.evaluate(() => { save.coins = 1200; });
+    is('ten, but not the stone or the coins: it says how many to go', await p.evaluate(() => { openProj('bath'); const s = $('#sheet').innerText; closeSheet(); roomBuy('bath'); return /15 stone and 100 coins to go/.test(s) && !roomMine('bath'); }));
+    is('and where there’s some stone', await p.evaluate(() => { const o = nxAll().find(o => o.key === 'mat:stone'); return !!o && o.zone === 'ridge'; }));
+    await p.evaluate(() => { save.coins = 600; save.bag.stone = 20; });
     is('and then the leaf shows the way', await p.evaluate(() => nxAll().some(o => o.key === 'room:bath')));
     await p.evaluate(() => { roomBuy('bath'); roomBuy('bath'); });
     const m = await main(p);
-    is('paid for once, and the copper’s gone in', m.coins === 200 && m.bag.copper === 1 && !!m.rooms.got.bath && !!m.proj.done.bath && !m.proj.now, [m.coins, m.bag.copper, m.proj]);
+    is('paid for once, and it’s all gone in', m.coins === 200 && m.bag.copper === 1 && m.bag.wood === 4 && !m.bag.stone && !!m.rooms.got.bath && !!m.proj.done.bath && !m.proj.now, [m.coins, m.bag.copper, m.proj]);
     is('no errors', !p.errs.length, p.errs);
   },
   'the land: no gate till Felix writes, a piece at a time, and only what’s picked from then on': async t => {

@@ -191,8 +191,8 @@ function groundFinds() {
   for (const tr of fruitTrees()) keep.push([tr.p.x + tr.w / 2, tr.p.base + 6]);
   const boxes = id === 'home' ? Object.values(Z.patches || {}).map(p => p.box) : [];
   const want = conf.n[0] + hashStr(`fn:${ck}`) % (conf.n[1] - conf.n[0] + 1);
-  const total = conf.pool.reduce((a, e) => a + e[1], 0);
-  for (let k = 0; k < 1500 && out.length < want; k++) {
+  const total = conf.pool.reduce((a, e) => a + e[1], 0), sure = conf.sure || [];          // (sure: what there always is, before anything else: materials.js)
+  for (let k = 0; k < 1500 && out.length < want + sure.length; k++) {
     const h = hashStr(`fp:${ck}:${k}`), gx = 3 + h % (GW - 6), gy = 5 + (h >>> 12) % (GH - 8);
     let ok = true;
     for (let dy = -2; dy <= 1 && ok; dy++) for (let dx = -3; dx <= 3; dx++) if (solid[(gy + dy) * GW + gx + dx]) { ok = false; break; }
@@ -208,6 +208,8 @@ function groundFinds() {
       return x > p.x - 8 && x < p.x + w + 8 && y < p.base + 8 && y > p.y - 4;
     })) continue;
     if (!openGround(x, y, conf.sand)) continue;
+    const first = sure[out.length];
+    if (first) { out.push({item: first[0], n: first[1], x, y, key: `${id}:w${gx},${gy}`, ph: (h >>> 7) % 97 / 97 * 5}); continue; }
     let r = hashStr(`fi:${ck}:${k}`) % total, pick = conf.pool[0];
     for (const e of conf.pool) { if (r < e[1]) { pick = e; break; } r -= e[1]; }
     out.push({item: pick[0], n: pick[2], x, y, key: `${id}:g${gx},${gy}`, ph: (h >>> 7) % 97 / 97 * 5});

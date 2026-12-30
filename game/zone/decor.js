@@ -228,7 +228,7 @@ homeLayers = function (zs) { zs.dcOn = null; _homeLayersDC(zs); if (save && DC.j
 // room for the campfire, and the Butterfly House: anything of hers that's where they go hops to the nearest place that's free
 const GH_ROUND = [248, 384, 344, 450];                                     // (glasshouse.js, and its doorstep)
 const EVE_ROUND = [EVE_PIT[0] - 54, EVE_PIT[1] - 48, EVE_PIT[0] + 40, EVE_PIT[1] + 10];
-function dcByFire(zs) { dcMakeWay('home', [zs.props.some(p => p.eve) && EVE_ROUND, zs.props.some(p => p.glass) && GH_ROUND, zs.props.some(p => p.acre) && ACRE_ROUND].filter(Boolean)); }
+function dcByFire(zs) { dcMakeWay('home', [zs.props.some(p => p.eve) && EVE_ROUND, zs.props.some(p => p.glass) && GH_ROUND, zs.props.some(p => p.acre) && ACRE_ROUND, ...bdBoxes()].filter(Boolean)); }
 function dcMakeWay(zone, rects) {
   const s = dcS();
   let moved = 0;
@@ -285,7 +285,7 @@ function dcKeep(zone, zs) {
   if (zone === 'longacre') out.push([...Zz.bed.slice(0, 2).map(v => v - 6), Zz.bed[2] + 6, Zz.bed[3] + 6], [224, 0, 236, 680]);      // the bed, and the way through
   if (zone === 'home') {
     for (const b of Zz.farm.beds) { pt(b.stand[0], b.stand[1], 5); out.push([b.at[0] - 3, b.at[1] - 8, b.at[0] + 25, b.at[1] + 16]); }
-    out.push([436, 398, 542, 502], EVE_ROUND, [XM_MAN[0] - 12, XM_MAN[1] - 8, XM_MAN[0] + 12, XM_MAN[1] + 6], [286, 196, 310, 214], [284, 246, 312, 268], [250, 196, 275, 210]);
+    out.push([436, 398, 542, 502], ...bdBoxes(), EVE_ROUND, [XM_MAN[0] - 12, XM_MAN[1] - 8, XM_MAN[0] + 12, XM_MAN[1] + 6], [286, 196, 310, 214], [284, 246, 312, 268], [250, 196, 275, 210]);
     for (const [k, P] of Object.entries(Zz.patches)) if (!save.habitats[k]) out.push(P.box);
   }
   return out;

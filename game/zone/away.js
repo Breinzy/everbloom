@@ -11,9 +11,9 @@ const AWAY_HI = ['Welcome back! The pups heard you coming ages ago.', 'There you
 // each: {key: the idea the arrow follows (nxAll), icon, text, small}
 const AWAY_NEWS = [
   () => {
-    const e = eggOf();
-    if (e) eggTick();
-    return eggReady() ? {key: 'fam:hatch', icon: `egg_${e.k}_${e.coat}`, text: 'The egg is wobbling!', small: 'Under the Everbloom. Somebody wants to come out'} : null;
+    eggTick();
+    const out = eggsWaiting().filter(eggDone), e = out[0];
+    return e ? {key: 'fam:hatch', icon: `egg_${e.k}_${e.coat}`, text: out.length > 1 ? `${cap(NUMS[out.length] || 'All those')} eggs are wobbling!` : 'The egg is wobbling!', small: 'Under the Everbloom. Somebody wants to come out'} : null;
   },
   () => {
     const ripe = save.beds.filter((b, i) => b && b.ripe && isOpen(i)), kinds = [...new Set(ripe.map(b => b.crop))];

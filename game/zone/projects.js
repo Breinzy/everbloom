@@ -3,8 +3,8 @@
 // the glasshouse, Pearl's basket, each room, each piece of the Long Acre, and the way to Coconut Island.
 //
 //   At home    one project at a time. A letter comes from whoever it belongs to, with something to
-//              do; when that's done it opens (or she can buy it: the rooms and the land cost what they
-//              say). The next letter comes the next morning.
+//              do; when that's done it opens (or she can buy it: the land's so many coins, and a room's
+//              built of wood and stone and what's in the mine, with a few coins to Alec: materials.js). The next letter comes the next morning.
 //   Bram's map alongside, once a few of them are home and she has the rod: three torn pieces, one
 //              each from the river, the lake and the sea. When it's whole the Dumpling knows the way
 //   On the island  they turn up one at a time: the next once the last is home, and she's won a few
@@ -41,6 +41,9 @@ const PROJ = {
 };
 const PJ_IDS = Object.keys(PROJ);
 const pjOf = k => PROJ[k].room ? ROOMS[k] : PROJ[k].plot ? PLOTS[k] : PROJ[k], pjCost = k => PROJ[k].room || PROJ[k].plot ? pjOf(k).c : 0;
+// what it's built from, with whatever the job was to find in with the rest; and what's still wanted of it
+const pjNeeds = k => ({...(pjOf(k).mat || {}), ...(PROJ[k].room && PROJ[k].item && pjNow() && pjNow().k === k ? {[PROJ[k].item]: PROJ[k].n} : {})});
+const pjShort = k => matShort(pjNeeds(k), pjCost(k));
 const pjIcon = k => PROJ[k].icon ? PROJ[k].icon() : (PROJ[k].room ? 'room_' : 'plot_') + k;
 const pjMail = k => PROJ[k].mail || 'pj_' + k;
 
@@ -80,7 +83,7 @@ function pjFinish(k) {                                                     // it
   (S.done = S.done || {})[k] = dayKey(); S.last = dayKey(); delete S.now;
   persist();
 }
-const pjPay = k => `${pjCost(k).toLocaleString('en-GB')} coins`;
+const pjPay = k => matSay({...(pjOf(k).mat || {}), coins: pjCost(k)});
 function pjTick(dt) {
   if (!save || G.intro || !save.rescued || (PJ.at -= dt) > 0) return;
   PJ.at = 1;
@@ -92,7 +95,7 @@ function pjTick(dt) {
   const N = S.now, k = N && N.k, P = k && PROJ[k];
   if (!P || !pjRead(k)) return;
   const h = pjHave(k);
-  if (h >= P.n && !N.told) { N.told = 1; N.seen = h; persist(); leafNote(pjIcon(k), P.done, pjCost(k) > (save.coins || 0) ? `${pjPay(k)}, and it’s yours.` : P.next, true, .4); }
+  if (h >= P.n && !N.told) { N.told = 1; N.seen = h; persist(); leafNote(pjIcon(k), P.done, pjShort(k).length ? `${cap(matList(pjShort(k)))} to go, and it’s yours.` : P.next, true, .4); }
   else if (h !== N.seen) { const up = h > (N.seen || 0); N.seen = h; if (h < P.n) delete N.told; persist(); if (up && h < P.n) leafNote(pjIcon(k), pjTitle(k), `${h} of ${P.n} ${P.unit}`, false, .4); }
   if (k === 'glass' && h >= P.n && G.zone === 'home' && quiet() && idleNow() && lull(1.5)) glassShow();
 }
@@ -115,7 +118,8 @@ closeCatch = function (keep) {
   if (!PJ.piece || CAST) return;
   const w = PJ.piece;
   PJ.piece = null;
-  setTimeoutGame(() => { if (!modal()) openOldMap(w); }, .5);
+  const go = () => { if (CAST || MG || modal() && !(G.sheet === 'proj' && $('#sheet-body .pjmap'))) setTimeoutGame(go, .5); else openOldMap(w); };       // (it waits its turn, unless it's the map she's looking at)
+  setTimeoutGame(go, .5);
 };
 
 // ------------------------------------------------------------------ Bram's map
@@ -233,7 +237,7 @@ function fruitWay() {
 const pjPal = ok => dressFolk().find(id => !PETS[id] && ok(id)) || null;
 function pjWay(k) {
   const P = PROJ[k], got = pjCan(k), o = (text, zone, at, plain) => zone && zones[zone] && nxReach(zone) ? {key: 'pj:' + k, icon: pjIcon(k), text, zone, at, plain} : null;
-  if (P.room || P.plot) { if (got) return null; }                          // (there's a plan or a signpost to tap: rooms.js, acre.js)
+  if ((P.room || P.plot) && got) return P.room ? matNext(pjNeeds(k), lc(pjTitle(k))) : null;      // (then there's a plan or a signpost to tap: rooms.js, acre.js)
   if (k === 'glass') {
     if (got) return o('Go and see the glasshouse', 'home', [GH_DOOR[0], GH_DOOR[1] - 22], 'It’s at the ranch, between the garden and the fox’s den.');
     const w = bugWay();
@@ -259,8 +263,8 @@ const pjAbed = k => (k === 'basket' && pjCan(k) || k === 'dressing' && !pjCan(k)
 // ------------------------------------------------------------------ on the leaf and in the journal: a row for each, and how far along
 const pjRow = (id, icon, t, s, frac) => `<button type="button" class="need tap callrow" data-pj="${id}"><span class="cring sm">${fitImg(ITEMS[icon] ? ITEMS[icon].icon : icon, 34, 30)}</span><div style="flex: 1">${t}<small>${s}</small><div class="pjbar"><i style="width: ${Math.round(frac * 100)}%"></i></div></div><span class="go">›</span></button>`;
 function pjSmall(k) {
-  const P = PROJ[k], c = pjCost(k), have = save.coins || 0;
-  return !pjCan(k) ? `${pjHave(k)} of ${P.n} ${P.unit}` : !c ? k === 'glass' ? 'All nine! Go and see' : 'Take the fluff to Pearl' : have >= c ? `Ready, for ${pjPay(k)}` : `${pjPay(k)}, and you’ve got ${have.toLocaleString('en-GB')}`;
+  const P = PROJ[k], c = pjCost(k), short = c ? pjShort(k) : [];
+  return !pjCan(k) ? `${pjHave(k)} of ${P.n} ${P.unit}` : !c ? k === 'glass' ? 'All nine! Go and see' : 'Take the fluff to Pearl' : !short.length ? P.room ? 'Ready to build' : `Ready, for ${pjPay(k)}` : `${cap(matList(short))} to go`;
 }
 function pjHtml() {
   if (!save || pjAll() || !save.proj) return '';
@@ -308,8 +312,8 @@ function pjJob(k) {
 function openProj(k) {
   const P = PROJ[k], N = pjNow();
   if (!N || N.k !== k) return;
-  const can = pjCan(k), c = pjCost(k), short = c - (save.coins || 0);
-  const buy = can && c && short <= 0 && nxAll().find(o => o.key === (P.room ? 'room:' : 'plot:') + k), way = buy || pjWay(k);
+  const can = pjCan(k), c = pjCost(k), short = c ? pjShort(k) : [];
+  const buy = can && c && !short.length && nxAll().find(o => o.key === (P.room ? 'room:' : 'plot:') + k), way = buy || pjWay(k);
   const pic = P.room ? `<img class="plotpic pjroom" src="${roomPic(k)}" alt="">` : P.plot ? `<div class="pjpic">${fitImg('plot_' + k, 120, 90)}</div>` : `<div class="pjpic">${fitImg(pjIcon(k), 230, 150)}</div>`;
   let more = '';
   if (k === 'glass') {
@@ -317,8 +321,9 @@ function openProj(k) {
     more = `<div class="pjslots">${Array.from({length: 9}, (_, i) => `<span class="${got[i] ? 'on' : ''}">${got[i] ? fitImg('bug_' + got[i], 26, 24) : ''}</span>`).join('')}</div>` +
       (w && !can ? `<p class="uses">Out and about just now, ${w.z === Z.id ? 'right here' : 'in ' + nxPlace(w.z).replace(/^The /, 'the ')}: ${listAnd(w.out.slice(0, 3).map(id => bugSeen(id) ? lc(BUGS[id].n) : 'something new').filter((s, i, a) => a.indexOf(s) === i))}.</p>` : '');
   }
-  const note = [k !== 'glass' && way && !can ? way.plain : '', c ? pjAbed(k) : '', !c ? can ? [P.next, pjAbed(k)].filter(Boolean).join(' ') : '' : !can ? `Then it’s ${pjPay(k)}.` : short > 0 ? `All it wants now is ${pjPay(k)}. ${short.toLocaleString('en-GB')} to go.` : `It’s ${pjPay(k)}, and you’ve got them. ${P.next}`].filter(Boolean).join(' ');
-  openSheet('proj', pjTitle(k), null, `${pic}<p>${pjOf(k).say}</p>${pjJob(k)}${more}${note ? `<p class="uses">${note}</p>` : ''}${PJ_ROW}`);
+  const note = [k !== 'glass' && way && !can ? way.plain : '', c ? pjAbed(k) : '', !c ? can ? [P.next, pjAbed(k)].filter(Boolean).join(' ') : '' : !can ? P.room ? `And ${matN(c)} coins, for Alec’s trouble.` : `Then it’s ${pjPay(k)}.` : short.length ? `${cap(matList(short))} to go. ${way && way.key.startsWith('mat:') ? way.plain : ''}`.trim() : `That’s everything. ${P.next}`].filter(Boolean).join(' ');
+  openSheet('proj', pjTitle(k), null, `${pic}<p>${pjOf(k).say}</p>${pjJob(k)}${P.room ? matTiles(pjOf(k).mat || {}) : ''}${more}${note ? `<p class="uses">${note}</p>` : ''}${PJ_ROW}`);
+  matTap($('#sheet-body'));
   pjWayOn(way, pjTitle(k));
 }
 document.head.insertAdjacentHTML('beforeend', `<style>
@@ -341,26 +346,26 @@ Object.assign(MAIL, {
     text: 'Pearl here, dear. I’ve run out of people to knit for, so I’ve started on your animals. Now I’ve run out of wool.\n\nI expect yours are shedding all over the place. Give six of them a good brush, and bring me the fluff.',
     ps: 'P.S. There’ll be a hat in it.'},
   pj_bath: {from: 'Alec', icon: 'room_bath', after: () => false,
-    text: 'It’s Alec. Yes, I know. I’m in the next room.\n\nThere’s space for a proper bathroom, with a bath big enough for a goat. I’ve chalked it on the wall inside.\n\nI need ten bits of copper ore for the pipes. After that it’s 1,000 coins, and I’ll get my drill out.',
+    text: 'It’s Alec. Yes, I know. I’m in the next room.\n\nThere’s space for a proper bathroom, with a bath big enough for a goat. I’ve chalked it on the wall inside.\n\nI need ten bits of copper ore for the pipes, and wood and stone for the rest of it. The plan says how much. Then it’s 400 coins, and I’ll get my drill out.',
     ps: 'P.S. The big bath was the goat’s idea.'},
   acre: {from: 'Felix', icon: 'plot_flowers', after: () => false,
     text: 'Felix here, of the General Store & Post, and also, it turns out, of the field behind your farmhouse.\n\nThe Long Acre was Hazel’s, once. It’s been on my books for years, growing brambles. Alec’s cut the lane clear: it’s the gate in the trees, right behind the house.\n\n' +
           'I’ll sell it back to you a piece at a time. The flower field’s first. Pick a dozen wild flowers for seed, and it’s yours for 1,500.',
     ps: 'P.S. The green in the middle comes free. Put whatever you like on it.'},
   pj_playroom: {from: 'Alec', icon: 'room_playroom', after: () => false,
-    text: 'Alec again. I’ve been measuring.\n\nThere’s room on the right for a playroom: a tent, a ball pit, and a tower for Queso. I’d like to be sure they’ll use it, though.\n\nThrow the ball for one of them, and get eight in a row. Then it’s 1,800 coins. Most of that’s balls.',
+    text: 'Alec again. I’ve been measuring.\n\nThere’s room on the right for a playroom: a tent, a ball pit, and a tower for Queso. I’d like to be sure they’ll use it, though.\n\nThrow the ball for one of them, and get eight in a row. Then bring me some wood and a bit of stone, and it’s 700 coins. Most of that’s balls.',
     ps: 'P.S. It’s on the wall, if you want to see.'},
   pj_orchard: {from: 'Ada', icon: 'plot_orchard', after: () => false,
     text: 'Ada here. There are six old fruit trees on your Long Acre, under all that bramble. They only want a prune, and I’ve got the ladder.\n\nPick me twenty pieces of fruit off the trees round here, so I can see what does well. Then it’s 2,500 to Felix, and they’re yours.',
     ps: 'P.S. Yuuki’s already asked if she can help.'},
   pj_dressing: {from: 'Pearl', icon: 'room_dressing', after: () => false,
-    text: 'Pearl here, dear. Alec tells me there’s room for a dressing room. He wasn’t sure till I showed him where the mirrors go.\n\nThere’s no sense building one for a couple of hats, though. Get yourself up to eight and he’ll start. It’s 2,400 coins, with the mirrors.',
+    text: 'Pearl here, dear. Alec tells me there’s room for a dressing room. He wasn’t sure till I showed him where the mirrors go.\n\nThere’s no sense building one for a couple of hats, though. Get yourself up to eight and he’ll start. He wants wood and stone, and a bit of quartz for the mirrors. It’s 900 coins.',
     ps: 'P.S. I may know somebody who sells hats.'},
   pj_tea: {from: 'Rosie', icon: 'plot_tea', after: () => false,
     text: 'Rosie here, up to my elbows. Did you know there was a tea garden on your Long Acre? Hazel ran it on Sundays. The chairs are still in there, under the brambles.\n\nI’d come. So would everybody. Cook me three things in that cauldron first, so I know you won’t poison us. Then it’s 3,500 to Felix.',
     ps: 'P.S. You’ll want a waiter. You’ve got a whole ranch of them.'},
   pj_attic: {from: 'Theo', icon: 'room_attic', after: () => false,
-    text: 'THERE IS A TELESCOPE IN YOUR LOFT. Alec let me look. It was under a sheet.\n\nIt hasn’t got any glass in the end. Mum says you can make one out of quartz, if you have ten. Can you get ten?\n\nAlec says it’s 3,200 coins to do the floor. I have got four.',
+    text: 'THERE IS A TELESCOPE IN YOUR LOFT. Alec let me look. It was under a sheet.\n\nIt hasn’t got any glass in the end. Mum says you can make one out of quartz, if you have ten. Can you get ten?\n\nAlec says he needs LOADS of wood for the floor, and stone, and 1,200 coins. I have got four.',
     ps: 'P.S. from Theo.'},
   pj_ring: {from: 'Nora', icon: 'plot_ring', after: () => false,
     text: 'Nora here. The far end of your Long Acre used to be a show ring. Hazel did the judging. Everybody won.\n\nHave a play with eight of yours, and see who’s got a jump in them. Then it’s 5,000 to Felix, and I’ll come and hold the clipboard.',

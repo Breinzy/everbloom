@@ -28,6 +28,8 @@ A cosy pixel-art game for a phone: tend a garden, rescue shy animals, and give e
     node tests/longacre.js              # the Long Acre: the gate, buying land, the flower field, the orchard and the show ring
     node tests/teagarden.js             # the tea garden: pouring, a whole round, the recipes, the tip jar and doing it up
     node tests/rooms.js                 # the four rooms on the farmhouse: the plans, the doors, bath time, the balloons, photographs and the telescope
+    node tests/nests.js                 # three nests, four-hour eggs, weather in jars, who shares the treat, and wood in the woods
+    node tests/herd.js                  # a lot of animals: the dinner bell, supper for everybody, and neighbours who’d like one
     node tests/island.js                # Coconut Island: rowing there, the four animals and their games, golden shells and prizes
     node tests/app.js                   # installs, plays without signal, updates as it opens
 

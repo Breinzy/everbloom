@@ -92,7 +92,7 @@ function herCanvas(fit, hat) {                                              // f
   const step = () => {
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
-    g.drawImage(zones.home.base.ground, 265, 603, 120, 59, 0, 0, 120, 59);
+    g.drawImage((zones.home.base || zones.home).ground, 265, 603, 120, 59, 0, 0, 120, 59);
     g.fillStyle = 'rgba(40,60,30,.22)'; g.fillRect(50, 54, 20, 3); g.fillRect(53, 53, 14, 5);
     const n = Math.floor(performance.now() / 480) % D.anims[anim].frames.length;
     g.translate(60, 56 - D.feet[1]); g.scale(flip ? -1 : 1, 1);
@@ -141,7 +141,7 @@ const featBase = k => (save.fit && save.fit.base && save.fit.base[k]) || 0, feat
 const newer = k => featBase(k) ? 'new ' : '', more = k => featBase(k) ? 'more ' : '';
 const treeDone = () => featBase('tree') >= Object.keys(BUNDLES).length;     // (every bundle was in already: it's eggs, for her)
 const deepOnce = () => featBase('mine') >= 12;                               // (she knows the way down: it's how many floors, not which)
-const eggsOut = () => save.fam ? famS().eggs - (famS().egg ? 1 : 0) : 0;
+const eggsOut = () => save.fam ? famS().eggs - eggsWaiting().length : 0;
 const NIGHT_FISH = FISH_IDS.filter(f => FISH[f].times === 'n'), NIGHT_BUGS = BUG_IDS.filter(b => [NIGHTTIME, EVENING, LATE].includes(BUGS[b].h));
 const FEATS = [
   {k: 'bugs', unit: 'kinds of bug', t: n => `Catch ${n} ${newer('bugs')}kinds of bug`, d: n => `catching ${n} ${newer('bugs')}kinds of bug`, have: () => bugKinds(), of: BUG_IDS.length, steps: [[8, 'flutter'], [18, 'f_butterfly']]},

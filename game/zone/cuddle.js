@@ -278,7 +278,7 @@ function ckDone(what, pts = 1) {
   if (wished) { got++; tr.wish = today; C.wishPop = G.t; }
   if (w.kin) { const l = w.kin.likes = w.kin.likes || {}; l[what] = (l[what] || 0) + 1; }
   const best = ckAll(w) && tr.best !== today;
-  if (best) { got++; tr.best = today; if (w.baby) w.kin.grew = (w.kin.grew || 0) + 1; }
+  if (best) { got++; tr.best = today; if (w.baby) w.kin.grew = (w.kin.grew || 0) + .3; }
   if (!w.pet) tr.pts += got * ckGrow(w);
   if (NC[w.id]) save.nc[w.id].joy = G.t + 2;
   if (w.kin) w.kin.joy = G.t + 2;
@@ -370,7 +370,7 @@ function ckTools() {
     {k: 'brush', label: 'Brush', icon: 'ck_brush', done: ckDid(w, 'brush')}, {k: 'play', label: 'Play', icon: 'ck_play', done: ckDid(w, 'play')}];
   if (DR.j && dressS().from) tools.push({k: 'dress', label: 'Dress', icon: 'ck_dress'});
   if (w.id === 'owl' && memOf('owl') && memOf('owl').song) tools.push({k: 'song', label: 'Song', icon: 'ck_song'});
-  if (fam && !eggOf() && canTreat(w.id)) tools.push({k: 'treat', label: 'Egg', icon: 'ck_egg', go: true});
+  if (!eggOf() && (fam ? canTreat(w.id) : w.kin && Z.id === 'home' && canParent(w.id))) tools.push({k: 'treat', label: 'Egg', icon: 'ck_egg', go: true});
   const mv = kinMove(w);                                                       // home to the ranch, or back to run about in the field (field.js)
   if (mv) tools.push(mv);
   for (const o of tools) o.on = o.k === C.tool;
@@ -391,7 +391,7 @@ $('#cu-hearts').addEventListener('click', () => {                            // 
 });
 function ckTool(k) {
   const C = CK, w = C.w;
-  if (k === 'treat') { C.after = () => treat(w.id); mgAbort(); return; }
+  if (k === 'treat') { C.after = () => w.kin ? treat(w.kind, w.id) : treat(w.id); mgAbort(); return; }
   if (k === 'move') { C.after = () => moveKin(w.kin); mgAbort(); return; }
   if (k === 'song') { ckSong(); return; }
   if (C.tool === k && k !== 'fed') return;
