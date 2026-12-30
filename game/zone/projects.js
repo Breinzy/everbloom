@@ -253,6 +253,9 @@ function pjWay(k) {
   return null;
 }
 
+// it's Pearl she wants, and Pearl's in bed
+const pjAbed = k => (k === 'basket' && pjCan(k) || k === 'dressing' && !pjCan(k)) && !scheduled('pearl') ? `${k === 'dressing' ? 'Pearl’s got more hats in her basket, in Bramblebrook. ' : ''}She’s asleep just now. She’s up at seven.` : '';
+
 // ------------------------------------------------------------------ on the leaf and in the journal: a row for each, and how far along
 const pjRow = (id, icon, t, s, frac) => `<button type="button" class="need tap callrow" data-pj="${id}"><span class="cring sm">${fitImg(ITEMS[icon] ? ITEMS[icon].icon : icon, 34, 30)}</span><div style="flex: 1">${t}<small>${s}</small><div class="pjbar"><i style="width: ${Math.round(frac * 100)}%"></i></div></div><span class="go">›</span></button>`;
 function pjSmall(k) {
@@ -314,7 +317,7 @@ function openProj(k) {
     more = `<div class="pjslots">${Array.from({length: 9}, (_, i) => `<span class="${got[i] ? 'on' : ''}">${got[i] ? fitImg('bug_' + got[i], 26, 24) : ''}</span>`).join('')}</div>` +
       (w && !can ? `<p class="uses">Out and about just now, ${w.z === Z.id ? 'right here' : 'in ' + nxPlace(w.z).replace(/^The /, 'the ')}: ${listAnd(w.out.slice(0, 3).map(id => bugSeen(id) ? lc(BUGS[id].n) : 'something new').filter((s, i, a) => a.indexOf(s) === i))}.</p>` : '');
   }
-  const note = [k !== 'glass' && way && !can ? way.plain : '', !c ? can ? P.next : '' : !can ? `Then it’s ${pjPay(k)}.` : short > 0 ? `All it wants now is ${pjPay(k)}. ${short.toLocaleString('en-GB')} to go.` : `It’s ${pjPay(k)}, and you’ve got them. ${P.next}`].filter(Boolean).join(' ');
+  const note = [k !== 'glass' && way && !can ? way.plain : '', c ? pjAbed(k) : '', !c ? can ? [P.next, pjAbed(k)].filter(Boolean).join(' ') : '' : !can ? `Then it’s ${pjPay(k)}.` : short > 0 ? `All it wants now is ${pjPay(k)}. ${short.toLocaleString('en-GB')} to go.` : `It’s ${pjPay(k)}, and you’ve got them. ${P.next}`].filter(Boolean).join(' ');
   openSheet('proj', pjTitle(k), null, `${pic}<p>${pjOf(k).say}</p>${pjJob(k)}${more}${note ? `<p class="uses">${note}</p>` : ''}${PJ_ROW}`);
   pjWayOn(way, pjTitle(k));
 }
