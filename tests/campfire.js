@@ -9,6 +9,7 @@ const go = async (t, before) => {
   await p.evaluate(before => {
     LEAF.due = 1e9; G.lessonsOff = 1; const F = famS();
     KIT_AT.forEach((_, i) => { const id = 'k' + (900 + i), kind = ['hedgehog', 'fox', 'bunny', 'fawn'][i % 4]; F.kin[id] = {id, kind, coat: firstCoat(kind), role: 'kit', name: 'Kit' + i, born: realNow(), where: 'tree', joy: 0}; });
+    Object.assign(bdS().done, {nest1: 'x', nest2: 'x', bell: 'x'}); F.nests = [{egg: null}, {egg: null}];                    // (with everything she can build by the tree)
     if (before) dcS().put.push(...before);
     homeLayers(zones.home); useZone('home'); [witch.x, witch.y] = nearestFree(440, 560); witch.path = []; pup.x = 410; pup.y = 565; tag.x = 400; tag.y = 570; updateCamera(0, true);
   }, before);

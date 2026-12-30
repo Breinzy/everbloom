@@ -69,7 +69,7 @@ function openDev() {
     `<h4>Rescues</h4><div class="devrow">${b('stag', 'White stag ready')}</div>` +
     `<h4>The mine</h4><div class="devrow">${b('mineopen', 'Open the mine')}${b('minelift', 'Lift to every landing')}${b('minego', 'Go to the cave')}${b('minegeode', '5 geodes')}${b('mineore', 'Ore for a pickaxe')}${b('minehurt', 'Down to 1 heart')}</div>` +
     `<h4>Eggs</h4><div class="devrow">${b('famready', 'Friends ready')}${b('fambirth', 'Hatch the egg')}${b('famgrow', 'Little ones +1 day')}</div>` +
-    `<h4>Wanderfield</h4><div class="devrow">${b('fd1', '+1 grown up')}${b('fd10', '+10 grown up')}${b('fdfull', 'Fill the basket')}${b('fdask', 'A note on the book')}</div>` +
+    `<h4>Wanderfield</h4><div class="devrow">${b('fd1', '+1 grown up')}${b('fd10', '+10 grown up')}${b('fdfull', 'Fill the basket')}${b('fdask', 'Neighbours asking')}${b('yard', 'Nests, bell and jars')}</div>` +
     `<p class="lede">Hearts: ${totalHearts()} from ${ranchFriends().length} friend${ranchFriends().length === 1 ? '' : 's'}. Patches of woods left: ${freePatches().length}. Everbloom: stage ${bloomOf().shown} of 5${bloomOf().shown < 5 ? `, earned ${bloomMerit()}` : ''}.</p>` +
     `<h4>Pets</h4><div class="devrow">${b('zoomies', 'Yuuki’s zoomies')}${b('goof', 'Yuuki being silly')}${b('fit', 'Queso’s fit')}${b('bark', 'Pika barks at nothing')}${b('rub', 'Pika’s happy rub')}</div>` +
     `<h4>Start over</h4><div class="devrow">${b('new', 'New game')}</div>` +
@@ -138,15 +138,15 @@ function devDo(id, el) {
     return done(ks.length ? 'Ready for eggs' : 'No friends yet', ks.length ? 'Five hearts each. Tap the nest under the tree.' : 'Rescue someone first.', 'egg');
   }
   if (id === 'fambirth') {
-    const e = eggOf();
-    if (!e) return done('No egg yet', 'Share a treat under the tree first.', 'egg');
-    e.g = e.need; persist(); closeSheet(); return;
+    const es = eggsWaiting();
+    if (!es.length) return done('No egg yet', 'Share a treat under the tree first.', 'egg');
+    for (const e of es) e.g = e.need; persist(); closeSheet(); return;
   }
   if (id === 'famgrow') {
     const ks = littleOnes().filter(K => K.name);
     for (const K of ks) K.at -= 864e5;
     persist();
-    return done(ks.length ? 'A day older' : 'No little ones yet', ks.length ? 'Three days, and they’re grown.' : 'Hatch an egg first.', 'heart');
+    return done(ks.length ? 'A day older' : 'No little ones yet', ks.length ? 'And that’s grown up.' : 'Hatch an egg first.', 'heart');
   }
   if (id === 'fd1' || id === 'fd10') {                                    // whole new grown-ups, straight into the field
     const ks = FAM_KINDS.filter(rescued);
@@ -156,7 +156,15 @@ function devDo(id, el) {
     return done('All grown up', `${inField().length} in Wanderfield, and ${atRanch().length} at the ranch.`, 'heart');
   }
   if (id === 'fdfull') { fieldS().day = dayNum() - 3; fieldDay(); return done('The basket’s full', `${fieldFinds()} things in it, by the gate in Wanderfield.`, 'nest'); }
-  if (id === 'fdask') { fieldS().ask = 0; persist(); return done('Somebody’s written', 'Go to Wanderfield, and wait a moment. (It takes eight animals out there, and somebody she’s met in town.)', 'mail'); }
+  if (id === 'fdask') { bdS().done.homes = dayKey(); homeS().asks = []; for (let i = 0; i < 3; i++) homeMore(); homeS().day = dayKey(); persist(); return done(`${homeS().asks.length} of them asking`, 'It’s on the leaf. (They have to have been met in town first.)', 'newhome'); }
+  if (id === 'yard') {
+    const D = bdS().done, N = famS().nests = famS().nests || [];
+    for (const k of ['nest1', 'jars', 'bell', 'nest2']) D[k] = D[k] || dayKey();
+    while (N.length < 2) N.push({egg: null});
+    delete save.build.now; for (const j of JAR_IDS) save.bag['jar_' + j] = (save.bag['jar_' + j] || 0) + 2;
+    if (save.herd) delete save.herd.day;
+    bdRoom(); refreshHome(); persist(); return done('All built', 'Three nests, the dinner bell, and two of each jar.', 'nestbasket');
+  }
   if (id === 'hearts') {
     const fr = ranchFriends();
     for (const k of fr) { const tr = trustOf(k), n = heartsOfTrust(tr.pts); if (n < 5) tr.pts = TRUST[n]; }

@@ -1,18 +1,18 @@
 'use strict';
 // The Everbloom's little ones, and coats. A friend who feels at home (3 hearts) can
 // share a treat with her under the Everbloom (eggs.js), and by the end of it there's
-// an egg among the roots. It keeps itself warm for most of a real day; the very
+// an egg among the roots. It keeps itself warm for four hours by the real clock; the very
 // first hatches in ten minutes. She helps it out, sees its coat, and names it. A
-// little one plays round the tree for three real days (a day sooner for every best
-// day she gives it, cuddle.js), and then it's grown, and goes off to live in the
-// field (field.js), or at the ranch if she calls it home. Nothing to buy, nobody to
-// pair up, nothing to wait up for, and nobody's ever gone.
+// little one plays round the tree for a real day (sooner for a best day, cuddle.js),
+// and then it's grown, and goes off to live in the field (field.js), or at the ranch if
+// she calls it home. Nobody to pair up, nothing to wait up for, and nobody's ever gone.
+// There's one warm hollow, and up to two straw nests beside it, for more at once (nests.js).
 //
 // Coats: 44 of them, over seven kinds. Every friend carries a secret rare one. A
 // snowy, foggy or stormy night, or a full moon on a clear one, can give an egg the
-// sky's own coat. And now and then the tree gives one its own blossoms, sure to
-// come by the tenth egg of a kind. The tree likes to give her coats she's not seen.
-// save.fam: {v, told, egg, eggs, kin, genes, coats, born, miss, n, adopt}. Loaded after stag.js.
+// sky's own coat, and so can a jar of it (nests.js). And now and then the tree gives one its
+// own blossoms, sure to come by the eighth egg of a kind. The tree likes to give her coats she's not seen.
+// save.fam: {v, told, egg: the one in the hollow, nests: [{egg}], eggs, kin, genes, coats, born, miss, n, adopt}. Loaded after stag.js.
 
 // ------------------------------------------------------------------ the art: coats, babies and eggs (tools/art/world/families.py)
 const FAM_ = {rects: null, sheet: -1, coats: null, card: null, walk: {}, acc: 0, nap: 0};
@@ -30,7 +30,8 @@ const KIN_PLURAL = {fox: 'Foxes', bunny: 'Bunnies', hedgehog: 'Hedgehogs', redpa
 const KIT_WORD = {fox: 'kit', bunny: 'kit', hedgehog: 'hoglet', redpanda: 'cub', fawn: 'fawn', owl: 'owlet', otter: 'pup'};
 const KIT_WORDS = {fox: 'kits', bunny: 'kits', hedgehog: 'hoglets', redpanda: 'cubs', fawn: 'fawns', owl: 'owlets', otter: 'pups'};
 const EGG_AT = [477, 481];                                       // the nest, tucked against the Everbloom's roots
-const KIT_AT = [[452, 500], [505, 497], [428, 492], [541, 497], [468, 513], [436, 514], [410, 508], [492, 514]];   // where the little ones play: in front of the tree, with nothing in front of them
+const NEST_AT = [[431, 488], [547, 489]];                        // the two straw ones, one either side
+const KIT_AT = [[454, 502], [505, 499], [410, 504], [524, 507], [500, 516], [434, 506], [481, 503], [334, 506]];   // where the little ones play: in front of the tree, with nothing in front of them
 const NIGHT_OWLS = new Set(['owl', 'hedgehog']);                // up all night, asleep all day
 const famAsleep = k => NIGHT_OWLS.has(k) ? !night() : night();
 const BARNYARD = [[652, 258], [694, 252], [738, 256], [628, 272], [670, 282], [712, 278], [648, 310], [690, 304], [620, 332], [752, 284], [606, 252], [640, 336]];
@@ -48,12 +49,19 @@ const KIN_NAMES = {
 const famS = () => save.fam || (save.fam = {v: 2, told: 0, egg: null, eggs: 0, kin: {}, genes: {}, coats: {}, born: {}, miss: {}, n: 0, adopt: 0});
 const kinOf = id => famS().kin[id];
 const kinAll = () => Object.values(famS().kin);
-const eggOf = () => famS().egg;
+const eggOf = () => famS().egg;                                  // the one in the hollow
+// every place there's room for one: 0 the hollow, then the straw nests
+const nestsOf = () => famS().nests || [];
+const eggSpots = () => [0, ...nestsOf().map((n, i) => i + 1)];
+const eggIn = i => i ? (nestsOf()[i - 1] || {}).egg || null : famS().egg;
+const putEgg = (i, e) => { if (i) nestsOf()[i - 1].egg = e; else famS().egg = e; };
+const eggAtSpot = i => i ? NEST_AT[i - 1] : EGG_AT;
+const eggsWaiting = () => eggSpots().map(eggIn).filter(Boolean);
 const theFriend = k => 'the ' + kinWord(k);
 const kinWord = k => KIN_WORD[k];
 // once there's been an egg, a kit's a fox, a pup's an otter, and a fawn's a deer
 const _friendNameFam = friendName;
-friendName = k => save && save.fam && KIN_WORD[k] && (famS().born[k] || (famS().egg && famS().egg.k === k)) ? cap(KIN_WORD[k]) : _friendNameFam(k);
+friendName = k => save && save.fam && KIN_WORD[k] && (famS().born[k] || eggsWaiting().some(e => e.k === k)) ? cap(KIN_WORD[k]) : _friendNameFam(k);
 // a game from when there were partners and nests: everybody stays, and whoever went back to the wild is out in the field
 const _ranchSaveFam = ranchSave;
 ranchSave = function () {
@@ -114,15 +122,17 @@ function skyOf(ms) {                                            // ms: a moment 
 const skyCoat = (k, sky) => sky && (coatsOf(k).find(c => c.tier === 'sky' && c.sky === sky) || {}).id;
 const SKY_WORD = {snow: 'a snowy night', fog: 'a foggy night', storm: 'a stormy night', moon: 'a full moon'};
 const skyTonight = () => skyOf(night() ? clockNow() : new Date(clockNow()).setHours(22, 0, 0, 0));
-// an egg's coat, settled as it's laid: the Everbloom now and then (the first of a kind is sure by its tenth egg), then
-// the sky, then what the friend carries; and the tree likes to give her one she's not seen before
-function eggCoat(k, sky, dish) {
+// an egg's coat, settled as it's laid: the Everbloom now and then (the first of a kind is sure by its eighth egg), then
+// the sky, then what the friend carries; and the tree likes to give her one she's not seen before.
+// o.dish: something she cooked; o.jar: the sky came out of a jar, so it's sure; o.rare: whoever shared it has a rare coat itself
+function eggCoat(k, sky, o = {}) {
   const S = famS(), miss = S.miss[k] || 0, first = !coatFound(k, 'bloom');
-  if (Math.random() < (first && miss >= 5 ? .05 + (miss - 4) * .19 : .05)) { S.miss[k] = 0; return 'bloom'; }
+  if (o.jar && skyCoat(k, sky) && !coatFound(k, skyCoat(k, sky))) return skyCoat(k, sky);      // (out of a jar, the first one's sure)
+  if (Math.random() < (first && miss >= 3 ? .05 + (miss - 2) * .19 : .05)) { S.miss[k] = 0; return 'bloom'; }
   S.miss[k] = miss + 1;
   const sc = skyCoat(k, sky);
-  if (sc && Math.random() < (coatFound(k, sc) ? .3 : .65)) return sc;
-  const done = commonsOf(k).every(id => coatFound(k, id)), rare = Math.random() < (dish ? .65 : done ? .5 : .28), from = rare ? raresOf(k) : commonsOf(k), fresh = from.filter(id => !coatFound(k, id));
+  if (sc && Math.random() < (coatFound(k, sc) ? o.jar ? .6 : .3 : .65)) return sc;
+  const done = commonsOf(k).every(id => coatFound(k, id)), rare = Math.random() < (o.dish && o.rare ? .85 : o.rare ? .75 : o.dish ? .65 : done ? .5 : .28), from = rare ? raresOf(k) : commonsOf(k), fresh = from.filter(id => !coatFound(k, id));
   if (rare && fresh.includes(friendGenes(k)[1])) return friendGenes(k)[1];
   return pickOf(fresh.length && Math.random() < .9 ? fresh : from);
 }
@@ -206,45 +216,48 @@ function nameFrom() {
   return v[0].toUpperCase() + v.slice(1);
 }
 
-// ------------------------------------------------------------------ the egg: laid under the tree, warm for most of a day, and never in a hurry
-const EGG_SECS = 20 * 3600, EGG_FIRST = 600, KIT_DAYS = 3;
-const eggReady = () => { const e = eggOf(); return !!(e && e.coat && e.g >= e.need); };
-const eggLeft = () => { const e = eggOf(); return e ? Math.max(0, e.need - e.g) : 0; };
+// ------------------------------------------------------------------ the egg: laid under the tree, warm for four hours, and never in a hurry
+const EGG_SECS = 4 * 3600, EGG_FIRST = 600, KIT_DAYS = 1, KIT_MAX = 8;
+const eggDone = e => !!(e && e.coat && e.g >= e.need);
+const eggReady = () => eggsWaiting().some(eggDone);
+const readySpot = () => eggSpots().find(i => eggDone(eggIn(i)));
+const eggLeft = (e = eggOf()) => e ? Math.max(0, e.need - e.g) : 0;
 // who could share a treat under the tree: a friend with 3 hearts; for the very first egg, whoever's home
 // (and none of it till somebody's told her what the tree does: Pearl, in Bramblebrook, treetale.js)
 const taleHeard = () => { const S = famS(); return !!S.tale || S.eggs > 0 || !!S.egg || Object.keys(S.kin).length > 0; };
 const canTreat = k => taleHeard() && FAM_KINDS.includes(k) && rescued(k) && (!famS().eggs || heartsOfTrust(trustOf(k).pts) >= 3);
-const treatFriends = () => FAM_KINDS.filter(canTreat).sort((a, b) => coatsLeft(b) - coatsLeft(a));
+const treatFriends = () => FAM_KINDS.filter(k => canTreat(k) || kinAll().some(K => K.kind === k && canParent(K.id))).sort((a, b) => coatsLeft(b) - coatsLeft(a));
 const coatsLeft = k => coatsOf(k).filter(c => !coatFound(k, c.id)).length;
 const treeGlows = () => !!save && !!FAM_.coats && !eggOf() && treatFriends().length > 0;
 const famOn = () => !!save && !!save.rescued && !!save.fam && (famS().told > 0 || famS().eggs > 0);
-function layEgg(k, food) {
-  const S = famS(), dish = isDish(food), fav = loves(k, food), sky = skyTonight(), coat = eggCoat(k, sky, dish);
+function layEgg(k, food, o = {}) {                                          // o: {jar: a sky out of a jar, by: the grown one who shared it}
+  const S = famS(), dish = isDish(food), fav = loves(k, food), sky = o.jar || skyTonight(), coat = eggCoat(k, sky, {dish, jar: !!o.jar, rare: !!(o.by && kinOf(o.by) && tierOf(k, kinOf(o.by).coat) !== 'common')});
   S.egg = {k, coat, sky: coat === skyCoat(k, sky) ? sky : null, g: 0, need: Math.round((S.eggs ? EGG_SECS : EGG_FIRST) * (fav && S.eggs ? .75 : 1)), last: realNow(), warm: 0};
   S.eggs++; S.told = 1;
   persist();
   return S.egg;
 }
 function eggTick(now = realNow()) {
-  const e = eggOf();
-  if (!e) return;
-  if (!e.coat && FAM_.coats) { e.coat = eggCoat(e.k, skyTonight(), false); persist(); }
-  const d = now - e.last;
-  e.last = now;                                                          // a clock put back just starts again from here
-  if (d > 0) e.g = Math.min(e.need, e.g + d / 1000);
+  for (const e of eggsWaiting()) {
+    if (!e.coat && FAM_.coats) { e.coat = eggCoat(e.k, skyTonight()); persist(); }
+    if (e.need > EGG_SECS) e.need = EGG_SECS;                              // (from when they took most of a day)
+    const d = now - e.last;
+    e.last = now;                                                        // a clock put back just starts again from here
+    if (d > 0) e.g = Math.min(e.need, e.g + d / 1000);
+  }
 }
 // out it comes: the egg's gone, and here's somebody new, still to be named
-function hatchEgg() {
-  const S = famS(), e = S.egg, id = 'k' + (++S.n);
+function hatchEgg(i = 0) {
+  const S = famS(), e = eggIn(i), id = 'k' + (++S.n);
   const K = S.kin[id] = {id, kind: e.k, name: '', coat: e.coat, role: 'kit', at: realNow(), sky: e.sky, isNew: !coatFound(e.k, e.coat)};
   S.coats[e.k + ':' + e.coat] = S.coats[e.k + ':' + e.coat] || dayNum();
   S.born[e.k] = (S.born[e.k] || 0) + 1;
-  S.egg = null;
+  putEgg(i, null);
   persist();
   return K;
 }
-const daysOld = K => Math.max(0, (realNow() - K.at) / 864e5) + (K.grew || 0);          // every best day she gives it (cuddle.js) counts for one more
-const stageOf = K => K.role !== 'kit' ? 'grown' : daysOld(K) < 1 ? 'baby' : daysOld(K) < KIT_DAYS ? 'young' : 'grown';
+const daysOld = K => Math.max(0, (realNow() - K.at) / 864e5) + (K.grew || 0);          // a best day (cuddle.js) counts for a bit more
+const stageOf = K => K.role !== 'kit' ? 'grown' : daysOld(K) < KIT_DAYS * .4 ? 'baby' : daysOld(K) < KIT_DAYS ? 'young' : 'grown';
 const littleOnes = () => kinAll().filter(K => K.role === 'kit');
 const atRanch = () => kinAll().filter(K => K.where === 'barn');
 const inField = () => kinAll().filter(K => K.where === 'field');
@@ -271,9 +284,10 @@ function famTick(dt) {
   const S = famS(), quiet = !modal() && !MG && !G.busy && !G.fade && !uiOn('#toast') && !G.camFocus && G.t > (G.calm || 0) && nearReady();
   if (!quiet || !FAM_.coats || AW.since !== null) return;                 // (away.js says what she missed, first)
   if (!S.told && treeGlows() && dmAwake() && G.zone === 'home' && lull(4)) { S.told = 1; persist(); toast('The roots are glowing!', 'Pearl was right! There’s a warm little hollow under the Everbloom.', 'egg'); return; }
-  if (eggReady() && !S.egg.told) { S.egg.told = 1; persist(); toast('Tap, tap, tap…', `Something wants to come out! The ${kinWord(S.egg.k)} egg under the Everbloom is wobbling.`, `egg_${S.egg.k}_${S.egg.coat}`); return; }
+  const out = eggsWaiting().filter(e => eggDone(e) && !e.told);
+  if (out.length) { for (const e of out) e.told = 1; persist(); toast('Tap, tap, tap…', out.length > 1 ? `Somebody wants to come out. ${cap(NUMS[out.length] || 'More')} of them do! The eggs under the Everbloom are wobbling.` : `Something wants to come out! The ${kinWord(out[0].k)} egg under the Everbloom is wobbling.`, `egg_${out[0].k}_${out[0].coat}`); return; }
   if (G.zone === 'home' && G.t > FAM_.nap) { const K = littleOnes().find(K => !K.name); if (K) { hatchScene(K); return; } }        // a name still to give, from a game closed halfway through
-  const K = littleOnes().find(K => K.name && stageOf(K) === 'grown');
+  const lit = littleOnes().filter(K => K.name), K = lit.find(K => stageOf(K) === 'grown') || (lit.length > KIT_MAX ? lit.sort((a, b) => daysOld(b) - daysOld(a))[0] : null);      // (there's only so much grass by the tree)
   if (K) growUp(K);
 }
 const _ranchTickFam = ranchTick;
@@ -322,16 +336,19 @@ function kinPos(K, t = G.t) {
 }
 function famItems(items, t) {
   if (Z.id !== 'home' || !famArt(Z)) return;
-  const e = hidden('egg') ? null : eggOf(), dark = night(), [x, y] = EGG_AT;
-  if (taleHeard() && FAM_KINDS.some(rescued)) {
-    const ready = eggReady(), r = (t % (ready ? 2.2 : 6)) , wob = e && r < .7 ? Math.round(Math.sin(r * 24) * (ready ? 1.5 : 1)) : 0;
+  const dark = night();
+  if (taleHeard() && FAM_KINDS.some(rescued)) for (const n of eggSpots()) {
+    const e = hidden('egg') ? null : eggIn(n), [x, y] = eggAtSpot(n), pic = n ? 'basket' : 'eggnest';
+    if (!Z.sprites[pic + '_back'] || n && TS) continue;
+    const ready = eggDone(e), glows = !n && treeGlows(), r = ((t + n * .7) % (ready ? 2.2 : 6)), wob = e && r < .7 ? Math.round(Math.sin(r * 24) * (ready ? 1.5 : 1)) : 0;
     items.push([y, () => {
-      if (treeGlows() || ready || (e && dark)) cuGlow(x, y - 9, ready ? 26 : 22, (ready ? .5 : .34) + .1 * Math.sin(t * 2.4), '255,196,130');
-      sprite('eggnest_back', x - 13, y - 15);
-      if (e && e.coat) sprite(`egg_${e.k}_${e.coat}`, x - 7 + wob, y - 22 - (wob && ready ? 1 : 0));
-      sprite('eggnest_front', x - 13, y - 12);
+      if (glows || ready || (e && dark)) cuGlow(x, y - 9, ready ? 26 : 22, (ready ? .5 : .34) + .1 * Math.sin(t * 2.4), '255,196,130');
+      sprite(pic + '_back', x - 13, y - 15);
+      if (e && e.coat && !(NS.hop && NS.hop.n === n)) sprite(`egg_${e.k}_${e.coat}`, x - 7 + wob, y - 22 - (wob && ready ? 1 : 0));
+      sprite(pic + '_front', x - 13, y - 12);
     }]);
-    if (treeGlows() || ready) for (let i = 0; i < 3; i++) {                  // motes, drifting up
+    if (e && NS.hop && NS.hop.n === n) { const [hx, hy] = eggSeat(n); items.push([y + 1, () => sprite(`egg_${e.k}_${e.coat}`, Math.round(hx) - 7, Math.round(hy) - 22)]); }      // (on its way over: nests.js)
+    if (glows || ready) for (let i = 0; i < 3; i++) {                  // motes, drifting up
       const k = (t * .35 + i / 3) % 1; items.push([y + 1, () => { ctx.globalAlpha = Math.sin(k * Math.PI); dot(Math.round(x - 8 + i * 8 + Math.sin(t + i * 2) * 3), Math.round(y - 12 - k * 24), i % 2 ? '#ffe9a8' : '#ffc4da'); ctx.globalAlpha = 1; }]);
     }
   }
@@ -368,29 +385,28 @@ function famTap(x, y) {
     walkTo(...famBeside(p), () => { faceToward(witch, p[0] - witch.x, 0); setTimeoutGame(() => { FAM_.nap = 0; if (K.name && !modal()) sitWith(K.id); }, .2); });       // no name yet: famTick asks again
     return true;
   }
-  if (taleHeard() && FAM_KINDS.some(rescued) && near([EGG_AT[0], EGG_AT[1] - 3], 15)) {
-    walkTo(EGG_AT[0] - 1, EGG_AT[1] + 15, () => { witch.dir = 'up'; setTimeoutGame(nestTap, .2); });
+  if (taleHeard() && FAM_KINDS.some(rescued)) for (const i of eggSpots()) {
+    const [ex, ey] = eggAtSpot(i);
+    if (!near([ex, ey - 3], 15)) continue;
+    walkTo(ex - 1, ey + 15, () => { witch.dir = 'up'; setTimeoutGame(() => nestTap(i), .2); });
     return true;
   }
   return false;
 }
-// the nest under the tree: an egg to sit with, or an empty one, and somebody to share a treat with
-function nestTap() {
+// a nest: an egg to sit with, or an empty one, and somebody to share a treat with (nests.js asks who)
+function nestTap(i = 0) {
   if (modal()) return;
-  if (!nearReady() || !FAM_.coats) { artWait(NEAR_ART, nestTap, () => true); return; }
-  if (eggOf()) { if (eggReady()) hatchScene(); else eggSit(); return; }
+  if (!nearReady() || !FAM_.coats) { artWait(NEAR_ART, () => nestTap(i), () => true); return; }
+  const e = eggIn(i);
+  if (e) { if (eggDone(e)) hatchScene(null, i); else eggSit(i); return; }
+  if (eggOf()) { say('Room for one more in there.', 3); return; }           // (the one in the hollow's on its way over)
   const fr = treatFriends();
   if (!fr.length) {
     const k = FAM_KINDS.filter(rescued).sort((a, b) => trustOf(b).pts - trustOf(a).pts)[0], n = 3 - heartsOfTrust(trustOf(k).pts);
     say(`It’s warm, and full of petals. ${cap(theName(k))} needs ${n} more heart${n > 1 ? 's' : ''}, and then the two of us could share a treat here.`, 4.4);
     return;
   }
-  if (fr.length === 1) { treat(fr[0]); return; }
-  openSheet('treat', 'A treat for two', 'egg', '<p class="lede">Share something tasty under the Everbloom, and there’ll be an egg in the roots. Who’ll you ask?</p><div class="picks">' + fr.map(k => {
-    const all = coatsOf(k).length, got = all - coatsLeft(k);
-    return `<button class="pick" data-treat="${k}"><span class="pi">${img(friendIcon(k), 1)}</span><div style="flex: 1"><b>${friendName(k)}</b><small>${got} of ${all} ${kinWord(k)} coats found</small></div></button>`;
-  }).join('') + '</div>');
-  $('#sheet-body').querySelectorAll('[data-treat]').forEach(el => el.addEventListener('click', () => { closeSheet(); treat(el.dataset.treat); }));
+  treatWho(fr);
 }
 const _wildTapFam = wildTap;
 wildTap = function (x, y) { return famTap(x, y) || _wildTapFam(x, y); };
@@ -399,21 +415,21 @@ wildTap = function (x, y) { return famTap(x, y) || _wildTapFam(x, y); };
 const kinIcon = K => K.role === 'kit' ? `kit_${K.kind}_${K.coat}` : `coat_${K.kind}_${K.coat}`;
 function famNews(w) {
   const K = w.kin;
-  if (K && w.baby) return `${coatOf(K.kind, K.coat).name} coat, and ${daysOld(K) < 1 ? 'brand new' : 'into everything'}. A best day makes it grow a little faster.`;
+  if (K && w.baby) return `${coatOf(K.kind, K.coat).name} coat, and ${stageOf(K) === 'baby' ? 'brand new' : 'into everything'}. A best day makes it grow a little faster.`;
   if (K) return natureOf(K) ? `Hatched right here, and ${natureOf(K)} ${kinWord(K.kind)} in the valley.` : 'Hatched right here, and never forgot your lap.';
-  if (eggOf() && eggOf().k === w.id) return 'It keeps looking over at the tree. There’s an egg in there!';
+  if (eggsWaiting().some(e => e.k === w.id)) return 'It keeps looking over at the tree. There’s an egg in there!';
   if (!eggOf() && canTreat(w.id)) return 'The hollow under the Everbloom is glowing. A treat there, just the two of you?';
   return null;
 }
 
 // ------------------------------------------------------------------ the journal: the egg, the little ones, and the coats found so far
 function famLog(sel) {
-  const S = famS(), e = S.egg, kinds = FAM_KINDS.filter(rescued);
+  const kinds = FAM_KINDS.filter(rescued);
   const all = kinds.reduce((a, k) => a + coatsOf(k).length, 0), found = kinds.reduce((a, k) => a + coatsOf(k).filter(c => coatFound(k, c.id)).length, 0);
   const row = (icon, b, small) => `<div class="friend"><div class="tile sm">${fitImg(icon, 50, 44)}</div><div><b>${b}</b><small>${small}</small></div></div>`;
-  const egg = e && e.coat ? row(`egg_${e.k}_${e.coat}`, `${/^[aeiou]/.test(kinWord(e.k)) ? 'An' : 'A'} ${kinWord(e.k)} egg`, eggReady() ? 'It’s wobbling! Somebody wants to come out.' : `In the roots of the Everbloom. Ready in ${span(eggLeft())}.`)
-    : treeGlows() ? row('egg', 'The hollow’s glowing', 'Share a treat under the tree with a friend, and there’ll be an egg.') : '';
-  const kits = littleOnes().map(K => row(kinIcon(K), K.name || 'Not named yet', `${coatOf(K.kind, K.coat).name} ${KIT_WORD[K.kind]}. ${daysOld(K) < 1 ? 'Brand new!' : 'Playing by the tree.'}`)).join('');
+  const egg = eggsWaiting().filter(e => e.coat).map(e => row(`egg_${e.k}_${e.coat}`, `${/^[aeiou]/.test(kinWord(e.k)) ? 'An' : 'A'} ${kinWord(e.k)} egg`, eggDone(e) ? 'It’s wobbling! Somebody wants to come out.' : `Under the Everbloom. Ready in ${span(eggLeft(e))}.`)).join('') +
+    (treeGlows() ? row('egg', 'The hollow’s glowing', 'Share a treat under the tree with a friend, and there’ll be an egg.') : '');
+  const kits = littleOnes().map(K => row(kinIcon(K), K.name || 'Not named yet', `${coatOf(K.kind, K.coat).name} ${KIT_WORD[K.kind]}. ${stageOf(K) === 'baby' ? 'Brand new!' : 'Playing by the tree.'}`)).join('');
   const grown = kinAll().filter(K => K.role === 'grown' && K.where !== 'field' && rescued(K.kind)).map(K => row(kinIcon(K), K.name, K.where === 'town' ? `Lives with ${FOLK[K.folk].name} in Bramblebrook.` : 'Lives at the ranch, with you.')).join('');
   let detail = '';
   const [sk, sid] = (sel || '').split(':');
@@ -427,8 +443,8 @@ function famLog(sel) {
       `${fitImg(`coat_${k}_${c.id}`, 46, 40).replace('class=""', coatFound(k, c.id) ? 'class=""' : 'class="sil"')}</button>`).join('') + '</div>').join('');
   return `<p class="lede">${found} of ${all} coats found. Tap one to see how it comes about.</p>` + detail + egg + kits + rows + (grown ? `<h4>Close to home</h4>${grown}` : '');
 }
-const COAT_HOW = {common: 'Turns up in any egg.', rare: 'A rare one. Something home cooked, under the tree, makes it likelier.', snow: 'Share a treat under the tree on a day with snow.', fog: 'Share a treat under the tree on a foggy day.',
-  storm: 'Share a treat under the tree on a stormy day.', moon: 'Share a treat under the tree when the moon’s full, and the sky’s clear.', bloom: 'The tree’s own blossoms. It comes when it comes, by the tenth egg at the latest.'};
+const COAT_HOW = {common: 'Turns up in any egg.', rare: 'A rare one. Something home cooked makes it likelier, and so does sharing it with somebody whose own coat’s rare.', snow: 'Share a treat under the tree on a day with snow, or bring some in a jar.', fog: 'Share a treat under the tree on a foggy day, or bring some in a jar.',
+  storm: 'Share a treat under the tree on a stormy day, or bring one in a jar.', moon: 'Share a treat under the tree when the moon’s full, or bring the moonlight in a jar.', bloom: 'The tree’s own blossoms. It comes when it comes, by the eighth egg at the latest.'};
 const _openJournalFam = openJournal;
 openJournal = function (tab = 'next', sel) {
   if (tab !== 'family') { _openJournalFam(tab, sel); addFamTab(); return; }
@@ -456,8 +472,8 @@ const _readyIdeasFam = readyIdeas;
 readyIdeas = function () {
   const out = _readyIdeasFam();
   if (!save || !zones.home || !FAM_.coats || !save.rescued || !nxReach('home')) return out;
-  const first = [], e = eggOf(), today = dayKey();
-  if (eggReady()) first.push({key: 'fam:hatch', icon: `egg_${e.k}_${e.coat}`, text: 'The egg’s wobbling!', zone: 'home', at: EGG_AT, plain: 'Something wants to come out. Tap the nest under the Everbloom.'});
+  const first = [], i = readySpot(), e = i === undefined ? null : eggIn(i), today = dayKey();
+  if (e) first.push({key: 'fam:hatch', icon: `egg_${e.k}_${e.coat}`, text: 'The egg’s wobbling!', zone: 'home', at: eggAtSpot(i), plain: 'Something wants to come out. Tap the nest under the Everbloom.'});
   else if (treeGlows()) first.push({key: 'fam:treat', icon: 'egg', text: famS().eggs ? 'Share a treat under the tree' : 'The roots are glowing', zone: 'home', at: EGG_AT,
     plain: 'Tap the nest under the Everbloom, and share something tasty with a friend. There’ll be an egg!'});
   const kid = littleOnes().find(K => K.name && rescued(K.kind) && trustOf(K.id).best !== today);

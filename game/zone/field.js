@@ -494,19 +494,8 @@ lookAt = function (s) {
   _lookAtField(s);
 };
 
-// ------------------------------------------------------------------ now and then, a note tied to the book
+// ------------------------------------------------------------------ the neighbours who'd love one, and how they say thank you the first time (homes.js)
 const ASKERS = ['theo', 'pearl', 'june', 'ada', 'rosie', 'basil', 'bram', 'felix', 'mari'];
-const ASK_LINE = {
-  theo: 'I can see %n through the gate and we are ALREADY best friends. Can %n come and live at mine? Mum says yes if you say yes.',
-  pearl: 'I have been reading to %n over the gate on Tuesdays, dear. There’s a window seat here with nobody in it.',
-  june: '%n keeps falling asleep in my flower cart. I wouldn’t mind if it were every day.',
-  ada: 'Theo talks of nothing but %n. I’ve got a spare basket and a soft heart, if you’ve one to spare.',
-  rosie: 'The bakery’s warm all night, and %n does like a crumb. Might we?',
-  basil: 'I have painted %n eleven times from memory. I would so love a sitter who sits.',
-  bram: 'Boat’s quiet. %n’d be good company. No fuss if not.',
-  felix: 'The store could use somebody on the counter with a kind face. I thought of %n. Within reason.',
-  mari: 'I’ve room at the clinic for one with a gentle way about it, for the frightened ones. %n would be perfect.',
-};
 const ASK_GIFT = {theo: ['shiny', 1], pearl: ['honey', 2], june: ['seed_starlily', 1], ada: ['apple', 3], rosie: ['pie', 1], basil: [null, 120], bram: ['minnow', 3], felix: [null, 150], mari: ['seed_moonbloom', 2]};
 const ASK_THANKS = {
   theo: 'Theo hugged it so hard it squeaked. There’s a marble from his treasure tin for you.', pearl: 'Pearl had a tiny scarf ready. Two jars of honey, for you.',
@@ -514,27 +503,6 @@ const ASK_THANKS = {
   rosie: 'It’s official taster now. A warm pie, fresh from the oven.', basil: 'He’s painted it twice already. He insisted on paying you for the first one.',
   bram: 'Bram didn’t say much, but he’s smiling. A few minnows, wrapped in newspaper.', felix: 'It’s asleep on the till. Felix insists on paying you.', mari: 'It’s sitting with a poorly kitten already. Moonbloom seeds, from the clinic garden.',
 };
-function askNote() {
-  const F = fieldS(), today = dayNum(), out = inField();
-  if (F.ask === null) { F.ask = today + 2; persist(); return false; }
-  if (today < F.ask || out.length < 8 || !rescued('fox')) return false;
-  const who = ASKERS.filter(k => FOLK[k] && save.folk && save.folk[k] && save.folk[k].met);
-  if (!who.length) return false;
-  const folk = who[(famS().adopt || 0) % who.length], twins = K => out.filter(B => B.kind === K.kind && B.coat === K.coat).length;
-  const K = out.slice().sort((a, b) => twins(b) - twins(a) || trustOf(a.id).pts - trustOf(b.id).pts)[0];         // one with a twin or two, that she's sat with least
-  F.ask = today + 4; persist();
-  famCard({icon: kinIcon(K), kicker: 'A note, tied to the book', title: `From ${FOLK[folk].name}`, stay: true, text: ASK_LINE[folk].replace(/%n/g, K.name),
-    btns: [{label: `${K.name} stays here`, on: () => { famClose(); say(`${K.name} rolls over in the grass. That’s settled, then.`, 3.4); }},
-      {label: `A home with ${FOLK[folk].name}`, ghost: true, on: () => {
-        const [item, n] = ASK_GIFT[folk];
-        famClose();
-        K.where = 'town'; K.folk = folk; famS().adopt = (famS().adopt || 0) + 1; friend(folk).pts += 6;
-        if (item) gain(item, n); else coins(n);
-        persist();
-        toast(`${K.name} goes home with ${FOLK[folk].name}`, ASK_THANKS[folk], kinIcon(K));
-      }}]});
-  return true;
-}
 
 // ------------------------------------------------------------------ coming in: somebody's been waiting
 const _zoneEnteredField = zoneEntered;
@@ -558,7 +526,6 @@ function fieldHello() {
   }
   const st = fieldStage();
   if (st > (F.stage || 0) && zones.wanderfield.stage === st) { F.stage = st; persist(); const [a, b, c] = FIELD_NEWS[st]; toast(a, b, c); rxSound('sparkle'); return; }
-  if (askNote()) return;
   // stand still a while, and somebody comes to sit with her
   if (G.t > FD.near && witch.still > 2.5 && !night()) {
     FD.near = G.t + 24;

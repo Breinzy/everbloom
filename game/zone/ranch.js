@@ -186,7 +186,7 @@ const GOSSIP = {
   pond: 'Something keeps paddling in the puddles down the lane. It looked so disappointed in them.',
 };
 
-ITEMS.wood = {name: 'Wood', plural: 'Wood', kind: 'found', icon: 'wood', note: 'Good straight timber. The woods leave some behind whenever they move over. Felix pays a little for it, too.'};
+ITEMS.wood = {name: 'Wood', plural: 'Wood', kind: 'found', icon: 'wood', note: 'Good dry timber. Alec builds rooms with it, and there’s always a branch or two down in the woods.'};
 SELL.wood = 2;
 
 // ------------------------------------------------------------------ the save
