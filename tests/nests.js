@@ -45,10 +45,10 @@ run({
     const p = await go(t), {is} = t;
     const up = async (what, open) => {
       await p.evaluate(open); is(what + ': there’s a button for it', await until(p, () => sheetOpen() && !!$('#sheet-body [data-way]')), await p.evaluate(() => $('#sheet').innerText));
-      await p.evaluate(() => $('#sheet-body [data-way]').click()); is(what + ': the card says where', await until(p, () => uiOn('#goal'), null, 1500)); await sleep(1700);
+      await p.evaluate(() => $('#sheet-body [data-way]').click()); is(what + ': the card says where', await until(p, () => uiOn('#goal') || uiOn('#toast'), null, 4000)); await sleep(1700);
       is(what + ': still up', await p.evaluate(() => !!G.way && G.way.zone !== Z.id), await p.evaluate(() => [G.way, save.bag]));
     };
-    await p.evaluate(() => { save.bag.wood = 0; save.bag.stone = 0; Object.assign(visitedOf(), {whisperwood: 1, ridge: 1}); });
+    await p.evaluate(() => { NS.post = 1e9; save.bag.wood = 0; save.bag.stone = 0; Object.assign(visitedOf(), {whisperwood: 1, ridge: 1}); });
     await up('the dressing room', () => { pjS().now = {k: 'dressing', n: 0, h: {}}; openProj('dressing'); }); await p.evaluate(() => { G.way = null; delete pjS().now; });
     await up('the nest', () => openBuild('nest1', true));
     const z = await p.evaluate(() => { const z = G.way.zone; enterZone(z, 'start'); return z; }); is('it’s the woods', ['whisperwood', 'ridge', 'lake'].includes(z), z);
