@@ -11,7 +11,7 @@
 |---|---|
 | Branch | `claude/sweet-clarke-yuftxa`, the branch this coding environment assigned; not production |
 | Base | `49a7bff15ced6a92539a09f8199dc533e91221ec`, the same commit as `main` when this began |
-| The unchanged game | app build `a5f6dbfa75`, 266 files kept on the phone. (It was `40c1c682dd` when this began. Fixes for the live game are made from `main` and brought in here too, and this number moves with them: `tests/coop/isolation.js` reads it) |
+| The unchanged game | app build `609f9d9828`, 266 files kept on the phone. (It was `40c1c682dd` when this began. Fixes for the live game are made from `main` and brought in here too, and this number moves with them: `tests/coop/isolation.js` reads it) |
 | Goes live from | `main` only (Vercel). Pushing this branch makes a preview behind Vercel's own login |
 | Pages workflow | runs on a push to `main` or by hand. Not touched, never run from here |
 
