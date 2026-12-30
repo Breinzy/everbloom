@@ -5,7 +5,7 @@
 //
 //   The flower field    sown with a fingertip, any colours she likes; bunches to order   (acreflowers.js)
 //   The orchard         Yuuki, a basket, and whatever comes down                         (acrefruit.js)
-//   Her own pond        the fish she puts in it stay, and she can fish it any time       (acrepond.js)
+//   The tea garden      pots, cakes, and half the village wanting some                   (teagarden.js)
 //   The show ring       jumping rounds, for anybody she's got, and rosettes to win       (acrering.js)
 //
 // The green in the middle is hers from the start, and she can put decorations anywhere that's clear.
@@ -16,7 +16,7 @@
 const PLOTS = {
   flowers: {t: 'The Flower Field', c: 1500, say: 'Sow it with your finger, in any colours you like. Pick bunches for the neighbours, too. They pay well for a nice bunch.', next: 'Tap the earth, and draw something in flowers.'},
   orchard: {t: 'The Orchard', c: 2500, say: 'Six old fruit trees that want a good shake. Yuuki’s bringing the basket.', next: 'Tap a tree, and see what Yuuki can catch.'},
-  pond: {t: 'Your Own Pond', c: 3500, say: 'Put in the fish you catch, and here they’ll stay. Fish for them whenever you like, whatever the weather.', next: 'Tap the bucket to put your first fish in.'},
+  tea: {t: 'The Tea Garden', c: 3500, say: 'Pour the tea, top the tarts, and send one of your animals round with the tray. The village tips well.', next: 'Tap the hut with the teapot on it, and open up.'},
   ring: {t: 'The Show Ring', c: 5000, say: 'Jumps, a judge, and a crowd that claps at everything. Take any of your animals round, and win some rosettes.', next: 'Tap the ring, and pick who’s jumping.'},
 };
 const PLOT_IDS = Object.keys(PLOTS);
@@ -100,7 +100,6 @@ function acreLayer() {
     zs.solid[y * zs.GW + x] = (k && mine.includes(k) ? zs.Z.gridOwn : f.grid)[y][x] === '1' ? 1 : 0;
   }
   zs.dcOn = null; zs.dcSet = [];
-  zs.Z.water = mine.includes('pond') ? f.water : f.water.map(r => '.'.repeat(r.length));
   zs.props = f.props.concat(...PLOT_IDS.map(k => (mine.includes(k) ? P[k].own : P[k].wild).map(p => ({...p, plot: k})))).map(p => ({...p, alpha: 1}));
   zs.Z.areas = [['The Long Acre']]; zs.Z.areaBoxes = mine.map(k => [...P[k].box, PLOTS[k].t]);
   zs.Z.spots = f.spots.concat(PLOT_IDS.filter(k => !mine.includes(k)).map(k => ({id: 'plot_' + k, plot: k, at: [P[k].sign[0], P[k].sign[1] - 12], r: 22, stand: P[k].stand, face: P[k].sign[0] < P[k].stand[0] ? 'left' : 'right', text: PLOTS[k].t})));
@@ -122,7 +121,7 @@ function acreAgain() {                                                     // so
 // a little look at what it'd be: the real thing, cleared and planted
 function plotPic(k) {
   if (AC.pics[k]) return AC.pics[k];
-  const zs = zones.longacre, P = zs.Z.plots[k], [x0, y0, x1] = P.box, w = x1 - x0, h = 150, top = y0 - (k === 'pond' || k === 'flowers' ? 4 : 0);
+  const zs = zones.longacre, P = zs.Z.plots[k], [x0, y0, x1] = P.box, w = x1 - x0, h = 150, top = y0 - (k === 'tea' ? 22 : k === 'flowers' ? 4 : 0);
   if (!AC.plots || !AC.j) return null;
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d'); g.drawImage(zs.first.ground, x0, top, w, h, 0, 0, w, h);
@@ -204,7 +203,7 @@ newIdeas = (was => () => {
   const out = was();
   if (!acreOpen() || !nxReach('longacre')) return out;
   const k = PLOT_IDS.find(k => !plotMine(k) && pjCan(k));
-  if (k && (save.coins || 0) >= PLOTS[k].c) out.unshift({key: 'plot:' + k, icon: 'plot_' + k, text: `Buy back ${k === 'pond' ? 'the pond' : lc(PLOTS[k].t)}`, zone: 'longacre', at: signAt(k), plain: `It’s ${PLOTS[k].c.toLocaleString('en-GB')} coins, and you’ve got them. Tap the signpost by the brambles, on the Long Acre behind the farmhouse.`});
+  if (k && (save.coins || 0) >= PLOTS[k].c) out.unshift({key: 'plot:' + k, icon: 'plot_' + k, text: `Buy back ${lc(PLOTS[k].t)}`, zone: 'longacre', at: signAt(k), plain: `It’s ${PLOTS[k].c.toLocaleString('en-GB')} coins, and you’ve got them. Tap the signpost by the brambles, on the Long Acre behind the farmhouse.`});
   if (!visitedOf().longacre) out.push({key: 'go:longacre', icon: 'arrow', text: AREA_IDEA.longacre[0], zone: 'longacre', at: null, plain: AREA_IDEA.longacre[1]});
   return out;
 })(newIdeas);
@@ -214,7 +213,7 @@ readyIdeas = (was => () => {
   if (!acreOpen() || !nxReach('longacre') || !AC.j) return out;
   if (plotMine('flowers')) { const O = flOrders(), n = O.list.length - O.done.length; if (n) add('flowers', {key: 'acre:flowers', text: n > 1 ? `${cap(NUM[n])} orders at the flower stall` : 'An order at the flower stall', at: [95, 420], plain: 'On the Long Acre, behind the farmhouse. Tap the stall to see who wants what.'}); }
   if (plotMine('orchard') && orS().n < 2) add('orchard', {key: 'acre:orchard', text: 'Shake the fruit trees with Yuuki', at: [172, 150], plain: 'In the orchard on the Long Acre. Tap a tree, and Yuuki fetches her basket.'});
-  if (plotMine('pond') && pondCount() && pondS().fed !== dayKey()) add('pond', {key: 'acre:pond', text: 'Feed the fish in your pond', at: [268, 462], plain: 'On the Long Acre. Tap the bucket. If they’ve all been fed, there may be a little one tomorrow.'});
+  if (plotMine('tea') && teaTips().n < teaJar() / 2) add('tea', {key: 'acre:tea', text: teaGuests() ? 'They’re after tea and cake at the hut' : 'Open the tea garden', at: [346, 440], plain: 'On the Long Acre, behind the farmhouse. Tap the hut with the teapot on it, and pick who’s taking the tray round.'});
   if (plotMine('ring')) { const id = dressFolk().find(id => !ringWon(id, 0)); if (id) add('ring', {key: 'acre:ring', text: `${cap(ringName(id))} hasn’t been round the ring yet`, at: [300, 150], plain: 'The show ring’s on the Long Acre. Everybody gets a rosette.'}); }
   if (!mine.length) return out;
   const day = dressDay(), first = mine.splice(day % mine.length, 1), i = out.findIndex(o => /^(dry|pet:|feed:|plant)/.test(o.key));        // a different one first each day, and ahead of the watering

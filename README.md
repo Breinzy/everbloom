@@ -23,8 +23,10 @@ A cosy pixel-art game for a phone: tend a garden, rescue shy animals, and give e
     node tests/campfire.js              # the campfire: off the path, hiding nobody, and only the fire asks about a fire
     node tests/dress.js                 # hats: Pearl’s letter and basket, the Dress button, and somewhere to put a hat on everybody
     node tests/outfits.js               # her own clothes, and the hats and outfits that have to be earned
+    node tests/projects.js              # everything new is earned: a job for each, a letter at a time, and Bram’s map
     node tests/glasshouse.js            # the Butterfly House: keeping bugs, jars, and the harder bugs and fish
-    node tests/longacre.js              # the Long Acre: the gate, buying land, the flower field, the orchard, the pond and the show ring
+    node tests/longacre.js              # the Long Acre: the gate, buying land, the flower field, the orchard and the show ring
+    node tests/teagarden.js             # the tea garden: pouring, a whole round, the recipes, the tip jar and doing it up
     node tests/rooms.js                 # the four rooms on the farmhouse: the plans, the doors, bath time, the balloons, photographs and the telescope
     node tests/island.js                # Coconut Island: rowing there, the four animals and their games, golden shells and prizes
     node tests/app.js                   # installs, plays without signal, updates as it opens

@@ -142,6 +142,8 @@ TOPS = {
     "blossom": T("....eeee....", ".aaaaaaaaae.", "..TaaaaaaT..", "..ATVAATBC..", "..ABBTBBBC..", "..ABBBBVBC..", "..FFVFFTFF..", "..ABBBBBBC.."),
     "hibiscus": T("....eeee....", ".aaTTaaaaae.", "..aaTTaaae..", "..AABTTUae..", "..ABBBBTTC..", "..ABBBBBCC..", "..TTFTTFTU..", "..ABBBBBBC.."),
     "rider": T("....WWWX....", ".ABTWVXTBBC.", "..ABTWTBBC..", "..ABBTBBBC..", "..ABBVCBBC..", "..ABBBCBBC..", "..ABBVCBBC..", "..ABBBCBBC.."),
+    # white china, painted blue
+    "china": T("....TTTU....", ".ABBTVTBBBC.", "..ABBTBBBC..", "..ABTBBTBC..", "..ABBBTBBC..", "..ABTBBBBC..", "..TTTTTTTU..", "..ABBBBBBC.."),
 }
 # from behind, most are the same without whatever's down the front
 BACKS = {
@@ -149,6 +151,7 @@ BACKS = {
     "sailor": T("....QQQR....", ".WQQQQQQQRX.", "..QQQQQQQR..", "..QWWWWWWR..", "..QQQQQQQR..", "..WWWWWWWX..", "..WWWWWWXX..", "..QQQQQQQR.."),
     "foxsuit": T("....BBBC....", ".ABBBBBBBBC.", "..ABBBBBBC..", "..ABBBBBBC..", "..ABBBBBBC..", "..ABBBBBBC..", "..ABBBBBBC..", "..ABBBBBBC..", ".ABBBBBBBBC.", ".ABBBBBBBBC.", ".ABBBBBBBBC.", ".ABBBCCBBCC.", ".ABC....ABC."),
     "party": T("....eeee....", ".aaaaaaaaae.", "..ABBBBBBC..", "..ABBBBBBC..", "..ABBBBBCC..", "..TTBBBBTT..", "..TTTVVTTT..", "..TTBVVBTT.."),
+    "china": T("....TTTU....", ".ABBBBBBBBC.", "..ABBBBBBC..", "..ABBBBBBC..", "..ABBBBBBC..", "..TTBBBBTT..", "..TTTUTTTU..", "..TTBTUBTT.."),
 }
 
 
@@ -200,6 +203,7 @@ CUTS = {
     "harvest": dict(legs=None, boot=5, sleeve=3, loose=True, keys="WWX", skirt=dict(n=12, flare=.48, folds=5, trim=1), leaves=True),
     "blossom": dict(legs=None, boot=2, sleeve=0, skirt=dict(n=17, flare=.42, folds=6, trim=1), flowers=True, cape="TFI"),
     "hibiscus": dict(legs=None, boot=2, sleeve=0, skirt=dict(n=13, flare=.5, folds=5, trim=1), flowers=True),
+    "china": dict(legs=None, boot=3, sock=4, sleeve=3, loose=True, skirt=dict(n=12, flare=.54, folds=6, trim=1), china=True),
     "rider": dict(legs="second", boot=9, sleeve="long", loose=True, cuff=True, skirt=dict(n=6, flare=.32, folds=2, straight=1, trim=0)),
 }
 
@@ -217,6 +221,8 @@ def patterned(cut, spec, pat):
         ps.append(lambda x, r, u, k, t: spec["glint"] if (x * 5 + r * 3) % 17 == 0 and k > .2 else None)
     if spec.get("flowers"):
         ps.append(lambda x, r, u, k, t: "V" if k > .35 and (x * 5 + r * 7) % 19 == 0 else "T" if k > .3 and (x * 5 + r * 7) % 19 in (5, 14) and t < 2 else "F" if k > .5 and (x * 3 + r * 11) % 29 == 0 else None)
+    if spec.get("china"):                                                  # little blue flowers, and a border round the hem
+        ps.append(lambda x, r, u, k, t: ("T" if x % 3 else "U") if .78 < k < .88 else None if k > .74 else {(0, 0): "V", (1, 0): "T", (6, 0): "T", (0, 1): "T", (0, 4): "T"}.get(((x + r // 5 * 3) % 7, (r - 2) % 5)))
     if spec.get("leaves"):
         ps.append(lambda x, r, u, k, t: ("V" if (x + r) % 3 else "F") if .55 < k < .75 and (x * 3 + r * 2) % 7 < 3 else None)
     if ps:
@@ -510,6 +516,8 @@ HEADS = {
                 "side": (["........TT...........", "....TT.TVVT.TT..TT...", "...TVVTTVVTTVVTTVVT..", "...TVVTFTTFTVVTTVVT..", "....TTF.FFF.TTF.TT..."], 0, -1)},
     "hibiscus": {"front": (["............TT.TT...", "........II.TTTUTTT..", "......IIIIITTUVUTT..", ".........IITTVVUTT..", "..........TTTUTTU...", "...........TT.TU...."], 0, -1),
                  "side": ([".............TT.TT...", ".........II.TTTUTTT..", ".......IIIIITTUVUTT..", "..........IITTVVUTT..", "...........TTTUTTU...", "............TT.TU...."], 0, -1)},
+    "teacup": {"front": (["....TTTTTTTTT.......", "...TWVVVVVVVWU......", "...WTTTTTTTTTXWWX...", "...WWWWWWWWWXX..X...", "....WTWWTWWTXWWX....", ".....WWTTTWXX.......", "......WWWWXX........", "..TWWWWWWWWWWWWXU...", "....XXXXXXXXXXX....."], 0, -6),
+               "side": ([".....TTTTTTTTT.......", "....TWVVVVVVVWU......", "....WTTTTTTTTTXWWX...", "....WWWWWWWWWXX..X...", ".....WTWWTWWTXWWX....", "......WWTTTWXX.......", ".......WWWWXX........", "...TWWWWWWWWWWWWXU...", ".....XXXXXXXXXXX....."], 0, -6)},
     "ridercap": {"front": (["........TT..........", "......FFIIII........", "....FFIIIIIIII......", "...FIIIIIIIIIIL.....", "...FIIIIIIIIIIL.....", "...IIIIIIIIIIIL.....", "...LLLLLLLLLLLLL....", "....KKKKKKKKKKK....."], 0, -4),
                  "side": ([".........TT..........", ".......FFIIII........", ".....FFIIIIIIII......", "....FIIIIIIIIIIL.....", "....FIIIIIIIIIIL.....", "....IIIIIIIIIIIL.....", "..LLLLLLLLLLLLLL.....", "KKKKKKKK............."], 0, -4)},
 }
@@ -597,6 +605,7 @@ FITS = {
     "harvest": ("Harvest dress", "harvest", "wheat", pal(((236, 150, 88), (206, 106, 62), (160, 74, 56)), trim=((250, 206, 110), (212, 156, 66)), boots=TAN, V=(252, 214, 110), F=(136, 172, 88))),
     "blossom": ("Everbloom gown", "blossom", "blossom", pal(((226, 248, 226), (180, 224, 188), (130, 184, 156)), trim=((255, 206, 226), (240, 160, 194)), boots=((240, 160, 194), (200, 116, 160)), V=(255, 236, 150), F=(250, 170, 206), I=(222, 128, 178))),
     "hibiscus": ("Hibiscus dress", "hibiscus", "hibiscus", pal(((150, 236, 224), (88, 206, 204), (54, 158, 176)), trim=((255, 150, 178), (232, 92, 140)), boots=TAN, V=(255, 232, 120), F=(255, 206, 220), I=(92, 178, 98))),
+    "china": ("Tea dress", "china", "teacup", pal(((255, 255, 255), (238, 243, 253), (202, 214, 240)), trim=((92, 134, 220), (62, 92, 178)), boots=((92, 134, 220), (62, 92, 178)), linen=((255, 255, 255), (206, 214, 238)), V=(240, 176, 84))),
     "rider": ("Show jacket", "rider", "ridercap", pal(RED, second=((255, 252, 240), (238, 226, 210), (206, 190, 184)), trim=((255, 218, 104), (214, 156, 56)), boots=((84, 66, 88), (54, 42, 62)), V=(255, 218, 104), F=(112, 126, 190), I=(66, 78, 140))),
 }
 

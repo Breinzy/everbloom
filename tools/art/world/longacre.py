@@ -1,6 +1,6 @@
 """The Long Acre: Hazel's land behind the farmhouse, let go for years. A lane up the
 middle, a green she can do as she likes with, and four plots, each under brambles until
-she buys it: a flower field, an orchard, a pond of her own and a show ring.
+she buys it: a flower field, an orchard, a tea garden and a show ring.
 
 Every plot is painted twice: as it was found (the wild things standing on it) and as it
 is once it's hers (its own piece of ground, laid over the rest, and its own things).
@@ -17,20 +17,20 @@ import sys
 from PIL import Image
 
 from pixel import check, render
-from world import bramblebrook as BB, everbloom as EB, forest as F, glade as GL, meadow as MD, ranch as R, shore as SH, town as T, village as V, wanderfield as WF
+from world import bramblebrook as BB, everbloom as EB, forest as F, glade as GL, meadow as MD, ranch as R, shore as SH, teagarden as TG, town as T, village as V, wanderfield as WF
 from world.decor import bench
 from world.paint import mix, puffs, rgba, shade
 from world.town import Sprite
 
 W, H = 460, 680
 GATE = (230, 636)                                  # the gate's middle, its foot
-PLOTS = {"flowers": (24, 392, 212, 572), "pond": (248, 392, 436, 572), "orchard": (24, 96, 212, 296), "ring": (248, 96, 436, 296)}
+PLOTS = {"flowers": (24, 392, 212, 572), "tea": (248, 392, 436, 572), "orchard": (24, 96, 212, 296), "ring": (248, 96, 436, 296)}
 BED = (45, 440, 189, 536)                          # the flower bed: twelve across, eight down, twelve pixels each
-POND = (350, 484, 62, 50)
+TEA = (264, 446, 428, 570)                         # the paving
+TABLES = [(302, 488), (392, 488), (318, 553)]     # the foot of each of them
 RING = (342, 208, 76, 52)
-JETTY = (258, 480, 304, 492)
-GAPS = {"flowers": (212, 424), "pond": (248, 486), "orchard": (212, 212), "ring": (248, 208)}      # where the way in leaves the lane
-SIGN = {"flowers": (204, 420), "pond": (256, 430), "orchard": (204, 208), "ring": (256, 192)}
+GAPS = {"flowers": (212, 424), "tea": (248, 498), "orchard": (212, 212), "ring": (248, 208)}      # where the way in leaves the lane
+SIGN = {"flowers": (204, 420), "tea": (256, 430), "orchard": (204, 208), "ring": (256, 192)}
 put = WF.put
 R.FONT.update(WF.FONT)
 R.FONT.update({"G": ["xxx", "x..", "x.x", "x.x", "xxx"], "K": ["x.x", "x.x", "xx.", "x.x", "x.x"]})
@@ -145,16 +145,6 @@ def stall():
     return st.img
 
 
-def bucket(fishy=False):
-    s = Sprite(13, 13)
-    s.box(1, 3, 11, 12, lambda x, y: (214, 226, 236) if x < 4 else (176, 194, 210) if x < 9 else (140, 160, 182), (76, 90, 116))
-    s.box(0, 1, 12, 4, lambda x, y: (126, 190, 222) if 2 <= x <= 10 else (226, 236, 244), (76, 90, 116))
-    if fishy:
-        for x, y, c in ((4, 0, (255, 170, 90)), (5, 0, (255, 170, 90)), (6, 1, (240, 130, 60)), (3, 1, (255, 200, 130)), (7, 0, (240, 130, 60))):
-            s.put(x, y, c)
-    return s.img
-
-
 def judges():
     """A cloth-covered table with a bell and two rosettes on it."""
     s = Sprite(40, 24)
@@ -198,7 +188,7 @@ def jump(kind=0):
 PIC = {
     "flowers": (["..pp.pp..", ".pPPpPPp.", ".pPyyyPp.", "..pyYyp..", ".pPyyyPp.", ".pPPpPPp.", "..pp.pp..", "....g....", "...gg...."], {"p": (214, 82, 130), "P": (255, 158, 194), "y": (255, 214, 96), "Y": (236, 160, 50), "g": (70, 132, 80)}),
     "orchard": (["....b.gg.", "....bgg..", "..rrbrr..", ".rRwrrrr.", ".rwrrrrr.", ".rrrrrrd.", ".rrrrrrd.", "..rrrdd..", "...r.d..."], {"r": (226, 70, 72), "R": (255, 150, 140), "w": (255, 214, 204), "d": (170, 40, 60), "b": (96, 62, 46), "g": (96, 164, 86)}),
-    "pond": (["....oo...", "..oOOOo.o", ".oOOOOOoo", "oOkOOOOOo", "oOOOOOOoo", ".oOwwOoo.", "..owwo.o.", "...oo....", "........."], {"o": (196, 96, 40), "O": (255, 160, 80), "k": (50, 34, 40), "w": (255, 224, 180)}),
+    "tea": (["...yy....", "..pPPp...", ".pPPPPppp", "pwPPPPp.p", "pPPPPPp.p", "pPPPPPppp", ".pPPPp...", "wwwwwwwww", ".sssssss."], {"p": (196, 84, 124), "P": (250, 168, 194), "w": (240, 244, 255), "s": (170, 180, 214), "y": (240, 180, 70)}),
     "ring": (["..yyyyy..", ".yYYYYYy.", "yYYwwwYYy", "yYwwowwYy", "yYYwwwYYy", ".yYYYYYy.", "..yyyyy..", "..rr.rr..", "..r...r.."], {"y": (206, 142, 40), "Y": (255, 208, 84), "w": (255, 250, 236), "o": (236, 100, 110), "r": (220, 76, 92)}),
 }
 
@@ -357,26 +347,24 @@ def opened(ground):
             put(im, x, y, c)
     for x in range(x0 - 4, x1 + 4):
         put(im, x, y1 + 5, mix(F.GRASS[3], (60, 70, 60), .3))
-    # the pond, and its jetty
-    cx, cy, rx, ry = POND
-    spur(im, rnd, (229, 486), (262, 486))
-    water = SH.water(im, SH.wobbly(cx, cy, rx, ry, a=.05, b=.04, seed=2.1), pal=[F.WATER[0], F.WATER[1], F.WATER[2], F.WATER[2], F.WATER[3], F.WATER[4]], bands=(3, 12, 24))
-    jx0, jy0, jx1, jy1 = JETTY
-    for y in range(jy0, jy1 + 4):
-        for x in range(jx0, jx1 + 1):
-            if y > jy1:                                    # its shadow on the water
-                if (x, y) in water:
-                    put(im, x, y, F.WATER[4] if y < jy1 + 3 or x % 2 else F.WATER[3])
+    # the tea garden: warm stone laid in courses, and a white fence round it
+    x0, y0, x1, y1 = TEA
+    spur(im, rnd, (229, 498), (272, 498))
+    for y in range(y0, y1 + 1):
+        for x in range(x0, x1 + 1):
+            if (x < x0 + 3 or x > x1 - 3) and (y < y0 + 3 or y > y1 - 3) and (abs(x - (x0 + 3 if x < 300 else x1 - 3)) + abs(y - (y0 + 3 if y < 500 else y1 - 3))) > 3:
                 continue
-            e = y in (jy0, jy1) or x in (jx0, jx1)
-            put(im, x, y, T.PLANK_OUT if e else T.PLANK[3] if x % 6 == 0 else T.PLANK[0] if y == jy0 + 1 or (x % 6 == 1 and y % 3) else T.PLANK[1] if (x // 6) % 3 else T.PLANK[2])
-    for x, y in ((jx1 - 3, jy0 - 1), (jx1 - 3, jy1 - 1)):
-        for yy in range(-3, 5):
-            for xx in range(4):
-                put(im, x + xx, y + yy, T.PLANK_OUT if xx in (0, 3) or yy in (-3, 4) else T.PLANK[0] if xx == 1 else T.PLANK[2])
-    for k, (dx, dy, fl) in enumerate(((-26, -28, 1), (30, -30, 0), (44, 10, 1), (-14, 34, 0), (18, 32, 1), (38, -6, 0))):
-        p = F.lily_pad(bool(fl), flip=k % 2 == 1)
-        im.alpha_composite(p, (cx + dx, cy + dy))
+            row = (y - y0) // 8
+            sh = (row % 2) * 8
+            col, xx, yy = (x - x0 + sh) // 16, (x - x0 + sh) % 16, (y - y0) % 8
+            c = ((246, 230, 206), (238, 216, 192), (252, 224, 216), (242, 224, 198))[(row * 5 + col * 3 + (row * col) % 3) % 4]
+            e = x in (x0, x1) or y in (y0, y1)
+            put(im, x, y, (150, 116, 104) if e else (206, 178, 160) if yy == 7 or xx == 15 else (255, 246, 230) if yy == 0 or xx == 0 else (232, 208, 184) if (x * 7 + y * 11) % 37 == 0 else c)
+    for x in range(x0 + 2, x1 - 1):
+        put(im, x, y1 + 1, mix(F.GRASS[3], (60, 70, 60), .3))
+    fence(im, [(x0 - 3, y0 - 10), (x1 + 2, y0 - 10)])
+    fence(im, [(x0 - 3, y0 - 10), (x0 - 3, 486)]); fence(im, [(x1 + 2, y0 - 10), (x1 + 2, y1 + 2)])
+    fence(im, [(x0 - 3, 512), (x0 - 3, y1 + 2)]); fence(im, [(x0 - 3, y1 + 2), (x1 + 2, y1 + 2)])
     # the orchard: grass mown short in stripes, and a path in
     ox0, oy0, ox1, oy1 = PLOTS["orchard"]
     G, nn = {tuple(c) for c in F.GRASS}, SH.noise(5, 20)
@@ -411,7 +399,7 @@ def opened(ground):
         shade(im, (cx + dx - 14, cy + dy + 4, cx + dx + 15, cy + dy + 8), (.86, .84, .9))
         im.alpha_composite(j, (cx + dx - 15, cy + dy - 9))
     fence(im, oval(cx, cy + 4, rx + 2, ry + 2, 0, math.pi))
-    return im, water
+    return im
 
 
 EARTH = [(158, 112, 82), (136, 92, 70), (112, 74, 60), (90, 58, 52)]
@@ -420,7 +408,7 @@ SAND = [(244, 222, 176), (252, 236, 196), (222, 194, 146)]
 
 def build():
     ground = base_ground()
-    full, water = opened(ground)
+    full = opened(ground)
     sprites, props, blockers = {}, [], []
     plots = {k: {"wild": [], "own": []} for k in PLOTS}
     solid = {k: [] for k in PLOTS}
@@ -534,7 +522,7 @@ def build():
             prop(nm, s, x - s.width // 2, y - s.height + 1, y, wind=(s.height - 2, .8, 2.4) if "mead" in nm or "fern" in nm else None, into=(k, "wild"))
         # a clue to what's under there
         clue = {"flowers": [("w_poppies", F.flower_patch(5, w=17, n=7), 74, 470), ("w_poppies2", F.tall_flowers(12), 140, 520), ("w_poppies3", F.flower_patch(9, w=15, n=6), 164, 460), ("w_poppies", F.flower_patch(5, w=17, n=7), 108, 548)],
-                "pond": [("w_reeds", F.reeds(3, 13, 20), 330, 470), ("w_reeds2", F.reeds(5, 13, 20), 372, 500), ("w_reeds", F.reeds(3, 13, 20), 350, 530), ("w_reeds2", F.reeds(5, 13, 20), 312, 520)],
+                "tea": [("w_chair", old_chair(), 330, 476), ("w_poppies2", F.tall_flowers(12), 382, 508), ("w_chair", old_chair(), 398, 540)],
                 "orchard": [("w_old", dead_tree(1), 72, 176), ("w_old2", dead_tree(2), 150, 246)],
                 "ring": [("w_rail", broken_rail(), 318, 176), ("w_rail2", broken_rail(True), 376, 246)]}[k]
         for nm, s, x, y in clue:
@@ -556,19 +544,22 @@ def build():
     stand("la_crates", crates(), 172, 226, 15, into=("orchard", "own"))
     sk = F.skep()
     stand("la_skep", sk, 44, 262, 7, into=("orchard", "own"))
-    stand("la_bucket", bucket(True), 266, 474, 5, into=("pond", "own"))
-    stand("la_seat", bench(), 296, 556, 13, into=("pond", "own"))
-    stand("la_pondsign", T_board("pond"), 258, 450, 5, into=("pond", "own"))
-    rr = random.Random(12)
-    cx, cy, rx, ry = POND
-    m = 0
-    for i in range(40):
-        a = rr.uniform(0, math.tau)
-        x, y = cx + math.cos(a) * (rx + 1), cy + math.sin(a) * (ry + 1)
-        if (x < JETTY[2] + 4 and abs(y - 486) < 26) or math.sin(a) > .55 or m >= 13:
-            continue
-        s = F.reeds(90 + i % 5, 13, 20)
-        prop(f"reeds{i % 5}", s, x - 6, y - s.height + 2, y + 1, wind=(s.height - 3, 1.3, 2.7), into=("pond", "own")); m += 1
+    D = TG.land()
+    for k, v in D.items():                                     # (the other cloths, and what she can buy for it: teagarden.js swaps them in)
+        sprites.setdefault(k, v)
+    hx = (TEA[0] + TEA[2]) // 2
+    stand("tea_hut", D["tea_hut"], hx, 452, 27, into=("tea", "own"))
+    stand("tea_bed0", D["tea_bed0"], 289, 452, 22, into=("tea", "own")); stand("tea_bed1", D["tea_bed1"], 402, 452, 22, into=("tea", "own"))
+    for x, y in TABLES:
+        for side in (-1, 1):
+            c = D["tea_chair"]
+            prop("tea_chair", c, x + side * 19 - 6, y - c.height + 1, y - 3, into=("tea", "own"))
+        stand("tea_t_rose", D["tea_t_rose"], x, y, 15, into=("tea", "own"), table=1)
+    stand("tea_round", D["tea_round"], 386, 546, 13, into=("tea", "own"), middle=1)
+    for i, (x, y) in enumerate(((276, 566), (418, 566), (347, 566))):
+        stand(f"tea_tub{i}", D[f"tea_tub{i}"], x, y, 6, into=("tea", "own"))
+    x0, y0, x1, y1 = TEA
+    solid["tea"] += [("rect", x0 - 5, y0 - 14, x1 + 5, y0 - 1), ("rect", x0 - 6, y0 - 14, x0, 488), ("rect", x0 - 6, 510, x0, y1 + 4), ("rect", x1, y0 - 14, x1 + 5, y1 + 4), ("rect", x0 - 6, y1 - 1, x1 + 5, y1 + 4)]
     solid["ring"].append(("rect", RING[0] - RING[2] - 3, RING[1] - RING[3] - 8, RING[0] + RING[2] + 5, RING[1] + RING[3] + 7))
     stand("la_judges", judges(), 296, 142, 18, into=("ring", "own"))
     stand("la_board", board(), 388, 142, 17, into=("ring", "own"))
@@ -579,10 +570,9 @@ def build():
     prop("la_bunting", bt, 323, 109, 141, into=("ring", "own"))
     x0, y0, x1, y1 = BED
     solid["flowers"].append(("rect", x0 - 4, y0 - 2, x1 + 3, y1 + 3))
-    solid["pond"].append(("ground", water))
 
     patches = {k: full.crop((x0 - 14, y0 - 8, x1 + 14, y1 + 8)) for k, (x0, y0, x1, y1) in PLOTS.items()}
-    return ground, patches, sprites, props, plots, blockers, solid, water, full
+    return ground, patches, sprites, props, plots, blockers, solid, full
 
 
 TREES = [(62, 160, "apple"), (118, 152, "pear"), (172, 160, "plum"), (72, 236, "peach"), (128, 262, "apple"), (176, 276, "pear")]
@@ -612,6 +602,18 @@ def dead_tree(seed):
     sprig, _ = puffs([(6, 6, 5), (12, 5, 4)], F.LEAF, F.LEAF_OUT, seed=seed)
     img.alpha_composite(sprig, (19 if lean > 0 else 2, 6))
     return img
+
+
+def old_chair():
+    """What's left of one of the garden chairs, in the long grass."""
+    im = TG.chair().copy()
+    p = im.load()
+    for y in range(im.height):
+        for x in range(im.width):
+            if p[x, y][3]:
+                c = mix(mix(p[x, y][:3], (150, 150, 140), .55), (120, 140, 90), .2)
+                p[x, y] = (*c, 255) if (x * 5 + y * 3) % 13 and y < 18 else (0, 0, 0, 0) if y >= 18 and x > 6 else (*mix(c, (96, 164, 86), .5), 255)
+    return im
 
 
 def broken_rail(flip=False):
@@ -667,14 +669,13 @@ def in_plot(k, x, y, m=0):
 # ------------------------------------------------------------------ out to the game
 def export(out):
     from world import zone_export as Z
-    ground, patches, sprites, props, plots, blockers, solid, water, _ = build()
-    jx0, jy0, jx1, jy1 = JETTY
+    ground, patches, sprites, props, plots, blockers, solid, _ = build()
 
     def walk(own):
         bl = list(blockers)
         for k in PLOTS:
             if own:
-                bl += [b for b in solid[k] if b[0] != "ground"]
+                bl += solid[k]
             else:
                 x0, y0, x1, y1 = PLOTS[k]
                 bl.append(("rect", x0 - 30 if x0 < 100 else x0, y0, x1 if x0 < 100 else x1 + 30, y1))
@@ -684,9 +685,7 @@ def export(out):
                 return False
             if edge(x, y) < 5 or y > GATE[1] - 2:
                 return True
-            if own and jx0 - 4 < x < jx1 - 3 and jy0 < y < jy1:
-                return False
-            return own and any((int(x) + dx, int(y) + dy) in water for dx in (-3, 0, 3) for dy in (-2, 0, 2))
+            return False
         return Z.walk_grid(W, H, bl, dry)
     wild, mine = walk(False), walk(True)
     names = {k: f"plot_{k}" for k in PLOTS}
@@ -701,10 +700,10 @@ def export(out):
     gx, gy = GATE
     zone = {
         "id": "longacre", "name": "The Long Acre", "title": "Hazel’s land, and room to grow",
-        "size": [W, H], "screen": [195, 422], "areas": [["The Orchard", "The Show Ring"], ["The Green", "The Green"], ["The Flower Field", "Your Pond"]], "cell": Z.CELL,
-        "props": props, "grid": wild, "gridOwn": mine, "water": Z.water_grid(W, H, [("p", water)]),
+        "size": [W, H], "screen": [195, 422], "areas": [["The Orchard", "The Show Ring"], ["The Green", "The Green"], ["The Flower Field", "The Tea Garden"]], "cell": Z.CELL,
+        "props": props, "grid": wild, "gridOwn": mine,
         "plots": {k: {"box": list(PLOTS[k]), "cut": where[k], "at": [PLOTS[k][0] - 14, PLOTS[k][1] - 8], "sign": list(SIGN[k]), "stand": [GAPS[k][0] + (8 if GAPS[k][0] < 230 else -8), SIGN[k][1] + 4], **plots[k]} for k in PLOTS},
-        "bed": list(BED), "pool": list(POND), "jetty": list(JETTY), "ring": list(RING), "trees": [list(t) for t in TREES],
+        "bed": list(BED), "tables": [list(t) for t in TABLES], "ring": list(RING), "trees": [list(t) for t in TREES],
         "spots": [{"id": "la_oldtree", "at": [230, 66], "r": 22, "stand": [230, 104], "face": "up", "text": "The old blossom tree at the top of the Acre. Somebody’s tied a ribbon on every branch they could reach."}],
         "butterflies": [[x, y, rx, ry, sp, ph, a, b] for x, y, rx, ry, sp, ph, a, b in (
             (110, 340, 40, 16, .42, 0, "#ffd6e8", "#e57aa6"), (350, 350, 44, 14, .4, 1.4, "#fff3b0", "#f2c94c"), (230, 300, 30, 20, .46, 2.6, "#e6f0ff", "#8fb3e8"),

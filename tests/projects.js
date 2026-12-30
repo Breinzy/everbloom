@@ -130,8 +130,9 @@ run({
     await p.evaluate(() => pjOn('rally', '', 8)); is('eight in a row', await p.evaluate(() => pjCan('playroom')));
     await on(p, 'orchard'); await p.evaluate(() => { gain('apple', 3); gain('mango', 2); gain('daisy', 4); }); is('fruit', await has('orchard') === 5);
     await on(p, 'dressing'); is('hats she’s got count', await has('dressing') === 3); await p.evaluate(() => ['straw', 'frog', 'witch', 'leaf', 'chef'].forEach(dressGet)); is('eight of them', await p.evaluate(() => pjCan('dressing')));
+    await on(p, 'tea'); await p.evaluate(() => { closeSheet(); [witch.x, witch.y] = nearestFree(Z.cauldron.bubble[0], Z.cauldron.bubble[1] + 40); gain('pumpkin', 1); gain('strawberry', 2); gain('minnow', 1); gain('radish', 1); brew('pie'); cook('skewer'); cook('stew'); }); is('a treat and a dish both count, and one she can’t make doesn’t', await has('tea') === 2);
     await on(p, 'ring'); for (const id of ['fox', 'fox', 'owl', 'grey']) await p.evaluate(id => { sitWith(id); ckDone('play'); mgAbort(); }, id); is('played with', await has('ring') === 3);
-    for (const k of ['glass', 'basket', 'bath', 'flowers', 'playroom', 'orchard', 'attic', 'ring']) { await on(p, k); is(k + ': somewhere to go, and it’s real', await p.evaluate(k => { save.bag.quartz = save.bag.copper = 0; const o = pjWay(k); return !!o && !!zones[o.zone] && !!o.text && !!o.plain && (o.at === null || !!nxAt(o)); }, k), await p.evaluate(k => JSON.stringify(pjWay(k)), k)); }
+    for (const k of ['glass', 'basket', 'bath', 'flowers', 'playroom', 'orchard', 'tea', 'attic', 'ring']) { await on(p, k); is(k + ': somewhere to go, and it’s real', await p.evaluate(k => { save.bag.quartz = save.bag.copper = 0; const o = pjWay(k); return !!o && !!zones[o.zone] && !!o.text && !!o.plain && (o.at === null || !!nxAt(o)); }, k), await p.evaluate(k => JSON.stringify(pjWay(k)), k)); }
     is('no errors', !p.errs.length, p.errs);
   },
   'Bram’s map: a piece from each, and then the Dumpling knows the way': async t => {
