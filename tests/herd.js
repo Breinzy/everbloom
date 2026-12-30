@@ -103,7 +103,33 @@ run({
     is('three to a door at most', await p.evaluate(() => { const o = homesHere(), n = {}; o.forEach(e => { n[e.K.folk] = (n[e.K.folk] || 0) + 1; }); return o.length >= 24 && Object.values(n).every(c => c <= 3); }), await p.evaluate(() => homesHere().length));
     is('none on top of another', await p.evaluate(() => { const o = homesHere(); return o.every((a, i) => o.every((b, j) => i === j || Math.hypot(a.x - b.x, a.y - b.y) > 11)); }), await p.evaluate(() => { const o = homesHere(); return o.flatMap((a, i) => o.slice(i + 1).filter(b => Math.hypot(a.x - b.x, a.y - b.y) <= 11).map(b => [a.K.folk, b.K.folk, a.x, a.y, b.x, b.y])); }));
     is('and she can get to every one', await p.evaluate(() => homesHere().every(o => { const n = nearestFree(o.x, o.y + 6); return n && Math.hypot(n[0] - o.x, n[1] - o.y) < 40; })));
+    is('nothing stands in front of one', await p.evaluate(() => homesHere().every(o => { const [, , w, h] = Z.sprites[`coat_${o.K.kind}_${o.K.coat}_open`]; return !props.some(q => { const b = Z.sprites[q.sprite]; return b && q.base > o.y && Math.min(o.x + w / 2, q.x + b[2]) - Math.max(o.x - w / 2, q.x) > w * .3 && Math.min(o.y, q.y + b[3]) - Math.max(o.y - h, q.y) > h * .3; }); })), await p.evaluate(() => homesHere().map(o => [o.K.folk, o.x, o.y])));
     is('all in at night', await p.evaluate(() => { G.clock = new Date(G.clock).setHours(23, 30, 0, 0); return !homesHere().length; }));
     is('no errors', !p.errs.length, p.errs);
+  },
+  'five to a neighbour: she can have out whoever she likes': async t => {
+    const p = await go(t, {zone: 'town', grown: 14}), {is} = t;
+    await p.evaluate(() => { kinAll().forEach((K, i) => { K.where = 'town'; K.folk = i < 5 ? 'rosie' : i < 9 ? 'pearl' : i < 11 ? 'theo' : 'felix'; }); HM.at = null; G.clock = new Date(G.clock).setHours(11, 0, 0, 0); [witch.x, witch.y] = nearestFree(130, 215); witch.path = []; persist(); });
+    const ins = () => p.evaluate(() => homeKin('rosie').filter(K => !homeIsOut(K)).map(K => K.id));
+    const [a, b] = await ins(); is('two of the five are in', !!a && !!b && (await ins()).length === 2);
+    await p.evaluate(() => { const d = Z.doors.bakery; tapWorld(d[0], d[1] - 12); }); is('a knock at the door, and there’s everybody', await until(p, () => sheetOpen() && $('#sheet').dataset.kind === 'townkin' || sheetOpen() && /Who’s in at Rosie/.test($('#sheet').innerText)));
+    is('five of them, three marked as out', await p.evaluate(() => document.querySelectorAll('#sheet-body [data-kin]').length === 5 && document.querySelectorAll('#sheet-body .hout').length === 3));
+    await p.click(`#sheet-body [data-kin="${a}"]`);
+    is('out it comes', await until(p, id => !sheetOpen() && homesHere().some(o => o.K.id === id) && !HM.pop, a)); is('three out, still', await p.evaluate(() => homesHere().filter(o => o.K.folk === 'rosie').length === 3));
+    await p.evaluate(id => homeCome(kinOf(id)), b); is('and another: the first one stays out', await p.evaluate(([a, b]) => [a, b].every(id => homeIsOut(kinOf(id))) && homeThree('rosie').length === 3, [a, b]));
+    const all = await p.evaluate(() => { const l = homeKin('rosie'); l.forEach(homeCall); return [homeThree('rosie').map(K => K.id).sort(), l.slice(-3).map(K => K.id).sort()]; }); is('ask for all five, and it’s the last three she asked for', String(all[0]) === String(all[1]), all);
+    is('it’s in her save', await p.evaluate(() => { persist(); const S = JSON.parse(localStorage.getItem(Object.keys(localStorage).find(k => /"homes"/.test(localStorage.getItem(k))))); return JSON.stringify(S).includes('"outDay"'); }));
+    is('back to turns tomorrow', await p.evaluate(() => { homeS().outDay = 'yesterday'; HM.at = null; const l = homeKin('rosie'), d = dayNum() % 5; return homeThree('rosie').every((K, i) => K === l[(d + i) % 5]); }));
+    const c = (await ins())[0]; await p.evaluate(() => { const n = npc('rosie'); openTalk(n); }); is('Rosie says who’s in', await p.evaluate(() => !$('#talk-kin').classList.contains('gone') && /indoors/.test($('#talk-kin').innerText)));
+    await p.click('#talk-kin'); is('and that’s a way in', await until(p, () => sheetOpen() && !G.talk && document.querySelectorAll('#sheet-body [data-kin]').length === 5)); await p.evaluate(() => closeSheet());
+    await p.evaluate(() => { openTalk(npc('felix')); }); is('three’s everybody: nothing to say', await p.evaluate(() => $('#talk-kin').classList.contains('gone'))); await p.evaluate(() => closeTalk());
+    await p.evaluate(() => { folk.forEach(n => { if (Math.abs(n.x - 492) < 60 && Math.abs(n.y - 706) < 40) { n.x = 300; n.y = 700; } }); [witch.x, witch.y] = nearestFree(492, 730); witch.path = []; const d = Z.doors.house; tapWorld(d[0], d[1] - 12); }); is('Theo and Pearl have the one front door', await until(p, () => sheetOpen() && /Theo/.test($('#sheet').innerText) && /Pearl/.test($('#sheet').innerText))); await p.evaluate(() => closeSheet());
+    await p.evaluate(() => enterZone('home', 'start')); await until(p, () => G.zone === 'home' && !G.fade); await sleep(500);
+    await p.evaluate(() => openFieldBook()); await p.click(`#sheet-body [data-kin="${c}"]`); await until(p, () => [...document.querySelectorAll('button')].some(b => b.innerText === 'Go and see it' && b.offsetParent)); await p.evaluate(() => [...document.querySelectorAll('button')].find(b => b.innerText === 'Go and see it' && b.offsetParent).click());
+    is('from the ranch: a marker to where it’ll be', await until(p, id => { const o = homesOut().find(o => o.K.id === id); return !!o && G.way && G.way.zone === 'town' && G.way.at[0] === o.x && G.way.at[1] === o.y; }, c), await p.evaluate(() => G.way));
+    await p.evaluate(() => { enterZone('town', 'start'); }); await until(p, () => G.zone === 'town' && !G.fade); await sleep(400); is('and it is', await p.evaluate(id => homesHere().some(o => o.K.id === id), c));
+    await p.evaluate(id => { const o = homeAt(kinOf(id)); [witch.x, witch.y] = nearestFree(o.x + 20, o.y + 12); witch.path = []; }, c); is('the marker’s done with', await until(p, () => !G.way));
+    is('at night they’re asleep, and the door says what it always did', await p.evaluate(id => { G.clock = new Date(G.clock).setHours(23, 30, 0, 0); homeCome(kinOf(id)); return !homesHere().length && /asleep/.test($('#toast').innerText); }, c));
+    is('nothing broke', !p.errs.length, p.errs);
   },
 });

@@ -82,7 +82,7 @@ const HOWTO = [
     ['nestbasket', 'More nests', 'Two more, either side of the tree, so there can be three eggs at once. Tap the pegs and string to build one.', () => bdDone('nest1') || bdUp() === 'nest1', 'Nora will write, once a couple of eggs have hatched.'],
     ['jar_snow', 'Weather in a jar', 'Some coats only come in snow, fog, a storm or moonlight. Cook the weather up in the cauldron, and open it when you share a treat.', () => jarsKnown(), 'Pearl will write, once a few eggs have hatched.'],
     ['dinnerbell', 'The dinner bell', 'One ring, and it’s supper for everybody. Tip it all in, or serve them yourself for a few feathers.', () => bellMine(), 'Alec will write, once there are ten animals to feed.'],
-    ['newhome', 'Looking for a friend', 'Neighbours ask for an animal, and pay well for a rare one. You pick who goes. They live by their new front door in town, and you can sit with them there.', () => homesOn(), 'Nora will write, once there are plenty grown up.'],
+    ['newhome', 'Looking for a friend', 'Neighbours ask for an animal, and pay well for a rare one. You pick who goes. They live by their new front door in town, and you can sit with them there. Somebody indoors? Tap the door, or their name in the book, and out they come.', () => homesOn(), 'Nora will write, once there are plenty grown up.'],
     ['wood', 'More room', 'When somebody needs a home, the woods round the ranch make room for it by themselves. Nothing to pay, and nothing to do.', () => save.rescued.length > 0, 'Once there’s a friend at the ranch.'],
     ['bundle', 'The Everbloom', 'Bring it what it’s hoping for, and it grows. The dormouse who lives there swaps things, too.', () => treeOpen(), 'Once the fox kit is home.'],
   ]],

@@ -123,7 +123,7 @@ const onScreenAt = a => a.x > cam.x + 6 && a.x < cam.x + VW - 6 && a.y > cam.y +
 // ------------------------------------------------------------------ the goal: on till that friend's home, step after step
 function goalSet(o) {
   follow(o);
-  Object.assign(G.way, {goal: true, who: o.who || null, art: pikaArt(o), mine: o.mine});
+  Object.assign(G.way, {goal: true, who: o.who || null, art: pikaArt(o), mine: o.mine, asked: !o.who && !nxAll().some(s => s.key === o.key)});    // (asked: she wants to go there, though it isn't on her list)
   pikaS().on = !!o.who; pikaS().who = o.who || null; persist();
 }
 function goalOn(o, fly, again) {
@@ -153,8 +153,14 @@ wayTick = function (dt) {
   if (G.fade || (goalAcc -= dt) > 0) return;
   goalAcc = .5;
   const w = G.way;
+  if (w.asked) {                                                      // over when she's there
+    const P = Z.id === w.zone && nxAt(w);
+    if (P) { if (Math.hypot(witch.x - P[0], witch.y - P[1]) < 34) stopWay(true); } else if (Z.id === w.zone) stopWay();              // (the card stays its time: it says what to look for)
+    if (G.way && G.t - w.since > 600) goalOff();
+    return;
+  }
   if (!w.who) {                                                       // just a nice thing to do: over once it's done, or she's there
-    if (!nxAll().some(s => s.key === w.key) || (w.at === null && Z.id === w.zone)) goalOff();
+    if (!nxAll().some(s => s.key === w.key)) goalOff(); else if (w.at === null && Z.id === w.zone) stopWay();
     return;
   }
   const o = goalFor(w.who);
