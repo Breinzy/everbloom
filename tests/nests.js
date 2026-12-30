@@ -41,6 +41,19 @@ run({
     is('the treat’s egg goes in it by itself, and the hollow’s free', (await treat(p, 'fox')) !== 'no' && await until(p, () => !eggOf() && nestsOf()[0].egg && !NS.hop) && await p.evaluate(() => treeGlows()));
     is('no errors', !p.errs.length, p.errs);
   },
+  'not enough yet? “Show me the way” stays up till she’s there, from the pegs and from a plan': async t => {
+    const p = await go(t), {is} = t;
+    const up = async (what, open) => {
+      await p.evaluate(open); is(what + ': there’s a button for it', await until(p, () => sheetOpen() && !!$('#sheet-body [data-way]')), await p.evaluate(() => $('#sheet').innerText));
+      await p.evaluate(() => $('#sheet-body [data-way]').click()); is(what + ': the card says where', await until(p, () => uiOn('#goal'), null, 1500)); await sleep(1700);
+      is(what + ': still up', await p.evaluate(() => !!G.way && G.way.zone !== Z.id), await p.evaluate(() => [G.way, save.bag]));
+    };
+    await p.evaluate(() => { save.bag.wood = 0; save.bag.stone = 0; Object.assign(visitedOf(), {whisperwood: 1, ridge: 1}); });
+    await up('the dressing room', () => { pjS().now = {k: 'dressing', n: 0, h: {}}; openProj('dressing'); }); await p.evaluate(() => { G.way = null; delete pjS().now; });
+    await up('the nest', () => openBuild('nest1', true));
+    const z = await p.evaluate(() => { const z = G.way.zone; enterZone(z, 'start'); return z; }); is('it’s the woods', ['whisperwood', 'ridge', 'lake'].includes(z), z);
+    is('there she is: that’s it done', await until(p, z => G.zone === z && !G.fade && !G.way, z)); is('nothing broke', !p.errs.length, p.errs);
+  },
   'three at once, four hours each, and any of them hatches where it is': async t => {
     const p = await go(t, {build: ['nest1', 'nest2', 'jars', 'bell']}), {is} = t;
     for (const k of ['fox', 'bunny', 'owl']) { await treat(p, k); await sleep(200); await until(p, () => !eggOf() || nestsOf().every(n => n.egg)); }

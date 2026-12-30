@@ -6,9 +6,12 @@
 // ones she's got two of come first), and she can always say no. Whoever goes is only down the road: there it is
 // in town, by its new front door, and she can sit with it as before.
 //
+// Three to a door. With more than that they take it in turns, but she can have anybody out that she likes: tap the
+// neighbour, their front door, or a name in the book. It stays out for the rest of the day, in place of one of the three.
+//
 // They're on the leaf, and in the book at Wanderfield's gate. Nora writes first (nests.js: BUILD.homes).
 //
-// save.homes: {day: when anybody last asked, n: how many so far, seen: how many she's been told about, asks: [{id, folk, k: the kind, coat, pay}]}
+// save.homes: {day: when anybody last asked, n: how many so far, out: who she's had out, on outDay, asks: [{id, folk, k: the kind, coat, pay}]}
 // A grown one that's gone: K.where = 'town', K.folk, K.saw = the last day she called round.
 // Loaded after herd.js; shares the page's globals.
 
@@ -53,13 +56,15 @@ const ASK_WANT = {
 };
 const homeLine = a => { const w = aThe(homeWant(a)); return ASK_WANT[a.folk].replace('%a', w.toLowerCase()).replace('%A', cap(w.toLowerCase())); };
 const homeIcon = a => a.coat ? `coat_${a.k}_${a.coat}` : friendIcon(a.k);
+const HOME_LIST = '<div class="orrow"><button type="button" class="btn ghost" data-town>Your friends in town</button></div>', homeList = () => { const b = $('#sheet-body [data-town]'); if (b) b.addEventListener('click', () => openTownKin()); };
 function openHomes() {
   const S = homeS(), town = inTown().length;
-  if (!S.asks.length) { openSheet('homes', 'Looking for a friend', 'newhome', `<p>Nobody’s asking just now. Somebody will be by tomorrow.</p>${town ? `<p class="uses">${town} of yours live in Bramblebrook. They’re by their own front doors, if you’re passing.</p>` : ''}`); return; }
+  if (!S.asks.length) { openSheet('homes', 'Looking for a friend', 'newhome', `<p>Nobody’s asking just now. Somebody will be by tomorrow.</p>${town ? `<p class="uses">${town} of yours live in Bramblebrook. </p>${HOME_LIST}` : ''}`); homeList(); return; }
   openSheet('homes', 'Looking for a friend', 'newhome', '<p class="lede">It’s always up to you who goes, and nobody has to.</p><div class="picks">' + S.asks.map(a => {
     const n = homeFits(a).length;
     return `<button class="pick" data-ask="${a.id}"><span class="pi">${fitImg(homeIcon(a), 46, 42)}</span><div style="flex: 1"><b>${aThe(homeWant(a))}, for ${FOLK[a.folk].name}</b><small>${a.coat ? '' : 'Any coat. '}${n ? `You’ve got ${n}` : 'You haven’t got one yet'}</small></div><span class="hpay">${img('coin', .4)} ${matN(a.pay)}</span></button>`;
-  }).join('') + '</div>');
+  }).join('') + '</div>' + (town ? HOME_LIST : ''));
+  homeList();
   $('#sheet-body').querySelectorAll('[data-ask]').forEach(el => el.addEventListener('click', () => homePick(S.asks.find(a => String(a.id) === el.dataset.ask))));
 }
 function homePick(a) {
@@ -76,7 +81,7 @@ function homePick(a) {
   B.querySelectorAll('[data-kin]').forEach(el => el.addEventListener('click', () => { closeSheet(); homeSure(a, kinOf(el.dataset.kin)); }));
 }
 function homeSure(a, K) {
-  famCard({icon: kinIcon(K), kicker: `A home with ${FOLK[a.folk].name}`, title: `${K.name} and ${FOLK[a.folk].name}?`, stay: true, text: `It’ll live in Bramblebrook, by ${FOLK[a.folk].name}’s front door. You can go and see it whenever you like.`,
+  famCard({icon: kinIcon(K), kicker: `A home with ${FOLK[a.folk].name}`, title: `${K.name} and ${FOLK[a.folk].name}?`, stay: true, text: `It’ll live in Bramblebrook, ${homeBy(a.folk)}. You can go and see it whenever you like.`,
     btns: [{label: `${K.name} stays`, ghost: true, on: () => { famClose(); homePick(a); }}, {label: 'Off it goes', on: () => { famClose(); homeGo(a, K); }}]});
 }
 function homeGo(a, K) {
@@ -88,28 +93,60 @@ function homeGo(a, K) {
     coins(a.pay); if (first && item) gain(item, n);
     did('homed');
   });
-  HM.at = null; if (typeof FD !== 'undefined') FD.day = null;
+  homeCall(K); if (typeof FD !== 'undefined') FD.day = null;
   if (sfxOn()) FX.jingle('home');
   toast(`${K.name} goes home with ${FOLK[f].name}`, first ? ASK_THANKS[f] : oneOf(['It’s asleep on something it shouldn’t be already.', 'It’s eaten half a cushion. They don’t mind.', 'It’s had two suppers, and it’s only been there five minutes.']), kinIcon(K));
 }
 
 // ------------------------------------------------------------------ in town: by its own front door, all day
 const HM = {at: null, day: null};
-const HOME_AT = {rosie: [[80, 198], [120, 196], [58, 206]], june: [[506, 514], [546, 516], [534, 574]], theo: [[498, 744], [462, 750], [526, 728]], pearl: [[432, 724], [474, 728], [412, 736]], ada: [[194, 394], [158, 426], [208, 408]],
-  basil: [[118, 792], [160, 794], [102, 780]], bram: [[222, 706], [240, 714], [186, 700]], felix: [[370, 566], [442, 566], [352, 576]], mari: [[436, 196], [476, 196], [422, 204]]};
-function homesOut() {                                                       // three to a door; if there are more than that, they take it in turns
-  if (HM.at && HM.day === dayKey()) return HM.at;
-  const out = [], used = [];
-  for (const f of Object.keys(HOME_AT)) {
-    const l = inTown().filter(K => K.folk === f), d = l.length > HOME_EACH ? dayNum() % l.length : 0;
-    l.slice(d).concat(l.slice(0, d)).slice(0, HOME_EACH).forEach((K, i) => {
-      const [x, y] = HOME_AT[f][i], p = nearestFree(x, y) || [x, y];
-      while (used.some(u => Math.abs(u[0] - p[0]) < 14 && Math.abs(u[1] - p[1]) < 6)) p[0] += 15;
-      used.push(p); out.push({K, x: p[0], y: p[1], ph: i * 1.7 + l.length});
-    });
+const HOME_AT = {rosie: [[80, 198], [120, 196], [40, 212]], june: [[506, 514], [546, 516], [526, 574]], theo: [[498, 744], [462, 750], [526, 728]], pearl: [[432, 724], [474, 728], [412, 736]], ada: [[194, 394], [158, 426], [208, 408]],
+  basil: [[276, 592], [298, 598], [260, 608]], bram: [[234, 712], [256, 714], [244, 728]], felix: [[374, 574], [452, 576], [352, 578]], mari: [[474, 196], [496, 200], [452, 224]]};
+const HOME_BY = {ada: 'by Ada’s workbench', bram: 'by Bram’s jetty'}, homeBy = f => HOME_BY[f] || `by ${FOLK[f].name}’s front door`;
+const homeKin = f => inTown().filter(K => K.folk === f);
+function homeThree(f) {                                                     // whose turn it is today, and then anybody she's asked for
+  const l = homeKin(f), S = homeS(), d = l.length > HOME_EACH ? dayNum() % l.length : 0, three = l.slice(d).concat(l.slice(0, d)).slice(0, HOME_EACH), asked = [];
+  for (const id of S.outDay === dayKey() ? S.out : []) {
+    const K = l.find(K => K.id === id);
+    if (!K) continue;
+    if (!three.includes(K)) {                                               // in place of one she hasn't asked for, or failing that the one she asked for longest ago
+      let i = three.length - 1;
+      while (i >= 0 && asked.includes(three[i])) i--;
+      three[i < 0 ? three.indexOf(asked.shift()) : i] = K;
+    }
+    asked.push(K);
   }
-  HM.day = dayKey();
+  return three;
+}
+function homesOut() {
+  if (HM.at && HM.day === dayKey() && HM.in === Z.id) return HM.at;
+  const out = [], used = [], here = Z.id === 'town';                         // (from anywhere else it's near enough)
+  for (const f of Object.keys(HOME_AT)) homeThree(f).forEach((K, i) => {
+    const [x, y] = HOME_AT[f][i], p = here && nearestFree(x, y) || [x, y];
+    while (used.some(u => Math.abs(u[0] - p[0]) < 14 && Math.abs(u[1] - p[1]) < 6)) p[0] += 15;
+    used.push(p); out.push({K, x: p[0], y: p[1], ph: i * 1.7 + homeKin(f).length});
+  });
+  HM.day = dayKey(); HM.in = Z.id;
   return HM.at = out;
+}
+const homeIsOut = K => homeThree(K.folk).includes(K);
+function homeCall(K) {                                                      // out it comes, for the rest of the day
+  const S = homeS();
+  if (S.outDay !== dayKey()) { S.outDay = dayKey(); S.out = []; }
+  S.out = S.out.filter(id => id !== K.id).concat(K.id); HM.at = null;
+  persist();
+}
+// she's asked for this one: out it comes if she's there to see it, or there's a marker to where it'll be
+function homeCome(K) {
+  const was = homeIsOut(K); homeCall(K);
+  const o = homeAt(K), here = Z.id === 'town', far = !here || Math.hypot(witch.x - o.x, witch.y - o.y) > 95;
+  if (sheetOpen()) closeSheet();
+  if (here && night()) { toast(`${K.name}’s fast asleep`, `It’ll be out in the morning, ${homeBy(K.folk)}.`, kinIcon(K)); return; }
+  if (here && !was) { HM.pop = {id: K.id, t: G.t}; lfFx('pop', {k: .6}); }
+  K.joy = G.t + 2.5; hearts.push({x: o.x, y: o.y - 22, t: G.t + .6});
+  if (!far) { if (!was) say(oneOf([`Here comes ${K.name}!`, `${K.name}! There you are.`, `Out comes ${K.name}, at a run.`]), 2.6); return; }
+  const way = {key: 'home:' + K.id, icon: kinIcon(K), text: `Go and see ${K.name}`, zone: 'town', at: [o.x, o.y], plain: `${K.name}’s waiting ${homeBy(K.folk)}.`};
+  goalSet(way); goalCard(way, 8, K.name, way.plain);
 }
 const homeAt = K => homesOut().find(o => o.K === K);
 const homesHere = () => Z.id === 'town' && !!save && !night() && famArt(Z) ? homesOut() : [];
@@ -120,8 +157,41 @@ packItems = function (items, t) {
   for (const o of homesHere()) {
     const K = o.K, joy = K.joy > G.t, blink = (t + o.ph) % 3.8 < .15, hop = joy ? Math.round(Math.abs(Math.sin(t * 9)) * 2) : 0;
     if (hidden(K.id) || !inView(o.x, o.y, 30)) continue;
-    items.push([o.y, () => { footShadow(o.x, o.y, 8, 2, 0, .24); wearer(K.id, () => feetFlip(`coat_${K.kind}_${K.coat}_${blink ? 'closed' : joy ? 'joy' : 'open'}`, o.x, o.y - hop, Math.floor(t / 6 + o.ph) % 2 === 0)); }]);
+    let x = o.x, y = o.y, up = hop, flip = Math.floor(t / 6 + o.ph) % 2 === 0;
+    if (HM.pop && HM.pop.id === K.id) {                                      // out of the front door, in three hops
+      const k = (G.t - HM.pop.t) / 1.1, D = Z.doors[FOLK[K.folk].home], [ax, ay] = Math.hypot(D[0] - x, D[1] - y) < 90 ? [D[0], D[1] + 4] : [x + 26, y - 6];
+      if (k >= 1) HM.pop = null; else { x = ax + (x - ax) * k; y = ay + (y - ay) * k; up = Math.abs(Math.sin(k * Math.PI * 3)) * 6; flip = o.x < ax; }
+    }
+    items.push([y, () => { footShadow(x, y, 8, 2, 0, .24); wearer(K.id, () => feetFlip(`coat_${K.kind}_${K.coat}_${blink ? 'closed' : joy ? 'joy' : 'open'}`, Math.round(x), Math.round(y - up), flip)); }]);
   }
+};
+// everybody who's gone to live with these neighbours: tap one, and out it comes
+function openTownKin(who) {
+  const folk = (who || Object.keys(HOME_AT)).filter(f => homeKin(f).length), one = folk.length === 1 && who;
+  if (!folk.length) return;
+  openSheet('townkin', one ? `Who’s in at ${FOLK[folk[0]].name}’s?` : who ? 'Who’s in?' : 'Your friends in town', 'newhome', '<p class="lede">Tap a name, and out it comes. It’ll stay out all day.</p>' + folk.map(f => {
+    const l = homeKin(f), out = homeThree(f);
+    return `${one ? '' : `<h4>${FOLK[f].name}’s <small>${l.length}</small></h4>`}<div class="fbook">${l.slice().sort((a, b) => out.includes(b) - out.includes(a)).map(K => fTile(K).replace('</small></button>', `</small>${out.includes(K) ? '<i class="hout">Out today</i>' : ''}</button>`)).join('')}</div>`;
+  }).join(''));
+  $('#sheet-body').querySelectorAll('[data-kin]').forEach(el => el.addEventListener('click', () => homeCome(kinOf(el.dataset.kin))));
+}
+const homeInside = fs => fs.some(f => homeKin(f).length > HOME_EACH);
+const _townTapHM = townTap;
+townTap = function (x, y) {                                                 // the front door, if there's anybody in who isn't out
+  const k = G.zone === 'town' && !!save && !night() && !folkAt(x, y) && !storeAt(x, y) && doorAt(x, y), fs = k && Object.keys(HOME_AT).filter(f => FOLK[f].home === FOLK[k].home);
+  if (!k || !homeInside(fs)) return _townTapHM(x, y);
+  const d = Z.doors[FOLK[k].home];
+  walkTo(d[0], d[1] + 8, () => { witch.dir = 'up'; lfFx('knock', {k: .6}); setTimeoutGame(() => { if (!modal()) openTownKin(fs); }, .35); });
+  return true;
+};
+$('#talk-ask').insertAdjacentHTML('afterend', '<button type="button" id="talk-kin" class="hint gone"></button>');
+$('#talk-kin').addEventListener('click', () => { const n = G.talk; if (!n) return; closeTalk(); openTownKin([n.key]); });
+const _openTalkHM = openTalk;
+openTalk = function (n, said, mood) {
+  _openTalkHM(n, said, mood);
+  const b = $('#talk-kin'), l = save && HOME_AT[n.key] ? homeKin(n.key) : [], more = l.length - HOME_EACH, K = more > 0 && l.find(K => !homeIsOut(K));
+  b.classList.toggle('gone', !K);
+  if (K) b.innerHTML = `${fitImg(kinIcon(K), 34, 30)}<div style="flex: 1">${more > 1 ? `${K.name} and ${more > 2 ? `${more - 1} more` : 'one more'} are indoors` : `${K.name}’s indoors`}</div><span class="go">›</span>`;
 };
 const HOME_SAY = {
   rosie: ['%n’s had flour on its nose since Tuesday.', 'Rosie says %n is the official taster.'], june: ['%n’s been asleep in the flower cart.', 'June’s given up on the marigolds.'], theo: ['Theo’s teaching %n to sit. %n’s teaching Theo to dig.', 'Theo’s told the whole school about %n.'],
@@ -176,6 +246,7 @@ let hmAt = 0;
 ranchTick = function (dt) { _ranchTickHM(dt); if ((hmAt -= dt) < 0) { hmAt = 1; homeTick(); } };
 document.head.insertAdjacentHTML('beforeend', `<style>
 .hpay { flex: none; display: inline-flex; align-items: center; gap: 4px; font: 600 15px/18px Nunito, system-ui, sans-serif; } .hpay img { image-rendering: pixelated; } .hbook { width: 100%; margin-bottom: 12px; }
+.fbook .hout { font: 600 11px/13px Nunito, system-ui, sans-serif; color: var(--rose, #a84a66); } #talk-kin { width: 100%; text-align: left; font-family: inherit; color: inherit; cursor: pointer; } #talk-kin.gone { display: none; }
 </style>`);
 MAIL.homes = {from: 'Nora', icon: 'newhome', after: () => false,
   text: 'Nora here. Word’s got about. Four people came into the clinic this week, and none of them had anything the matter. They wanted to know if any of yours were looking for a home.\n\nI’ve told them to ask you. It’s all on your leaf. You pick who goes, and nobody has to.\n\nThey’d only be down the road, so you can come and see them any time.',
