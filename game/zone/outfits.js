@@ -11,7 +11,8 @@
 // draws them, and wild/fits.json has what goes where in every frame. Here it's put together
 // with the rest of her (her hair, her face, her glasses), one frame at a time, as it's wanted.
 //   save.fit: {own: {id: 1}, on: what she's wearing (nothing: her own dress), hat: an outfit whose hat
-//              she's got on instead of its own, or '' for none}
+//              she's got on instead of its own, or '' for none, base: how far along she was with each
+//              of the specials when the basket opened}
 //   save.helped: how many notes on the board she's seen to
 // Loaded after dress.js; shares the page's globals.
 
@@ -134,17 +135,25 @@ function fitsPage(p, fits, neu, tag, purse) {
 
 // ------------------------------------------------------------------ what can't be bought: what she has to do, how far along she is, and what it gets her
 // t: what to do, for so many; d: what she did; steps: [how many, what for] (f_: an outfit, else a hat)
+// All of it's counted from the day Pearl's basket opens (save.fit.base: how far she'd got by then), so there's
+// something to do for every one of them however far along she is. of: as many as there are, which always does.
+const featBase = k => (save.fit && save.fit.base && save.fit.base[k]) || 0, featNow = () => ({...Object.fromEntries(FEATS.map(f => [f.k, f.have()])), down: (save.mine && save.mine.down) || 0});
+const newer = k => featBase(k) ? 'new ' : '', more = k => featBase(k) ? 'more ' : '';
+const treeDone = () => featBase('tree') >= Object.keys(BUNDLES).length;     // (every bundle was in already: it's eggs, for her)
+const deepOnce = () => featBase('mine') >= 12;                               // (she knows the way down: it's how many floors, not which)
+const eggsOut = () => save.fam ? famS().eggs - (famS().egg ? 1 : 0) : 0;
 const NIGHT_FISH = FISH_IDS.filter(f => FISH[f].times === 'n'), NIGHT_BUGS = BUG_IDS.filter(b => [NIGHTTIME, EVENING, LATE].includes(BUGS[b].h));
 const FEATS = [
-  {k: 'bugs', unit: 'kinds of bug', t: n => `Catch ${n} kinds of bug`, d: n => `catching ${n} kinds of bug`, have: () => bugKinds(), steps: [[8, 'flutter'], [18, 'f_butterfly']]},
-  {k: 'fish', unit: 'kinds of fish', t: n => `Catch ${n} kinds of fish`, d: n => `catching ${n} kinds of fish`, have: () => FISH_IDS.filter(caught).length, steps: [[14, 'angler']]},
-  {k: 'legend', unit: 'legendary fish', t: n => n > 1 ? `Catch ${n} legendary fish` : 'Catch a legendary fish', d: n => n > 1 ? `catching ${n} legendary fish` : 'catching a legendary fish', have: () => FISH_IDS.filter(f => FISH[f].special && caught(f)).length, steps: [[1, 'koi'], [4, 'f_captain']]},
-  {k: 'night', unit: 'found after dark', t: n => `Catch ${n} things that only come out after dark`, d: n => `catching ${n} things that only come out after dark`, have: () => NIGHT_FISH.filter(caught).length + NIGHT_BUGS.filter(bugSeen).length, steps: [[4, 'starhat'], [8, 'f_moon']]},
-  {k: 'mine', unit: 'floors down', t: n => `Get down to floor ${n} of the mine`, d: n => `getting down to floor ${n}`, have: () => (save.mine && save.mine.deepest) || 0, steps: [[12, 'lamp'], [30, 'crystal'], [50, 'f_crystal']]},
-  {k: 'eggs', unit: 'hatched', t: n => `Hatch ${n} eggs at the Everbloom`, d: n => `hatching ${n} eggs`, have: () => save.fam ? famS().eggs - (famS().egg ? 1 : 0) : 0, steps: [[3, 'eggshell']]},
-  {k: 'coats', unit: 'coats', t: n => `Find ${n} different coats, in the field or from an egg`, d: n => `finding ${n} different coats`, have: () => FAM_.coats ? Object.keys(FAM_.coats).reduce((a, k) => a + coatsOf(k).filter(c => coatFound(k, c.id)).length, 0) : 0, steps: [[14, 'f_foxsuit']]},
-  {k: 'help', unit: 'favours', t: n => `Do ${n} favours for the neighbours`, d: n => `${n} favours for the neighbours`, have: () => Object.values(save.quests || {}).reduce((a, q) => a + (q.i || 0), save.helped || 0), steps: [[5, 'pumpkin'], [15, 'f_harvest']]},
-  {k: 'tree', unit: 'bundles', t: () => 'Fill every bundle at the Everbloom', d: () => 'filling every bundle at the Everbloom', have: () => save.bundles || save.bloom ? Object.keys(BUNDLES).filter(bundleDone).length : 0, steps: [[Object.keys(BUNDLES).length, 'f_blossom']]},
+  {k: 'bugs', unit: 'kinds of bug', t: n => `Catch ${n} ${newer('bugs')}kinds of bug`, d: n => `catching ${n} ${newer('bugs')}kinds of bug`, have: () => bugKinds(), of: BUG_IDS.length, steps: [[8, 'flutter'], [18, 'f_butterfly']]},
+  {k: 'fish', unit: 'kinds of fish', t: n => `Catch ${n} ${newer('fish')}kinds of fish`, d: n => `catching ${n} ${newer('fish')}kinds of fish`, have: () => FISH_IDS.filter(caught).length, of: FISH_IDS.length, steps: [[14, 'angler']]},
+  {k: 'legend', unit: 'legendary fish', t: n => n > 1 ? `Catch ${n} ${newer('legend')}legendary fish` : `Catch a ${newer('legend')}legendary fish`, d: n => n > 1 ? `catching ${n} ${newer('legend')}legendary fish` : `catching a ${newer('legend')}legendary fish`, have: () => FISH_IDS.filter(f => FISH[f].special && caught(f)).length, of: FISH_IDS.filter(f => FISH[f].special).length, steps: [[1, 'koi'], [4, 'f_captain']]},
+  {k: 'night', unit: 'found after dark', t: n => `Catch ${n} ${newer('night')}things that only come out after dark`, d: n => `catching ${n} things that only come out after dark`, have: () => NIGHT_FISH.filter(caught).length + NIGHT_BUGS.filter(bugSeen).length, of: NIGHT_FISH.length + NIGHT_BUGS.length, steps: [[4, 'starhat'], [8, 'f_moon']]},
+  {k: 'mine', unit: 'floors down', t: n => deepOnce() ? `Go down ${n} more floors of the mine` : `Get down to floor ${n} of the mine`, d: n => deepOnce() ? `going down ${n} floors of the mine` : `getting down to floor ${n}`, have: () => (save.mine && save.mine.deepest) || 0, got: () => deepOnce() ? (save.mine.down || 0) - featBase('down') : save.mine ? save.mine.deepest : 0, steps: [[12, 'lamp'], [30, 'crystal'], [50, 'f_crystal']]},
+  {k: 'eggs', unit: 'hatched', t: n => `Hatch ${n} ${more('eggs')}eggs at the Everbloom`, d: n => `hatching ${n} eggs`, have: eggsOut, steps: [[3, 'eggshell']]},
+  {k: 'coats', unit: 'coats', t: n => `Find ${n} ${featBase('coats') ? 'new' : 'different'} coats, in the field or from an egg`, d: n => `finding ${n} ${featBase('coats') ? 'new' : 'different'} coats`, have: () => FAM_.coats ? Object.keys(FAM_.coats).reduce((a, k) => a + coatsOf(k).filter(c => coatFound(k, c.id)).length, 0) : 0, steps: [[14, 'f_foxsuit']]},
+  {k: 'help', unit: 'favours', t: n => `Do ${n} ${more('help')}favours for the neighbours`, d: n => `${n} favours for the neighbours`, have: () => Object.values(save.quests || {}).reduce((a, q) => a + (q.i || 0), (save.helped || 0) + ((save.acre && save.acre.bunches) || 0)), steps: [[5, 'pumpkin'], [15, 'f_harvest']]},
+  {k: 'tree', get unit() { return treeDone() ? 'hatched' : 'bundles'; }, t: n => treeDone() ? `Hatch ${n} more eggs at the Everbloom` : 'Fill every bundle at the Everbloom', d: n => treeDone() ? `hatching ${n} eggs at the Everbloom` : 'filling every bundle at the Everbloom',
+    have: () => save.bundles || save.bloom ? Object.keys(BUNDLES).filter(bundleDone).length : 0, got: () => treeDone() ? eggsOut() - featBase('eggs') : FEATS.find(f => f.k === 'tree').have(), get steps() { return [[treeDone() ? 8 : Object.keys(BUNDLES).length, 'f_blossom']]; }},
   {k: 'ring', unit: 'golds', t: n => `Win ${n} gold rosettes at your own show ring`, d: n => `winning ${n} golds at the show ring`, have: () => ringGolds(), steps: [[3, 'rider'], [10, 'f_rider']]},
   {k: 'fruit', unit: 'caught', t: n => `Catch ${n} in one go in your own orchard`, d: n => `catching ${n} in one go in the orchard`, have: () => (save.acre && save.acre.fruit && save.acre.fruit.best) || 0, steps: [[60, 'goldapple']]},
   {k: 'field', unit: 'pictures', t: n => `Grow ${n} different pictures in your own flower field`, d: n => `growing ${n} pictures in the flower field`, have: () => Object.keys((save.acre && save.acre.pics) || {}).length, steps: [[8, 'sunflower']]},
@@ -159,10 +168,11 @@ const FEATS = [
 ];
 const wonHas = p => p.startsWith('f_') ? hasFit(p.slice(2)) : hasWear(p), wonName = p => p.startsWith('f_') ? fitName(p.slice(2)) : wearName(p);
 const wonOf = p => { for (const f of FEATS) for (const [n, id] of f.steps) if (id === p) return [f, n]; };
-const wonHow = p => { const [f, n] = wonOf(p); return `${f.t(n)}.${n > 1 ? ` ${Math.min(n, f.have())} of ${n} so far.` : ''}`; };
+const featGot = f => f.got ? f.got() : f.of && f.have() >= f.of ? f.of : f.have() - featBase(f.k);            // how far along she is, since the basket opened
+const wonHow = p => { const [f, n] = wonOf(p); return `${f.t(n)}.${n > 1 ? ` ${Math.min(n, featGot(f))} of ${n} so far.` : ''}`; };
 function wonPage(p) {
   return `<div class="dr-won">${FEATS.map(f => {
-    const have = f.have(), last = f.steps[f.steps.length - 1][0], [n] = f.steps.find(([n]) => have < n) || [last];
+    const have = featGot(f), last = f.steps[f.steps.length - 1][0], [n] = f.steps.find(([n]) => have < n) || [last];
     return `<section><h5>${f.t(n)}<span>${have >= last ? 'Done!' : n > 1 ? `${have} of ${n}` : ''}</span></h5>${n > 1 && have < last ? `<div class="bar"><i style="width: ${Math.round(have / n * 100)}%"></i></div>` : ''}<div class="steps">` +
       f.steps.map(([m, id]) => `<button type="button" data-pick="${id}" class="${id.startsWith('f_') ? 'fit' : ''}${p === id ? ' on' : ''}${wonHas(id) ? ' got' : ''}" aria-label="${wonName(id)}">${id.startsWith('f_') ? herPic(id.slice(2), undefined, 4 / 3) : wearImg(id, 58, 46)}<small>${wonHas(id) ? 'Yours' : m > 1 ? `At ${m}` : 'Not yet'}</small></button>`).join('') + '</div></section>';
   }).join('')}</div>`;
@@ -176,7 +186,7 @@ function wonTick(dt) {
   const S = fitS(), had = FT.had, now = FT.had = {};
   let any = false;
   for (const f of FEATS) {
-    const have = now[f.k] = f.have();
+    const have = now[f.k] = featGot(f);
     for (const [n, p] of f.steps) if (have >= n && !wonHas(p)) { if (p.startsWith('f_')) fitGet(p.slice(2)); else dressGet(p); (S.news = S.news || []).push(p); any = true; }
     const next = f.steps.find(([n]) => have < n);                             // nearly there: worth a word
     if (had && next && have > had[f.k] && next[0] - have <= 2 && next[0] > 2) FT.near = [f, next[0], next[1]];
@@ -185,7 +195,7 @@ function wonTick(dt) {
   if (modal() || speaking() || !lull(2.5) || (mm() && witch.path.length)) return;
   if (S.news && S.news.length) { openWon(S.news); return; }
   if (FT.near) {
-    const [f, n, p] = FT.near, have = f.have(); FT.near = null;
+    const [f, n, p] = FT.near, have = featGot(f); FT.near = null;
     if (have < n) toast(`${n - have === 1 ? 'One' : 'Two'} more for the ${lc(wonName(p)).replace(/^a /, '')}`, `${have} of ${n} ${f.unit}. It’s on the Special page of Pearl’s basket.`, 'ck_dress');
   }
 }

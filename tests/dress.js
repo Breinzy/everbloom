@@ -1,4 +1,4 @@
-// Dressing up: Pearl’s letter and basket, the Dress button on an animal's own screen, and that
+// Dressing up: Pearl’s basket (how she gets it: tests/projects.js), the Dress button on an animal's own screen, and that
 // everybody she can have has somewhere to put a hat. (Her own clothes: tests/outfits.js.)
 //   node tests/dress.js [part of a name]
 const {run, start, ready, sleep, main} = require('./lib');
@@ -12,16 +12,11 @@ const go = async (t, more = {}) => {
 const sheet = p => p.evaluate(() => G.sheet);
 
 run({
-  'Pearl’s letter: two hats and some dungarees, and a button for dressing up': async t => {
+  'the first two hats, and a button for dressing up': async t => {
     const p = await go(t), {is} = t;
-    await p.waitForFunction(() => mailOf().box.includes('wear'), null, {timeout: 9000});
-    is('no button before it’s read', await p.evaluate(() => { sitWith('grey'); const n = $('#cu-tools').querySelectorAll('[data-ck="dress"]').length; mgAbort(); return n; }) === 0);
-    await p.evaluate(() => { const m = mailOf(); m.box = ['wear']; openMail(); });
-    const say = await p.evaluate(() => $('#gift').innerText);
-    is('it says who, and what', /Pearl/.test(say) && /bobble hat and a party hat/.test(say) && /dungarees, for you/.test(say), say);
-    await p.evaluate(() => $('#gift-ok').click());
+    await p.waitForFunction(() => dressS().from, null, {timeout: 9000});
     const S = await main(p);
-    is('they’re hers at once, and kept', S.dress && Object.keys(S.dress.own).join() === 'beanie_mustard,party_blue' && S.fit.own.dungarees === 1, [S.dress, S.fit]);
+    is('they’re hers, and kept', Object.keys(S.dress.own).join() === 'beanie_mustard,party_blue' && S.fit.own.dungarees === 1, [S.dress, S.fit]);
     await sleep(400);
     await p.evaluate(() => sitWith('grey', 'dress')); await sleep(700);
     is('two hats and the basket, on the tray', await p.evaluate(() => $('#cu-tray').querySelectorAll('button').length) === 3);
@@ -35,7 +30,6 @@ run({
     is('the basket’s one tap away', await sheet(p) === 'basket');
     await p.evaluate(() => $('#sheet-x').click()); await sleep(600);
     is('and closing it goes back to her', await p.evaluate(() => CK && CK.w.id === 'grey' && CK.tool === 'dress'));
-    is('no letter twice', await p.evaluate(() => { dressTickAt = 0; dressTick(9); return mailOf().box.includes('wear'); }) === false);
     is('no errors', !p.errs.length, p.errs);
   },
   'the basket: try it on, buy it once, and everybody can wear it': async t => {

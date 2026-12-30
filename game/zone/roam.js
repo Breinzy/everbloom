@@ -242,7 +242,7 @@ function openRest() {
   if (save.leaf.rest) { save.leaf.rest.seen = save.leaf.rest.s; persist(); }
   LEAF.due = Math.max(LEAF.due, G.t + 5);                                // (not in the very same breath)
   dmCard({face: 'joy', job: 'On your leaf', line: w ? 'Nobody’s calling just now, so there’s all the time in the world. Have a look round Bramblebrook! They’ve all got a little something for you.' : REST_SAY[Math.floor(G.t / 40) % REST_SAY.length],
-    extra: (w ? littleHtml('town', 'In Bramblebrook') : hereHtml(here)) + (ideas.length || on && !w ? `<div class="lth">Somewhere to look<small>tap one, and the marker goes up</small></div>` : '') +
+    extra: (w ? '' : pjHtml()) + (w ? littleHtml('town', 'In Bramblebrook') : hereHtml(here)) + (ideas.length || on && !w ? `<div class="lth">Somewhere to look<small>tap one, and the marker goes up</small></div>` : '') +
       (on && !w ? `<button type="button" class="need tap callrow" data-town="1"><span class="cring sm">${fitImg(faceIcon('mari'), 30, 28)}</span><div style="flex: 1">Your look round Bramblebrook<small>${welList().filter(e => e.c >= e.n).length} of ${WEL.length} done, and there’s a present</small></div><span class="go">›</span></button>` : '') + ideas.map(ideaRow).join(''),
     btns: restBtns(w && (welNext() || here !== 'town'))});
 }

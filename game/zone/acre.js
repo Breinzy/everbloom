@@ -20,12 +20,12 @@ const PLOTS = {
   ring: {t: 'The Show Ring', c: 5000, say: 'Jumps, a judge, and a crowd that claps at everything. Take any of your animals round, and win some rosettes.', next: 'Tap the ring, and pick who’s jumping.'},
 };
 const PLOT_IDS = Object.keys(PLOTS);
-const ACRE_FROM = 3;                                                       // how many she's rescued before the gate turns up
+const ACRE_FROM = 3;                                                       // (with everything open: how many she's rescued before the gate turns up)
 const ACRE_GATE = [330, 66], ACRE_ROUND = [272, 30, 390, 92];              // on the ranch: the middle of it, and the room it needs
 const AC = {sheet: null, img: null, j: null, plots: null, asked: 0, own: null, buy: null, taps: {}, pics: {}, enter: []};
 const inAcre = () => G.zone === 'longacre';
 const acreS = () => { const a = save.acre || (save.acre = {}); a.got = a.got || {}; return a; };
-const acreOpen = () => !!save && !G.intro && save.rescued.length >= ACRE_FROM;
+const acreOpen = () => !!save && !G.intro && (pjAll() ? save.rescued.length >= ACRE_FROM : PLOT_IDS.some(pjOffered));      // (a piece at a time: projects.js)
 const plotMine = k => !!(save && save.acre && save.acre.got && save.acre.got[k]);
 const plotAt = (x, y) => { const P = zones.longacre.Z.plots; return PLOT_IDS.find(k => { const [x0, y0, x1, y1] = P[k].box; return x > x0 && x < x1 && y > y0 - 6 && y < y1; }); };
 artSheet('acre', ['wild/acre.png', 'wild/acre.json'], (i, j) => {
@@ -133,10 +133,10 @@ function plotPic(k) {
   return (AC.pics[k] = c.toDataURL());
 }
 function plotCard(k) {
-  const D0 = PLOTS[k], have = save.coins || 0, pic = plotPic(k), short = D0.c - have;
-  openSheet('plot', D0.t, 'plot_' + k, `${pic ? `<img class="plotpic" src="${pic}" alt="">` : ''}<p>${D0.say}</p>` +
-    `<div class="row plotrow"><button type="button" class="btn ghost" data-no>Not yet</button><button type="button" class="btn" data-buy${short > 0 ? ' disabled' : ''}>${img('coin', .4)} ${D0.c.toLocaleString('en-GB')}</button></div>` +
-    (short > 0 ? `<p class="uses plotshort">${short.toLocaleString('en-GB')} more coins, and it’s yours. It’s not going anywhere.</p>` : ''));
+  const D0 = PLOTS[k], have = save.coins || 0, pic = plotPic(k), short = D0.c - have, can = pjCan(k), first = !pjOffered(k) && PLOT_IDS.find(p => pjOffered(p) && !plotMine(p));
+  openSheet('plot', D0.t, 'plot_' + k, `${pic ? `<img class="plotpic" src="${pic}" alt="">` : ''}<p>${D0.say}</p>${pjOffered(k) && !can ? pjJob(k) : ''}` +
+    `<div class="row plotrow"><button type="button" class="btn ghost" data-no>Not yet</button><button type="button" class="btn" data-buy${short > 0 || !can ? ' disabled' : ''}>${img('coin', .4)} ${D0.c.toLocaleString('en-GB')}</button></div>` +
+    (!pjOffered(k) ? `<p class="uses plotshort">${first ? `One at a time, Felix says. ${PLOTS[first].t}’s first.` : 'One at a time, Felix says. He’ll write when this one’s up.'}</p>` : short > 0 && can ? `<p class="uses plotshort">${short.toLocaleString('en-GB')} more coins, and it’s yours. It’s not going anywhere.</p>` : ''));
   $('#sheet-body [data-no]').addEventListener('click', () => closeSheet());
   $('#sheet-body [data-buy]').addEventListener('click', () => plotBuy(k));
 }
@@ -146,8 +146,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #sheet-body .plotrow .btn[disabled] { opacity: .5; } .plotshort { text-align: center; margin-top: 8px; }
 </style>`);
 function plotBuy(k) {
-  if (plotMine(k) || (save.coins || 0) < PLOTS[k].c || AC.buy) return;
-  together(() => { coins(-PLOTS[k].c); acreS().got[k] = dayKey(); });       // (hers from this moment, whatever happens to the show)
+  if (plotMine(k) || !pjCan(k) || (save.coins || 0) < PLOTS[k].c || AC.buy) return;
+  together(() => { coins(-PLOTS[k].c); acreS().got[k] = dayKey(); pjFinish(k); });       // (hers from this moment, whatever happens to the show)
   closeSheet(); lfFx('coins');
   const [x0, y0, x1, y1] = zones.longacre.Z.plots[k].box, mid = [(x0 + x1) / 2, (y0 + y1) / 2];
   AC.buy = {k, t: G.t, n: 0}; G.busy = true; G.camFocus = mid;
@@ -198,22 +198,14 @@ function acreGo(stands, at, f) {
   return !!n && !!walkTo(n[0], n[1], () => { faceToward(witch, at[0] - witch.x, at[1] - witch.y); f(); });
 }
 
-// ------------------------------------------------------------------ how she hears about it
-MAIL.acre = {from: 'Felix', icon: 'plot_orchard', after: () => save.rescued.length >= ACRE_FROM,
-  text: 'Felix here, of the General Store & Post, and also, it turns out, of the field behind your farmhouse.\n\nThe Long Acre was Hazel’s, once. It’s been on my books for years, growing brambles. Alec’s cut the lane clear, so go and have a look: ' +
-        'it’s the gate in the trees, right behind the house.\n\nI’ll sell it back to you a piece at a time. There’s a signpost by each one.',
-  ps: 'P.S. The green in the middle comes free. Put whatever you like on it.'};
-
 // ------------------------------------------------------------------ and the leaf knows about it: the way there, a piece she can afford, and what's doing today
 AREA_IDEA.longacre = ['See the Long Acre', 'Through the gate in the trees, right behind the farmhouse.'];
 newIdeas = (was => () => {
   const out = was();
   if (!acreOpen() || !nxReach('longacre')) return out;
+  const k = PLOT_IDS.find(k => !plotMine(k) && pjCan(k));
+  if (k && (save.coins || 0) >= PLOTS[k].c) out.unshift({key: 'plot:' + k, icon: 'plot_' + k, text: `Buy back ${k === 'pond' ? 'the pond' : lc(PLOTS[k].t)}`, zone: 'longacre', at: signAt(k), plain: `It’s ${PLOTS[k].c.toLocaleString('en-GB')} coins, and you’ve got them. Tap the signpost by the brambles, on the Long Acre behind the farmhouse.`});
   if (!visitedOf().longacre) out.push({key: 'go:longacre', icon: 'arrow', text: AREA_IDEA.longacre[0], zone: 'longacre', at: null, plain: AREA_IDEA.longacre[1]});
-  else {
-    const k = PLOT_IDS.find(k => !plotMine(k));
-    if (k && (save.coins || 0) >= PLOTS[k].c) out.unshift({key: 'plot:' + k, icon: 'plot_' + k, text: `Buy back ${k === 'pond' ? 'the pond' : lc(PLOTS[k].t)}`, zone: 'longacre', at: signAt(k), plain: `It’s ${PLOTS[k].c} coins, and you’ve got them. Tap the signpost by the brambles, on the Long Acre behind the farmhouse.`});
-  }
   return out;
 })(newIdeas);
 const signAt = k => { const [x, y] = zones.longacre.Z.plots[k].sign; return [x, y - 12]; };

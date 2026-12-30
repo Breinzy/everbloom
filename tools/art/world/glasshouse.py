@@ -48,8 +48,14 @@ POND = (143, 196, 30, 18)
 
 
 # ------------------------------------------------------------------ the outside
-def outside(glow=False):
-    """Two rounded wings and a dome in the middle, all glass and white iron, with a butterfly on top."""
+RUST = [(214, 200, 184), (190, 168, 152), (150, 122, 110)]
+GRIME = [(176, 198, 176), (150, 178, 160), (126, 156, 144)]
+DARK = [(58, 84, 78), (46, 70, 68)]
+
+
+def outside(glow=False, mended=3):
+    """Two rounded wings and a dome in the middle, all glass and white iron, with a butterfly on top.
+    mended: 3 as good as new; 0, 1 and 2 as she finds it and on the way back: holes, boards, muck and ivy."""
     w, h = 92, 60
     s = Sprite(w, h)
     gy, cx = h - 3, 45.5
@@ -67,9 +73,39 @@ def outside(glow=False):
     for p in rnd.sample(sorted(leaves), 34):
         leaves[p] = 3 + rnd.randrange(3)
 
+    # every pane has a turn: when it's put right (1 to 3), and what's the matter with it till then
+    todo = {}
+    for i, (when, how) in enumerate(((2, "hole"), (3, "muck"), (1, "board"), (3, "board"), (1, "hole"), (2, "muck"), (3, "hole"), (1, "muck"), (2, "hole"), (3, "muck"), (1, "hole"), (2, "board"), (3, "hole"), (1, "board"), (2, "hole"))):
+        todo[i] = (when, how)
+
+    def pane(x, y, in_dome):
+        if in_dome:
+            return (0 if x < 35 else 1 if x < 56 else 2) + (0 if y < 14 else 3 if y < 26 else 6)
+        return 9 + (0 if x < 11 else 1 if x < 20 else 2 if x < 46 else 3 if x < 71 else 4 if x < 80 else 5) % 6
+
+    def broken(x, y, bars):                                                 # what's there instead of glass, if anything's the matter
+        when, how = todo[pane(x, y, bars[0] > 30)]
+        if mended >= when:
+            return None
+        n = (x * 7 + y * 13) % 11
+        if how == "muck":
+            return GRIME[0] if (x - y * .6) % 17 < 2 else GRIME[2] if n < 3 else GRIME[1]
+        if how == "board":                                                    # two planks nailed over it, and the dark behind
+            k = (y + (x // 3) * (1 if pane(x, y, bars[0] > 30) % 2 else -1)) % 13
+            return WOOD[1] if k in (1, 2) else WOOD[2] if k == 3 else WOOD_OUT if k in (0, 4) else DARK[0] if n else GRIME[2]
+        near = min(abs(x - b) for b in bars + (2, 89, 26, 65))                # a hole, with teeth of glass left round the edge
+        return PANE[1] if near <= 1 + (y * 5 + x) % 4 // 2 else DARK[0] if (x + y) % 5 else DARK[1]
+
     def glass(x, y, bars, rib):
         if x in bars or rib:
+            if mended < 3 and (x * 5 + y * 3) % 7 < 3 - mended:
+                return RUST[(x + y) % 3]
             return IRON[0] if x < cx + 10 else IRON[1]
+        if mended < 3:
+            c = broken(x, y, bars)
+            if c:
+                k = leaves.get((x, y))
+                return mix(FERN[min(k, 2)], DARK[0], .45) if k is not None and c in DARK else c
         k = leaves.get((x, y))
         if k is not None:
             c = ((255, 176, 204), (255, 232, 130), (214, 190, 255))[k - 3] if k > 2 else FERN[k]
@@ -94,6 +130,28 @@ def outside(glow=False):
     for x, y in ((45, 6), (45, 5), (46, 6), (46, 5)):
         s.put(x, y, IRON_OUT)
     s.stamp(["kk.....kk", "kpPk.kPpk", "kpPPkPPpk", ".kPPkPPk.", ".kpk.kpk.", "..k...k.."], {"k": (120, 60, 100), "p": (255, 206, 226), "P": (244, 142, 184), ".": (0, 0, 0, 0)}, 41, 0)
+    for a in ((1, -1), (1,), (-1,), ())[mended]:                            # planks nailed over the door
+        for i in range(-10, 11):
+            y = 43 + round(i * .55) * a
+            for j, c in enumerate((WOOD_OUT, WOOD[0], WOOD[1], WOOD_OUT)):
+                s.put(45 + i, y + j, c if abs(i) < 10 else WOOD_OUT)
+            if abs(i) == 8:
+                s.put(45 + i, y + 1, WOOD_OUT)
+    # ivy, up from the ground: less of it each time she's been at it
+    rnd = random.Random(5)
+    for bx, tall in ((4, 34), (15, 20), (87, 38), (74, 24), (29, 26), (63, 18))[:(6, 4, 2, 0)[mended]]:
+        x = bx
+        for i in range(tall - mended * 7):
+            y = gy - i
+            x += rnd.choice((-1, 0, 0, 1)) if i % 2 else 0
+            x = max(2, min(w - 3, x))
+            if s.img.getpixel((x, y))[3] == 0:
+                break
+            s.put(x, y, FERN[3])
+            if i % 3 == 0:
+                for a, b, c in ((-2, 0, 1), (-1, -1, 0), (-1, 0, 1), (1, 1, 2), (2, 0, 1), (1, 0, 0)):
+                    if 1 <= x + a < w - 1 and 0 <= y + b < h and s.img.getpixel((x + a, y + b))[3]:
+                        s.put(x + a, y + b, FERN[c] if (a, b) != (2, 0) else FERN_OUT)
     return s.img
 
 
@@ -495,7 +553,7 @@ def main():
             "entries": {k: {"witch": [97, FRONT - 9], "pup": [113, FRONT - 13], "dir": "up"} for k in ("door", "start")}}
     out = os.path.join(ZONE)
     ZE.write(out, "glasshouse", g, sp, zone)
-    S, rects = DC.pack({"bh_out": outside(), "bh_out_n": outside(True)}, 200)
+    S, rects = DC.pack({"bh_out": outside(), "bh_out_n": outside(True), "bh_old0": outside(mended=0), "bh_old1": outside(mended=1), "bh_old2": outside(mended=2)}, 200)
     S.save(os.path.join(ZONE, "wild", "glass.png"), optimize=True)
     json.dump(rects, open(os.path.join(ZONE, "wild", "glass.json"), "w"), separators=(",", ":"))
 

@@ -20,7 +20,7 @@ run({
     await p.waitForFunction(() => AC.j, null, {timeout: 9000});
     is('two home: no gate, and nothing about it', await p.evaluate(() => !props.some(p => p.acre) && !Z.exits.some(e => e.to === 'longacre') && !nxAll().some(o => /longacre/.test(o.zone))));
     await p.evaluate(() => { save.rescued.push('hedgehog'); refreshHome(); });
-    is('three home: there it is', await p.evaluate(() => props.some(p => p.sprite === 'la_out') && Z.exits.some(e => e.to === 'longacre') && MAIL.acre.after()));
+    is('three home: there it is', await p.evaluate(() => props.some(p => p.sprite === 'la_out') && Z.exits.some(e => e.to === 'longacre')));
     is('and the leaf says so', await p.evaluate(() => newIdeas().some(o => o.key === 'go:longacre')));
     is('no errors', !p.errs.length, p.errs);
   },

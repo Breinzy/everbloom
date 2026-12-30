@@ -58,12 +58,12 @@ const found = k => async t => {
 };
 
 run({
-  'getting there: a letter, the jetty asks where to, over, back, and straight back after closing the game': async t => {
+  'getting there: the jetty asks where to, over, back, and straight back after closing the game': async t => {
     const p = await go(t, {}, 'town', PALS.slice(0, 4)), {is} = t;
-    is('four home: no letter, and no island', await p.evaluate(() => !MAIL.isle.after() && !isleOpen()));
+    is('four home: no island', await p.evaluate(() => !isleOpen()));
     is('and a locked place on the map', await p.evaluate(() => !!placeLock(MAP_PLACES.find(m => m.zone === 'island'))));
     await p.evaluate(() => { save.rescued.push('otter'); persist(); });
-    is('five: there it is', await p.evaluate(() => MAIL.isle.after() && isleOpen() && !placeLock(MAP_PLACES.find(m => m.zone === 'island'))));
+    is('five: there it is', await p.evaluate(() => isleOpen() && !placeLock(MAP_PLACES.find(m => m.zone === 'island'))));
     await p.evaluate(() => { const s = Z.spots.find(s => s.id === 'boat'); [witch.x, witch.y] = nearestFree(s.stand[0], s.stand[1]); witch.path = []; tapWorld(s.at[0], s.at[1]); });
     is('the boat asks where to', await until(p, () => G.sheet === 'boat' && document.querySelectorAll('[data-row]').length === 2));
     await p.locator('[data-row="island"]').tap();

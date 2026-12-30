@@ -8,8 +8,10 @@
 // out and watch the whole room arrive; sit down and be sat on; or put somebody in a jar
 // for the cabin (a decoration: decor.js), and tip them out again whenever she likes.
 //
-// save.life.kept: {id: how many live in here}. A game from before there was anywhere to
-//   put them starts with one of every kind she'd already caught, and a letter to say so.
+// It's something to earn: mended a bit at a time, for bugs caught (projects.js).
+//
+// save.life.kept: {id: how many live in here}. The day it opens, there's one of every kind she's
+//   already caught waiting inside.
 // The art: tools/art/world/glasshouse.py (the room, and the outside) and decor.py (the jars).
 // The outside is glassout.js. Loaded after wildlife.js; shares the page's globals.
 
@@ -21,7 +23,10 @@ for (const id of BUG_IDS) if (id !== 'firefly') DCP['jar_' + id] = {t: `${BUGS[i
 // ------------------------------------------------------------------ who's kept
 function keptS() {
   const L = lifeS();
-  if (!L.kept) { L.kept = {}; for (const id of BUG_IDS) if (L.bugs[id] > 0) L.kept[id] = 1; if (Object.keys(L.kept).length) L.moved = 1; }
+  if (!L.kept) {
+    if (!pjDone('glass')) return {};                                        // (nowhere to put them yet)
+    L.kept = {}; for (const id of BUG_IDS) if (L.bugs[id] > 0) L.kept[id] = 1;
+  }
   return L.kept;
 }
 const keptIn = id => keptS()[id] || 0;
@@ -217,7 +222,10 @@ $('#bug-go').insertAdjacentHTML('afterend', '<button id="bug-keep" class="btn">K
 $('#bug-go').classList.add('ghost');
 $('#bug-keep').addEventListener('click', () => closeBug(true));
 const _bugCardGL = bugCard;
-bugCard = function (b) { keptS(); _bugCardGL(b); };                         // (before it's counted: a game's very first bug is one she chooses to keep)
+bugCard = function (b) {
+  keptS(); _bugCardGL(b);                                                   // (before it's counted: a game's very first bug is one she chooses to keep)
+  $('#bug-keep').style.display = glassOpen() ? '' : 'none'; $('#bug-go').classList.toggle('ghost', glassOpen());
+};
 const _closeBugGL = closeBug;
 closeBug = function (keep) {
   const c = WL.card;
@@ -230,19 +238,4 @@ closeBug = function (keep) {
   c.b.gone = true;
   flyToBag('bug_' + id, witch.x, witch.y - 34); lfFx('pop', {k: .5});
   if (first) toast(`${c.b.B.n}: yours to keep`, 'It’s gone to the Butterfly House, the glass one by your garden at the ranch. Pop in and say hello.', 'bug_' + id);
-};
-
-// a letter, for a game that was well under way before there was a Butterfly House
-MAIL.glass = {from: 'Nora', icon: 'bug_peacock', after: () => false,
-  text: 'Nora here. You know Hazel’s old glasshouse, by your garden? It’s got its glass back.\n\nI’ve put one of every bug you’ve spotted so far in there for you. From now on, whatever you catch, you can keep.',
-  ps: 'P.S. The dish by the pond is for orange. Butterflies go silly for it.'};
-let glassMailAt = 0;
-const _cabinTickGL = cabinTick;
-cabinTick = function (dt) {
-  _cabinTickGL(dt);
-  if (!save || G.intro || (glassMailAt -= dt) > 0) return;
-  glassMailAt = 2;
-  keptS();
-  const m = mailOf();
-  if (lifeS().moved && !m.box.length && !m.read.includes('glass')) { m.box.push('glass'); persist(); }
 };
