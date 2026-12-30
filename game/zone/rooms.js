@@ -10,7 +10,7 @@
 // Each one's a place of its own, through its door, with room for her decorations. A few of the
 // animals wander in every day, wherever there's somewhere nice to sit.
 //
-// save.rooms: {got: {room: day}, told: 1, …and what each of them keeps}
+// save.rooms: {got: {room: day}, …and what each of them keeps}
 // The art: tools/art/world/rooms.py. Loaded after acrering.js and before decor.js.
 
 const ROOMS = {
@@ -19,13 +19,13 @@ const ROOMS = {
   dressing: {t: 'The Dressing Room', c: 2400, say: 'Somewhere for all those hats. And a studio, for taking everybody’s picture in them.', next: 'Tap the camera, and get somebody to sit still.'},
   attic: {t: 'The Attic', c: 3200, say: 'There’s a telescope up there under a sheet. Hazel’s, I should think. It only wants a dust.', next: 'Tap the telescope, and have a look.'},
 };
-const ROOM_IDS = Object.keys(ROOMS), ROOM_FROM = 4;                         // how many she's rescued before he gets his chalk out
+const ROOM_IDS = Object.keys(ROOMS), ROOM_FROM = 4;                         // (with everything open: how many she's rescued before he gets his chalk out)
 // where each one's door goes in the farmhouse: the picture's corner, and which wall
 const ROOM_DOOR = {bath: {side: 'left', y: 318}, dressing: {side: 'right', y: 319}, playroom: {side: 'right', y: 141}, attic: {side: 'up', x: 176, y: 196}};
 const HSE = {j: null, img: null, sheet: null, key: null, pics: {}, pals: {}, build: null, taps: {}, enter: {}, draw: {}, use: {}, idea: {}, who: {}, pal: {}};
 const roomS = () => { const r = save.rooms || (save.rooms = {}); r.got = r.got || {}; return r; };
 const roomMine = k => !!(save && save.rooms && save.rooms.got && save.rooms.got[k]);
-const roomsOpen = () => !!save && !G.intro && save.rescued.length >= ROOM_FROM;
+const roomsOpen = () => !!save && !G.intro && (pjAll() ? save.rescued.length >= ROOM_FROM : ROOM_IDS.some(pjOffered));      // (he does one at a time: projects.js)
 const inRoom = () => !!ROOMS[G.zone];
 artSheet('rooms', ['wild/rooms.png', 'wild/rooms.json'], (i, j) => {
   HSE.sheet = SHEETS.push(i) - 1; HSE.img = i; HSE.j = j; HSE.key = null;
@@ -37,7 +37,7 @@ for (const id of ROOM_IDS) AMB_PLACES[id] = {indoor: true};
 function roomDoors() {
   const zs = zones.cabin;
   if (!zs || !HSE.j || !save) return;
-  const on = roomsOpen(), key = [on, ...ROOM_IDS.filter(roomMine)].join();
+  const on = roomsOpen(), key = [on, ...ROOM_IDS.filter(roomMine), '', ...ROOM_IDS.filter(pjOffered)].join();
   if (key === HSE.key && zs.roomKey === key) return;
   HSE.key = zs.roomKey = key;
   for (const n in HSE.j) zs.Z.sprites[n] = HSE.j[n].concat(HSE.sheet);
@@ -47,7 +47,7 @@ function roomDoors() {
   const clear = [];
   for (const id of ROOM_IDS) {
     const mine = roomMine(id), D = ROOM_DOOR[id], up = D.side === 'up', left = D.side === 'left';
-    if (!mine && !on) continue;
+    if (!mine && !(on && pjOffered(id))) continue;
     const n = (mine ? 'way_' : 'plan_') + id, [, , w, h] = HSE.j[n], x = up ? D.x : left ? 0 : 195 - w, mid = D.y + 18;
     zs.props.push({sprite: n, x, y: D.y, base: up ? D.y + h : 2, alpha: 1, room: id});
     const stand = up ? [182, 268] : [left ? 24 : 171, mid], face = up ? 'up' : left ? 'left' : 'right', at = up ? [182, 236] : [left ? 13 : 182, mid - 2];
@@ -87,14 +87,14 @@ function roomPic(id, w = 195, h = 126) {                                     // 
   return (HSE.pics[id] = c.toDataURL());
 }
 function openPlans(id) {
-  const have = save.coins || 0, left = ROOM_IDS.filter(k => !roomMine(k));
+  const have = save.coins || 0, left = ROOM_IDS.filter(k => !roomMine(k) && pjOffered(k));
   if (!left.includes(id)) id = left[0];
   if (!id) return;
-  const R = ROOMS[id], short = R.c - have;
+  const R = ROOMS[id], short = R.c - have, can = pjCan(id);
   openSheet('plans', 'Alec’s plans', 'room_' + id, (left.length > 1 ? `<div class="tabs rmtabs">${left.map(k => `<button type="button" class="tabbtn${k === id ? ' on' : ''}" data-plan="${k}" aria-label="${ROOMS[k].t}">${fitImg('room_' + k, 28, 26)}</button>`).join('')}</div>` : '') +
-    `<img class="plotpic" src="${roomPic(id)}" alt=""><h3 class="rmname">${R.t}</h3><p>${R.say}</p>` +
-    `<div class="row plotrow"><button type="button" class="btn ghost" data-no>Not yet</button><button type="button" class="btn" data-buy${short > 0 ? ' disabled' : ''}>${img('coin', .4)} ${R.c.toLocaleString('en-GB')}</button></div>` +
-    (short > 0 ? `<p class="uses plotshort">${short.toLocaleString('en-GB')} more coins, and he’ll get his drill out.</p>` : ''));
+    `<img class="plotpic" src="${roomPic(id)}" alt=""><h3 class="rmname">${R.t}</h3><p>${R.say}</p>${can ? '' : pjJob(id)}` +
+    `<div class="row plotrow"><button type="button" class="btn ghost" data-no>Not yet</button><button type="button" class="btn" data-buy${short > 0 || !can ? ' disabled' : ''}>${img('coin', .4)} ${R.c.toLocaleString('en-GB')}</button></div>` +
+    (short > 0 && can ? `<p class="uses plotshort">${short.toLocaleString('en-GB')} more coins, and he’ll get his drill out.</p>` : ''));
   const B = $('#sheet-body');
   B.querySelectorAll('[data-plan]').forEach(b => b.addEventListener('click', () => { lfFx('tick'); openPlans(b.dataset.plan); }));
   B.querySelector('[data-no]').addEventListener('click', () => closeSheet());
@@ -104,8 +104,8 @@ document.head.insertAdjacentHTML('beforeend', `<style>
 #sheet-body .rmtabs .tabbtn { display: inline-flex; align-items: center; justify-content: center; padding: 6px 0; } #sheet-body .rmname { margin: 2px 0 4px; } #sheet-body .rmname + p { margin-bottom: 10px; }
 </style>`);
 function roomBuy(id) {
-  if (roomMine(id) || (save.coins || 0) < ROOMS[id].c || HSE.build || G.zone !== 'cabin') return;
-  together(() => { coins(-ROOMS[id].c); roomS().got[id] = dayKey(); });      // (hers from this moment, whatever happens to the show)
+  if (roomMine(id) || !pjCan(id) || (save.coins || 0) < ROOMS[id].c || HSE.build || G.zone !== 'cabin') return;
+  together(() => { coins(-ROOMS[id].c); roomS().got[id] = dayKey(); pjFinish(id); });      // (hers from this moment, whatever happens to the show)
   closeSheet(); lfFx('coins');
   const D = ROOM_DOOR[id], mid = D.side === 'up' ? [182, 232] : [D.side === 'left' ? 10 : 185, D.y + 17];
   HSE.build = {id, t: G.t}; G.busy = true; G.camFocus = [97, clamp(mid[1], 150, 300)];
@@ -205,9 +205,9 @@ for (const id of ROOM_IDS) AREA_IDEA[id] = [`See ${lc(ROOMS[id].t)}`, 'Through i
 newIdeas = (was => () => {
   const out = was();
   if (!roomsOpen() || !zones.cabin || !nxReach('cabin')) return out;
-  const k = ROOM_IDS.find(k => !roomMine(k)), D = k && ROOM_DOOR[k];
-  if (k && ((save.coins || 0) >= ROOMS[k].c || !roomS().told)) out.push({key: 'room:' + k, icon: 'room_' + k, text: (save.coins || 0) >= ROOMS[k].c ? `Build ${lc(ROOMS[k].t)}` : 'See what Alec’s chalked on the walls', zone: 'cabin',
-    at: D.side === 'up' ? [182, 236] : [D.side === 'left' ? 13 : 182, D.y + 16], plain: (save.coins || 0) >= ROOMS[k].c ? `It’s ${ROOMS[k].c.toLocaleString('en-GB')} coins, and you’ve got them. Tap its blue plan, by the farmhouse wall.` : 'There are four doors chalked on the farmhouse walls, with a blue plan by each. Tap one to see what he’s up to.'});
+  const k = ROOM_IDS.find(k => !roomMine(k) && pjCan(k)), D = k && ROOM_DOOR[k];
+  if (k && (save.coins || 0) >= ROOMS[k].c) out.unshift({key: 'room:' + k, icon: 'room_' + k, text: `Build ${lc(ROOMS[k].t)}`, zone: 'cabin',
+    at: D.side === 'up' ? [182, 236] : [D.side === 'left' ? 13 : 182, D.y + 16], plain: `It’s ${ROOMS[k].c.toLocaleString('en-GB')} coins, and you’ve got them. Tap its blue plan, by the farmhouse wall.`});
   return out;
 })(newIdeas);
 
@@ -247,12 +247,3 @@ function roomMeter(icon, n, frac, note) {
   const im = $('#ac-meter span');
   if (im && im.dataset.k !== icon) { im.dataset.k = icon; im.innerHTML = fitImg(icon, 28, 26); }
 }
-
-// the first time she's in and there's chalk on the walls
-function roomTick() {
-  if (G.zone !== 'cabin' || !roomsOpen() || roomS().told || modal() || G.busy || G.fade || G.scene || MG || G.t - (G.enteredAt || 0) < 2.6) return;
-  roomS().told = 1; persist();
-  toast('Alec’s been drawing on the walls', 'There’s room for four more, he says. Tap one of the blue plans.', 'room_attic');
-}
-const _farmTickRM = farmTick;
-farmTick = function (dt) { _farmTickRM(dt); if (save && !G.intro) roomTick(); };

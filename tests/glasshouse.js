@@ -27,20 +27,10 @@ run({
     is('tapped twice, kept once', await p.evaluate(() => keptIn('snail')) === 1);
     is('no errors', !p.errs.length, p.errs);
   },
-  'a game from before: everybody’s already there, and a letter to say so': async t => {
+  'the day it opens, there’s one of everything she’s ever caught in there': async t => {
     const p = await go(t, {life: {bugs: {cabbage: 4, snail: 1, firefly: 2}, paid: {}, told: 1}}), {is} = t;
-    await p.evaluate(() => { mailOf().box = []; });
-    await p.waitForFunction(() => mailOf().box.includes('glass'), null, {timeout: 9000});
-    is('one of each', await p.evaluate(() => JSON.stringify(lifeS().kept)) === '{"cabbage":1,"snail":1,"firefly":1}');
-    await p.evaluate(() => { mailOf().box = []; mailOf().read.push('glass'); glassMailAt = 0; });
-    await sleep(700);
-    is('and only the once', !(await p.evaluate(() => mailOf().box.includes('glass'))));
-  },
-  'and nothing of the sort in a new game': async t => {
-    const p = await go(t), {is} = t;
-    await p.evaluate(() => { mailOf().box = []; glassMailAt = 0; }); await sleep(900);
-    is('no letter', await p.evaluate(() => !mailOf().box.includes('glass') && !lifeS().moved && !keptAll()));
-    is('the house is there from the start', await p.evaluate(() => props.some(p => p.glass) && !!Z.spots.find(s => s.id === 'bughouse')));
+    is('one of each', await p.evaluate(() => JSON.stringify(keptS())) === '{"cabbage":1,"snail":1,"firefly":1}');
+    is('the house is on the ranch', await p.evaluate(() => props.some(p => p.glass) && !!Z.spots.find(s => s.id === 'bughouse').go));
   },
   'in by the door, out by the door, and straight back in after closing the game': async t => {
     const p = await go(t), {is} = t;

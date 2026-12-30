@@ -3,8 +3,8 @@
 // half a boat on it, palms to shake, fruit to pick, fish and bugs that live nowhere else, and
 // four animals who could do with a hand (islanders.js, and a game for each of them after it).
 //
-//   Getting there   Bram writes once a few of them are home and she has the rod. After that the
-//                   Dumpling asks where to, wherever it's tied up
+//   Getting there   Bram's map, in three bits (projects.js). When it's whole the Dumpling asks
+//                   where to, wherever it's tied up
 //   The weather     its own. It never snows
 //   The sea         laps all the way round
 //
@@ -12,18 +12,14 @@
 // Loaded after acre.js and christmas.js; shares the page's globals.
 
 const ISLE_FROM = 5;                                                       // how many she's rescued before Bram writes
-const isleOpen = () => !!save && has('rod') && !!zones.island && (save.rescued.length >= ISLE_FROM || !!visitedOf().island);
+const isleOpen = () => !!save && has('rod') && !!zones.island && (mapWhole() || !!visitedOf().island);
 const onIsle = () => G.zone === 'island';
 
 // ------------------------------------------------------------------ getting there
-MAIL.isle = {from: 'Bram', icon: 'coconut', after: () => has('rod') && save.rescued.length >= ISLE_FROM,
-  text: 'It’s Bram. I was out past the cove at first light and there’s an island there. I’ve been fishing these waters forty years and nobody mentioned it.\n\nPalm trees. A waterfall. And I’m nearly certain a monkey threw a banana at me.\n\n' +
-        'I’ve marked it on your map. The Dumpling knows the way now, so next time you’re at the jetty, just tell her where to.',
-  ps: 'P.S. It was a good shot, to be fair.'};
 const BOAT_TO = {
   town: ['Bramblebrook', 'face_bram', () => 'Back to the jetty, and Bram.'],
   cove: ['Gull Cove', 'seashell', () => 'Shells, gulls and a sandcastle.'],
-  island: ['Coconut Island', 'coconut', () => { const n = isleLeft().length; return !visitedOf().island ? 'Bram says there’s a monkey.' : n ? `${n > 1 ? `${cap(NUM[n])} animals` : 'Somebody'} there could still do with a hand.` : 'Palm trees, and everybody’s games.'; }],
+  island: ['Coconut Island', 'coconut', () => { return !visitedOf().island ? 'Bram says there’s a monkey.' : isleNext() ? 'Somebody there could do with a hand.' : isleLeft().length ? 'It’s quiet just now. Everybody’s games are still up.' : 'Palm trees, and everybody’s games.'; }],
 };
 function boatSheet() {
   const way = G.way && G.way.zone !== G.zone && nxRoute(G.zone, G.way.zone), want = way && way.spot && BOAT_TO[way.to] ? way.to : null;

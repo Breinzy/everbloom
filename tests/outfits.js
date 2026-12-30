@@ -85,12 +85,19 @@ run({
     is('and it’s only said once', !(await main(p)).fit.news && await p.evaluate(() => { wonAt = 0; wonTick(9); return !G.sheet; }));
     is('no errors', !p.errs.length, p.errs);
   },
-  'a game from before all this opens as it was': async t => {
+  'the special ones count from the day the basket opened, however far along she was': async t => {
     const p = await go(t), {is} = t;
-    await p.evaluate(() => { delete save.dress; delete save.fit; delete save.helped; mailOf().read = mailOf().read.filter(x => x !== 'wear'); persist(); });
-    await p.reload(); await ready(p); await sleep(2500);
-    is('in her own dress, with a letter on its way', await p.evaluate(() => [fitNow(), hatNow(), mailOf().box.includes('wear') || mailOf().read.includes('wear')].join()) === ',,true');
-    is('and nothing’s sprung on her before she’s read it', await p.evaluate(() => { wonAt = 0; wonTick(9); return !G.sheet && !(save.fit && Object.keys(save.fit.own).length); }));
+    await p.evaluate(() => {
+      for (const k of BUG_IDS.slice(0, 18)) lifeS().bugs[k] = 1; for (const f of FISH_IDS.filter(f => !FISH[f].special).slice(0, 20)) fishSave().log[f] = {n: 1, big: 10};
+      mineS().deepest = 48; save.helped = 20; for (const k in BUNDLES) bundlesOf().done[k] = dayKey(); famS().eggs = 4;
+      fitS().base = featNow(); wonAt = 0; wonTick(9);
+    });
+    is('nothing for what she’d done already', await p.evaluate(() => FEATS.every(f => f.steps.every(([, p]) => !wonHas(p)))), await p.evaluate(() => FEATS.map(f => [f.k, featGot(f)]).join(' ')));
+    is('and it says so', await p.evaluate(() => { openBasket(null, null, 'won'); return /Catch 8 new kinds of bug/.test($('#sheet').innerText) && /Go down 12 more floors/.test($('#sheet').innerText) && /Hatch 8 more eggs/.test($('#sheet').innerText); }), await p.evaluate(() => $('#sheet').innerText.slice(0, 600)));
+    await p.evaluate(() => { closeSheet(); for (const k of BUG_IDS.slice(18, 26)) lifeS().bugs[k] = 1; mineS().down = 12; wonAt = 0; wonTick(9); });
+    is('eight new ones, twelve floors: those two, and nothing further on', await p.evaluate(() => ['flutter', 'lamp', 'f_butterfly', 'f_crystal', 'angler', 'eggshell'].filter(wonHas).join()) === 'flutter,lamp', await p.evaluate(() => FEATS.flatMap(f => f.steps.map(s => s[1])).filter(wonHas).join()));
+    await p.evaluate(() => { for (const k of BUG_IDS) lifeS().bugs[k] = 1; wonAt = 0; wonTick(9); });
+    is('and catching every one there is always does', await p.evaluate(() => hasFit('butterfly')));
     is('no errors', !p.errs.length, p.errs);
   },
 });

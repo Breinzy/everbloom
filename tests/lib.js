@@ -62,18 +62,20 @@ async function run(tests, n = 3) {
 }
 // the clock set to some other day
 const clock = at => { const D = Date, off = new D(at).getTime() - D.now(); window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } }; };
-// a game with so many friends home, in one go, stood somewhere
-async function start({ctx, url}, homes, zone, more = {}) {
+// a game with so many friends home, in one go, stood somewhere. Everything's open in it, with nothing to earn first
+// (proj: null for a game that has to earn it: tests/projects.js)
+async function start({ctx, url}, homes, zone, {proj = {all: 1}, ...more} = {}) {
   const p = await open(ctx, url, clock, '2026-06-10T10:00:00'); await ready(p); await sleep(500);
   await p.evaluate(() => $('#ld-go').click()); await sleep(900); await p.evaluate(() => $('#story-skip').click());
   await p.waitForFunction(() => !G.intro && !G.busy && !$('#chapter').classList.contains('on'), null, {timeout: 12000});
-  await p.evaluate(([homes, zone, more]) => {
+  await p.evaluate(([homes, zone, more, proj]) => {
+    save.proj = proj;
     Object.assign(dmOf(), {awake: dayKey(), name: 'Bean'}); const L = leafS();
     for (const k of homes) { save.met.push(k); save.rescued.push(k); L.got[k] = dayKey(); }
     Object.assign(L, {homes: homes.length, wel: homes.length > 1 ? 2 : 0}, more); if (L.knows) eveS().n = 1; delete L.knows; for (const L of LESSONS) save.tut['ls_' + L.k] = 9;
     save.names = Object.fromEntries(Object.keys(NC).map(k => [k, 'Dot']));                    // (whoever moves in by themselves has a name already)
     enterZone(zone, 'start');
-  }, [homes, zone, more]);
+  }, [homes, zone, more, proj]);
   await p.waitForFunction(z => G.zone === z && !G.fade, zone, {timeout: 9000}); await sleep(600);
   return p;
 }

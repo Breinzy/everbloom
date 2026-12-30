@@ -253,27 +253,13 @@ const _openTalkDR = openTalk;
 openTalk = function (n, said, mood) {
   _openTalkDR(n, said, mood);
   if (n.key !== 'pearl' || !save) return;
-  const sh = $('#talk-shop');
-  sh.classList.remove('gone'); sh.disabled = false; sh.textContent = 'Her basket';
+  const sh = $('#talk-shop'), fluff = pjFluff();                             // (there's no basket till she's had some wool for it: projects.js)
+  if (!fluff && !dressS().from) return;
+  sh.classList.remove('gone'); sh.disabled = false; sh.textContent = fluff ? 'Give her the fluff' : 'Her basket';
 };
 $('#talk-shop').addEventListener('click', e => {                             // (before town.js's own, which is Felix's)
   if (!G.talk || G.talk.key !== 'pearl') return;
   e.stopImmediatePropagation();
+  if (pjFluff()) { pjPearl(); return; }
   show('#talk', false); openBasket();
 }, true);
-// The first two are a present, and so are the dungarees. They come with a letter that says what they're
-// for: once there's a few of them home, or straight away for a game that's long past that.
-MAIL.wear = {from: 'Pearl', icon: 'heart', wear: ['beanie_mustard', 'party_blue'], fit: 'dungarees', after: () => false,
-  text: 'Pearl here, dear. I’ve run out of people to knit for, so I’ve started on your animals.\n\nSit down with any of them and there’s a button for dressing up. One size fits all, from the hedgehog up.\n\n' +
-        'The dungarees are for you. There’s more in my basket, any time you like.',
-  ps: 'P.S. Your own things are on the hooks by the cabin door.'};
-let dressTickAt = 0;
-function dressTick(dt) {
-  if (!save || G.intro || (dressTickAt -= dt) > 0) return;
-  dressTickAt = 1.5;
-  const m = mailOf();
-  if (m.box.includes('wear') || m.read.includes('wear') || save.rescued.length < 3) return;
-  m.box.push('wear'); persist();
-}
-const _cabinTickDR = cabinTick;
-cabinTick = function (dt) { _cabinTickDR(dt); dressTick(dt); };

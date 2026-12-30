@@ -396,8 +396,9 @@ function leafOpen() {
   const k = callNow() || !resting() && callNext(), z = G.zone;
   if (k) { openCall(k); return; }
   if (resting() && callNext()) { openRest(); return; }
-  dmCard({face: 'joy', job: 'On your leaf', line: allHome() ? 'Everyone in the valley’s home, and everyone’s happy. The rest is just for fun.' : 'Nobody needs you just this minute. Go and enjoy yourself!',
-    extra: (hereHtml(z) || littleHtml('whisperwood', 'Up in Whisperwood')) + (allHome() ? caveHtml('Down in Hazel’s mine') : ''), btns: [{label: 'Lovely', on: dmClose}]});
+  const up = pjHtml();                                                    // (what she's working towards: projects.js)
+  dmCard({face: 'joy', job: 'On your leaf', line: !allHome() ? 'Nobody needs you just this minute. Go and enjoy yourself!' : up ? 'Everyone in the valley’s home, and everyone’s happy. There’s still plenty on, mind.' : 'Everyone in the valley’s home, and everyone’s happy. The rest is just for fun.',
+    extra: up + (hereHtml(z) || littleHtml('whisperwood', 'Up in Whisperwood')) + (allHome() ? caveHtml('Down in Hazel’s mine') : ''), btns: [{label: 'Lovely', on: dmClose}]});
 }
 $('#leaf').addEventListener('click', leafOpen);
 function leafBar() {

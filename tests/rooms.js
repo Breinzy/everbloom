@@ -7,7 +7,7 @@ const go = async (t, got = [], zone = 'cabin', homes = ['fox', 'bunny', 'hedgeho
   const p = await start(t, homes, got.includes(zone) || zone === 'home' ? 'cabin' : zone, {knows: 1});
   await p.waitForFunction(() => HSE.j && DR.j && FT.j && fishImg, null, {timeout: 9000});
   await p.evaluate(([got, more, zone]) => {
-    LEAF.due = 1e9; G.lessonsOff = 1; Object.assign(save, {coins: 9000}, more); mailOf().read.push('wear', 'acre'); roomS().told = 1;
+    LEAF.due = 1e9; G.lessonsOff = 1; Object.assign(save, {coins: 9000}, more); mailOf().read.push('wear', 'acre');
     got.forEach(k => { roomS().got[k] = dayKey(); }); persist(); useZone('cabin'); if (ROOMS[zone]) enterZone(zone, 'door');
   }, [got, more, zone]);
   if (got.includes(zone)) await p.waitForFunction(z => G.zone === z && !G.fade, zone, {timeout: 9000});

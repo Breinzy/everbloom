@@ -715,6 +715,7 @@ function caveMouth() {
   return true;
 }
 function mineEntered(id) {
+  if (id === 'ridge') MN.was = 0;
   if (id === 'ridge' && MN.up) {
     const how = MN.up; MN.up = false;
     setTimeoutGame(() => bubble(how === 'lift' ? 'Up in Hazel’s bucket, creak by creak. Fresh air!' : 'Up the rope and out into the fresh air.', witch.x, witch.y - 60, 3), .5);
@@ -724,6 +725,8 @@ function mineEntered(id) {
   if (!m) return;
   const S = mineS(), was = S.deepest;
   if (m.n > S.deepest) S.deepest = m.n;
+  if (MN.was === m.n - 1) S.down = (S.down || 0) + 1;                      // (floors gone down, however deep: outfits.js)
+  MN.was = m.n;
   if (m.landing && !S.landings.includes(m.n)) S.landings.push(m.n);
   persist();
   const D = MN_DEPTHS[m.depth];

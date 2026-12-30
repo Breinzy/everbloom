@@ -18,7 +18,7 @@
 
 const ISLANDERS = ['monkey', 'piglet', 'cockatoo', 'turtle'];
 const isleLeft = () => ISLANDERS.filter(k => !rescued(k));
-const isleNext = () => isleOpen() && !G.intro ? isleLeft()[0] || null : null;
+const isleNext = () => isleOpen() && !G.intro ? isleLeft().find(isleHere) || null : null;      // (they turn up one at a time: projects.js)
 const isleS = () => save.isle || (save.isle = {g: {}});
 const isleG = k => { const g = isleS().g[k] || (isleS().g[k] = {sh: [0, 0, 0], best: [0, 0, 0]}); if (g.day !== dayKey()) { g.day = dayKey(); g.n = 0; } return g; };
 const shellsOf = k => ((save.isle && save.isle.g[k]) || {sh: []}).sh.reduce((a, n) => a + n, 0);
@@ -157,14 +157,14 @@ fishTap = function (x, y) {                                                  // 
 // where each one is, and where she stands; and for the ones over the water, how far out they are
 const isleAt = k => zones.island.Z.who[k], isleSpot = k => zones.island.Z.spots.find(s => s.id === 'ci_' + k);
 function isleHit(x, y) {
-  for (const k of ISLANDERS) { const [X, Y] = isleAt(k); if (Math.abs(x - X) < 17 && y > Y - 34 && y < Y + 7) return k; }
+  for (const k of ISLANDERS) if (isleHere(k)) { const [X, Y] = isleAt(k); if (Math.abs(x - X) < 17 && y > Y - 34 && y < Y + 7) return k; }
   return null;
 }
 function isleItems(items, t) {
   if (!mfArt(Z)) return;
   for (const k of ISLANDERS) {
     const [x, y] = isleAt(k), done = rescued(k), blink = (t + x) % 3.4 < .14;
-    if (!inView(x, y - 14, 40) || HC.k === k) continue;
+    if (!inView(x, y - 14, 40) || HC.k === k || !isleHere(k)) continue;
     if (k === 'monkey') {
       const b = done ? [0, 1, 2, 1][Math.floor(t * 2) % 4] : (t % 5 < 1.6 ? [0, 2][Math.floor(t * 5) % 2] : 1);       // (a kick or two, every so often, in case it helps)
       items.push([y + 60, () => feet('il_monkey_hang_' + (done ? b : t % 5 < 1.6 ? b : 'teary'), x, y)]);
@@ -189,7 +189,7 @@ cabinItems = function (items, t) { _cabinItemsIL(items, t); if (onIsle() && save
 const _cabinTapIL = cabinTap;
 cabinTap = function (x, y) {
   const here = onIsle() && save && !G.fade && !G.busy && !modal(), s = here && spotAt(x, y);
-  const k = here && (isleHit(x, y) || s && ISLANDERS.find(k => s.id === 'ci_' + k));
+  const k = here && (isleHit(x, y) || s && ISLANDERS.find(k => s.id === 'ci_' + k && isleHere(k)));
   if (!k) return _cabinTapIL(x, y);
   const st = isleSpot(k).stand, [ax, ay] = isleAt(k);
   walkTo(st[0], st[1], () => { faceToward(witch, ax - witch.x, ay - witch.y); setTimeoutGame(() => isleMeet(k), .25); });
@@ -335,7 +335,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-isle]')) {
 const _readyIdeasIL = readyIdeas;
 readyIdeas = function () {                                                   // whoever she's met out there, and not got round to
   const out = _readyIdeasIL();
-  if (save && save.met && isleOpen()) for (const k of isleLeft()) if (save.met.includes(k)) out.push(isleIdea(k));
+  if (save && save.met && isleOpen()) for (const k of isleLeft()) if (save.met.includes(k) && isleHere(k)) out.push(isleIdea(k));
   return out;
 };
 
