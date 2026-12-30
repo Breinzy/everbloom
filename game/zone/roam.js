@@ -234,7 +234,7 @@ const ideaRow = o => `<button type="button" class="need tap callrow" data-roam="
 function restBtns(lead) {
   const who = {label: 'Who’s next?', on: () => { dmClose(); const k = askNext(); if (k) setTimeoutGame(() => openCall(k), .15); }};
   if (lead) return [{...who, ghost: true}, {label: 'Show me the way', on: () => { dmClose(); welLead(); }}];
-  return learning() ? [{label: 'Lovely', ghost: true, on: dmClose}, who] : [{...who, ghost: true}, {label: 'Lovely', on: dmClose}];       // (while it's all new, somebody to go to is the big button)
+  return [{label: 'Close', ghost: true, on: dmClose}, who];
 }
 function openRest() {
   const on = welOn(), here = G.zone, w = on && (here === 'town' || !littleList(here).some(e => e.c >= e.n));       // (she's begun on the list where she is: that's the one the leaf's counting)

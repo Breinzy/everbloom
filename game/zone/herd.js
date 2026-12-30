@@ -197,7 +197,7 @@ function dnEnd() {
   openSheet('supper', 'All fed!', 'dinnerbell', `<div class="sr-won"><span class="bn-n">${n}<small> of ${S.all.length}</small></span></div><p style="text-align: center">right first time${n > was && was ? ', and that’s your best yet' : ''}.</p>` +
     `<div class="orwho"><span>${img('feather', .6)} ${feathers} feather${feathers > 1 ? 's' : ''}</span></div>` +
     (up.length || rest > 0 ? `<p class="uses" style="text-align: center">${[herdUp(up), rest > 0 ? `The other ${rest} are finishing up what’s left.` : ''].filter(Boolean).join(' ')}</p>` : '') +
-    '<div class="orrow"><button type="button" class="btn" data-no>Lovely</button></div>');
+    '<div class="orrow"><button type="button" class="btn" data-no>Close</button></div>');
   $('#sheet-body [data-no]').addEventListener('click', () => closeSheet());
 }
 function dnLeave() {                                                         // off she goes: they'll see to themselves, and they've all eaten

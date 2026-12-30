@@ -451,7 +451,7 @@ function bookTap(K) {
   }
   const at = K.where === 'field' ? 'Out in Wanderfield, running about with the others.' : K.where === 'barn' ? 'Lives at the ranch, with you.' : `Lives with ${FOLK[K.folk].name} in Bramblebrook, and is very spoilt.`;
   famCard({icon: kinIcon(K), kicker: `${coatOf(K.kind, K.coat).name} ${kinWord(K.kind)}`, title: K.name, text: `${at}${natureOf(K) ? ` It’s ${natureOf(K)} ${kinWord(K.kind)} in the valley.` : ''}`,
-    btns: [...(K.where === 'town' ? [{label: 'Go and see it', on: () => { famClose(); homeCome(K); }}] : [{label: K.where === 'barn' ? 'Off to Wanderfield' : 'Come home', on: () => { famClose(); moveKin(K); }}]), {label: 'Lovely', ghost: true, on: famClose}]});
+    btns: [{label: 'Close', ghost: true, on: famClose}, K.where === 'town' ? {label: 'Go and see it', on: () => { famClose(); homeCome(K); }} : {label: K.where === 'barn' ? 'Off to Wanderfield' : 'Come home', on: () => { famClose(); moveKin(K); }}]});
 }
 
 // ------------------------------------------------------------------ the basket by the gate
